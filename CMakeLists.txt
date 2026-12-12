@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.12.1 LANGUAGES C CXX)
+project(emuji VERSION 0.13.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +11,8 @@ include(GNUInstallDirs)
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
 find_package(ZLIB REQUIRED)
+# Hardware-rendered cores (PSP, PS2, PS3) draw through a headless EGL context.
+find_package(OpenGL REQUIRED COMPONENTS EGL)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network)
@@ -47,8 +49,10 @@ endif()
 qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
+    src/core/HwRenderer.cpp src/core/HwRenderer.h
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
+    src/core/DiscImage.cpp src/core/DiscImage.h
     src/core/CoreDownloader.cpp src/core/CoreDownloader.h
     src/core/CoreHost.cpp src/core/CoreHost.h src/core/Ipc.h
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
@@ -95,6 +99,7 @@ qt_add_resources(emuji "emuji_data"
 target_link_libraries(emuji PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
+    OpenGL::EGL
     PkgConfig::SOUNDTOUCH
     ${EMUJI_SDL_TARGET}
     ${CMAKE_DL_LIBS}
@@ -130,21 +135,25 @@ add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp 
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
 add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
 target_include_directories(library_cover_test PRIVATE src)
 target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/SystemCatalog.cpp src/input/InputManager.cpp)
+add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/input/InputManager.cpp)
 target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
-target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET})
+target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB)
 qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
 target_include_directories(rename_test PRIVATE src)
 target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
 target_include_directories(collision_test PRIVATE src)
 target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+target_include_directories(disc_test PRIVATE src)
+target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB)
+qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.json)

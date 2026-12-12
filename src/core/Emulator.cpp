@@ -68,13 +68,9 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         setError(tr("File not found: %1").arg(romPath));
         return false;
     }
-    const SystemDef *system = SystemCatalog::instance().byExtension(fi.suffix());
+    const SystemDef *system = SystemCatalog::instance().forFile(romPath);
     if (!system) {
         setError(tr("No system uses .%1 files").arg(fi.suffix()));
-        return false;
-    }
-    if (system->requiresHwRender) {
-        setError(tr("%1 needs hardware rendering, which comes in a later phase").arg(system->name));
         return false;
     }
     if (const QString bios = SystemCatalog::biosProblem(*system); !bios.isEmpty()) {

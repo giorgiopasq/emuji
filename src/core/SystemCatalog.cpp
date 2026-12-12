@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SystemCatalog.h"
+#include "DiscImage.h"
 
 #include <QDir>
 #include <QFile>
@@ -39,6 +40,8 @@ SystemCatalog::SystemCatalog()
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
+        s.assets = o.value(QStringLiteral("assets")).toString();
+        s.assetsCheck = o.value(QStringLiteral("assetsCheck")).toString();
         s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
@@ -61,6 +64,26 @@ const SystemDef *SystemCatalog::byExtension(const QString &ext) const
         if (s.extensions.contains(e))
             return &s;
     return nullptr;
+}
+
+const SystemDef *SystemCatalog::forFile(const QString &path) const
+{
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (ext == u"iso" || ext == u"pbp") {
+        if (const QString id = disc::detectSystem(path); !id.isEmpty()) {
+            const SystemDef *s = byId(id);
+            // Recognised, but that system doesn't take this format (yet).
+            return s && s->extensions.contains(ext) ? s : nullptr;
+        }
+    }
+    return byExtension(ext);
+}
+
+bool SystemCatalog::assetsMissing(const SystemDef &system)
+{
+    if (system.assets.isEmpty())
+        return false;
+    return !QFileInfo::exists(Paths::assetDir(system) + u'/' + system.assetsCheck);
 }
 
 QStringList SystemCatalog::coreSearchPaths()
@@ -140,8 +163,17 @@ QString dataRoot()
     return appDataDir();
 }
 
+QString assetDir(const SystemDef &system)
+{
+    return ensure(appDataDir() + QStringLiteral("/system/") + system.id);
+}
+
 QString systemDir(const SystemDef &system)
 {
+    // Cores that bring their own support files and need no firmware from the
+    // user (PPSSPP) get a system folder of their own inside the app's data.
+    if (!system.assets.isEmpty() && system.biosFolder.isEmpty())
+        return assetDir(system);
     QString root;
     if (qEnvironmentVariableIsEmpty("EMUJI_DATA_DIR") && !g_biosRoot.isEmpty())
         root = g_biosRoot;

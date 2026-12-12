@@ -25,6 +25,10 @@ struct SystemDef {
     QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
+    // Support files the core needs (fonts, compatibility tables), downloaded
+    // with it into the app's data — never into the user's Bios folder.
+    QString assets;        // archive path on the libretro asset server, "system/PPSSPP.zip"
+    QString assetsCheck;   // file that proves they're installed, "PPSSPP/compat.ini"
 };
 
 class SystemCatalog {
@@ -34,6 +38,13 @@ public:
     const QList<SystemDef> &systems() const { return m_systems; }
     const SystemDef *byId(const QString &id) const;
     const SystemDef *byExtension(const QString &ext) const;
+    // The system a file belongs to. Extensions shared by several Sony systems
+    // (.iso, .pbp) are told apart by looking inside the file: a PSP disc has a
+    // PSP_GAME folder, a PS2 disc a SYSTEM.CNF with BOOT2, a PS1 eboot the
+    // "ME" category. Returns nullptr for files no enabled system can run.
+    const SystemDef *forFile(const QString &path) const;
+    // True when the system's support files still have to be downloaded.
+    static bool assetsMissing(const SystemDef &system);
 
     // Directories searched for cores, most specific first.
     static QStringList coreSearchPaths();
@@ -58,6 +69,7 @@ void configure(const QString &saveRoot, const QString &biosRoot);
 QString appDataDir();                                 // ~/.local/share/emuji
 QString dataRoot();                                   // <Emuji>/Saves
 QString systemDir(const SystemDef &system);           // BIOS folder for this system
+QString assetDir(const SystemDef &system);            // app-managed support files (PPSSPP assets)
 QString saveDir(const QString &systemId);
 QString stateDir(const QString &systemId, const QString &gameId);
 // Same path, without creating it.

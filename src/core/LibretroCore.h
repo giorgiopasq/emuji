@@ -18,6 +18,7 @@
 #include <mutex>
 
 #include "libretro.h"
+#include "HwRenderer.h"
 
 namespace emuji {
 
@@ -82,6 +83,9 @@ public:
     CoreInfo coreInfo() const { return m_coreInfo; }
     AvInfo avInfo() const { return m_avInfo; }
     bool gameLoaded() const { return m_gameLoaded; }
+    // True when the core draws with OpenGL (PSP, PS2...).
+    bool hardwareRendered() const { return m_hw.active(); }
+    QString rendererName() const { return m_hw.rendererName(); }
 
     // Save states.
     QByteArray serialize();
@@ -159,6 +163,7 @@ private:
     bool m_fastForwarding = false;
 
     QImage m_frame; // last frame, XRGB8888
+    HwRenderer m_hw;
     uint16_t m_rumble[8][2] = {};
 };
 

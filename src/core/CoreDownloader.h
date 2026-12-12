@@ -14,6 +14,8 @@
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
 
+#include <functional>
+
 class QNetworkAccessManager;
 class QNetworkReply;
 
@@ -43,6 +45,12 @@ public:
 
     // Extracts the first file of a zip archive (stored or deflated).
     static QByteArray unzipFirst(const QByteArray &zip, QString *name, QString *error);
+    // Walks every file of a zip archive; the callback returns false to stop.
+    static bool unzipEach(const QByteArray &zip,
+                          const std::function<bool(const QString &name, const QByteArray &data)> &fn,
+                          QString *error);
+    // Unpacks a whole archive below `dir`, refusing paths that escape it.
+    static bool unzipTo(const QByteArray &zip, const QString &dir, QString *error);
 
 Q_SIGNALS:
     void busyChanged();
@@ -51,6 +59,8 @@ Q_SIGNALS:
 
 private:
     void tryNext();
+    void coreReady();
+    void fetchAssets();
     void done(bool ok, const QString &error);
 
     QNetworkAccessManager *m_net;
@@ -58,6 +68,7 @@ private:
     bool m_busy = false;
     double m_progress = -1;
     QString m_systemName;
+    QString m_systemId;
     QString m_context;
     QStringList m_candidates; // core stems still to try
     QString m_lastError;

@@ -14,17 +14,20 @@
 #include <QLoggingCategory>
 #include <QSaveFile>
 #include <QTranslator>
+#include <QtEndian>
 
 #include <algorithm>
 #include <chrono>
 #include <cerrno>
 #include <cmath>
+#include <cstring>
 #include <poll.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <thread>
 #include <unistd.h>
+#include <zlib.h>
 
 #include "Ipc.h"
 #include "LibretroCore.h"
@@ -57,15 +60,51 @@ QByteArray readFile(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
+// Save states are stored zlib-compressed behind a small header: PSP states
+// are ~80 MB of mostly empty memory and shrink to a few MB. Files written
+// before (raw) are still read as they are.
+const QByteArray kStateMagic("EMUJIZ1\0", 8);
+
+bool writeState(const QString &path, const QByteArray &raw)
+{
+    uLongf bound = compressBound(uLong(raw.size()));
+    QByteArray out(qsizetype(kStateMagic.size() + 8 + bound), Qt::Uninitialized);
+    memcpy(out.data(), kStateMagic.constData(), size_t(kStateMagic.size()));
+    qToLittleEndian<quint64>(quint64(raw.size()), out.data() + kStateMagic.size());
+    if (compress2(reinterpret_cast<Bytef *>(out.data() + kStateMagic.size() + 8), &bound,
+                  reinterpret_cast<const Bytef *>(raw.constData()), uLong(raw.size()), 1) != Z_OK)
+        return writeFileAtomic(path, raw);
+    out.truncate(qsizetype(kStateMagic.size() + 8 + bound));
+    return writeFileAtomic(path, out);
+}
+
+QByteArray readState(const QString &path)
+{
+    const QByteArray file = readFile(path);
+    if (!file.startsWith(kStateMagic) || file.size() < kStateMagic.size() + 8)
+        return file;
+    const quint64 size = qFromLittleEndian<quint64>(file.constData() + kStateMagic.size());
+    if (size > quint64(1) << 31)
+        return {};
+    QByteArray raw(qsizetype(size), Qt::Uninitialized);
+    uLongf len = uLongf(size);
+    if (uncompress(reinterpret_cast<Bytef *>(raw.data()), &len,
+                   reinterpret_cast<const Bytef *>(file.constData() + kStateMagic.size() + 8),
+                   uLong(file.size() - kStateMagic.size() - 8)) != Z_OK
+        || len != size)
+        return {};
+    return raw;
+}
+
 QString slotName(int slot)
 {
     return slot < 0 ? QStringLiteral("auto") : QStringLiteral("slot%1").arg(slot);
 }
 
-// Same translation context as before the split, so existing translations apply.
+// lupdate files these strings under "emuji::Host" (they are called from class Host).
 QString tr(const char *s)
 {
-    return QCoreApplication::translate("emuji::Emulator", s);
+    return QCoreApplication::translate("emuji::Host", s);
 }
 
 class Host {
@@ -196,7 +235,7 @@ void Host::handle(const ipc::Packet &p)
             // Screenshot first: the library refreshes when the state appears.
             if (!m_lastFrame.isNull())
                 m_lastFrame.save(base + QStringLiteral(".png"));
-            ok = writeFileAtomic(base + QStringLiteral(".state"), data);
+            ok = writeState(base + QStringLiteral(".state"), data);
             if (named)
                 sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
             else
@@ -212,7 +251,7 @@ void Host::handle(const ipc::Packet &p)
     case ipc::Msg::LoadState: {
         const bool named = p.text[0] != 0;
         const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
-        const QByteArray data = readFile(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
+        const QByteArray data = readState(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
         if (ok)
             m_audio.clear();
@@ -306,7 +345,7 @@ int Host::run(const QStringList &args)
 
     const QString autoState = QDir(m_stateDir).filePath(QStringLiteral("auto.state"));
     if (resume && QFileInfo::exists(autoState)) {
-        const QByteArray data = readFile(autoState);
+        const QByteArray data = readState(autoState);
         bool ok = m_core.unserialize(data);
         if (!ok) {
             m_core.run();
@@ -411,7 +450,7 @@ int Host::run(const QStringList &args)
     // --- shutdown: never lose progress -----------------------------------
     const QByteArray state = m_core.serialize();
     if (!state.isEmpty()) {
-        writeFileAtomic(autoState, state);
+        writeState(autoState, state);
         if (!m_lastFrame.isNull())
             m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
     }

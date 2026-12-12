@@ -122,7 +122,9 @@
       "id": "psp",
       "name": "PlayStation Portable",
       "extensions": [
+        "iso",
         "cso",
+        "pbp",
         "elf"
       ],
       "cores": [
@@ -130,7 +132,12 @@
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation Portable",
-      "keyboardProfile": "playstation"
+      "keyboardProfile": "playstation",
+      "assets": "system/PPSSPP.zip",
+      "assetsCheck": "PPSSPP/compat.ini",
+      "options": {
+        "ppsspp_internal_resolution": "1440x816"
+      }
     },
     {
       "id": "ps2",

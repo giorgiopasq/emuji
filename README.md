@@ -7,8 +7,8 @@ work, nothing to configure.
 
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
-> Status: **prototype**. Nintendo (GB, GBC, GBA, NES, SNES, DS) and
-> PlayStation work; PSP, PS2 and PS3 need hardware rendering (phase 4).
+> Status: **prototype**. Nintendo (GB, GBC, GBA, NES, SNES, DS),
+> PlayStation and PSP work; PS2 and PS3 come next.
 > Only Sony and Nintendo systems are planned, on purpose.
 
 ## First run
@@ -52,6 +52,13 @@ controllers and saves.
   rate (60 Hz for most consoles), the core runs one frame per displayed
   frame. The audio is resampled by the small difference. Otherwise, during
   fast forward, or when the window is not being drawn, audio is the clock.
+- **Hardware rendering** (PSP; later PS2 and PS3): the core host gives the
+  emulator an OpenGL context of its own, with no window. On X11 and XWayland
+  it is a GLX context on the GPU that drives the screen (the official
+  PPSSPP build needs GLX); without X it is a headless EGL context that
+  prefers a real GPU over Mesa's software renderer. The core draws into a
+  framebuffer owned by Emuji, which is read back into the shared memory.
+  `EMUJI_GL=glx|egl` forces one.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
 - **Audio**: SDL3 with dynamic rate control. Audio is the master clock.
@@ -73,7 +80,8 @@ controllers and saves.
 | SNES | snes9x, bsnes | ✅ tested |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
-| PSP, PS2, PS3 | ppsspp, pcsx2, rpcs3 | ⏳ phase 4 (hardware rendering) |
+| PSP | ppsspp | ✅ tested with homebrew demos (OpenGL, rendered at 3× = 1440×816) |
+| PS2, PS3 | pcsx2, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
 
@@ -84,7 +92,15 @@ depend on `retroarch | libretro-frontend`, do not pull RetroArch in.
 When a game needs an emulator that is not installed, Emuji downloads the
 system's preferred core from the libretro buildbot
 (`buildbot.libretro.com`), unpacks it into `~/.local/share/emuji/cores` and
-starts the game. This happens only once per system.
+starts the game. This happens only once per system. PPSSPP also needs its
+support files (firmware fonts, compatibility table): they come from the
+libretro asset server (`buildbot.libretro.com/assets/system/PPSSPP.zip`) and
+go into `~/.local/share/emuji/system/psp`, not into your Bios folder.
+
+PSP games can be `.iso`, `.cso` (compressed) or an `EBOOT.PBP` (digital
+games, homebrew; the folder name becomes the title), and `.elf`. `.iso` and
+`.pbp` are shared with other PlayStation systems: Emuji looks inside the file
+to tell a PSP disc from a PS2 one, and a PSP eboot from a PS1 classic.
 
 Cores are searched in these places, in order:
 
@@ -139,10 +155,12 @@ retried after 7 days.
 Emuji/Bios/<emulator>/                  firmware (the core's system directory)
 Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
-Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png
+Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png (compressed)
+Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
 Emuji/Saves/<system>/Covers/<game>.png  covers you chose
 Emuji/Saves/library.json                game fingerprints -> names
 ~/.local/share/emuji/cores/             optional user cores (not synced)
+~/.local/share/emuji/system/<system>/   support files downloaded with a core (PPSSPP)
 ~/.config/emuji/emuji.conf              settings
 ~/.cache/emuji/                         covers and game databases (re-downloadable)
 ```
@@ -220,7 +238,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.12.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.13.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -229,7 +247,8 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test
+# disc_test tells PSP / PS2 / PS1 discs apart and prints PSP game codes: build/disc_test game.iso
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```
 
@@ -273,9 +292,9 @@ Then translate the new entries (Qt Linguist, or edit the XML).
    download.
 3. **OpenEmu polish**: save-state browser, controller remapping, shaders
    (librashader), integer scaling toggle, per-game settings.
-4. **Hardware rendering** (OpenGL/Vulkan via Qt RHI): PSP, PS2, PS3, PS1
-   upscaling. Cores already run in a separate process (0.9); hardware
-   frames will need GPU buffer sharing (dmabuf) between the processes.
+4. **Hardware rendering** (in progress): OpenGL in the core host (0.13, PSP),
+   then PS2 and PS3. Frames are read back to shared memory for now; GPU
+   buffer sharing (dmabuf) between the processes would remove the copy.
 
 ## License
 

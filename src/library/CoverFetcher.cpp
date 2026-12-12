@@ -21,6 +21,7 @@
 #include <thread>
 #include <zlib.h>
 
+#include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
 
 Q_LOGGING_CATEGORY(lcCovers, "emuji.covers", QtInfoMsg)
@@ -162,6 +163,8 @@ quint32 crcOf(const QString &path, quint32 *headerless)
 // patched dumps keep it, so it identifies games whose CRC is unknown.
 QString headerSerial(const QString &path, const QString &systemId)
 {
+    if (systemId == QLatin1String("psp"))
+        return disc::pspSerial(path); // printed on the disc: "ULES-00151"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;
@@ -379,7 +382,7 @@ void CoverFetcher::identify(Job job)
                 candidates << others;
             }
         }
-        // 2. by the game code in the header (GBA, NDS)
+        // 2. by the game code in the header (GBA, NDS) or on the disc (PSP)
         if (candidates.isEmpty()) {
             const QString serial = headerSerial(job.req.path, job.req.systemId);
             if (!serial.isEmpty()) {
@@ -388,6 +391,16 @@ void CoverFetcher::identify(Job job)
                           [](const QString &a, const QString &b) { return preference(a) < preference(b); });
                 bySerial.removeDuplicates();
                 candidates = bySerial;
+                // The archive often lacks one region's box: other editions of
+                // the same title are better than no cover.
+                QStringList others;
+                for (const QString &name : std::as_const(bySerial))
+                    others << index->byTitle.values(normalizeTitle(name));
+                std::sort(others.begin(), others.end(),
+                          [](const QString &a, const QString &b) { return preference(a) < preference(b); });
+                for (const QString &o : std::as_const(others))
+                    if (!candidates.contains(o))
+                        candidates << o;
             }
         }
         // 3. by name. A region written in the file name ("(USA)") wins over our default order.

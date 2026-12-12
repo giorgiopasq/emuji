@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "GameView.h"
 
+#include <QThread>
+
 #include <QMouseEvent>
 #include <QQuickWindow>
 #include <QScreen>
@@ -28,7 +30,12 @@ void GameView::attachWindow(QQuickWindow *window)
     connect(window, &QQuickWindow::frameSwapped, this, [this] {
         if (m_emulator && m_emulator->running() && !m_emulator->paused()) {
             m_emulator->vsyncTick();
-            update();
+            // With the threaded render loop (real OpenGL drivers) this runs on
+            // the render thread, where update() is ignored: post it to ours.
+            if (thread() == QThread::currentThread())
+                update();
+            else
+                QMetaObject::invokeMethod(this, &QQuickItem::update, Qt::QueuedConnection);
         }
     }, Qt::DirectConnection);
     auto updateRate = [this, window] {

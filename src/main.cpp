@@ -72,7 +72,7 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng)
 {
     QTextStream out(stdout);
     const QFileInfo fi(romPath);
-    const SystemDef *system = SystemCatalog::instance().byExtension(fi.suffix());
+    const SystemDef *system = SystemCatalog::instance().forFile(romPath);
     if (!system) {
         out << "FAIL: sistema sconosciuto per ." << fi.suffix() << Qt::endl;
         return 2;

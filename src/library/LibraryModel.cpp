@@ -71,7 +71,7 @@ static void writeRecent(const QJsonObject &o)
 
 void LibraryModel::markPlayed(const QString &gamePath, const QString &gameId)
 {
-    const SystemDef *sys = SystemCatalog::instance().byExtension(QFileInfo(gamePath).suffix());
+    const SystemDef *sys = SystemCatalog::instance().forFile(gamePath);
     if (!sys)
         return;
     const QString id = gameId.isEmpty() ? QFileInfo(gamePath).completeBaseName() : gameId;
@@ -94,8 +94,8 @@ QVariantList LibraryModel::systems() const
         ++counts[e.systemId];
     QVariantList list;
     for (const SystemDef &s : SystemCatalog::instance().systems()) {
-        if (s.requiresHwRender && !counts.contains(s.id))
-            continue; // not playable yet
+        if (s.extensions.isEmpty())
+            continue; // not playable yet (PS2, PS3)
         list << QVariantMap{{QStringLiteral("id"), s.id}, {QStringLiteral("name"), s.name},
                             {QStringLiteral("count"), counts.value(s.id)}};
     }
@@ -259,11 +259,14 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                                 [&](const QString &s) { return path.startsWith(s); }))
                     continue;
                 const QFileInfo fi = it.fileInfo();
-                const SystemDef *sys = SystemCatalog::instance().byExtension(fi.suffix());
+                const SystemDef *sys = SystemCatalog::instance().forFile(path);
                 if (!sys)
                     continue;
                 Entry e;
                 e.title = fi.completeBaseName();
+                // PSP digital games are folders holding an EBOOT.PBP: the folder names the game.
+                if (e.title.compare(u"EBOOT", Qt::CaseInsensitive) == 0)
+                    e.title = fi.dir().dirName();
                 e.path = fi.absoluteFilePath();
                 e.systemId = sys->id;
                 e.systemName = sys->name;

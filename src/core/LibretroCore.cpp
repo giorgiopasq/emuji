@@ -57,6 +57,7 @@ LibretroCore::~LibretroCore()
     unloadGame();
     if (m_initialized && m_api.deinit)
         m_api.deinit();
+    m_hw.shutdown();
     if (s_active == this)
         s_active = nullptr;
     if (m_handle)
@@ -163,6 +164,10 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
     m_api.get_system_av_info(&av);
     updateAvInfo(av);
 
+    // Hardware-rendered cores create their GL objects now, with the context current.
+    if (m_hw.active())
+        m_hw.contextReset();
+
     // Plain joypad on every port; analog-capable cores read analog through the same device.
     for (unsigned port = 0; port < 4; ++port)
         m_api.set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
@@ -171,6 +176,8 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
 
 void LibretroCore::unloadGame()
 {
+    if (m_gameLoaded)
+        m_hw.contextDestroy();
     if (m_gameLoaded && m_api.unload_game)
         m_api.unload_game();
     m_gameLoaded = false;
@@ -254,6 +261,7 @@ void LibretroCore::updateAvInfo(const retro_system_av_info &info)
     m_avInfo.maxWidth = static_cast<int>(info.geometry.max_width);
     m_avInfo.maxHeight = static_cast<int>(info.geometry.max_height);
     m_avInfo.aspectRatio = info.geometry.aspect_ratio;
+    m_hw.ensureSize(info.geometry.max_width, info.geometry.max_height);
     if (info.timing.fps > 0)
         m_avInfo.fps = info.timing.fps;
     if (info.timing.sample_rate > 0)
@@ -359,6 +367,9 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         const auto *geom = static_cast<const retro_game_geometry *>(data);
         retro_system_av_info av{};
         av.geometry = *geom;
+        // SET_GEOMETRY may not change the maximum size (the spec says it's ignored).
+        av.geometry.max_width = unsigned(m_avInfo.maxWidth);
+        av.geometry.max_height = unsigned(m_avInfo.maxHeight);
         av.timing.fps = m_avInfo.fps;
         av.timing.sample_rate = m_avInfo.sampleRate;
         updateAvInfo(av);
@@ -458,10 +469,27 @@ bool LibretroCore::environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
         return true;
 
+    // --- hardware rendering (OpenGL in a headless EGL context) --------------
+    case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+        if (qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))
+            return false;
+        // Called from inside retro_load_game: the real size isn't known yet,
+        // the framebuffer grows once the core reports its geometry.
+        const unsigned w = m_avInfo.maxWidth > 0 ? unsigned(m_avInfo.maxWidth) : 1024;
+        const unsigned h = m_avInfo.maxHeight > 0 ? unsigned(m_avInfo.maxHeight) : 1024;
+        return m_hw.request(static_cast<retro_hw_render_callback *>(data), w, h);
+    }
+
+    case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
+        if (!data || qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))
+            return false;
+        *static_cast<retro_hw_context_type *>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
+        return true;
+
+    case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE:
+        return false; // OpenGL needs no interface struct
+
     // --- not supported yet: cores fall back or refuse cleanly ---------------
-    case RETRO_ENVIRONMENT_SET_HW_RENDER:
-        qCWarning(lcCore) << "Il core chiede il rendering hardware: non ancora supportato";
-        return false;
 
     default:
         return false;
@@ -480,6 +508,17 @@ void LibretroCore::videoCallback(const void *data, unsigned width, unsigned heig
 
 void LibretroCore::video(const void *data, unsigned width, unsigned height, size_t pitch)
 {
+    if (data == RETRO_HW_FRAME_BUFFER_VALID && m_hw.active()) {
+        if (width == 0 || height == 0)
+            return;
+        if (m_hw.readFrame(width, height, &m_frame)) {
+            if (m_host.onFrame)
+                m_host.onFrame(m_frame);
+        } else {
+            qCWarning(lcCore).noquote() << m_hw.lastError();
+        }
+        return;
+    }
     if (!data || data == RETRO_HW_FRAME_BUFFER_VALID) {
         // Duplicate frame: re-present the previous one.
         if (!m_frame.isNull() && m_host.onFrame)

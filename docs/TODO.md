@@ -9,6 +9,32 @@ Things that work for now but should be looked at again later. Newest first.
   Check smoothness on Plasma X11 and Wayland, with the NVIDIA and AMD
   drivers.
 
+## Hardware rendering (0.13)
+- PSP was tested only with homebrew demos (pspautotests) on Mesa's software
+  renderer, built from current PPSSPP sources: no commercial game, no real
+  GPU. Test a real game on the NVIDIA card (GLX path), check frame pacing
+  and fast forward at 3×.
+- Frames are read back with a synchronous glReadPixels (1440×816 ≈ 4.7 MB a
+  frame). Fine on a desktop GPU; pixel buffer objects or dmabuf sharing
+  would remove the stall.
+- PSP internal resolution is fixed at 3× (`ppsspp_internal_resolution` in
+  systems.json). Offer 1×–5× in the View menu.
+- Wayland without XWayland uses EGL. The official PPSSPP build initialises
+  OpenGL through GLX (GLEW) and fails there; it would need a build with
+  `GLEW_EGL=1`, or Vulkan support in Emuji.
+- Only OpenGL is offered to cores. Vulkan (better for PS3/RPCS3) is not.
+- `Saves/psp` is PPSSPP's memory stick: game saves are folders named by game
+  code (that's how the PSP stores them), plus PPSSPP's shader cache and
+  NAND folders. Consider moving the cache out of the synced folder.
+
+## Covers (PSP)
+- PSP games are identified by the game code on the disc (UMD_DATA.BIN, or
+  DISC_ID in an eboot), then the cover archive is searched. It has box art
+  for about 1,800 of 4,200 PSP titles, with regional gaps (Lumines EU has
+  none): other editions of the same title are tried.
+- PSP `.chd` is not recognised (it would be taken for PS1). CSO v2 blocks
+  compressed with LZ4 are not read (only matters for identification).
+
 ## Pacing
 - High refresh displays (120/144 Hz) and VRR: vsync pacing is used only when
   the display is within 2% of the core rate, otherwise audio is the clock.
@@ -17,10 +43,14 @@ Things that work for now but should be looked at again later. Newest first.
   frame delay could recover it.
 
 ## Core host
-- Frames are copied twice (core → shared memory → texture). Fine for 2D; for
-  hardware rendering (phase 4) share GPU buffers (dmabuf) instead.
+- Frames are copied twice (core → shared memory → texture), three times for
+  hardware-rendered cores (GPU → readback). See "Hardware rendering".
 - Messages from the core host are translated there, so a language change
-  applies to the next game.
+  applies to the next game. (Until 0.13 they were never translated: the
+  lookup used the wrong context.)
+- Save states are zlib-compressed on disk since 0.13 (raw ones still load).
+  Writing happens on the emulation thread: a big state stalls a few tens of
+  milliseconds.
 
 ## Game identity
 - Same-named games in different folders get "<folder> - <name>" saves
@@ -98,7 +128,8 @@ Things that work for now but should be looked at again later. Newest first.
   renamed automatically). In phase 4, check where each core actually looks:
   LRPS2, for example, expects `<system>/pcsx2/bios/`. Adapt the system
   directory per core rather than asking the user to nest folders.
-- PSP (PPSSPP) needs no BIOS, so it has no Bios subfolder. Nintendo DS can
+- PSP (PPSSPP) needs no BIOS, so it has no Bios subfolder; its support files
+  live in `~/.local/share/emuji/system/psp`. Nintendo DS can
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
