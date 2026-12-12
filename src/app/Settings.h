@@ -40,6 +40,9 @@ class Settings : public QObject {
     Q_PROPERTY(int pspTextureScale READ pspTextureScale WRITE setPspTextureScale NOTIFY pspTextureScaleChanged)
     // Sharpening of the final PSP picture (mostly for videos): 0 off .. 3 strong.
     Q_PROPERTY(int pspSharpen READ pspSharpen WRITE setPspSharpen NOTIFY pspSharpenChanged)
+    // Force smooth (linear) texture filtering in PSP games, also where a game
+    // asks for blocky pixels (menus whose text xBRZ can't reach).
+    Q_PROPERTY(bool pspSmoothTextures READ pspSmoothTextures WRITE setPspSmoothTextures NOTIFY pspSmoothTexturesChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -80,6 +83,8 @@ public:
     QString appVersion() const;
     int pspTextureScale() const;
     int pspSharpen() const;
+    bool pspSmoothTextures() const;
+    void setPspSmoothTextures(bool on);
     void setPspSharpen(int level);
     void setPspTextureScale(int scale);
     QString theme() const;
@@ -128,6 +133,7 @@ Q_SIGNALS:
     void pspScaleChanged();
     void pspTextureScaleChanged();
     void pspSharpenChanged();
+    void pspSmoothTexturesChanged();
     void themeChanged();
     void keyBindingsChanged();
 

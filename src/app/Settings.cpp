@@ -229,7 +229,7 @@ void Settings::setPspTextureScale(int scale)
 
 int Settings::pspSharpen() const
 {
-    return qBound(0, QSettings().value(QStringLiteral("video/pspSharpen"), 2).toInt(), 3);
+    return qBound(0, QSettings().value(QStringLiteral("video/pspSharpen"), 0).toInt(), 3);
 }
 
 void Settings::setPspSharpen(int level)
@@ -239,6 +239,16 @@ void Settings::setPspSharpen(int level)
         return;
     QSettings().setValue(QStringLiteral("video/pspSharpen"), level);
     Q_EMIT pspSharpenChanged();
+}
+
+bool Settings::pspSmoothTextures() const { return QSettings().value(QStringLiteral("video/pspSmoothTextures"), false).toBool(); }
+
+void Settings::setPspSmoothTextures(bool on)
+{
+    if (on == pspSmoothTextures())
+        return;
+    QSettings().setValue(QStringLiteral("video/pspSmoothTextures"), on);
+    Q_EMIT pspSmoothTexturesChanged();
 }
 
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }

@@ -26,8 +26,12 @@ Things that work for now but should be looked at again later. Newest first.
   and 2D art were the low-res part: they're textures made for 480x272.
   0.14.1 upscales textures with xBRZ (default 3×, setting "PSP text and 2D
   art"). Check the result on real games; xBRZ makes some fonts rounder.
-- PSP videos are 480×272 recordings. 0.15 sharpens the final picture
-  (default medium); it applies to the whole frame, not only to videos. It
+- Crisis Core (real game, 0.15): menu text is blocky with or without xBRZ
+  (the texture probably changes every frame, so PPSSPP doesn't upscale it),
+  and the old "medium" sharpening turned the video blur into blocks. 0.15.1:
+  sharpening off by default and much gentler (0.3/0.5/0.8), new "Smooth all
+  PSP textures" (forces Linear filtering). Check both on the menu.
+- PSP videos are 480×272 recordings. 0.15 sharpens the final picture; it applies to the whole frame, not only to videos. It
   could be limited to moments when a video plays if PPSSPP told us, or
   replaced by a proper upscaler (FSR 1 EASU+RCAS) on a frame captured
   before Emuji's own scaling. Strong also brings out video compression

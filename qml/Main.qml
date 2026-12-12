@@ -220,7 +220,8 @@ ApplicationWindow {
 
             // PSP sharpening (mostly for videos, which are 480x272 enlarged):
             // a pass over the finished picture, on the graphics card.
-            readonly property real sharpenAmount: [0, 0.8, 1.6, 2.6][root.settings.pspSharpen]
+            // Kept gentle: stronger amounts turn the blur into steps (blocky video).
+            readonly property real sharpenAmount: [0, 0.3, 0.5, 0.8][root.settings.pspSharpen]
             layer.enabled: sharpenAmount > 0 && root.emulator.running && root.emulator.systemId === "psp"
                            && GraphicsInfo.api !== GraphicsInfo.Software
             layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio),
@@ -461,6 +462,12 @@ ApplicationWindow {
                     onObjectAdded: (index, object) => pspTexMenu.insertItem(index, object)
                     onObjectRemoved: (index, object) => pspTexMenu.removeItem(object)
                 }
+            }
+            MenuItem {
+                text: qsTr("Smooth all PSP textures")
+                checkable: true
+                checked: root.settings.pspSmoothTextures
+                onTriggered: root.settings.pspSmoothTextures = checked
             }
             Menu {
                 id: pspSharpMenu

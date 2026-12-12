@@ -284,8 +284,16 @@ Rectangle {
                         }
                     }
                     SettingRow {
+                        title: qsTr("Smooth all PSP textures")
+                        description: qsTr("Some menus draw their text in blocks that the option above can't reach (it changes every frame). This smooths them; in games with pixel art it can make the graphics softer.")
+                        Switch {
+                            checked: page.settings.pspSmoothTextures
+                            onToggled: page.settings.pspSmoothTextures = checked
+                        }
+                    }
+                    SettingRow {
                         title: qsTr("PSP video sharpening")
-                        description: qsTr("PSP videos are recorded at 480×272 and look blurry when enlarged. This filter makes their edges crisper without adding halos; it also touches the rest of the picture, lightly.")
+                        description: qsTr("PSP videos are recorded at 480×272 and look blurry when enlarged. This filter makes their edges a little crisper without adding halos; it also touches the rest of the picture. Keep it light: strong settings make video blocky.")
                         ComboBox {
                             width: 220
                             background: Rectangle {

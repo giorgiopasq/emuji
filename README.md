@@ -65,7 +65,8 @@ controllers and saves.
   blur. A shader (`shaders/sharpen.frag`) sharpens the finished picture at
   the scale of that blur (about half a PSP pixel), clamped to the
   neighbouring colours so it adds no halos. Settings ▸ Video ▸ PSP video
-  sharpening (default medium); `sharpen_test` renders a frame with it.
+  sharpening (off by default: strong amounts turn the blur into blocks);
+  `sharpen_test` renders a frame with it.
 - **Settings**: a settings page (gear in the library, or Settings ▸
   Settings…) with General, Library and folders, Video (including the PSP
   resolution, which applies during a game too), Controls and About. The
@@ -249,7 +250,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.15.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.15.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

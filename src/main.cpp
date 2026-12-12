@@ -258,6 +258,12 @@ int main(int argc, char *argv[])
     };
     applyPspTextures();
     QObject::connect(&settings, &Settings::pspTextureScaleChanged, &emulator, applyPspTextures);
+    auto applyPspFiltering = [&] {
+        emulator.setOption(QStringLiteral("ppsspp_texture_filtering"),
+                           settings.pspSmoothTextures() ? QStringLiteral("Linear") : QStringLiteral("Auto max quality"));
+    };
+    applyPspFiltering();
+    QObject::connect(&settings, &Settings::pspSmoothTexturesChanged, &emulator, applyPspFiltering);
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
