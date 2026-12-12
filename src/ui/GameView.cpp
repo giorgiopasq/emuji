@@ -3,6 +3,7 @@
 
 #include <QMouseEvent>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QSGImageNode>
 #include <QSGTexture>
 
@@ -15,6 +16,28 @@ GameView::GameView(QQuickItem *parent)
 {
     setFlag(ItemHasContents, true);
     setAcceptedMouseButtons(Qt::LeftButton);
+    connect(this, &QQuickItem::windowChanged, this, &GameView::attachWindow);
+}
+
+void GameView::attachWindow(QQuickWindow *window)
+{
+    if (!window)
+        return;
+    // Each presented frame is a vsync tick for the core host, and asks for
+    // the next frame: while a game runs, the view redraws at the display rate.
+    connect(window, &QQuickWindow::frameSwapped, this, [this] {
+        if (m_emulator && m_emulator->running() && !m_emulator->paused()) {
+            m_emulator->vsyncTick();
+            update();
+        }
+    }, Qt::DirectConnection);
+    auto updateRate = [this, window] {
+        if (m_emulator && window->screen())
+            m_emulator->setDisplayRate(window->screen()->refreshRate());
+    };
+    connect(window, &QWindow::screenChanged, this, updateRate);
+    connect(this, &GameView::emulatorChanged, this, updateRate);
+    updateRate();
 }
 
 void GameView::setEmulator(Emulator *e)
@@ -25,8 +48,9 @@ void GameView::setEmulator(Emulator *e)
         disconnect(m_emulator, nullptr, this, nullptr);
     m_emulator = e;
     if (m_emulator) {
-        connect(m_emulator, &Emulator::frameReady, this, &QQuickItem::update);
         connect(m_emulator, &Emulator::geometryChanged, this, &QQuickItem::update);
+        connect(m_emulator, &Emulator::runningChanged, this, &QQuickItem::update);
+        connect(m_emulator, &Emulator::pausedChanged, this, &QQuickItem::update);
     }
     Q_EMIT emulatorChanged();
     update();

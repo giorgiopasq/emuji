@@ -15,6 +15,7 @@
 #include <thread>
 
 #include "CoverFetcher.h"
+#include "GameIdentity.h"
 #include "core/SystemCatalog.h"
 
 namespace emuji {
@@ -240,9 +241,52 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 Q_EMIT self->scanningChanged();
                 Q_EMIT self->countChanged();
                 self->requestCovers();
+                self->identifyGames(generation);
             },
             Qt::QueuedConnection);
     }).detach();
+}
+
+void LibraryModel::identifyGames(int generation)
+{
+    // Fingerprints in the background, then the index on this thread.
+    QList<std::tuple<QString, QString, QString>> games; // path, system, name
+    for (const Entry &e : std::as_const(m_entries))
+        games.append({e.path, e.systemId, e.title});
+    QPointer<LibraryModel> self(this);
+    auto gen = m_generation;
+    std::thread([self, gen, generation, games] {
+        QList<std::tuple<QString, QString, QString>> identified; // fingerprint, system, name
+        for (const auto &[path, sys, name] : games) {
+            if (gen->load() != generation)
+                return;
+            identified.append({gameFingerprint(path), sys, name});
+        }
+        QMetaObject::invokeMethod(qApp, [self, gen, generation, identified] {
+            if (!self || gen->load() != generation)
+                return;
+            GameIndex index(Paths::dataRoot());
+            const auto renames = index.reconcile(identified);
+            index.save();
+            if (!renames.isEmpty())
+                self->applyRenames(renames.size());
+        }, Qt::QueuedConnection);
+    }).detach();
+}
+
+void LibraryModel::applyRenames(int count)
+{
+    // Saves moved to the new names: refresh what the cards show.
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        e.resumeImage = resumeImageFor(e.systemId, e.title);
+        const QString custom = Paths::customCoverPath(e.systemId, e.title);
+        e.customCover = QFileInfo::exists(custom);
+        e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.title));
+        e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.title);
+    }
+    Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
+    Q_EMIT gamesRenamed(count);
 }
 
 void LibraryModel::refreshResumeImages()

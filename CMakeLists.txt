@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.8.0 LANGUAGES C CXX)
+project(emuji VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,12 +50,14 @@ qt_add_executable(emuji
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
     src/core/CoreDownloader.cpp src/core/CoreDownloader.h
+    src/core/CoreHost.cpp src/core/CoreHost.h src/core/Ipc.h
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
     src/input/InputManager.cpp src/input/InputManager.h
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
+    src/library/GameIdentity.cpp src/library/GameIdentity.h
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -117,7 +119,16 @@ add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp 
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
 add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/core/SystemCatalog.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
 target_include_directories(library_cover_test PRIVATE src)
 target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/SystemCatalog.cpp src/input/InputManager.cpp)
+target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET})
+qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
+target_include_directories(rename_test PRIVATE src)
+target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
+qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)

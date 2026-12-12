@@ -108,7 +108,7 @@ void AudioOutput::push(const int16_t *samples, size_t frames)
     const double ratio = 1.0 + std::clamp(error, -1.0, 1.0) * 0.005;
     // A ratio > 1 consumes input faster; include the fractional part of the core rate.
     const double base = m_sourceRate / m_sourceRateInt;
-    SDL_SetAudioStreamFrequencyRatio(m_stream, static_cast<float>(base * ratio));
+    SDL_SetAudioStreamFrequencyRatio(m_stream, static_cast<float>(base * ratio * m_rateCorrection));
 
     SDL_PutAudioStreamData(m_stream, samples, static_cast<int>(frames * 2 * sizeof(int16_t)));
 }

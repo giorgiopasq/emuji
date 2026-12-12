@@ -1,63 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Emulator.h"
 
-#include <SDL3/SDL.h>
-
-#include <QBuffer>
+#include <QCoreApplication>
 #include <QDir>
-#include <QFile>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QLoggingCategory>
-#include <QMetaObject>
-#include <QSaveFile>
+#include <QSocketNotifier>
 
 #include <algorithm>
-#include <chrono>
+#include <csignal>
+#include <cstring>
+#include <spawn.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
 
-#include "LibretroCore.h"
+#include "Ipc.h"
 #include "SystemCatalog.h"
-#include "audio/AudioOutput.h"
+
+extern char **environ;
 
 Q_LOGGING_CATEGORY(lcEmu, "emuji.emulator", QtInfoMsg)
 
 namespace emuji {
-
-namespace {
-
-bool writeFileAtomic(const QString &path, const QByteArray &data)
-{
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly))
-        return false;
-    f.write(data);
-    return f.commit();
-}
-
-QByteArray readFile(const QString &path)
-{
-    QFile f(path);
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-QString slotName(int slot)
-{
-    return slot < 0 ? QStringLiteral("auto") : QStringLiteral("slot%1").arg(slot);
-}
-
-} // namespace
-
-// Everything owned by the emulation thread for one running game.
-struct Session {
-    LibretroCore core;
-    AudioOutput audio;
-    const SystemDef *system = nullptr;
-    QString gameId;
-    QString sramPath;
-    QString stateDir;
-    QByteArray lastSram;
-    QImage lastFrame;
-    bool audioOk = false;
-};
 
 Emulator::Emulator(QObject *parent)
     : QObject(parent)
@@ -67,7 +35,7 @@ Emulator::Emulator(QObject *parent)
 
 Emulator::~Emulator()
 {
-    stop();
+    stopAndWait();
 }
 
 void Emulator::setError(const QString &e)
@@ -76,34 +44,17 @@ void Emulator::setError(const QString &e)
     Q_EMIT errorChanged();
 }
 
-void Emulator::post(std::function<void(Session &)> fn)
+void Emulator::send(const ipc::Packet &p)
 {
-    if (!m_running.load())
-        return;
-    std::lock_guard lock(m_queueMutex);
-    m_queue.push_back(std::move(fn));
-}
-
-void Emulator::drainQueue(Session &s)
-{
-    std::deque<std::function<void(Session &)>> pending;
-    {
-        std::lock_guard lock(m_queueMutex);
-        pending.swap(m_queue);
-    }
-    for (auto &fn : pending)
-        fn(s);
-}
-
-void Emulator::notify(std::function<void()> fn)
-{
-    QMetaObject::invokeMethod(this, std::move(fn), Qt::QueuedConnection);
+    const int fd = m_sock.load();
+    if (fd >= 0)
+        ::send(fd, &p, sizeof p, MSG_NOSIGNAL | MSG_DONTWAIT);
 }
 
 bool Emulator::start(const QString &romPath, bool resume)
 {
-    if (m_running.load() || m_thread.joinable())
-        stop();
+    if (m_pid > 0)
+        stopAndWait();
 
     const QFileInfo fi(romPath);
     if (!fi.exists()) {
@@ -124,313 +75,343 @@ bool Emulator::start(const QString &romPath, bool resume)
         return false;
     }
     QString stem;
-    if (SystemCatalog::findCore(*system, &stem).isEmpty()) {
+    const QString corePath = SystemCatalog::findCore(*system, &stem);
+    if (corePath.isEmpty()) {
         setError(tr("No emulator installed for %1 (looked for: %2)")
                      .arg(system->name, system->cores.join(QStringLiteral(", "))));
         return false;
     }
 
-    m_gameTitle = fi.completeBaseName();
+    // --- shared memory + socket ----------------------------------------
+    int sv[2];
+    if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv) != 0) {
+        setError(QStringLiteral("socketpair: %1").arg(QString::fromLocal8Bit(strerror(errno))));
+        return false;
+    }
+    m_framesFd = ::memfd_create("emuji-frames", MFD_CLOEXEC);
+    if (m_framesFd < 0 || ::ftruncate(m_framesFd, off_t(ipc::kFramesBytes)) != 0) {
+        setError(QStringLiteral("memfd: %1").arg(QString::fromLocal8Bit(strerror(errno))));
+        ::close(sv[0]);
+        ::close(sv[1]);
+        cleanup();
+        return false;
+    }
+    m_frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, m_framesFd, 0);
+    auto *header = static_cast<ipc::FramesHeader *>(m_frames);
+    header->middle.store(1); // producer starts with 0, consumer with 2
+    m_front = 2;
+    m_frame = QImage();
+
+    // --- start the core host -------------------------------------------
+    const QString gameId = fi.completeBaseName();
+    // The core host is this same program; tests can point elsewhere.
+    const QString hostBinary = qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
+    QStringList args = {
+        hostBinary,
+        QStringLiteral("--core-host"),
+        QStringLiteral("--rom"), fi.absoluteFilePath(),
+        QStringLiteral("--system"), system->id,
+        QStringLiteral("--core"), corePath,
+        QStringLiteral("--system-dir"), Paths::systemDir(*system),
+        QStringLiteral("--save-dir"), Paths::saveDir(system->id),
+        QStringLiteral("--sram"), QDir(Paths::saveDir(system->id)).filePath(gameId + QStringLiteral(".srm")),
+        QStringLiteral("--state-dir"), Paths::statePath(system->id, gameId),
+        QStringLiteral("--language"), m_language,
+        QStringLiteral("--display-hz"), QString::number(m_displayHz),
+    };
+    if (resume)
+        args << QStringLiteral("--resume");
+
+    std::vector<QByteArray> argBytes;
+    for (const QString &a : std::as_const(args))
+        argBytes.push_back(QFile::encodeName(a));
+    std::vector<char *> argv;
+    for (auto &b : argBytes)
+        argv.push_back(b.data());
+    argv.push_back(nullptr);
+
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, sv[1], ipc::kSocketFd);
+    posix_spawn_file_actions_adddup2(&actions, m_framesFd, ipc::kFramesFd);
+    pid_t pid = -1;
+    const int rc = posix_spawn(&pid, argv[0], &actions, nullptr, argv.data(), environ);
+    posix_spawn_file_actions_destroy(&actions);
+    ::close(sv[1]);
+    if (rc != 0) {
+        ::close(sv[0]);
+        cleanup();
+        setError(QStringLiteral("posix_spawn: %1").arg(QString::fromLocal8Bit(strerror(rc))));
+        return false;
+    }
+    m_pid = pid;
+    m_sock = sv[0];
+    m_notifier = new QSocketNotifier(sv[0], QSocketNotifier::Read, this);
+    connect(m_notifier, &QSocketNotifier::activated, this, &Emulator::readPackets);
+
+    m_gameTitle = gameId;
     m_systemName = system->name;
+    m_coreName = stem;
     m_keyboardProfile = system->keyboardProfile;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
-    m_coreName = stem;
+    m_sentKeys = 0;
+    m_stopSent = false;
+    m_started = false;
     m_error.clear();
     Q_EMIT errorChanged();
     Q_EMIT gameChanged();
 
-    m_stopRequested = false;
     m_paused = false;
     m_running = true;
+    m_vsync = false;
     Q_EMIT runningChanged();
     Q_EMIT pausedChanged();
-
-    m_thread = std::thread(&Emulator::threadMain, this, fi.absoluteFilePath(), resume);
+    Q_EMIT vsyncChanged();
     return true;
+}
+
+void Emulator::readPackets()
+{
+    const int fd = m_sock.load();
+    if (fd < 0)
+        return;
+    for (;;) {
+        ipc::Packet p{};
+        const ssize_t n = ::recv(fd, &p, sizeof p, MSG_DONTWAIT);
+        if (n == 0) { // the core host closed the socket: it exited
+            hostExited();
+            return;
+        }
+        if (n < 0)
+            return; // EAGAIN: nothing more for now
+        if (n != ssize_t(sizeof p))
+            continue;
+        switch (p.type) {
+        case ipc::Msg::Started:
+            m_started = true;
+            m_aspect = p.e > 0 ? p.e : m_aspect;
+            Q_EMIT geometryChanged();
+            break;
+        case ipc::Msg::Geometry:
+            if (p.e > 0) {
+                m_aspect = p.e;
+                Q_EMIT geometryChanged();
+            }
+            break;
+        case ipc::Msg::Text: Q_EMIT message(QString::fromUtf8(p.text)); break;
+        case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
+        case ipc::Msg::Hotkey: togglePause(); break;
+        case ipc::Msg::Pacing:
+            m_vsync = p.a != 0;
+            Q_EMIT vsyncChanged();
+            break;
+        default: break;
+        }
+    }
+}
+
+void Emulator::hostExited()
+{
+    int status = 0;
+    pid_t r = 0;
+    // The socket closes a moment before the process is fully gone.
+    for (int i = 0; i < 200 && (r = ::waitpid(m_pid, &status, WNOHANG)) == 0; ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    if (r == 0) {
+        ::kill(m_pid, SIGKILL);
+        ::waitpid(m_pid, &status, 0);
+    }
+    const bool crashed = WIFSIGNALED(status) || (WIFEXITED(status) && WEXITSTATUS(status) != 0);
+    if (crashed && m_error.isEmpty()) {
+        if (WIFSIGNALED(status))
+            setError(tr("The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.")
+                         .arg(WTERMSIG(status)));
+        else
+            setError(tr("The emulator could not run this game."));
+    }
+    if (crashed)
+        Q_EMIT message(m_error);
+    qCInfo(lcEmu) << "Core host terminato, stato" << status;
+    m_pid = -1;
+    cleanup();
+    m_running = false;
+    m_vsync = false;
+    setFastForward(false);
+    Q_EMIT vsyncChanged();
+    Q_EMIT runningChanged();
+    Q_EMIT finished();
+}
+
+void Emulator::cleanup()
+{
+    if (m_notifier) {
+        m_notifier->setEnabled(false);
+        m_notifier->deleteLater();
+        m_notifier = nullptr;
+    }
+    const int fd = m_sock.exchange(-1);
+    if (fd >= 0)
+        ::close(fd);
+    if (m_frames) {
+        ::munmap(m_frames, ipc::kFramesBytes);
+        m_frames = nullptr;
+    }
+    if (m_framesFd >= 0) {
+        ::close(m_framesFd);
+        m_framesFd = -1;
+    }
 }
 
 void Emulator::stop()
 {
-    if (!m_thread.joinable())
+    if (m_pid <= 0 || m_stopSent)
         return;
-    m_stopRequested = true;
-    m_thread.join();
+    m_stopSent = true;
+    send({ipc::Msg::Stop});
+}
+
+void Emulator::stopAndWait()
+{
+    if (m_pid <= 0)
+        return;
+    stop();
+    // The host saves and exits; give it time, then insist.
+    QElapsedTimer t;
+    t.start();
+    int status = 0;
+    while (::waitpid(m_pid, &status, WNOHANG) == 0) {
+        if (t.elapsed() > 8000) {
+            ::kill(m_pid, SIGKILL);
+            ::waitpid(m_pid, &status, 0);
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    m_pid = -1;
+    cleanup();
+    m_running = false;
+    Q_EMIT runningChanged();
+    Q_EMIT finished();
 }
 
 void Emulator::togglePause()
 {
-    setPaused(!m_paused.load());
+    setPaused(!m_paused);
 }
 
 void Emulator::setPaused(bool paused)
 {
-    if (!m_running.load() || m_paused.load() == paused)
+    if (!m_running || m_paused == paused)
         return;
     m_paused = paused;
+    ipc::Packet p{ipc::Msg::Pause};
+    p.a = paused;
+    send(p);
     Q_EMIT pausedChanged();
 }
 
 void Emulator::saveState(int slot)
 {
-    post([this, slot](Session &s) {
-        const QByteArray data = s.core.serialize();
-        if (data.isEmpty()) {
-            notify([this] { Q_EMIT message(tr("This system does not support quick saves")); });
-            return;
-        }
-        const QString base = QDir(s.stateDir).filePath(slotName(slot));
-        const bool ok = writeFileAtomic(base + QStringLiteral(".state"), data);
-        if (!s.lastFrame.isNull())
-            s.lastFrame.save(base + QStringLiteral(".png"));
-        notify([this, ok, slot] {
-            Q_EMIT message(ok ? tr("Quick save %1 created").arg(slot)
-                              : tr("Could not write the quick save"));
-        });
-    });
+    ipc::Packet p{ipc::Msg::SaveState};
+    p.a = slot;
+    send(p);
 }
 
 void Emulator::loadState(int slot)
 {
-    post([this, slot](Session &s) {
-        const QByteArray data = readFile(QDir(s.stateDir).filePath(slotName(slot) + QStringLiteral(".state")));
-        const bool ok = !data.isEmpty() && s.core.unserialize(data);
-        if (ok)
-            s.audio.clear();
-        notify([this, ok, slot] {
-            Q_EMIT message(ok ? tr("Quick save %1 loaded").arg(slot)
-                              : tr("No quick save in slot %1").arg(slot));
-        });
-    });
+    ipc::Packet p{ipc::Msg::LoadState};
+    p.a = slot;
+    send(p);
 }
 
 void Emulator::reset()
 {
-    post([this](Session &s) {
-        s.core.reset();
-        notify([this] { Q_EMIT message(tr("Game restarted")); });
-    });
+    send({ipc::Msg::Reset});
 }
 
 void Emulator::setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps)
 {
     m_keyMaps = maps;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
+    sendKeys();
 }
 
-void Emulator::keyEvent(int key, bool pressed) { m_input->setKey(key, pressed); }
+void Emulator::sendKeys()
+{
+    const uint32_t bits = m_input->keyboardBits();
+    if (bits == m_sentKeys)
+        return;
+    m_sentKeys = bits;
+    ipc::Packet p{ipc::Msg::Keys};
+    p.a = int32_t(bits);
+    send(p);
+}
+
+void Emulator::keyEvent(int key, bool pressed)
+{
+    m_input->setKey(key, pressed);
+    sendKeys();
+}
 
 void Emulator::clearKeys()
 {
     m_input->clearKeys();
+    sendKeys();
     setFastForward(false);
 }
 
 void Emulator::setFastForward(bool on)
 {
-    if (m_fastForward.load() == on)
+    if (m_fastForward == on)
         return;
     m_fastForward = on;
+    ipc::Packet p{ipc::Msg::FastForward};
+    p.a = on;
+    send(p);
     Q_EMIT fastForwardChanged();
 }
 
 void Emulator::pointerEvent(double nx, double ny, bool pressed)
 {
     auto toRetro = [](double v) { return static_cast<int>(std::clamp(v, 0.0, 1.0) * 0xFFFE) - 0x7FFF; };
-    m_input->setPointer(toRetro(nx), toRetro(ny), pressed);
+    ipc::Packet p{ipc::Msg::Pointer};
+    p.a = toRetro(nx);
+    p.b = toRetro(ny);
+    p.c = pressed;
+    send(p);
 }
 
-QImage Emulator::currentFrame() const
+void Emulator::setDisplayRate(double hz)
 {
-    std::lock_guard lock(m_frameMutex);
-    m_framePending.store(false);
-    return m_frame;
-}
-
-void Emulator::threadMain(QString romPath, bool resume)
-{
-    using clock = std::chrono::steady_clock;
-
-    Session s;
-    const QFileInfo fi(romPath);
-    s.system = SystemCatalog::instance().byExtension(fi.suffix());
-    s.gameId = fi.completeBaseName();
-    s.sramPath = QDir(Paths::saveDir(s.system->id)).filePath(s.gameId + QStringLiteral(".srm"));
-    s.stateDir = Paths::stateDir(s.system->id, s.gameId);
-
-    auto fail = [this](const QString &e) {
-        notify([this, e] {
-            setError(e);
-            m_running = false;
-            Q_EMIT runningChanged();
-            Q_EMIT finished();
-        });
-    };
-
-    // --- wire the core to the app ---------------------------------------
-    LibretroCore::Host host;
-    host.onFrame = [this, &s](const QImage &frame) {
-        s.lastFrame = frame;
-        {
-            std::lock_guard lock(m_frameMutex);
-            m_frame = frame.copy(); // the core reuses its buffer
-        }
-        if (!m_framePending.exchange(true))
-            notify([this] { Q_EMIT frameReady(); });
-    };
-    host.onAudio = [&s](const int16_t *samples, size_t frames) { s.audio.push(samples, frames); };
-    host.onPollInput = [] {}; // polled once per frame below
-    host.onInputState = [this](unsigned port, unsigned device, unsigned index, unsigned id) {
-        return m_input->state(port, device, index, id);
-    };
-    host.onRumble = [this](unsigned port, uint16_t strong, uint16_t weak) { m_input->rumble(port, strong, weak); };
-    host.onMessage = [this](const QString &text, int) { notify([this, text] { Q_EMIT message(text); }); };
-    host.onAvInfoChanged = [this](const AvInfo &av) {
-        double aspect = av.aspectRatio;
-        if (aspect <= 0 && av.baseHeight > 0)
-            aspect = double(av.baseWidth) / av.baseHeight;
-        if (aspect > 0) {
-            m_aspect = aspect;
-            notify([this] { Q_EMIT geometryChanged(); });
-        }
-    };
-
-    s.core.setHost(host);
-    s.core.setSystemDirectory(Paths::systemDir(*s.system));
-    s.core.setSaveDirectory(Paths::saveDir(s.system->id));
-    s.core.setOptionOverrides(s.system->options);
-
-    QString error;
-    const QString corePath = SystemCatalog::findCore(*s.system);
-    if (!s.core.load(corePath, &error) || !s.core.loadGame(romPath, &error)) {
-        fail(error);
+    if (hz == m_displayHz)
         return;
-    }
+    m_displayHz = hz;
+    ipc::Packet p{ipc::Msg::DisplayRate};
+    p.d = hz;
+    send(p);
+}
 
-    // Battery save
-    s.lastSram = readFile(s.sramPath);
-    if (!s.lastSram.isEmpty())
-        s.core.setSaveRam(s.lastSram);
+void Emulator::vsyncTick()
+{
+    send({ipc::Msg::Tick});
+}
 
-    // Audio is the master clock; without a device we fall back to a timer.
-    s.audioOk = s.audio.open(s.core.avInfo().sampleRate);
-
-    // Gamepads
-    m_input->setHotkeyHandler([this](InputManager::Hotkey k) {
-        if (k == InputManager::Hotkey::TogglePause)
-            notify([this] { togglePause(); });
-    });
-    m_input->setConnectionHandler([this](const QString &text) { notify([this, text] { Q_EMIT message(text); }); });
-    m_input->initGamepads();
-
-    // Resume where the player left off
-    const QString autoState = QDir(s.stateDir).filePath(QStringLiteral("auto.state"));
-    if (resume && QFileInfo::exists(autoState)) {
-        const QByteArray data = readFile(autoState);
-        bool ok = s.core.unserialize(data);
-        if (!ok) { // some cores need one frame before accepting a state
-            s.core.run();
-            ok = s.core.unserialize(data);
-        }
-        if (ok)
-            notify([this] { Q_EMIT message(tr("Resumed where you left off")); });
-    }
-
-    // --- main loop ------------------------------------------------------
-    const double fps = s.core.avInfo().fps > 0 ? s.core.avInfo().fps : 60.0;
-    const auto frameTime = std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / fps));
-    auto nextFrame = clock::now();
-    bool wasPaused = false;
-    bool wasFast = false;
-    int fpsFrames = 0;
-    auto fpsStart = clock::now();
-    int frameCounter = 0;
-
-    while (!m_stopRequested.load()) {
-        drainQueue(s);
-
-        if (m_paused.load()) {
-            if (!wasPaused) {
-                s.audio.setPaused(true);
-                wasPaused = true;
-            }
-            m_input->poll(); // keep the guide button alive
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            nextFrame = clock::now();
-            continue;
-        }
-        if (wasPaused) {
-            s.audio.clear();
-            s.audio.setPaused(false);
-            wasPaused = false;
-        }
-
-        // Fast forward (held key): kFastForwardSpeed times faster; the audio
-        // plays faster too and keeps being the clock.
-        const bool fast = m_fastForward.load();
-        if (fast != wasFast) {
-            s.core.setFastForwarding(fast);
-            s.audio.setSpeed(fast ? kFastForwardSpeed : 1.0);
-            if (!fast)
-                s.audio.clear(); // leftover sped-up audio would add latency
-            nextFrame = clock::now();
-            wasFast = fast;
-        }
-
-        m_input->poll();
-        s.core.run();
-
-        // Diagnostics: QT_LOGGING_RULES="emuji.emulator.debug=true" prints the real frame rate.
-        ++fpsFrames;
-        if (clock::now() - fpsStart >= std::chrono::seconds(1)) {
-            qCDebug(lcEmu) << "fps" << fpsFrames << (fast ? "(fast forward)" : "");
-            fpsFrames = 0;
-            fpsStart = clock::now();
-        }
-
-        // Flush battery saves every ~5 seconds when they change.
-        if (++frameCounter % 300 == 0) {
-            const QByteArray sram = s.core.saveRam();
-            if (!sram.isEmpty() && sram != s.lastSram && writeFileAtomic(s.sramPath, sram))
-                s.lastSram = sram;
-        }
-
-        // Pacing
-        if (s.audioOk) {
-            const auto deadline = clock::now() + std::chrono::milliseconds(100);
-            while (s.audio.queuedMs() > AudioOutput::kTargetMs && clock::now() < deadline
-                   && !m_stopRequested.load())
-                std::this_thread::sleep_for(std::chrono::microseconds(500));
-        } else {
-            nextFrame += fast ? frameTime / kFastForwardSpeed : frameTime;
-            const auto now = clock::now();
-            if (nextFrame < now - frameTime * 4)
-                nextFrame = now; // we fell far behind, do not try to catch up
-            std::this_thread::sleep_until(nextFrame);
+QImage Emulator::currentFrame()
+{
+    if (!m_frames)
+        return m_frame;
+    auto *header = static_cast<ipc::FramesHeader *>(m_frames);
+    if (header->middle.load(std::memory_order_acquire) & ipc::kDirty) {
+        m_front = header->middle.exchange(m_front, std::memory_order_acq_rel) & 3u;
+        const ipc::FrameMeta meta = header->meta[m_front];
+        if (meta.width && meta.height && meta.width <= ipc::kMaxWidth && meta.height <= ipc::kMaxHeight) {
+            // Copy out of shared memory: the producer reuses the buffer later.
+            const QImage view(ipc::bufferAt(m_frames, m_front), int(meta.width), int(meta.height),
+                              int(meta.stride), QImage::Format_RGB32);
+            m_frame = view.copy();
         }
     }
-
-    // --- shutdown: never lose progress ----------------------------------
-    drainQueue(s);
-    const QByteArray state = s.core.serialize();
-    if (!state.isEmpty()) {
-        writeFileAtomic(autoState, state);
-        if (!s.lastFrame.isNull())
-            s.lastFrame.save(QDir(s.stateDir).filePath(QStringLiteral("auto.png")));
-    }
-    const QByteArray sram = s.core.saveRam();
-    if (!sram.isEmpty() && sram != s.lastSram)
-        writeFileAtomic(s.sramPath, sram);
-
-    s.audio.close();
-    m_input->shutdownGamepads();
-    s.core.unloadGame();
-
-    notify([this] {
-        m_running = false;
-        setFastForward(false);
-        Q_EMIT runningChanged();
-        Q_EMIT finished();
-    });
+    return m_frame;
 }
 
 } // namespace emuji

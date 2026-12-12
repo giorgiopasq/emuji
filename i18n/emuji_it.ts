@@ -141,135 +141,140 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 </context>
 <context>
     <name>Main</name>
+    <message numerus="yes">
+        <location filename="../qml/Main.qml" line="74" />
+        <source>%n renamed game(s) recognised: saves updated</source>
+        <translation><numerusform>%n gioco rinominato riconosciuto: salvataggi aggiornati</numerusform><numerusform>%n giochi rinominati riconosciuti: salvataggi aggiornati</numerusform></translation>
+    </message>
     <message>
-        <location filename="../qml/Main.qml" line="116" />
+        <location filename="../qml/Main.qml" line="123" />
         <source>This image cannot be used as a cover</source>
         <translation>Questa immagine non può essere usata come copertina</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="220" />
-        <location filename="../qml/Main.qml" line="238" />
-        <location filename="../qml/Main.qml" line="279" />
+        <location filename="../qml/Main.qml" line="227" />
+        <location filename="../qml/Main.qml" line="245" />
+        <location filename="../qml/Main.qml" line="286" />
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="221" />
-        <location filename="../qml/Main.qml" line="242" />
-        <location filename="../qml/Main.qml" line="283" />
+        <location filename="../qml/Main.qml" line="228" />
+        <location filename="../qml/Main.qml" line="249" />
+        <location filename="../qml/Main.qml" line="290" />
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="222" />
-        <location filename="../qml/Main.qml" line="243" />
-        <location filename="../qml/Main.qml" line="284" />
+        <location filename="../qml/Main.qml" line="229" />
+        <location filename="../qml/Main.qml" line="250" />
+        <location filename="../qml/Main.qml" line="291" />
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="223" />
-        <location filename="../qml/Main.qml" line="244" />
-        <location filename="../qml/Main.qml" line="285" />
+        <location filename="../qml/Main.qml" line="230" />
+        <location filename="../qml/Main.qml" line="251" />
+        <location filename="../qml/Main.qml" line="292" />
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="224" />
-        <location filename="../qml/Main.qml" line="247" />
+        <location filename="../qml/Main.qml" line="231" />
+        <location filename="../qml/Main.qml" line="254" />
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="224" />
-        <location filename="../qml/Main.qml" line="247" />
-        <location filename="../qml/Main.qml" line="295" />
+        <location filename="../qml/Main.qml" line="231" />
+        <location filename="../qml/Main.qml" line="254" />
+        <location filename="../qml/Main.qml" line="302" />
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="225" />
-        <location filename="../qml/Main.qml" line="265" />
-        <location filename="../qml/Main.qml" line="287" />
+        <location filename="../qml/Main.qml" line="232" />
+        <location filename="../qml/Main.qml" line="272" />
+        <location filename="../qml/Main.qml" line="294" />
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="238" />
-        <location filename="../qml/Main.qml" line="279" />
+        <location filename="../qml/Main.qml" line="245" />
+        <location filename="../qml/Main.qml" line="286" />
         <source>Pause</source>
         <translation>Pausa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="251" />
-        <location filename="../qml/Main.qml" line="297" />
+        <location filename="../qml/Main.qml" line="258" />
+        <location filename="../qml/Main.qml" line="304" />
         <source>Integer scaling</source>
         <translation>Scala intera</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="257" />
-        <location filename="../qml/Main.qml" line="303" />
+        <location filename="../qml/Main.qml" line="264" />
+        <location filename="../qml/Main.qml" line="310" />
         <source>Smooth pixels</source>
         <translation>Pixel smussati</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="263" />
-        <location filename="../qml/Main.qml" line="315" />
+        <location filename="../qml/Main.qml" line="270" />
+        <location filename="../qml/Main.qml" line="322" />
         <source>Keyboard controls…</source>
         <translation>Comandi da tastiera…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="264" />
+        <location filename="../qml/Main.qml" line="271" />
         <source>Settings…</source>
         <translation>Impostazioni…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="273" />
+        <location filename="../qml/Main.qml" line="280" />
         <source>&amp;Game</source>
         <translation>&amp;Gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="288" />
+        <location filename="../qml/Main.qml" line="295" />
         <source>Quit Emuji</source>
         <translation>Esci da Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="291" />
+        <location filename="../qml/Main.qml" line="298" />
         <source>&amp;View</source>
         <translation>&amp;Visualizza</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="311" />
+        <location filename="../qml/Main.qml" line="318" />
         <source>&amp;Settings</source>
         <translation>&amp;Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="317" />
+        <location filename="../qml/Main.qml" line="324" />
         <source>Download cover art automatically</source>
         <translation>Scarica automaticamente le copertine</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="324" />
+        <location filename="../qml/Main.qml" line="331" />
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="339" />
+        <location filename="../qml/Main.qml" line="346" />
         <source>Folders and language…</source>
         <translation>Cartelle e lingua…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="379" />
+        <location filename="../qml/Main.qml" line="386" />
         <source>Downloading the %1 emulator…</source>
         <translation>Scarico l'emulatore per %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="392" />
+        <location filename="../qml/Main.qml" line="399" />
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la prima volta: il gioco parte appena è pronto.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="396" />
+        <location filename="../qml/Main.qml" line="403" />
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
@@ -549,57 +554,70 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="110" />
+        <location filename="../src/core/Emulator.cpp" line="61" />
         <source>File not found: %1</source>
         <translation>File non trovato: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="115" />
+        <location filename="../src/core/Emulator.cpp" line="66" />
         <source>No system uses .%1 files</source>
         <translation>Nessun sistema usa file .%1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="119" />
+        <location filename="../src/core/Emulator.cpp" line="70" />
         <source>%1 needs hardware rendering, which comes in a later phase</source>
         <translation>%1 richiede il rendering hardware, previsto in una fase successiva</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="128" />
+        <location filename="../src/core/Emulator.cpp" line="80" />
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Nessun emulatore installato per %1 (cercati: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="178" />
-        <source>This system does not support quick saves</source>
-        <translation>Questo sistema non supporta i salvataggi rapidi</translation>
+        <location filename="../src/core/Emulator.cpp" line="227" />
+        <source>The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.</source>
+        <translation>L'emulatore si è chiuso in modo imprevisto (segnale %1). I salvataggi fino a pochi secondi fa sono al sicuro.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="186" />
-        <source>Quick save %1 created</source>
-        <translation>Salvataggio rapido %1 creato</translation>
+        <location filename="../src/core/Emulator.cpp" line="230" />
+        <source>The emulator could not run this game.</source>
+        <translation>L'emulatore non è riuscito ad avviare questo gioco.</translation>
     </message>
+</context>
+<context>
+    <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="187" />
-        <source>Could not write the quick save</source>
-        <translation>Impossibile scrivere il salvataggio rapido</translation>
-    </message>
-    <message>
-        <location filename="../src/core/Emulator.cpp" line="200" />
-        <source>Quick save %1 loaded</source>
-        <translation>Salvataggio rapido %1 caricato</translation>
-    </message>
-    <message>
-        <location filename="../src/core/Emulator.cpp" line="201" />
-        <source>No quick save in slot %1</source>
-        <translation>Nessun salvataggio rapido nello slot %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/Emulator.cpp" line="210" />
+        <location filename="../src/core/CoreHost.cpp" line="180" />
         <source>Game restarted</source>
         <translation>Gioco riavviato</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="335" />
+        <location filename="../src/core/CoreHost.cpp" line="185" />
+        <source>This system does not support quick saves</source>
+        <translation>Questo sistema non supporta i salvataggi rapidi</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="192" />
+        <source>Quick save %1 created</source>
+        <translation>Salvataggio rapido %1 creato</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="192" />
+        <source>Could not write the quick save</source>
+        <translation>Impossibile scrivere il salvataggio rapido</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="200" />
+        <source>Quick save %1 loaded</source>
+        <translation>Salvataggio rapido %1 caricato</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="200" />
+        <source>No quick save in slot %1</source>
+        <translation>Nessun salvataggio rapido nello slot %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="294" />
         <source>Resumed where you left off</source>
         <translation>Ripreso dal punto in cui eri rimasto</translation>
     </message>

@@ -25,6 +25,7 @@
 
 #include "app/Settings.h"
 #include "core/CoreDownloader.h"
+#include "core/CoreHost.h"
 #include "core/Emulator.h"
 #include "core/LibretroCore.h"
 #include "core/SystemCatalog.h"
@@ -143,6 +144,16 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng)
 
 int main(int argc, char *argv[])
 {
+    // Core host: the child process that runs a game (see Emulator / CoreHost).
+    for (int i = 1; i < argc; ++i) {
+        if (qstrcmp(argv[i], "--core-host") == 0) {
+            QCoreApplication host(argc, argv);
+            QCoreApplication::setOrganizationName(QStringLiteral("emuji"));
+            QCoreApplication::setApplicationName(QStringLiteral("emuji"));
+            return runCoreHost(QCoreApplication::arguments());
+        }
+    }
+
     // Self-test runs without any window.
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--selftest") == 0) {
@@ -196,6 +207,8 @@ int main(int argc, char *argv[])
     };
     applyKeyMaps();
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
+    emulator.setLanguage(settings.language());
+    QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
     library.setCoverFetching(settings.autoCovers());
@@ -221,7 +234,7 @@ int main(int argc, char *argv[])
                                   Q_ARG(QVariant, args.first()), Q_ARG(QVariant, !parser.isSet(noResume)));
     }
 
-    QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stop);
+    QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stopAndWait);
     installQuitOnSignal(app);
 
     // Development aid: EMUJI_DEBUG_GRAB="seconds:file.png" saves a screenshot of the window.

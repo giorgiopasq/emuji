@@ -47,6 +47,7 @@ protected:
 
 private:
     void sendPointer(const QPointF &pos, bool pressed);
+    void attachWindow(QQuickWindow *window);
 
     QPointer<Emulator> m_emulator;
     QSize m_frameSize;

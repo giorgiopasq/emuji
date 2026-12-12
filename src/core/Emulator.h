@@ -1,29 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - runs one game on a dedicated emulation thread.
+// Emuji - runs one game in a separate core host process.
 //
-// The Emulator object lives on the GUI thread and is exposed to QML. It owns
-// a std::thread that does everything libretro-related: loading the core,
-// running frames, audio, gamepads, saves. Audio is the master clock: the
-// thread runs a frame, then waits while enough audio is queued.
+// The Emulator object lives on the GUI thread and is exposed to QML. It
+// starts "emuji --core-host" for each game, sends it commands, keyboard
+// state and vsync ticks over a socket, and reads frames from shared memory.
+// If the core crashes, the app shows an error and keeps running.
 #pragma once
 
+#include <QHash>
 #include <QImage>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
 #include <atomic>
-#include <deque>
-#include <functional>
 #include <memory>
-#include <mutex>
-#include <thread>
+#include <sys/types.h>
 
 #include "input/InputManager.h"
 
+class QSocketNotifier;
+
 namespace emuji {
 
-struct Session; // emulation-thread state, defined in Emulator.cpp
+namespace ipc { struct Packet; }
 
 class Emulator : public QObject {
     Q_OBJECT
@@ -34,6 +35,7 @@ class Emulator : public QObject {
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
     Q_PROPERTY(bool fastForward READ fastForward WRITE setFastForward NOTIFY fastForwardChanged)
     Q_PROPERTY(int fastForwardSpeed READ fastForwardSpeed CONSTANT)
+    Q_PROPERTY(bool vsync READ vsync NOTIFY vsyncChanged)
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
@@ -47,7 +49,10 @@ public:
 
     // Starts the game; returns false (and sets errorString) if it cannot even try.
     Q_INVOKABLE bool start(const QString &romPath, bool resume = true);
+    // Asks the game to save and close (asynchronous).
     Q_INVOKABLE void stop();
+    // Same, waiting for the core host to finish (application exit).
+    void stopAndWait();
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void setPaused(bool paused);
     Q_INVOKABLE void saveState(int slot);
@@ -57,67 +62,77 @@ public:
     // GUI -> input
     Q_INVOKABLE void keyEvent(int key, bool pressed);
     Q_INVOKABLE void clearKeys();
-    // Keyboard maps by profile ("nintendo", "playstation"); the running
-    // system picks its own.
-    void setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps);
-    // Held-key fast forward.
-    Q_INVOKABLE void setFastForward(bool on);
-    bool fastForward() const { return m_fastForward.load(); }
-    int fastForwardSpeed() const { return kFastForwardSpeed; }
-    static constexpr int kFastForwardSpeed = 4; // times normal speed, at most
     Q_INVOKABLE void pointerEvent(double nx, double ny, bool pressed); // nx, ny in 0..1
+    Q_INVOKABLE void setFastForward(bool on);
 
-    bool running() const { return m_running.load(); }
-    bool paused() const { return m_paused.load(); }
+    // Keyboard maps by profile ("nintendo", "playstation").
+    void setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps);
+    // UI language, for the messages the core host sends.
+    void setLanguage(const QString &code) { m_language = code; }
+    // Refresh rate of the screen showing the game.
+    void setDisplayRate(double hz);
+    // Called by the view after each presented frame (any thread).
+    void vsyncTick();
+
+    bool running() const { return m_running; }
+    bool paused() const { return m_paused; }
+    bool fastForward() const { return m_fastForward; }
+    int fastForwardSpeed() const { return 4; }
+    bool vsync() const { return m_vsync; }
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
     QString coreName() const { return m_coreName; }
     QString keyboardProfile() const { return m_keyboardProfile; }
-    double aspectRatio() const { return m_aspect.load(); }
+    double aspectRatio() const { return m_aspect; }
     QString errorString() const { return m_error; }
 
-    // Latest frame for the renderer (GUI/render thread). Cheap: implicit sharing.
-    QImage currentFrame() const;
+    // Latest frame for the renderer (render thread).
+    QImage currentFrame();
 
 Q_SIGNALS:
     void runningChanged();
     void pausedChanged();
     void fastForwardChanged();
+    void vsyncChanged();
     void gameChanged();
     void geometryChanged();
     void errorChanged();
-    void frameReady();
     void message(const QString &text);
     void finished();
 
 private:
-    void threadMain(QString romPath, bool resume);
-    void post(std::function<void(Session &)> fn); // run on emulation thread
-    void drainQueue(Session &s);
-    void notify(std::function<void()> fn); // run on GUI thread
+    void send(const ipc::Packet &p);
+    void sendKeys();
+    void readPackets();
+    void hostExited();
+    void cleanup();
     void setError(const QString &e);
 
-    std::thread m_thread;
-    std::atomic<bool> m_running{false};
-    std::atomic<bool> m_stopRequested{false};
-    std::atomic<bool> m_paused{false};
-    std::atomic<bool> m_fastForward{false};
-    std::atomic<double> m_aspect{4.0 / 3.0};
-    mutable std::atomic<bool> m_framePending{false};
-
-    mutable std::mutex m_frameMutex;
+    pid_t m_pid = -1;
+    std::atomic<int> m_sock{-1};
+    int m_framesFd = -1;
+    void *m_frames = nullptr;
+    uint32_t m_front = 2;
     QImage m_frame;
+    QSocketNotifier *m_notifier = nullptr;
+    bool m_stopSent = false;
+    bool m_started = false;
 
-    std::mutex m_queueMutex;
-    std::deque<std::function<void(Session &)>> m_queue;
+    std::unique_ptr<InputManager> m_input; // keyboard state only, on this side
+    uint32_t m_sentKeys = 0;
+    QHash<QString, QHash<int, uint32_t>> m_keyMaps;
+    QString m_language = QStringLiteral("en");
+    double m_displayHz = 0;
 
-    std::unique_ptr<InputManager> m_input;
-
+    bool m_running = false;
+    bool m_paused = false;
+    bool m_fastForward = false;
+    bool m_vsync = false;
+    double m_aspect = 4.0 / 3.0;
     QString m_gameTitle;
     QString m_systemName;
     QString m_coreName;
     QString m_keyboardProfile = QStringLiteral("nintendo");
-    QHash<QString, QHash<int, uint32_t>> m_keyMaps;
     QString m_error;
 };
 

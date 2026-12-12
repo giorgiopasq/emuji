@@ -2,6 +2,35 @@
 
 Things that work for now but should be looked at again later. Newest first.
 
+## To test on real hardware
+- Controllers: DualSense, 8BitDo, Xbox pads; hot-plug, rumble, Guide button
+  pause, two players. (Gamepads are now opened by the core host process.)
+- Vsync on a real monitor: tested only with a simulated 60 Hz display.
+  Check smoothness on Plasma X11 and Wayland, with the NVIDIA and AMD
+  drivers.
+
+## Pacing
+- High refresh displays (120/144 Hz) and VRR: vsync pacing is used only when
+  the display is within 2% of the core rate, otherwise audio is the clock.
+  A 120 Hz display could run one core frame every two vblanks.
+- One frame of latency is added by the shared-memory handoff; run-ahead or
+  frame delay could recover it.
+
+## Core host
+- Frames are copied twice (core → shared memory → texture). Fine for 2D; for
+  hardware rendering (phase 4) share GPU buffers (dmabuf) instead.
+- Messages from the core host are translated there, so a language change
+  applies to the next game.
+
+## Game identity
+- The index lives in `Saves/library.json` and is updated at each scan. Two
+  copies of the same ROM with different names share a fingerprint; only a
+  true rename (old name gone) moves saves.
+- Cores that name extra save files their own way (not `<name>.*` or
+  `<name>_N.*`) are not followed on rename.
+- Decide how emulator cores are supplied and updated (see the discussion of
+  bundling vs. downloading): pending.
+
 ## Input
 - Two keyboard layouts (Nintendo-style, PlayStation); the system decides
   which one applies. Sega Saturn/Xbox-style layouts are not separate yet.

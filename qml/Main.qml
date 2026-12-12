@@ -69,6 +69,13 @@ ApplicationWindow {
     }
 
     Connections {
+        target: root.library
+        function onGamesRenamed(count) {
+            root.showToast(qsTr("%n renamed game(s) recognised: saves updated", "", count))
+        }
+    }
+
+    Connections {
         target: root.coreDownloader
         function onFinished(ok, error, context) {
             if (!ok) {

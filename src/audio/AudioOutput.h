@@ -36,6 +36,9 @@ public:
     // Playback speed for fast forward. The sound is time-stretched: faster,
     // same pitch.
     void setSpeed(double speed);
+    // Small resampling correction when video (vsync) drives the timing:
+    // display rate / core rate, e.g. 60 / 59.73.
+    void setRateCorrection(double r) { m_rateCorrection = r > 0.9 && r < 1.1 ? r : 1.0; }
 
     // Target latency the pacing aims for.
     static constexpr double kTargetMs = 64.0;
@@ -45,6 +48,7 @@ private:
     double m_sourceRate = 44100.0;
     int m_sourceRateInt = 44100;
     double m_speed = 1.0;
+    double m_rateCorrection = 1.0;
     std::unique_ptr<soundtouch::SoundTouch> m_stretch;
     std::vector<float> m_floatIn;
     std::vector<float> m_floatOut;

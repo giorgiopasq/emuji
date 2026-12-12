@@ -40,9 +40,18 @@ or from the Settings menu.
 
 ## How it works
 
-Emuji loads [libretro](https://www.libretro.com/) cores **inside the app**
-(it does not launch RetroArch). It provides everything around them itself:
-video, audio, controllers, saves.
+Emuji runs [libretro](https://www.libretro.com/) cores itself (it does not
+use or launch RetroArch) and provides everything around them: video, audio,
+controllers and saves.
+
+- **Separate process**: each game runs in a *core host*, the same `emuji`
+  binary started with `--core-host`. The app sends commands, keyboard state
+  and vsync ticks over a socket, and reads frames from shared memory. If an
+  emulator crashes, the app shows a message and goes back to the library.
+- **Vsync**: when the screen's refresh rate is within 2% of the core's frame
+  rate (60 Hz for most consoles), the core runs one frame per displayed
+  frame. The audio is resampled by the small difference. Otherwise, during
+  fast forward, or when the window is not being drawn, audio is the clock.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
 - **Audio**: SDL3 with dynamic rate control. Audio is the master clock.
@@ -88,6 +97,14 @@ Cores are searched in these places, in order:
 > cores are used instead whenever a system's preferred core is not
 > installed.
 
+## Game identity
+
+Each game is identified by a fingerprint of its content: SHA-1, or for discs
+over 512 MB, the size plus the first and last 16 MB. `Emuji/Saves/library.json`
+remembers the name each fingerprint had. Saves keep the ROM's name, so you
+can recognise them in the folder. If you rename a ROM, its saves, quick
+saves and chosen cover are renamed to match at the next library scan.
+
 ## Cover art
 
 Each game is identified first by the CRC32 of its file (cartridges; disc
@@ -119,6 +136,7 @@ Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
 Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png
 Emuji/Saves/<system>/Covers/<game>.png  covers you chose
+Emuji/Saves/library.json                game fingerprints -> names
 ~/.local/share/emuji/cores/             optional user cores (not synced)
 ~/.config/emuji/emuji.conf              settings
 ~/.cache/emuji/                         covers and game databases (re-downloadable)
@@ -168,7 +186,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.8.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.9.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -177,7 +195,8 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test vsync_test
+# vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```
 
 ### Headless check
@@ -221,8 +240,8 @@ Then translate the new entries (Qt Linguist, or edit the XML).
 3. **OpenEmu polish**: save-state browser, controller remapping, shaders
    (librashader), integer scaling toggle, per-game settings.
 4. **Hardware rendering** (OpenGL/Vulkan via Qt RHI): PSP, PS2, PS3, PS1
-   upscaling; **cores in a separate process**, so that a crashing emulator
-   cannot take the app down.
+   upscaling. Cores already run in a separate process (0.9); hardware
+   frames will need GPU buffer sharing (dmabuf) between the processes.
 
 ## License
 

@@ -62,6 +62,8 @@ public:
 Q_SIGNALS:
     void scanningChanged();
     void countChanged();
+    // Renamed games were recognised and their saves followed them.
+    void gamesRenamed(int count);
 
 public:
     struct Entry {
@@ -78,6 +80,8 @@ public:
 private:
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();
+    void identifyGames(int generation);
+    void applyRenames(int count);
 
     class CoverFetcher *m_covers = nullptr;
     QVector<Entry> m_entries;

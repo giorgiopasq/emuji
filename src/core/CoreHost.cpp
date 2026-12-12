@@ -1,0 +1,426 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - the core host: the child process that runs one game.
+//
+// Everything libretro-related happens here: loading the core, running frames,
+// audio, gamepads, saves. The app sends commands and vsync ticks over the
+// socket and reads frames from shared memory. If the core crashes, only this
+// process dies.
+#include "CoreHost.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QLoggingCategory>
+#include <QSaveFile>
+#include <QTranslator>
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <poll.h>
+#include <sys/mman.h>
+#include <sys/socket.h>
+#include <thread>
+#include <unistd.h>
+
+#include "Ipc.h"
+#include "LibretroCore.h"
+#include "SystemCatalog.h"
+#include "audio/AudioOutput.h"
+#include "input/InputManager.h"
+
+Q_LOGGING_CATEGORY(lcHost, "emuji.corehost", QtInfoMsg)
+
+namespace emuji {
+
+namespace {
+
+using clock = std::chrono::steady_clock;
+
+constexpr int kFastForwardSpeed = 4;
+
+bool writeFileAtomic(const QString &path, const QByteArray &data)
+{
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly))
+        return false;
+    f.write(data);
+    return f.commit();
+}
+
+QByteArray readFile(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+
+QString slotName(int slot)
+{
+    return slot < 0 ? QStringLiteral("auto") : QStringLiteral("slot%1").arg(slot);
+}
+
+// Same translation context as before the split, so existing translations apply.
+QString tr(const char *s)
+{
+    return QCoreApplication::translate("emuji::Emulator", s);
+}
+
+class Host {
+public:
+    Host(int sock, void *frames)
+        : m_sock(sock)
+        , m_frames(frames)
+        , m_header(static_cast<ipc::FramesHeader *>(frames))
+    {
+    }
+
+    void send(ipc::Packet p) { ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL); }
+    void sendText(ipc::Msg type, const QString &text)
+    {
+        ipc::Packet p{type};
+        const QByteArray utf8 = text.toUtf8();
+        p.setText(utf8.constData(), size_t(utf8.size()));
+        send(p);
+    }
+
+    // Publishes a frame through the triple buffer.
+    void publish(const QImage &frame)
+    {
+        if (frame.width() > int(ipc::kMaxWidth) || frame.height() > int(ipc::kMaxHeight))
+            return;
+        uint8_t *dst = ipc::bufferAt(m_frames, m_back);
+        const int lineBytes = frame.width() * 4;
+        for (int y = 0; y < frame.height(); ++y)
+            std::memcpy(dst + size_t(y) * size_t(lineBytes), frame.constScanLine(y), size_t(lineBytes));
+        m_header->meta[m_back] = {uint32_t(frame.width()), uint32_t(frame.height()), uint32_t(lineBytes), ++m_seq};
+        m_back = m_header->middle.exchange(m_back | ipc::kDirty, std::memory_order_acq_rel) & 3u;
+    }
+
+    // Reads every pending packet without blocking (or waits up to timeoutMs).
+    void pump(int timeoutMs);
+
+    int run(const QStringList &args);
+
+private:
+    void handle(const ipc::Packet &p);
+    double measuredTickHz() const;
+
+    int m_sock;
+    void *m_frames;
+    ipc::FramesHeader *m_header;
+    uint32_t m_back = 0;
+    uint32_t m_seq = 0;
+
+    LibretroCore m_core;
+    AudioOutput m_audio;
+    InputManager m_input;
+    const SystemDef *m_system = nullptr;
+    QString m_stateDir;
+    QString m_sramPath;
+    QByteArray m_lastSram;
+    QImage m_lastFrame;
+
+    bool m_stop = false;
+    bool m_paused = false;
+    bool m_fast = false;
+    double m_displayHz = 0;
+    int m_pendingTicks = 0;
+    clock::time_point m_lastTick{};
+    double m_tickInterval = 0; // smoothed seconds between ticks
+};
+
+void Host::pump(int timeoutMs)
+{
+    pollfd pfd{m_sock, POLLIN, 0};
+    int wait = timeoutMs;
+    while (::poll(&pfd, 1, wait) > 0) {
+        if (pfd.revents & (POLLHUP | POLLERR)) {
+            m_stop = true; // the app went away: save and leave
+            return;
+        }
+        ipc::Packet p{};
+        const ssize_t n = ::recv(m_sock, &p, sizeof p, MSG_DONTWAIT);
+        if (n == 0) {
+            m_stop = true;
+            return;
+        }
+        if (n == ssize_t(sizeof p))
+            handle(p);
+        wait = 0; // drain the rest without waiting
+    }
+}
+
+double Host::measuredTickHz() const
+{
+    return m_tickInterval > 0 ? 1.0 / m_tickInterval : 0;
+}
+
+void Host::handle(const ipc::Packet &p)
+{
+    switch (p.type) {
+    case ipc::Msg::Tick: {
+        const auto now = clock::now();
+        if (m_lastTick.time_since_epoch().count() != 0) {
+            const double dt = std::chrono::duration<double>(now - m_lastTick).count();
+            if (dt < 0.25)
+                m_tickInterval = m_tickInterval > 0 ? m_tickInterval * 0.95 + dt * 0.05 : dt;
+        }
+        m_lastTick = now;
+        m_pendingTicks = std::min(m_pendingTicks + 1, 2);
+        break;
+    }
+    case ipc::Msg::Keys: m_input.setKeyboardBits(uint32_t(p.a)); break;
+    case ipc::Msg::Pointer: m_input.setPointer(p.a, p.b, p.c != 0); break;
+    case ipc::Msg::Pause: m_paused = p.a != 0; break;
+    case ipc::Msg::FastForward: m_fast = p.a != 0; break;
+    case ipc::Msg::DisplayRate: m_displayHz = p.d; break;
+    case ipc::Msg::Reset:
+        m_core.reset();
+        sendText(ipc::Msg::Text, tr("Game restarted"));
+        break;
+    case ipc::Msg::SaveState: {
+        const QByteArray data = m_core.serialize();
+        if (data.isEmpty()) {
+            sendText(ipc::Msg::Text, tr("This system does not support quick saves"));
+            break;
+        }
+        const QString base = QDir(m_stateDir).filePath(slotName(p.a));
+        const bool ok = writeFileAtomic(base + QStringLiteral(".state"), data);
+        if (!m_lastFrame.isNull())
+            m_lastFrame.save(base + QStringLiteral(".png"));
+        sendText(ipc::Msg::Text, ok ? tr("Quick save %1 created").arg(p.a) : tr("Could not write the quick save"));
+        break;
+    }
+    case ipc::Msg::LoadState: {
+        const QByteArray data = readFile(QDir(m_stateDir).filePath(slotName(p.a) + QStringLiteral(".state")));
+        const bool ok = !data.isEmpty() && m_core.unserialize(data);
+        if (ok)
+            m_audio.clear();
+        sendText(ipc::Msg::Text, ok ? tr("Quick save %1 loaded").arg(p.a) : tr("No quick save in slot %1").arg(p.a));
+        break;
+    }
+    case ipc::Msg::Stop: m_stop = true; break;
+    default: break;
+    }
+}
+
+int Host::run(const QStringList &args)
+{
+    auto arg = [&args](const char *name) {
+        const int i = args.indexOf(QLatin1String(name));
+        return i >= 0 && i + 1 < args.size() ? args.at(i + 1) : QString();
+    };
+    const QString romPath = arg("--rom");
+    const bool resume = args.contains(QStringLiteral("--resume"));
+    m_system = SystemCatalog::instance().byId(arg("--system"));
+    m_stateDir = arg("--state-dir");
+    m_sramPath = arg("--sram");
+    m_displayHz = arg("--display-hz").toDouble();
+    if (!m_system) {
+        sendText(ipc::Msg::Error, QStringLiteral("Unknown system"));
+        return 2;
+    }
+    QDir().mkpath(m_stateDir);
+    QDir().mkpath(arg("--save-dir"));
+    QDir().mkpath(arg("--system-dir"));
+
+    // --- wire the core ---------------------------------------------------
+    LibretroCore::Host host;
+    host.onFrame = [this](const QImage &frame) {
+        m_lastFrame = frame;
+        publish(frame);
+    };
+    host.onAudio = [this](const int16_t *samples, size_t frames) { m_audio.push(samples, frames); };
+    host.onPollInput = [] {};
+    host.onInputState = [this](unsigned port, unsigned device, unsigned index, unsigned id) {
+        return m_input.state(port, device, index, id);
+    };
+    host.onRumble = [this](unsigned port, uint16_t strong, uint16_t weak) { m_input.rumble(port, strong, weak); };
+    host.onMessage = [this](const QString &text, int) { sendText(ipc::Msg::Text, text); };
+    host.onAvInfoChanged = [this](const AvInfo &av) {
+        double aspect = av.aspectRatio;
+        if (aspect <= 0 && av.baseHeight > 0)
+            aspect = double(av.baseWidth) / av.baseHeight;
+        ipc::Packet p{ipc::Msg::Geometry};
+        p.e = aspect;
+        send(p);
+    };
+    m_core.setHost(host);
+    m_core.setSystemDirectory(arg("--system-dir"));
+    m_core.setSaveDirectory(arg("--save-dir"));
+    m_core.setOptionOverrides(m_system->options);
+
+    QString error;
+    if (!m_core.load(arg("--core"), &error) || !m_core.loadGame(romPath, &error)) {
+        sendText(ipc::Msg::Error, error);
+        return 1;
+    }
+
+    m_lastSram = readFile(m_sramPath);
+    if (!m_lastSram.isEmpty())
+        m_core.setSaveRam(m_lastSram);
+
+    const bool audioOk = m_audio.open(m_core.avInfo().sampleRate);
+
+    m_input.setHotkeyHandler([this](InputManager::Hotkey k) {
+        if (k == InputManager::Hotkey::TogglePause) {
+            ipc::Packet p{ipc::Msg::Hotkey};
+            p.a = 1;
+            send(p);
+        }
+    });
+    m_input.setConnectionHandler([this](const QString &text) { sendText(ipc::Msg::Text, text); });
+    m_input.initGamepads();
+
+    const double fps = m_core.avInfo().fps > 0 ? m_core.avInfo().fps : 60.0;
+    {
+        ipc::Packet p{ipc::Msg::Started};
+        p.d = fps;
+        const AvInfo av = m_core.avInfo();
+        p.e = av.aspectRatio > 0 ? av.aspectRatio : (av.baseHeight > 0 ? double(av.baseWidth) / av.baseHeight : 4.0 / 3);
+        send(p);
+    }
+
+    const QString autoState = QDir(m_stateDir).filePath(QStringLiteral("auto.state"));
+    if (resume && QFileInfo::exists(autoState)) {
+        const QByteArray data = readFile(autoState);
+        bool ok = m_core.unserialize(data);
+        if (!ok) {
+            m_core.run();
+            ok = m_core.unserialize(data);
+        }
+        if (ok)
+            sendText(ipc::Msg::Text, tr("Resumed where you left off"));
+    }
+
+    // --- main loop -----------------------------------------------------------
+    const auto frameTime = std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / fps));
+    auto nextFrame = clock::now();
+    bool wasPaused = false;
+    bool wasFast = false;
+    bool wasVsync = false;
+    int frameCounter = 0;
+
+    while (!m_stop) {
+        pump(0);
+        if (m_stop)
+            break;
+
+        if (m_paused) {
+            if (!wasPaused) {
+                m_audio.setPaused(true);
+                wasPaused = true;
+            }
+            m_input.poll();
+            pump(10);
+            m_pendingTicks = 0;
+            nextFrame = clock::now();
+            continue;
+        }
+        if (wasPaused) {
+            m_audio.clear();
+            m_audio.setPaused(false);
+            wasPaused = false;
+        }
+
+        if (m_fast != wasFast) {
+            m_core.setFastForwarding(m_fast);
+            m_audio.setSpeed(m_fast ? kFastForwardSpeed : 1.0);
+            if (!m_fast)
+                m_audio.clear();
+            nextFrame = clock::now();
+            wasFast = m_fast;
+        }
+
+        // Vsync: one core frame per presented frame, when the display runs at
+        // (nearly) the core's rate and the app is really presenting at that
+        // rate. Otherwise audio is the clock, as before.
+        const double tickHz = measuredTickHz();
+        const bool ticksAlive = std::chrono::duration<double>(clock::now() - m_lastTick).count() < 0.1;
+        const bool vsync = !m_fast && m_displayHz > 0 && ticksAlive && std::abs(m_displayHz / fps - 1.0) < 0.02
+            && std::abs(tickHz / m_displayHz - 1.0) < 0.03;
+        if (vsync != wasVsync) {
+            m_audio.setRateCorrection(vsync ? tickHz / fps : 1.0);
+            ipc::Packet p{ipc::Msg::Pacing};
+            p.a = vsync ? 1 : 0;
+            send(p);
+            qCInfo(lcHost) << (vsync ? "Vsync attivo a" : "Vsync non attivo, clock audio;") << tickHz << "Hz";
+            wasVsync = vsync;
+            nextFrame = clock::now();
+        }
+        if (vsync) {
+            if (m_pendingTicks == 0) {
+                pump(20); // wait for the next presented frame
+                continue;
+            }
+            --m_pendingTicks;
+            // Follow small drifts of the real refresh rate.
+            if (frameCounter % 60 == 0)
+                m_audio.setRateCorrection(tickHz / fps);
+        }
+
+        m_input.poll();
+        m_core.run();
+
+        if (++frameCounter % 300 == 0) {
+            const QByteArray sram = m_core.saveRam();
+            if (!sram.isEmpty() && sram != m_lastSram && writeFileAtomic(m_sramPath, sram))
+                m_lastSram = sram;
+        }
+
+        if (vsync)
+            continue;
+        if (audioOk) {
+            const auto deadline = clock::now() + std::chrono::milliseconds(100);
+            while (m_audio.queuedMs() > AudioOutput::kTargetMs && clock::now() < deadline && !m_stop) {
+                pump(0);
+                std::this_thread::sleep_for(std::chrono::microseconds(500));
+            }
+        } else {
+            nextFrame += m_fast ? frameTime / kFastForwardSpeed : frameTime;
+            const auto now = clock::now();
+            if (nextFrame < now - frameTime * 4)
+                nextFrame = now;
+            std::this_thread::sleep_until(nextFrame);
+        }
+    }
+
+    // --- shutdown: never lose progress -----------------------------------
+    const QByteArray state = m_core.serialize();
+    if (!state.isEmpty()) {
+        writeFileAtomic(autoState, state);
+        if (!m_lastFrame.isNull())
+            m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
+    }
+    const QByteArray sram = m_core.saveRam();
+    if (!sram.isEmpty() && sram != m_lastSram)
+        writeFileAtomic(m_sramPath, sram);
+    m_audio.close();
+    m_input.shutdownGamepads();
+    m_core.unloadGame();
+    return 0;
+}
+
+} // namespace
+
+int runCoreHost(const QStringList &args)
+{
+    // UI language for the messages we send.
+    const int li = args.indexOf(QStringLiteral("--language"));
+    QTranslator translator;
+    if (li >= 0 && li + 1 < args.size()
+        && translator.load(QStringLiteral(":/i18n/emuji_%1.qm").arg(args.at(li + 1))))
+        QCoreApplication::installTranslator(&translator);
+
+    void *frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, ipc::kFramesFd, 0);
+    if (frames == MAP_FAILED)
+        return 3;
+    Host host(ipc::kSocketFd, frames);
+    const int rc = host.run(args);
+    ::munmap(frames, ipc::kFramesBytes);
+    ::close(ipc::kSocketFd);
+    return rc;
+}
+
+} // namespace emuji

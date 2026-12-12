@@ -42,6 +42,9 @@ public:
     // Qt key -> joypad bits (RETRO_DEVICE_ID_JOYPAD_*). GUI thread only.
     void setKeyMap(const QHash<int, uint32_t> &map) { m_keyMap = map; clearKeys(); }
     void clearKeys() { m_keyboard.store(0); }
+    // Keyboard joypad bits as a whole (sent between processes).
+    uint32_t keyboardBits() const { return m_keyboard.load(); }
+    void setKeyboardBits(uint32_t bits) { m_keyboard.store(bits); }
     // Pointer in libretro coordinates (-0x7fff..0x7fff), pressed?
     void setPointer(int x, int y, bool pressed);
 
