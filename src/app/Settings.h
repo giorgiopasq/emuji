@@ -36,6 +36,8 @@ class Settings : public QObject {
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
     // PSP rendering scale, 1 (480x272, like the console) to 5 (2400x1360); default 4.
     Q_PROPERTY(int pspScale READ pspScale WRITE setPspScale NOTIFY pspScaleChanged)
+    // PSP texture upscaling (xBRZ) for text and 2D art: 1 = off, 2..4.
+    Q_PROPERTY(int pspTextureScale READ pspTextureScale WRITE setPspTextureScale NOTIFY pspTextureScaleChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -74,6 +76,8 @@ public:
     // Core option value for the scale ("1440x816").
     static QString pspResolutionValue(int scale);
     QString appVersion() const;
+    int pspTextureScale() const;
+    void setPspTextureScale(int scale);
     QString theme() const;
     void setTheme(const QString &theme);
     bool systemPrefersDark() const { return m_systemDark; }
@@ -118,6 +122,7 @@ Q_SIGNALS:
     void autoCoversChanged();
     void coverSizeChanged();
     void pspScaleChanged();
+    void pspTextureScaleChanged();
     void themeChanged();
     void keyBindingsChanged();
 

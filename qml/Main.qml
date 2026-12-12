@@ -414,6 +414,23 @@ ApplicationWindow {
                     onObjectRemoved: (index, object) => pspMenu.removeItem(object)
                 }
             }
+            Menu {
+                id: pspTexMenu
+                title: qsTr("PSP text and 2D art")
+                Instantiator {
+                    model: [qsTr("Original"), qsTr("Sharper (2×)"), qsTr("Sharper (3×)"), qsTr("Sharpest (4×)")]
+                    delegate: MenuItem {
+                        required property var modelData
+                        required property int index
+                        text: modelData
+                        checkable: true
+                        checked: root.settings.pspTextureScale === index + 1
+                        onTriggered: root.settings.pspTextureScale = index + 1
+                    }
+                    onObjectAdded: (index, object) => pspTexMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => pspTexMenu.removeItem(object)
+                }
+            }
             MenuSeparator {}
             Menu {
                 title: qsTr("Appearance")

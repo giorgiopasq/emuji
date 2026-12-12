@@ -213,6 +213,20 @@ QString Settings::pspResolutionValue(int scale)
     return QString::fromLatin1(values[qBound(1, scale, 5) - 1]);
 }
 
+int Settings::pspTextureScale() const
+{
+    return qBound(1, QSettings().value(QStringLiteral("video/pspTextureScale"), 3).toInt(), 4);
+}
+
+void Settings::setPspTextureScale(int scale)
+{
+    scale = qBound(1, scale, 4);
+    if (scale == pspTextureScale())
+        return;
+    QSettings().setValue(QStringLiteral("video/pspTextureScale"), scale);
+    Q_EMIT pspTextureScaleChanged();
+}
+
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }
 
 bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }

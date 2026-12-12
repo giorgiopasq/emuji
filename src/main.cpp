@@ -249,6 +249,15 @@ int main(int argc, char *argv[])
     };
     applyPspScale();
     QObject::connect(&settings, &Settings::pspScaleChanged, &emulator, applyPspScale);
+    // Text and 2D art are textures drawn for 480x272: raising the resolution
+    // doesn't sharpen them, upscaling the textures (xBRZ) does.
+    auto applyPspTextures = [&] {
+        const int s = settings.pspTextureScale();
+        emulator.setOption(QStringLiteral("ppsspp_texture_scaling_level"),
+                           s <= 1 ? QStringLiteral("disabled") : QStringLiteral("%1x").arg(s));
+    };
+    applyPspTextures();
+    QObject::connect(&settings, &Settings::pspTextureScaleChanged, &emulator, applyPspTextures);
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;

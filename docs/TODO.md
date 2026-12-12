@@ -22,6 +22,13 @@ Things that work for now but should be looked at again later. Newest first.
   to its software renderer (always 480×272) when no OpenGL context could be
   made. 0.14 shows a message with the reason when that happens; find out
   why on the NVIDIA desktop (GLX path).
+  Update: it was the AMD laptop (Radeon 890M, GLX works). 3D is sharp; text
+  and 2D art were the low-res part: they're textures made for 480x272.
+  0.14.1 upscales textures with xBRZ (default 3×, setting "PSP text and 2D
+  art"). Check the result on real games; xBRZ makes some fonts rounder.
+- PSP videos are 480×272 recordings: they can only be scaled smoothly (PPSSPP
+  already filters them). An optional sharpening/upscaling shader on Emuji's
+  side could help a little.
 - Wayland without XWayland uses EGL. The official PPSSPP build initialises
   OpenGL through GLX (GLEW) and fails there; it would need a build with
   `GLEW_EGL=1`, or Vulkan support in Emuji.

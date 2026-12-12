@@ -86,7 +86,7 @@ controllers and saves.
 | SNES | snes9x, bsnes | ✅ tested |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
-| PSP | ppsspp | ✅ tested with homebrew demos (OpenGL, 1×–5×, default 4× = 1920×1088) |
+| PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×) |
 | PS2, PS3 | pcsx2, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
@@ -244,7 +244,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.14.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.14.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

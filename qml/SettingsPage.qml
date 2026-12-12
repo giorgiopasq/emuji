@@ -267,6 +267,22 @@ Rectangle {
                             onActivated: (i) => page.settings.pspScale = i + 1
                         }
                     }
+                    SettingRow {
+                        title: qsTr("PSP text and 2D art")
+                        description: qsTr("Menus, text and drawings are small images made for the PSP screen: the resolution above doesn't sharpen them, this does (xBRZ upscaling, uses the processor). Videos are recorded at 480×272 and stay that way.")
+                        ComboBox {
+                            width: 220
+                            background: Rectangle {
+                                implicitHeight: 36
+                                radius: Theme.radiusSmall
+                                color: parent.hovered ? Theme.surfaceHover : Theme.background
+                                border.color: parent.visualFocus ? Theme.accent : Theme.border
+                            }
+                            model: [qsTr("Original"), qsTr("Sharper (2×)"), qsTr("Sharper (3×)"), qsTr("Sharpest (4×)")]
+                            currentIndex: page.settings.pspTextureScale - 1
+                            onActivated: (i) => page.settings.pspTextureScale = i + 1
+                        }
+                    }
                 }
 
                 // --- Controls ----------------------------------------------

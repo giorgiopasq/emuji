@@ -134,7 +134,12 @@
       "database": "redump/Sony - PlayStation Portable",
       "keyboardProfile": "playstation",
       "assets": "system/PPSSPP.zip",
-      "assetsCheck": "PPSSPP/compat.ini"
+      "assetsCheck": "PPSSPP/compat.ini",
+      "options": {
+        "ppsspp_texture_scaling_type": "xbrz",
+        "ppsspp_texture_deposterize": "enabled",
+        "ppsspp_texture_filtering": "Auto max quality"
+      }
     },
     {
       "id": "ps2",
