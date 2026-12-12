@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.9.1 LANGUAGES C CXX)
+project(emuji VERSION 0.9.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -132,3 +132,8 @@ add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
 target_include_directories(rename_test PRIVATE src)
 target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp)
+target_include_directories(collision_test PRIVATE src)
+target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
+qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)

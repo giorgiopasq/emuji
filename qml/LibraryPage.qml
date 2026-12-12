@@ -12,7 +12,7 @@ Page {
     required property LibraryModel library
     required property Settings settings
 
-    signal play(string path, bool resume)
+    signal play(string path, bool resume, string gameId)
     signal openSettings()
     signal coverError()
 
@@ -89,9 +89,10 @@ Page {
         id: gameMenu
         width: 280
         property string path
+        property string gameId
         property bool customCover
-        MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true) }
-        MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false) }
+        MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true, gameMenu.gameId) }
+        MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false, gameMenu.gameId) }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Choose cover…")
@@ -129,8 +130,8 @@ Page {
         focus: true
         keyNavigationEnabled: true
         ScrollBar.vertical: ScrollBar {}
-        Keys.onReturnPressed: if (currentItem) page.play(currentItem.path, true)
-        Keys.onEnterPressed: if (currentItem) page.play(currentItem.path, true)
+        Keys.onReturnPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
+        Keys.onEnterPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
 
         delegate: ItemDelegate {
             id: card
@@ -142,6 +143,7 @@ Page {
             required property string cover
             required property string displayTitle
             required property bool customCover
+            required property string gameId
 
             width: grid.cellWidth - 12
             height: grid.cellHeight - 12
@@ -202,13 +204,14 @@ Page {
             }
 
             onClicked: grid.currentIndex = index
-            onDoubleClicked: page.play(path, true)
+            onDoubleClicked: page.play(path, true, gameId)
 
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: {
                     grid.currentIndex = card.index
                     gameMenu.path = card.path
+                    gameMenu.gameId = card.gameId
                     gameMenu.customCover = card.customCover
                     gameMenu.popup()
                 }

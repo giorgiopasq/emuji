@@ -58,7 +58,7 @@ void Emulator::send(const ipc::Packet &p)
         qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type) << strerror(errno);
 }
 
-bool Emulator::start(const QString &romPath, bool resume)
+bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId)
 {
     if (m_pid > 0)
         stopAndWait();
@@ -118,7 +118,7 @@ bool Emulator::start(const QString &romPath, bool resume)
     m_frame = QImage();
 
     // --- start the core host -------------------------------------------
-    const QString gameId = fi.completeBaseName();
+    const QString gameId = requestedGameId.isEmpty() ? fi.completeBaseName() : requestedGameId;
     // The core host is this same program; tests can point elsewhere.
     const QString hostBinary = qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
     QStringList args = {

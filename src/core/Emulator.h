@@ -49,7 +49,8 @@ public:
     ~Emulator() override;
 
     // Starts the game; returns false (and sets errorString) if it cannot even try.
-    Q_INVOKABLE bool start(const QString &romPath, bool resume = true);
+    // gameId names the saves; empty means the file name.
+    Q_INVOKABLE bool start(const QString &romPath, bool resume = true, const QString &gameId = QString());
     // Asks the game to save and close (asynchronous).
     Q_INVOKABLE void stop();
     // Same, waiting for the core host to finish (application exit).

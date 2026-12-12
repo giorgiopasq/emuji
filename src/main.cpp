@@ -231,7 +231,8 @@ int main(int argc, char *argv[])
 
     if (!args.isEmpty() && settings.onboardingDone()) {
         QMetaObject::invokeMethod(engine.rootObjects().first(), "play",
-                                  Q_ARG(QVariant, args.first()), Q_ARG(QVariant, !parser.isSet(noResume)));
+                                  Q_ARG(QVariant, args.first()), Q_ARG(QVariant, !parser.isSet(noResume)),
+                                  Q_ARG(QVariant, QString()));
     }
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stopAndWait);

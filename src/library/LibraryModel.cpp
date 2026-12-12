@@ -56,7 +56,7 @@ void LibraryModel::requestCovers()
 {
     for (const Entry &e : std::as_const(m_entries))
         if (e.cover.isEmpty())
-            m_covers->request({e.path, e.systemId, e.title});
+            m_covers->request({e.path, e.systemId, e.gameId});
 }
 
 void LibraryModel::retryCover(const QString &path)
@@ -69,7 +69,7 @@ void LibraryModel::retryCover(const QString &path)
             e.cover.clear();
         e.officialTitle.clear();
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
-        m_covers->retry({e.path, e.systemId, e.title});
+        m_covers->retry({e.path, e.systemId, e.gameId});
         return;
     }
 }
@@ -85,7 +85,7 @@ bool LibraryModel::setCustomCover(const QString &gamePath, const QUrl &image)
             return false;
         if (img.height() > 1024)
             img = img.scaledToHeight(1024, Qt::SmoothTransformation);
-        const QString target = Paths::customCoverPath(e.systemId, e.title);
+        const QString target = Paths::customCoverPath(e.systemId, e.gameId);
         QDir().mkpath(QFileInfo(target).absolutePath());
         if (!img.save(target, "PNG"))
             return false;
@@ -104,12 +104,12 @@ void LibraryModel::resetCover(const QString &gamePath)
         Entry &e = m_entries[i];
         if (e.path != gamePath)
             continue;
-        QFile::remove(Paths::customCoverPath(e.systemId, e.title));
+        QFile::remove(Paths::customCoverPath(e.systemId, e.gameId));
         e.customCover = false;
-        e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.title));
+        e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
         if (e.cover.isEmpty())
-            m_covers->retry({e.path, e.systemId, e.title});
+            m_covers->retry({e.path, e.systemId, e.gameId});
         return;
     }
 }
@@ -147,6 +147,7 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     switch (role) {
     case Qt::DisplayRole:
     case TitleRole: return e.title;
+    case GameIdRole: return e.gameId;
     case PathRole: return e.path;
     case SystemIdRole: return e.systemId;
     case SystemNameRole: return e.systemName;
@@ -169,6 +170,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {CoverRole, "cover"},
         {DisplayTitleRole, "displayTitle"},
         {CustomCoverRole, "customCover"},
+        {GameIdRole, "gameId"},
     };
 }
 
@@ -204,13 +206,31 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 e.path = fi.absoluteFilePath();
                 e.systemId = sys->id;
                 e.systemName = sys->name;
-                e.resumeImage = resumeImageFor(sys->id, e.title);
-                const QString custom = Paths::customCoverPath(sys->id, e.title);
-                e.customCover = QFileInfo::exists(custom);
-                e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(sys->id, e.title));
-                e.officialTitle = CoverFetcher::cachedTitle(sys->id, e.title);
+                e.gameId = e.title;
                 found << e;
             }
+        }
+        // Same file name for different games of a system (two "disc1.chd" in
+        // different folders): saves would clash, so those get the folder name
+        // in front: "Final Fantasy VII - disc1". A copy at the top of the
+        // Games folder keeps the plain name.
+        QHash<QString, int> titleCount;
+        for (const Entry &e : std::as_const(found))
+            ++titleCount[e.systemId + u'/' + e.title];
+        const QString rootClean = QDir::cleanPath(folder);
+        for (Entry &e : found) {
+            if (titleCount.value(e.systemId + u'/' + e.title) < 2)
+                continue;
+            const QDir dir = QFileInfo(e.path).absoluteDir();
+            if (QDir::cleanPath(dir.absolutePath()) != rootClean)
+                e.gameId = dir.dirName() + QStringLiteral(" - ") + e.title;
+        }
+        for (Entry &e : found) {
+            e.resumeImage = resumeImageFor(e.systemId, e.gameId);
+            const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
+            e.customCover = QFileInfo::exists(custom);
+            e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.gameId));
+            e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
         }
         // Grouped by system (catalog order), then alphabetically.
         const auto &systems = SystemCatalog::instance().systems();
@@ -252,7 +272,7 @@ void LibraryModel::identifyGames(int generation)
     // Fingerprints in the background, then the index on this thread.
     QList<std::tuple<QString, QString, QString>> games; // path, system, name
     for (const Entry &e : std::as_const(m_entries))
-        games.append({e.path, e.systemId, e.title});
+        games.append({e.path, e.systemId, e.gameId});
     QPointer<LibraryModel> self(this);
     auto gen = m_generation;
     std::thread([self, gen, generation, games] {
@@ -279,11 +299,11 @@ void LibraryModel::applyRenames(int count)
     // Saves moved to the new names: refresh what the cards show.
     for (int i = 0; i < m_entries.size(); ++i) {
         Entry &e = m_entries[i];
-        e.resumeImage = resumeImageFor(e.systemId, e.title);
-        const QString custom = Paths::customCoverPath(e.systemId, e.title);
+        e.resumeImage = resumeImageFor(e.systemId, e.gameId);
+        const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
         e.customCover = QFileInfo::exists(custom);
-        e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.title));
-        e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.title);
+        e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.gameId));
+        e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
     }
     Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
     Q_EMIT gamesRenamed(count);
@@ -293,7 +313,7 @@ void LibraryModel::refreshResumeImages()
 {
     for (int i = 0; i < m_entries.size(); ++i) {
         Entry &e = m_entries[i];
-        const QString img = resumeImageFor(e.systemId, e.title);
+        const QString img = resumeImageFor(e.systemId, e.gameId);
         // Same path, new content: force QML to reload by changing the URL.
         const QString withStamp = img.isEmpty() ? img
             : img + QStringLiteral("?t=") + QString::number(QFileInfo(QUrl(img).toLocalFile()).lastModified().toMSecsSinceEpoch());

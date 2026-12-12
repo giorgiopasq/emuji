@@ -105,6 +105,11 @@ remembers the name each fingerprint had. Saves keep the ROM's name, so you
 can recognise them in the folder. If you rename a ROM, its saves, quick
 saves and chosen cover are renamed to match at the next library scan.
 
+If two different games of the same system share a file name in different
+folders (two `disc1.chd`, say), their saves are named after the folder too:
+`Final Fantasy VII - disc1.srm`. A copy at the top of the Games folder keeps
+the plain name. Saves made before the clash follow their game to the new name.
+
 ## Cover art
 
 Each game is identified first by the CRC32 of its file (cartridges; disc
@@ -186,7 +191,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.9.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.9.2_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -195,7 +200,7 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test vsync_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```
 

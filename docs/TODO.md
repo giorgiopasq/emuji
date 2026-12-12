@@ -23,10 +23,9 @@ Things that work for now but should be looked at again later. Newest first.
   applies to the next game.
 
 ## Game identity
-- Two different games with the same file name in different subfolders (e.g.
-  two `disc1.chd`) share their save files, because saves are named after
-  the ROM. Options: add the parent folder or a short fingerprint suffix to
-  the name only when names collide. Decision pending.
+- Same-named games in different folders get "<folder> - <name>" saves
+  (0.9.2). If even the folder names match, they still clash; a fingerprint
+  suffix would be the last resort.
 - The index lives in `Saves/library.json` and is updated at each scan. Two
   copies of the same ROM with different names share a fingerprint; only a
   true rename (old name gone) moves saves.

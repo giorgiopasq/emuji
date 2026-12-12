@@ -55,14 +55,15 @@ ApplicationWindow {
         toastTimer.restart()
     }
 
-    function play(path, resume) {
+    function play(path, resume, gameId) {
+        gameId = gameId || ""
         // Missing emulator: fetch it first, then start the game.
         const missing = root.coreDownloader.missingCoreFor(path)
         if (missing !== "") {
-            root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume }))
+            root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
-        if (!root.emulator.start(path, resume))
+        if (!root.emulator.start(path, resume, gameId))
             root.showToast(root.emulator.errorString)
         else
             view.forceActiveFocus()
@@ -83,7 +84,7 @@ ApplicationWindow {
                 return
             }
             const c = JSON.parse(context)
-            root.play(c.path, c.resume)
+            root.play(c.path, c.resume, c.gameId)
         }
     }
 
@@ -118,7 +119,7 @@ ApplicationWindow {
         visible: root.settings.onboardingDone && !root.emulator.running && !root.showSettings
         library: root.library
         settings: root.settings
-        onPlay: (path, resume) => root.play(path, resume)
+        onPlay: (path, resume, gameId) => root.play(path, resume, gameId)
         onOpenSettings: root.openSettingsPage()
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }

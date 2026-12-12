@@ -33,7 +33,8 @@ public:
         ResumeImageRole, // file:// URL of the auto-save screenshot, or empty
         CoverRole,       // file:// URL of the box art, or empty
         DisplayTitleRole, // official title when identified, else the file name
-        CustomCoverRole   // true when the user picked the cover
+        CustomCoverRole,  // true when the user picked the cover
+        GameIdRole        // name of the game's saves
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -67,7 +68,8 @@ Q_SIGNALS:
 
 public:
     struct Entry {
-        QString title;
+        QString title;  // file name without extension
+        QString gameId; // name used for saves: the title, or "<folder> - <title>" if titles collide
         QString path;
         QString systemId;
         QString systemName;
