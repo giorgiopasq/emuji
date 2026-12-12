@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QSocketNotifier>
+#include <QTimer>
 
 #include <algorithm>
 #include <csignal>
@@ -46,9 +47,15 @@ void Emulator::setError(const QString &e)
 
 void Emulator::send(const ipc::Packet &p)
 {
-    const int fd = m_sock.load();
-    if (fd >= 0)
-        ::send(fd, &p, sizeof p, MSG_NOSIGNAL | MSG_DONTWAIT);
+    std::lock_guard lock(m_ioMutex);
+    if (m_sock < 0)
+        return;
+    // Ticks are disposable: never wait for them. Commands (pause, save,
+    // stop...) must arrive: they wait for room, at most SO_SNDTIMEO.
+    const bool disposable = p.type == ipc::Msg::Tick;
+    const ssize_t n = ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL | (disposable ? MSG_DONTWAIT : 0));
+    if (n < 0 && !disposable)
+        qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type) << strerror(errno);
 }
 
 bool Emulator::start(const QString &romPath, bool resume)
@@ -96,7 +103,15 @@ bool Emulator::start(const QString &romPath, bool resume)
         cleanup();
         return false;
     }
-    m_frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, m_framesFd, 0);
+    void *frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, m_framesFd, 0);
+    if (frames == MAP_FAILED) {
+        setError(QStringLiteral("mmap: %1").arg(QString::fromLocal8Bit(strerror(errno))));
+        ::close(sv[0]);
+        ::close(sv[1]);
+        cleanup();
+        return false;
+    }
+    m_frames = frames;
     auto *header = static_cast<ipc::FramesHeader *>(m_frames);
     header->middle.store(1); // producer starts with 0, consumer with 2
     m_front = 2;
@@ -145,7 +160,12 @@ bool Emulator::start(const QString &romPath, bool resume)
         return false;
     }
     m_pid = pid;
-    m_sock = sv[0];
+    {
+        const timeval timeout{1, 0}; // a stuck core host must not freeze the app
+        ::setsockopt(sv[0], SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
+        std::lock_guard lock(m_ioMutex);
+        m_sock = sv[0];
+    }
     m_notifier = new QSocketNotifier(sv[0], QSocketNotifier::Read, this);
     connect(m_notifier, &QSocketNotifier::activated, this, &Emulator::readPackets);
 
@@ -172,7 +192,7 @@ bool Emulator::start(const QString &romPath, bool resume)
 
 void Emulator::readPackets()
 {
-    const int fd = m_sock.load();
+    const int fd = m_sock; // only this (GUI) thread changes it
     if (fd < 0)
         return;
     for (;;) {
@@ -212,12 +232,22 @@ void Emulator::readPackets()
 
 void Emulator::hostExited()
 {
+    // Stop reading and ticking now; reap the process without blocking the UI.
+    if (m_notifier)
+        m_notifier->setEnabled(false);
+    reapHost(0);
+}
+
+void Emulator::reapHost(int attempt)
+{
     int status = 0;
-    pid_t r = 0;
-    // The socket closes a moment before the process is fully gone.
-    for (int i = 0; i < 200 && (r = ::waitpid(m_pid, &status, WNOHANG)) == 0; ++i)
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    pid_t r = ::waitpid(m_pid, &status, WNOHANG);
     if (r == 0) {
+        // The socket closes a moment before the process is fully gone.
+        if (attempt < 100) {
+            QTimer::singleShot(10, this, [this, attempt] { reapHost(attempt + 1); });
+            return;
+        }
         ::kill(m_pid, SIGKILL);
         ::waitpid(m_pid, &status, 0);
     }
@@ -249,9 +279,12 @@ void Emulator::cleanup()
         m_notifier->deleteLater();
         m_notifier = nullptr;
     }
-    const int fd = m_sock.exchange(-1);
-    if (fd >= 0)
-        ::close(fd);
+    m_started = false;
+    std::lock_guard lock(m_ioMutex); // waits for a tick or frame read in progress
+    if (m_sock >= 0) {
+        ::close(m_sock);
+        m_sock = -1;
+    }
     if (m_frames) {
         ::munmap(m_frames, ipc::kFramesBytes);
         m_frames = nullptr;
@@ -274,6 +307,8 @@ void Emulator::stopAndWait()
 {
     if (m_pid <= 0)
         return;
+    if (m_notifier)
+        m_notifier->setEnabled(false); // we reap here, not in hostExited()
     stop();
     // The host saves and exits; give it time, then insist.
     QElapsedTimer t;
@@ -393,11 +428,16 @@ void Emulator::setDisplayRate(double hz)
 
 void Emulator::vsyncTick()
 {
-    send({ipc::Msg::Tick});
+    if (m_started)
+        send({ipc::Msg::Tick});
 }
 
 QImage Emulator::currentFrame()
 {
+    // Called by the view during Qt Quick's sync phase, when the GUI thread is
+    // blocked, so cleanup() cannot run meanwhile; the lock makes it safe for
+    // any other caller too.
+    std::lock_guard lock(m_ioMutex);
     if (!m_frames)
         return m_frame;
     auto *header = static_cast<ipc::FramesHeader *>(m_frames);

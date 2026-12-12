@@ -103,6 +103,15 @@ QString gameFingerprint(const QString &path)
 static void saveFingerprintCache()
 {
     QMutexLocker lock(&g_cacheMutex);
+    // Forget files that no longer exist, so the cache does not grow forever.
+    for (auto it = g_cache.begin(); it != g_cache.end();) {
+        if (!QFileInfo::exists(it.key())) {
+            it = g_cache.erase(it);
+            g_cacheDirty = true;
+        } else {
+            ++it;
+        }
+    }
     if (!g_cacheDirty)
         return;
     QDir().mkpath(QFileInfo(cacheFile()).absolutePath());
@@ -161,7 +170,11 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
         }
         if (it->name == name && it->systemId == sys)
             continue;
-        if (it->systemId == sys && !present.contains(sys + u'/' + it->name)) {
+        // Another copy under the recorded name is still here: keep the record
+        // as it is, so it does not flip between copies from scan to scan.
+        if (it->systemId == sys && present.contains(sys + u'/' + it->name))
+            continue;
+        if (it->systemId == sys) {
             const Rename r{sys, it->name, name};
             moveGameFiles(r);
             renames << r;

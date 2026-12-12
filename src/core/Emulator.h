@@ -16,6 +16,7 @@
 
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <sys/types.h>
 
 #include "input/InputManager.h"
@@ -105,18 +106,22 @@ private:
     void sendKeys();
     void readPackets();
     void hostExited();
+    void reapHost(int attempt);
     void cleanup();
     void setError(const QString &e);
 
     pid_t m_pid = -1;
-    std::atomic<int> m_sock{-1};
+    // The socket and the shared frames are also used from the render thread
+    // (vsync ticks, frames); m_ioMutex keeps them alive while in use there.
+    std::mutex m_ioMutex;
+    int m_sock = -1;
     int m_framesFd = -1;
     void *m_frames = nullptr;
     uint32_t m_front = 2;
     QImage m_frame;
     QSocketNotifier *m_notifier = nullptr;
     bool m_stopSent = false;
-    bool m_started = false;
+    std::atomic<bool> m_started{false}; // read by the render thread
 
     std::unique_ptr<InputManager> m_input; // keyboard state only, on this side
     uint32_t m_sentKeys = 0;

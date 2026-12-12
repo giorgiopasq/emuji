@@ -17,10 +17,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
 #include <cmath>
 #include <poll.h>
 #include <sys/mman.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <thread>
 #include <unistd.h>
 
@@ -75,6 +77,8 @@ public:
     {
     }
 
+    // Waits for room at most SO_SNDTIMEO (set in runCoreHost): if the app
+    // stops reading, the game keeps running and still saves on exit.
     void send(ipc::Packet p) { ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL); }
     void sendText(ipc::Msg type, const QString &text)
     {
@@ -141,8 +145,8 @@ void Host::pump(int timeoutMs)
         }
         ipc::Packet p{};
         const ssize_t n = ::recv(m_sock, &p, sizeof p, MSG_DONTWAIT);
-        if (n == 0) {
-            m_stop = true;
+        if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
+            m_stop = true; // the app is gone or the socket broke: save and leave
             return;
         }
         if (n == ssize_t(sizeof p))
@@ -416,6 +420,8 @@ int runCoreHost(const QStringList &args)
     void *frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, ipc::kFramesFd, 0);
     if (frames == MAP_FAILED)
         return 3;
+    const timeval timeout{0, 200 * 1000};
+    ::setsockopt(ipc::kSocketFd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
     Host host(ipc::kSocketFd, frames);
     const int rc = host.run(args);
     ::munmap(frames, ipc::kFramesBytes);
