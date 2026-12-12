@@ -68,6 +68,10 @@ video, audio, controllers, saves.
 
 The table lives in `data/systems.json`.
 
+Emuji does not use or install RetroArch. Its package *provides*
+`libretro-frontend`, so distribution core packages (`libretro-*`), which
+depend on `retroarch | libretro-frontend`, do not pull RetroArch in.
+
 When a game needs an emulator that is not installed, Emuji downloads the
 system's preferred core from the libretro buildbot
 (`buildbot.libretro.com`), unpacks it into `~/.local/share/emuji/cores` and
@@ -150,7 +154,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.7.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.7.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

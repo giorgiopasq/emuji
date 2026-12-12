@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.7.0 LANGUAGES C CXX)
+project(emuji VERSION 0.7.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -104,7 +104,11 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
-set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libretro-mgba, libretro-snes9x, libretro-nestopia, libretro-desmume")
+# Emuji is itself a libretro frontend: distribution core packages
+# (libretro-*) depend on "retroarch | libretro-frontend", so without this
+# line apt would pull RetroArch in. No core is recommended: missing cores are
+# downloaded, current, on first use.
+set(CPACK_DEBIAN_PACKAGE_PROVIDES "libretro-frontend")
 set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop, qt6-translations-l10n")
 include(CPack)
 
