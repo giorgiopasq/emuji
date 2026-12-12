@@ -43,6 +43,8 @@ class Settings : public QObject {
     // Force smooth (linear) texture filtering in PSP games, also where a game
     // asks for blocky pixels (menus whose text xBRZ can't reach).
     Q_PROPERTY(bool pspSmoothTextures READ pspSmoothTextures WRITE setPspSmoothTextures NOTIFY pspSmoothTexturesChanged)
+    // Round the staircases of blocky PSP text and 2D art (shader on the frame).
+    Q_PROPERTY(bool pspRoundBlocky READ pspRoundBlocky WRITE setPspRoundBlocky NOTIFY pspRoundBlockyChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -84,6 +86,8 @@ public:
     int pspTextureScale() const;
     int pspSharpen() const;
     bool pspSmoothTextures() const;
+    bool pspRoundBlocky() const;
+    void setPspRoundBlocky(bool on);
     void setPspSmoothTextures(bool on);
     void setPspSharpen(int level);
     void setPspTextureScale(int scale);
@@ -134,6 +138,7 @@ Q_SIGNALS:
     void pspTextureScaleChanged();
     void pspSharpenChanged();
     void pspSmoothTexturesChanged();
+    void pspRoundBlockyChanged();
     void themeChanged();
     void keyBindingsChanged();
 

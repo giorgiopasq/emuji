@@ -31,6 +31,11 @@ Things that work for now but should be looked at again later. Newest first.
   and the old "medium" sharpening turned the video blur into blocks. 0.15.1:
   sharpening off by default and much gentler (0.3/0.5/0.8), new "Smooth all
   PSP textures" (forces Linear filtering). Check both on the menu.
+- 0.16: "Round blocky PSP text" (EPX on k×k squares of the finished frame).
+  Tested on a synthetic outlined font and a real 4× 3D frame only; check it
+  on Crisis Core's menus. EPX only rounds 45° steps: shallow slopes keep
+  small notches. An xBR-style rule would handle them, at more cost. It could
+  also serve 2D systems (GB, SNES…) as an optional pixel-art smoother.
 - PSP videos are 480×272 recordings. 0.15 sharpens the final picture; it applies to the whole frame, not only to videos. It
   could be limited to moments when a video plays if PPSSPP told us, or
   replaced by a proper upscaler (FSR 1 EASU+RCAS) on a frame captured

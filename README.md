@@ -67,6 +67,14 @@ controllers and saves.
   neighbouring colours so it adds no halos. Settings ▸ Video ▸ PSP video
   sharpening (off by default: strong amounts turn the blur into blocks);
   `sharpen_test` renders a frame with it.
+- **Blocky text rounding** (PSP, on by default): text a game draws with
+  blocky pixels reaches the frame as exact k×k squares (k = rendering
+  scale); 3D never does. `shaders/smooth.frag` finds those squares, rebuilds
+  the console-resolution neighbours and applies the Scale2x/EPX corner rule
+  with antialiasing. It works on the finished frame (the game view is a
+  texture provider), so nothing bleeds in from the game's font sheet.
+  `smooth_test` runs it on an image; on a real 4× PPSSPP 3D frame it changes
+  48 pixels out of 2 million.
 - **Settings**: a settings page (gear in the library, or Settings ▸
   Settings…) with General, Library and folders, Video (including the PSP
   resolution, which applies during a game too), Controls and About. The
@@ -250,7 +258,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.15.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.16.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -259,7 +267,7 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test sharpen_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test sharpen_test smooth_test
 # sharpen_test frame.png 1920 1.6 out.png: a 480x272 frame enlarged and sharpened
 # disc_test tells PSP / PS2 / PS1 discs apart and prints PSP game codes: build/disc_test game.iso
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
@@ -269,6 +277,7 @@ cmake --build build --target audio_stretch_test library_cover_test rename_test c
 
 ```sh
 emuji --selftest game.sfc -n 600 -o frame.png
+emuji --selftest game.iso --option ppsspp_internal_resolution=1920x1088 -o frame.png  # core options too
 ```
 
 This runs the game for 600 frames without a window, writes the last frame,

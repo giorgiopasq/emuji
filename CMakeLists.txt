@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.15.1 LANGUAGES C CXX)
+project(emuji VERSION 0.16.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -70,7 +70,7 @@ qt_add_executable(emuji
 # Shaders for the picture (compiled to .qsb, every graphics API Qt supports).
 qt_add_shaders(emuji "emuji_shaders"
     PREFIX /emuji
-    FILES shaders/sharpen.frag
+    FILES shaders/sharpen.frag shaders/smooth.frag
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -169,3 +169,6 @@ qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.jso
 add_executable(sharpen_test EXCLUDE_FROM_ALL tests/sharpen_test.cpp)
 target_link_libraries(sharpen_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
 qt_add_shaders(sharpen_test "sharpen_test_shaders" PREFIX /emuji FILES shaders/sharpen.frag)
+add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
+target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
+qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smooth.frag)

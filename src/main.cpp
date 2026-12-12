@@ -68,7 +68,7 @@ void installQuitOnSignal(QCoreApplication &app)
     sigaction(SIGHUP, &sa, nullptr);
 }
 
-int runSelfTest(const QString &romPath, int frames, const QString &outPng)
+int runSelfTest(const QString &romPath, int frames, const QString &outPng, const QStringList &extraOptions)
 {
     QTextStream out(stdout);
     const QFileInfo fi(romPath);
@@ -98,7 +98,11 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng)
     core.setHost(host);
     core.setSystemDirectory(Paths::systemDir(*system));
     core.setSaveDirectory(QDir::tempPath());
-    core.setOptionOverrides(system->options);
+    QHash<QByteArray, QByteArray> options = system->options;
+    for (const QString &kv : extraOptions) // --option key=value, as the app passes them
+        if (const int eq = kv.indexOf(u'='); eq > 0)
+            options.insert(kv.left(eq).toUtf8(), kv.mid(eq + 1).toUtf8());
+    core.setOptionOverrides(options);
 
     QString error;
     if (!core.load(corePath, &error) || !core.loadGame(romPath, &error)) {
@@ -185,7 +189,8 @@ int main(int argc, char *argv[])
     QCommandLineOption output({QStringLiteral("o"), QStringLiteral("output")},
                               QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
     QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
-    parser.addOptions({selftest, frames, output, noResume});
+    QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option for --selftest"), QStringLiteral("key=value"));
+    parser.addOptions({selftest, frames, output, noResume, coreOption});
     parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
 
@@ -194,7 +199,7 @@ int main(int argc, char *argv[])
     if (parser.isSet(selftest)) {
         if (args.isEmpty())
             parser.showHelp(2);
-        return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output));
+        return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output), parser.values(coreOption));
     }
 
     // Does the desktop use dark colours? Asked before we install our palette.

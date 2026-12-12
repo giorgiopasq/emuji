@@ -210,6 +210,50 @@ ApplicationWindow {
         color: "black"
         visible: root.inGame
 
+      Item {
+        id: gamePicture
+        anchors.fill: parent
+
+        // PSP sharpening (mostly for videos, which are 480x272 enlarged):
+        // a pass over the finished picture, on the graphics card.
+        // Kept gentle: stronger amounts turn the blur into steps (blocky video).
+        readonly property real sharpenAmount: [0, 0.3, 0.5, 0.8][root.settings.pspSharpen]
+        readonly property bool shadersAvailable: GraphicsInfo.api !== GraphicsInfo.Software
+        layer.enabled: sharpenAmount > 0 && root.emulator.running && root.emulator.systemId === "psp" && shadersAvailable
+        layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio),
+                                   Math.round(height * Screen.devicePixelRatio))
+        layer.smooth: true
+        layer.effect: ShaderEffect {
+            readonly property real dpr: Screen.devicePixelRatio
+            // Width of the picture inside the view (black bars excluded).
+            readonly property real pictureWidth: Math.min(width, height * Math.max(0.1, root.emulator.aspectRatio)) * dpr
+            property vector2d texel: Qt.vector2d(1 / Math.max(1, width * dpr), 1 / Math.max(1, height * dpr))
+            // Half a PSP pixel, in screen pixels: the width of the video's blur.
+            property real radius: Math.max(1, pictureWidth / 480 * 0.5)
+            property real amount: gamePicture.sharpenAmount
+            fragmentShader: "qrc:/emuji/shaders/sharpen.frag.qsb"
+        }
+
+        // Blocky PSP text and 2D art, rounded on the frame itself (before
+        // scaling to the screen): see shaders/smooth.frag. 3D is left alone.
+        ShaderEffect {
+            id: blockyRounding
+            readonly property bool active: root.settings.pspRoundBlocky && root.emulator.running
+                                           && root.emulator.systemId === "psp" && gamePicture.shadersAvailable
+                                           && view.frameSize.width > 0
+            visible: active
+            x: view.picture.x
+            y: view.picture.y
+            width: view.picture.width
+            height: view.picture.height
+            property var source: view
+            property vector2d frameSize: Qt.vector2d(view.frameSize.width, view.frameSize.height)
+            // Frame pixels per PSP pixel: the rendering resolution.
+            property real block: Math.max(1, Math.round(view.frameSize.width / 480))
+            property real strength: 1.0
+            fragmentShader: "qrc:/emuji/shaders/smooth.frag.qsb"
+        }
+
         GameView {
             id: view
             anchors.fill: parent
@@ -217,26 +261,7 @@ ApplicationWindow {
             focus: root.inGame
             smooth: root.settings.smoothPixels
             integerScaling: root.settings.integerScaling
-
-            // PSP sharpening (mostly for videos, which are 480x272 enlarged):
-            // a pass over the finished picture, on the graphics card.
-            // Kept gentle: stronger amounts turn the blur into steps (blocky video).
-            readonly property real sharpenAmount: [0, 0.3, 0.5, 0.8][root.settings.pspSharpen]
-            layer.enabled: sharpenAmount > 0 && root.emulator.running && root.emulator.systemId === "psp"
-                           && GraphicsInfo.api !== GraphicsInfo.Software
-            layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio),
-                                       Math.round(height * Screen.devicePixelRatio))
-            layer.smooth: true
-            layer.effect: ShaderEffect {
-                readonly property real dpr: Screen.devicePixelRatio
-                // Width of the picture inside the view (black bars excluded).
-                readonly property real pictureWidth: Math.min(width, height * Math.max(0.1, root.emulator.aspectRatio)) * dpr
-                property vector2d texel: Qt.vector2d(1 / Math.max(1, width * dpr), 1 / Math.max(1, height * dpr))
-                // Half a PSP pixel, in screen pixels: the width of the video's blur.
-                property real radius: Math.max(1, pictureWidth / 480 * 0.5)
-                property real amount: view.sharpenAmount
-                fragmentShader: "qrc:/emuji/shaders/sharpen.frag.qsb"
-            }
+            drawFrame: !blockyRounding.active
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
@@ -279,6 +304,7 @@ ApplicationWindow {
                 onTapped: gameMenu.popup()
             }
         }
+      }
 
         // Fast-forward badge
         Rectangle {
@@ -462,6 +488,12 @@ ApplicationWindow {
                     onObjectAdded: (index, object) => pspTexMenu.insertItem(index, object)
                     onObjectRemoved: (index, object) => pspTexMenu.removeItem(object)
                 }
+            }
+            MenuItem {
+                text: qsTr("Round blocky PSP text")
+                checkable: true
+                checked: root.settings.pspRoundBlocky
+                onTriggered: root.settings.pspRoundBlocky = checked
             }
             MenuItem {
                 text: qsTr("Smooth all PSP textures")

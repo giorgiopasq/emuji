@@ -6,12 +6,79 @@
 #include <QMouseEvent>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QRunnable>
 #include <QSGImageNode>
 #include <QSGTexture>
+#include <QSGTextureProvider>
 
 #include <cmath>
 
 namespace emuji {
+
+class FrameTextureProvider : public QSGTextureProvider {
+public:
+    QSGTexture *texture() const override { return m_texture; }
+    void set(QSGTexture *t)
+    {
+        if (m_texture == t)
+            return;
+        m_texture = t;
+        Q_EMIT textureChanged();
+    }
+
+private:
+    QSGTexture *m_texture = nullptr;
+};
+
+namespace {
+// Deletes the provider on the render thread, where it lives.
+class ProviderCleanup : public QRunnable {
+public:
+    explicit ProviderCleanup(FrameTextureProvider *p) : m_p(p) {}
+    void run() override { delete m_p; }
+
+private:
+    FrameTextureProvider *m_p;
+};
+} // namespace
+
+GameView::~GameView()
+{
+    if (m_provider && window())
+        window()->scheduleRenderJob(new ProviderCleanup(m_provider), QQuickWindow::BeforeSynchronizingStage);
+    else
+        delete m_provider;
+}
+
+void GameView::releaseResources()
+{
+    if (m_provider && window()) {
+        window()->scheduleRenderJob(new ProviderCleanup(m_provider), QQuickWindow::BeforeSynchronizingStage);
+        m_provider = nullptr;
+    }
+}
+
+QSGTextureProvider *GameView::textureProvider() const
+{
+    if (!m_provider)
+        m_provider = new FrameTextureProvider;
+    return m_provider;
+}
+
+void GameView::setDrawFrame(bool on)
+{
+    if (m_drawFrame == on)
+        return;
+    m_drawFrame = on;
+    Q_EMIT drawFrameChanged();
+    update();
+}
+
+void GameView::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
+{
+    QQuickItem::geometryChange(newGeometry, oldGeometry);
+    Q_EMIT pictureChanged();
+}
 
 GameView::GameView(QQuickItem *parent)
     : QQuickItem(parent)
@@ -56,6 +123,7 @@ void GameView::setEmulator(Emulator *e)
     m_emulator = e;
     if (m_emulator) {
         connect(m_emulator, &Emulator::geometryChanged, this, &QQuickItem::update);
+        connect(m_emulator, &Emulator::geometryChanged, this, &GameView::pictureChanged);
         connect(m_emulator, &Emulator::runningChanged, this, &QQuickItem::update);
         connect(m_emulator, &Emulator::pausedChanged, this, &QQuickItem::update);
     }
@@ -69,6 +137,7 @@ void GameView::setIntegerScaling(bool on)
         return;
     m_integer = on;
     Q_EMIT integerScalingChanged();
+    Q_EMIT pictureChanged();
     update();
 }
 
@@ -115,6 +184,8 @@ QSGNode *GameView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
     }
     const QImage frame = m_emulator->currentFrame();
     if (frame.isNull()) {
+        if (m_provider)
+            m_provider->set(nullptr);
         delete node;
         return nullptr;
     }
@@ -122,13 +193,19 @@ QSGNode *GameView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
         node = window()->createImageNode();
         node->setOwnsTexture(true);
     }
-    m_frameSize = frame.size();
+    if (m_frameSize != frame.size()) {
+        m_frameSize = frame.size();
+        QMetaObject::invokeMethod(this, &GameView::pictureChanged, Qt::QueuedConnection);
+    }
 
     QSGTexture *tex = window()->createTextureFromImage(frame);
     tex->setFiltering(m_smooth ? QSGTexture::Linear : QSGTexture::Nearest);
-    node->setTexture(tex);
+    node->setTexture(tex); // frees the previous texture
+    if (m_provider)
+        m_provider->set(tex);
     node->setFiltering(m_smooth ? QSGTexture::Linear : QSGTexture::Nearest);
-    node->setRect(pictureRect());
+    // Hidden: an effect draws the frame instead; keep it as a texture.
+    node->setRect(m_drawFrame ? pictureRect() : QRectF());
     node->setSourceRect(QRectF(0, 0, frame.width(), frame.height()));
     return node;
 }

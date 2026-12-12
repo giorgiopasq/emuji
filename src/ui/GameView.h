@@ -20,9 +20,16 @@ class GameView : public QQuickItem {
     Q_PROPERTY(emuji::Emulator *emulator READ emulator WRITE setEmulator NOTIFY emulatorChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY integerScalingChanged)
     Q_PROPERTY(bool smooth READ smoothFiltering WRITE setSmoothFiltering NOTIFY smoothChanged)
+    // Where the picture is drawn, and the size of the frame it shows.
+    Q_PROPERTY(QRectF picture READ pictureRect NOTIFY pictureChanged)
+    Q_PROPERTY(QSize frameSize READ frameSize NOTIFY pictureChanged)
+    // false: keep the frame (as a texture provider for a ShaderEffect that
+    // draws it, e.g. to round blocky text) but don't draw it here.
+    Q_PROPERTY(bool drawFrame READ drawFrame WRITE setDrawFrame NOTIFY drawFrameChanged)
 
 public:
     explicit GameView(QQuickItem *parent = nullptr);
+    ~GameView() override;
 
     Emulator *emulator() const { return m_emulator; }
     void setEmulator(Emulator *e);
@@ -33,14 +40,25 @@ public:
 
     // Rectangle (item coordinates) where the picture is drawn.
     Q_INVOKABLE QRectF pictureRect() const;
+    QSize frameSize() const { return m_frameSize; }
+    bool drawFrame() const { return m_drawFrame; }
+    void setDrawFrame(bool on);
+
+    // The current frame as a texture, for ShaderEffects (render thread).
+    bool isTextureProvider() const override { return true; }
+    QSGTextureProvider *textureProvider() const override;
 
 Q_SIGNALS:
     void emulatorChanged();
     void integerScalingChanged();
     void smoothChanged();
+    void pictureChanged();
+    void drawFrameChanged();
 
 protected:
     QSGNode *updatePaintNode(QSGNode *old, UpdatePaintNodeData *) override;
+    void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
+    void releaseResources() override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
     void mouseReleaseEvent(QMouseEvent *e) override;
@@ -51,6 +69,8 @@ private:
 
     QPointer<Emulator> m_emulator;
     QSize m_frameSize;
+    bool m_drawFrame = true;
+    mutable class FrameTextureProvider *m_provider = nullptr; // render thread
     bool m_integer = false;
     bool m_smooth = true;
 };

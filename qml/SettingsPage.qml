@@ -284,6 +284,14 @@ Rectangle {
                         }
                     }
                     SettingRow {
+                        title: qsTr("Round blocky PSP text")
+                        description: qsTr("Where a game draws text or 2D art with blocky pixels, Emuji rounds the staircases into diagonals. It only touches those blocky areas, never 3D or videos, and nothing can bleed in from other letters.")
+                        Switch {
+                            checked: page.settings.pspRoundBlocky
+                            onToggled: page.settings.pspRoundBlocky = checked
+                        }
+                    }
+                    SettingRow {
                         title: qsTr("Smooth all PSP textures")
                         description: qsTr("Some menus draw their text in blocks that the option above can't reach (it changes every frame). This smooths them; in games with pixel art it can make the graphics softer.")
                         Switch {

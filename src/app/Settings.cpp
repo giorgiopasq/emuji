@@ -251,6 +251,16 @@ void Settings::setPspSmoothTextures(bool on)
     Q_EMIT pspSmoothTexturesChanged();
 }
 
+bool Settings::pspRoundBlocky() const { return QSettings().value(QStringLiteral("video/pspRoundBlocky"), true).toBool(); }
+
+void Settings::setPspRoundBlocky(bool on)
+{
+    if (on == pspRoundBlocky())
+        return;
+    QSettings().setValue(QStringLiteral("video/pspRoundBlocky"), on);
+    Q_EMIT pspRoundBlockyChanged();
+}
+
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }
 
 bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
