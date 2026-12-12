@@ -34,6 +34,9 @@ class Settings : public QObject {
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
+    // PSP rendering scale, 1 (480x272, like the console) to 5 (2400x1360); default 4.
+    Q_PROPERTY(int pspScale READ pspScale WRITE setPspScale NOTIFY pspScaleChanged)
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
     Q_PROPERTY(bool systemPrefersDark READ systemPrefersDark CONSTANT)
@@ -66,6 +69,11 @@ public:
     void setIntegerScaling(bool on);
     bool autoCovers() const;
     int coverSize() const;
+    int pspScale() const;
+    void setPspScale(int scale);
+    // Core option value for the scale ("1440x816").
+    static QString pspResolutionValue(int scale);
+    QString appVersion() const;
     QString theme() const;
     void setTheme(const QString &theme);
     bool systemPrefersDark() const { return m_systemDark; }
@@ -109,6 +117,7 @@ Q_SIGNALS:
     void videoChanged();
     void autoCoversChanged();
     void coverSizeChanged();
+    void pspScaleChanged();
     void themeChanged();
     void keyBindingsChanged();
 

@@ -134,10 +134,7 @@
       "database": "redump/Sony - PlayStation Portable",
       "keyboardProfile": "playstation",
       "assets": "system/PPSSPP.zip",
-      "assetsCheck": "PPSSPP/compat.ini",
-      "options": {
-        "ppsspp_internal_resolution": "1440x816"
-      }
+      "assetsCheck": "PPSSPP/compat.ini"
     },
     {
       "id": "ps2",

@@ -99,7 +99,8 @@ ApplicationWindow {
     function showToast(text, duration) {
         toastLabel.text = text
         toast.opacity = 1
-        toastTimer.interval = duration || 3000
+        // Long messages stay longer: about 60 ms a character, at least 3 s.
+        toastTimer.interval = duration || Math.max(3000, text.length * 60)
         toastTimer.restart()
     }
 
@@ -150,16 +151,32 @@ ApplicationWindow {
 
     onActiveChanged: if (!active) root.emulator.clearKeys()
 
-    // --- Onboarding / settings -------------------------------------------
+    // --- Onboarding (first run only) -----------------------------------------
     Loader {
         anchors.fill: parent
-        active: !root.settings.onboardingDone || root.showSettings
+        active: !root.settings.onboardingDone
         z: 10
         sourceComponent: Onboarding {
             settings: root.settings
-            editing: root.settings.onboardingDone
-            onDone: root.showSettings = false
-            onCancelled: root.showSettings = false
+        }
+    }
+
+    // --- Settings --------------------------------------------------------------
+    Loader {
+        anchors.fill: parent
+        active: root.settings.onboardingDone && root.showSettings
+        z: 10
+        sourceComponent: SettingsPage {
+            settings: root.settings
+            onClosed: {
+                root.showSettings = false
+                if (root.inGame)
+                    view.forceActiveFocus()
+            }
+            onOpenControls: {
+                controlsDialog.profile = root.emulator.running ? root.emulator.keyboardProfile : "nintendo"
+                controlsDialog.open()
+            }
         }
     }
 
@@ -380,6 +397,23 @@ ApplicationWindow {
                 checked: root.settings.smoothPixels
                 onTriggered: root.settings.smoothPixels = checked
             }
+            Menu {
+                id: pspMenu
+                title: qsTr("PSP resolution")
+                Instantiator {
+                    model: [qsTr("1× · 480×272 (original)"), "2× · 960×544", "3× · 1440×816", "4× · 1920×1088", "5× · 2400×1360"]
+                    delegate: MenuItem {
+                        required property var modelData
+                        required property int index
+                        text: modelData
+                        checkable: true
+                        checked: root.settings.pspScale === index + 1
+                        onTriggered: root.settings.pspScale = index + 1
+                    }
+                    onObjectAdded: (index, object) => pspMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => pspMenu.removeItem(object)
+                }
+            }
             MenuSeparator {}
             Menu {
                 title: qsTr("Appearance")
@@ -418,7 +452,7 @@ ApplicationWindow {
                 }
             }
             MenuSeparator {}
-            MenuItem { text: qsTr("Folders and language…"); onTriggered: root.openSettingsPage() }
+            MenuItem { text: qsTr("Settings…"); onTriggered: root.openSettingsPage() }
         }
     }
 

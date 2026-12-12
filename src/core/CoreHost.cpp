@@ -262,6 +262,12 @@ void Host::handle(const ipc::Packet &p)
         break;
     }
     case ipc::Msg::Stop: m_stop = true; break;
+    case ipc::Msg::SetOption: {
+        const QByteArray kv(p.text);
+        if (const int eq = kv.indexOf('='); eq > 0)
+            m_core.setOption(kv.left(eq), kv.mid(eq + 1));
+        break;
+    }
     default: break;
     }
 }
@@ -310,7 +316,16 @@ int Host::run(const QStringList &args)
     m_core.setHost(host);
     m_core.setSystemDirectory(arg("--system-dir"));
     m_core.setSaveDirectory(arg("--save-dir"));
-    m_core.setOptionOverrides(m_system->options);
+    // Curated options from systems.json, then the user's choices on top.
+    QHash<QByteArray, QByteArray> options = m_system->options;
+    for (int i = 0; i + 1 < args.size(); ++i) {
+        if (args.at(i) == u"--option") {
+            const QByteArray kv = args.at(i + 1).toUtf8();
+            if (const int eq = kv.indexOf('='); eq > 0)
+                options.insert(kv.left(eq), kv.mid(eq + 1));
+        }
+    }
+    m_core.setOptionOverrides(options);
 
     QString error;
     if (!m_core.load(arg("--core"), &error) || !m_core.loadGame(romPath, &error)) {
@@ -353,6 +368,13 @@ int Host::run(const QStringList &args)
         }
         if (ok)
             sendText(ipc::Msg::Text, tr("Resumed where you left off"));
+    }
+
+    // Last, so that no other message covers it.
+    if (m_core.hardwareRenderFailed()) {
+        qCWarning(lcHost).noquote() << "Rendering hardware non disponibile:" << m_core.hardwareRenderError();
+        sendText(ipc::Msg::Text, tr("The graphics card could not be used (%1): the picture will be low resolution.")
+                                     .arg(m_core.hardwareRenderError()));
     }
 
     // --- main loop -----------------------------------------------------------

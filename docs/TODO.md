@@ -17,8 +17,11 @@ Things that work for now but should be looked at again later. Newest first.
 - Frames are read back with a synchronous glReadPixels (1440×816 ≈ 4.7 MB a
   frame). Fine on a desktop GPU; pixel buffer objects or dmabuf sharing
   would remove the stall.
-- PSP internal resolution is fixed at 3× (`ppsspp_internal_resolution` in
-  systems.json). Offer 1×–5× in the View menu.
+- PSP resolution 1×–5× (0.14), default 4×. First report from real hardware
+  (0.13): "works but very pixelated", which matches PPSSPP's silent fallback
+  to its software renderer (always 480×272) when no OpenGL context could be
+  made. 0.14 shows a message with the reason when that happens; find out
+  why on the NVIDIA desktop (GLX path).
 - Wayland without XWayland uses EGL. The official PPSSPP build initialises
   OpenGL through GLX (GLEW) and fails there; it would need a build with
   `GLEW_EGL=1`, or Vulkan support in Emuji.

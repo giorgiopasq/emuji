@@ -168,6 +168,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QGuiApplication::setOrganizationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationName(QStringLiteral("emuji"));
+    QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
@@ -243,6 +244,11 @@ int main(int argc, char *argv[])
     applyKeyMaps();
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
     emulator.setLanguage(settings.language());
+    auto applyPspScale = [&] {
+        emulator.setOption(QStringLiteral("ppsspp_internal_resolution"), Settings::pspResolutionValue(settings.pspScale()));
+    };
+    applyPspScale();
+    QObject::connect(&settings, &Settings::pspScaleChanged, &emulator, applyPspScale);
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;

@@ -29,6 +29,7 @@ enum class Msg : uint32_t {
     Reset,
     Stop,            // save everything and exit
     DisplayRate,     // d = refresh rate of the screen showing the game (Hz)
+    SetOption,       // text = "key=value": a core option chosen by the user
 
     // core host -> app
     Started = 100,   // d = core fps, e = aspect ratio

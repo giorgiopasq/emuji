@@ -132,6 +132,8 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     };
     if (resume)
         args << QStringLiteral("--resume");
+    for (auto it = m_userOptions.cbegin(); it != m_userOptions.cend(); ++it)
+        args << QStringLiteral("--option") << it.key() + u'=' + it.value();
 
     std::vector<QByteArray> argBytes;
     for (const QString &a : std::as_const(args))
@@ -428,6 +430,19 @@ void Emulator::pointerEvent(double nx, double ny, bool pressed)
     p.b = toRetro(ny);
     p.c = pressed;
     send(p);
+}
+
+void Emulator::setOption(const QString &key, const QString &value)
+{
+    if (m_userOptions.value(key) == value)
+        return;
+    m_userOptions.insert(key, value);
+    if (m_pid > 0) {
+        ipc::Packet p{ipc::Msg::SetOption};
+        const QByteArray kv = (key + u'=' + value).toUtf8();
+        p.setText(kv.constData(), size_t(kv.size()));
+        send(p);
+    }
 }
 
 void Emulator::setDisplayRate(double hz)

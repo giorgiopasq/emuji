@@ -24,8 +24,8 @@ Button {
         color: control.highlighted
                ? (control.down ? Qt.darker(Theme.accent, 1.15) : Theme.accent)
                : (control.down ? Theme.border : (control.hovered ? Theme.surfaceHover : Theme.surface))
-        border.width: control.visualFocus ? 2 : 0
-        border.color: Theme.accent
+        border.width: control.visualFocus ? 2 : (control.highlighted ? 0 : 1)
+        border.color: control.visualFocus ? Theme.accent : Theme.border
         opacity: control.enabled ? 1 : 0.6
     }
 }

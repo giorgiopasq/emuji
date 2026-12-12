@@ -184,6 +184,16 @@ void LibretroCore::unloadGame()
     m_romData.clear();
 }
 
+void LibretroCore::setOption(const QByteArray &key, const QByteArray &value)
+{
+    m_optionOverrides.insert(key, value);
+    auto it = m_options.find(key);
+    if (it != m_options.end() && *it != value) {
+        *it = value;
+        m_optionsDirty = true;
+    }
+}
+
 void LibretroCore::run()
 {
     if (m_gameLoaded)
@@ -471,6 +481,7 @@ bool LibretroCore::environment(unsigned cmd, void *data)
 
     // --- hardware rendering (OpenGL in a headless EGL context) --------------
     case RETRO_ENVIRONMENT_SET_HW_RENDER: {
+        m_hwRequested = true;
         if (qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))
             return false;
         // Called from inside retro_load_game: the real size isn't known yet,

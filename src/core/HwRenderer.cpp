@@ -138,8 +138,12 @@ void *glxProc(const char *name)
 
 // A failed glXCreateContextAttribsARB raises an X error, which by default
 // terminates the process: swallow errors while we probe.
-int ignoreXError(XDisplay *, void *)
+int g_lastXError = 0;
+int ignoreXError(XDisplay *, void *event)
 {
+    // XErrorEvent: type, display, resourceid, serial, error_code (uchar)...
+    struct Ev { int type; void *display; unsigned long resource; unsigned long serial; unsigned char code; };
+    g_lastXError = static_cast<Ev *>(event)->code;
     return 0;
 }
 
@@ -385,13 +389,21 @@ bool HwRenderer::createGlxContext(retro_hw_context_type type, unsigned major, un
         return false;
     }
 
+    // A config with pbuffer support; failing that, any RGBA config and no
+    // drawable at all (allowed for OpenGL 3.0+ contexts).
+    bool usePbuffer = true;
     const int fbAttrs[] = {kGlxDrawableType, kGlxPbufferBit, kGlxRenderType, kGlxRgbaBit,
                            kGlxRedSize, 8, kGlxGreenSize, 8, kGlxBlueSize, 8, 0};
     int count = 0;
     GLXFBConfig *configs = glx.ChooseFBConfig(dpy, glx.DefaultScreen(dpy), fbAttrs, &count);
     if (!configs || count == 0) {
+        const int anyAttrs[] = {kGlxRenderType, kGlxRgbaBit, 0};
+        configs = glx.ChooseFBConfig(dpy, glx.DefaultScreen(dpy), anyAttrs, &count);
+        usePbuffer = false;
+    }
+    if (!configs || count == 0) {
         glx.CloseDisplay(dpy);
-        m_error = QStringLiteral("No GLX pbuffer config");
+        m_error = QStringLiteral("no GLX config");
         return false;
     }
     GLXFBConfig config = configs[0];
@@ -414,24 +426,43 @@ bool HwRenderer::createGlxContext(retro_hw_context_type type, unsigned major, un
         attrs.insert(attrs.end(), {kGlxFlags, kGlxDebugBit});
     attrs.push_back(0);
 
+    g_lastXError = 0;
     auto previous = glx.SetErrorHandler(&ignoreXError);
     GLXContext ctx = glx.CreateContextAttribs(dpy, config, nullptr, 1, attrs.data());
     glx.Sync(dpy, 0);
-    glx.SetErrorHandler(previous);
+    if (!ctx && !gles) {
+        // The exact version/profile was refused: the driver's default
+        // context (usually the newest compatibility profile) runs the same code.
+        qCInfo(lcHw) << "GLX ha rifiutato la versione richiesta (errore X" << g_lastXError << "), provo il contesto predefinito";
+        const int fallback[] = {0};
+        ctx = glx.CreateContextAttribs(dpy, config, nullptr, 1, fallback);
+        glx.Sync(dpy, 0);
+    }
     if (!ctx) {
+        glx.SetErrorHandler(previous);
         glx.CloseDisplay(dpy);
-        m_error = QStringLiteral("Could not create a %1 %2.%3 context with GLX")
-                      .arg(QLatin1String(typeName(type))).arg(major).arg(minor);
+        m_error = QStringLiteral("GLX could not create a %1 %2.%3 context (X error %4)")
+                      .arg(QLatin1String(typeName(type))).arg(major).arg(minor).arg(g_lastXError);
         return false;
     }
-    const int pbAttrs[] = {kGlxPbufferWidth, 1, kGlxPbufferHeight, 1, 0};
-    const XID pbuffer = glx.CreatePbuffer(dpy, config, pbAttrs);
-    if (!pbuffer || !glx.MakeContextCurrent(dpy, pbuffer, pbuffer, ctx)) {
-        if (pbuffer)
-            glx.DestroyPbuffer(dpy, pbuffer);
+    XID pbuffer = 0;
+    if (usePbuffer) {
+        const int pbAttrs[] = {kGlxPbufferWidth, 1, kGlxPbufferHeight, 1, 0};
+        pbuffer = glx.CreatePbuffer(dpy, config, pbAttrs);
+        glx.Sync(dpy, 0);
+    }
+    bool current = glx.MakeContextCurrent(dpy, pbuffer, pbuffer, ctx);
+    if (!current && pbuffer) { // try without a drawable
+        glx.DestroyPbuffer(dpy, pbuffer);
+        pbuffer = 0;
+        current = glx.MakeContextCurrent(dpy, 0, 0, ctx);
+    }
+    glx.Sync(dpy, 0);
+    glx.SetErrorHandler(previous);
+    if (!current) {
         glx.DestroyContext(dpy, ctx);
         glx.CloseDisplay(dpy);
-        m_error = QStringLiteral("glXMakeContextCurrent failed");
+        m_error = QStringLiteral("glXMakeContextCurrent failed (X error %1)").arg(g_lastXError);
         return false;
     }
     m_glx = true;
@@ -479,13 +510,19 @@ bool HwRenderer::request(retro_hw_render_callback *cb, unsigned maxWidth, unsign
     const QByteArray forced = qgetenv("EMUJI_GL");
     const bool tryGlx = forced != "egl" && (forced == "glx" || !qEnvironmentVariableIsEmpty("DISPLAY"));
     bool ok = false;
+    QString glxError;
     if (tryGlx) {
         ok = createGlxContext(type, cb->version_major, cb->version_minor, cb->debug_context);
-        if (!ok)
-            qCInfo(lcHw).noquote() << "GLX non disponibile (" << m_error << "), provo EGL";
+        if (!ok) {
+            glxError = m_error;
+            qCWarning(lcHw).noquote() << "GLX non disponibile (" << m_error << "), provo EGL";
+        }
     }
-    if (!ok && forced != "glx")
+    if (!ok && forced != "glx") {
         ok = initDisplay() && createContext(type, cb->version_major, cb->version_minor, cb->debug_context);
+        if (!ok && !glxError.isEmpty())
+            m_error = QStringLiteral("GLX: %1; EGL: %2").arg(glxError, m_error);
+    }
     if (!ok) {
         qCWarning(lcHw).noquote() << "Rendering hardware non disponibile:" << m_error;
         return false;

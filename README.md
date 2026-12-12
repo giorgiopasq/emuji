@@ -58,7 +58,13 @@ controllers and saves.
   PPSSPP build needs GLX); without X it is a headless EGL context that
   prefers a real GPU over Mesa's software renderer. The core draws into a
   framebuffer owned by Emuji, which is read back into the shared memory.
-  `EMUJI_GL=glx|egl` forces one.
+  `EMUJI_GL=glx|egl` forces one. If no context can be made, the core falls
+  back to its own software renderer (PPSSPP: 480×272) and Emuji says so on
+  screen, with the reason.
+- **Settings**: a settings page (gear in the library, or Settings ▸
+  Settings…) with General, Library and folders, Video (including the PSP
+  resolution, which applies during a game too), Controls and About. The
+  first-run setup appears only the first time.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
 - **Audio**: SDL3 with dynamic rate control. Audio is the master clock.
@@ -80,7 +86,7 @@ controllers and saves.
 | SNES | snes9x, bsnes | ✅ tested |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
-| PSP | ppsspp | ✅ tested with homebrew demos (OpenGL, rendered at 3× = 1440×816) |
+| PSP | ppsspp | ✅ tested with homebrew demos (OpenGL, 1×–5×, default 4× = 1920×1088) |
 | PS2, PS3 | pcsx2, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
@@ -238,7 +244,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.13.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.14.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

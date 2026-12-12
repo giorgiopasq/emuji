@@ -76,6 +76,9 @@ public:
     void setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps);
     // UI language, for the messages the core host sends.
     void setLanguage(const QString &code) { m_language = code; }
+    // Core option chosen by the user ("ppsspp_internal_resolution" = "1920x1088").
+    // Applied to the running game at once and to every game started later.
+    void setOption(const QString &key, const QString &value);
     // Refresh rate of the screen showing the game.
     void setDisplayRate(double hz);
     // Called by the view after each presented frame (any thread).
@@ -136,6 +139,7 @@ private:
     uint32_t m_sentKeys = 0;
     QHash<QString, QHash<int, uint32_t>> m_keyMaps;
     QString m_language = QStringLiteral("en");
+    QHash<QString, QString> m_userOptions;
     double m_displayHz = 0;
 
     bool m_running = false;

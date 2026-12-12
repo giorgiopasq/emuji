@@ -169,7 +169,7 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Tieni premuto Esc per 2 secondi per uscire dallo schermo intero</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="125"/>
+        <location filename="../qml/Main.qml" line="126"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n gioco rinominato riconosciuto: salvataggi aggiornati</numerusform>
@@ -177,161 +177,167 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="174"/>
+        <location filename="../qml/Main.qml" line="191"/>
         <source>This image cannot be used as a cover</source>
         <translation>Questa immagine non può essere usata come copertina</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="287"/>
-        <location filename="../qml/Main.qml" line="306"/>
-        <location filename="../qml/Main.qml" line="353"/>
+        <location filename="../qml/Main.qml" line="304"/>
+        <location filename="../qml/Main.qml" line="323"/>
+        <location filename="../qml/Main.qml" line="370"/>
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="288"/>
-        <location filename="../qml/Main.qml" line="310"/>
-        <location filename="../qml/Main.qml" line="357"/>
+        <location filename="../qml/Main.qml" line="305"/>
+        <location filename="../qml/Main.qml" line="327"/>
+        <location filename="../qml/Main.qml" line="374"/>
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="289"/>
-        <location filename="../qml/Main.qml" line="311"/>
-        <location filename="../qml/Main.qml" line="358"/>
+        <location filename="../qml/Main.qml" line="306"/>
+        <location filename="../qml/Main.qml" line="328"/>
+        <location filename="../qml/Main.qml" line="375"/>
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="290"/>
-        <location filename="../qml/Main.qml" line="312"/>
-        <location filename="../qml/Main.qml" line="359"/>
+        <location filename="../qml/Main.qml" line="307"/>
+        <location filename="../qml/Main.qml" line="329"/>
+        <location filename="../qml/Main.qml" line="376"/>
         <source>Saves…</source>
         <translation>Salvataggi…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="291"/>
-        <location filename="../qml/Main.qml" line="313"/>
-        <location filename="../qml/Main.qml" line="360"/>
+        <location filename="../qml/Main.qml" line="308"/>
+        <location filename="../qml/Main.qml" line="330"/>
+        <location filename="../qml/Main.qml" line="377"/>
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="292"/>
-        <location filename="../qml/Main.qml" line="316"/>
+        <location filename="../qml/Main.qml" line="309"/>
+        <location filename="../qml/Main.qml" line="333"/>
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="292"/>
-        <location filename="../qml/Main.qml" line="316"/>
-        <location filename="../qml/Main.qml" line="370"/>
+        <location filename="../qml/Main.qml" line="309"/>
+        <location filename="../qml/Main.qml" line="333"/>
+        <location filename="../qml/Main.qml" line="387"/>
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="293"/>
-        <location filename="../qml/Main.qml" line="334"/>
-        <location filename="../qml/Main.qml" line="362"/>
+        <location filename="../qml/Main.qml" line="310"/>
+        <location filename="../qml/Main.qml" line="351"/>
+        <location filename="../qml/Main.qml" line="379"/>
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="306"/>
-        <location filename="../qml/Main.qml" line="353"/>
+        <location filename="../qml/Main.qml" line="323"/>
+        <location filename="../qml/Main.qml" line="370"/>
         <source>Pause</source>
         <translation>Pausa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="320"/>
-        <location filename="../qml/Main.qml" line="372"/>
+        <location filename="../qml/Main.qml" line="337"/>
+        <location filename="../qml/Main.qml" line="389"/>
         <source>Integer scaling</source>
         <translation>Scala intera</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="326"/>
-        <location filename="../qml/Main.qml" line="378"/>
+        <location filename="../qml/Main.qml" line="343"/>
+        <location filename="../qml/Main.qml" line="395"/>
         <source>Smooth pixels</source>
         <translation>Pixel smussati</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="332"/>
-        <location filename="../qml/Main.qml" line="397"/>
+        <location filename="../qml/Main.qml" line="349"/>
+        <location filename="../qml/Main.qml" line="431"/>
         <source>Keyboard controls…</source>
         <translation>Comandi da tastiera…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="333"/>
+        <location filename="../qml/Main.qml" line="350"/>
+        <location filename="../qml/Main.qml" line="455"/>
         <source>Settings…</source>
         <translation>Impostazioni…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="347"/>
+        <location filename="../qml/Main.qml" line="364"/>
         <source>&amp;Game</source>
         <translation>&amp;Gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="363"/>
+        <location filename="../qml/Main.qml" line="380"/>
         <source>Quit Emuji</source>
         <translation>Esci da Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="366"/>
+        <location filename="../qml/Main.qml" line="383"/>
         <source>&amp;View</source>
         <translation>&amp;Visualizza</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="385"/>
+        <location filename="../qml/Main.qml" line="402"/>
+        <source>PSP resolution</source>
+        <translation>Risoluzione PSP</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="404"/>
+        <source>1× · 480×272 (original)</source>
+        <translation>1× · 480×272 (originale)</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="419"/>
         <source>Appearance</source>
         <translation>Aspetto</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="386"/>
+        <location filename="../qml/Main.qml" line="420"/>
         <source>Dark</source>
         <translation>Scuro</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="387"/>
+        <location filename="../qml/Main.qml" line="421"/>
         <source>Light</source>
         <translation>Chiaro</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="388"/>
+        <location filename="../qml/Main.qml" line="422"/>
         <source>Follow the system</source>
         <translation>Segui il sistema</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="393"/>
+        <location filename="../qml/Main.qml" line="427"/>
         <source>&amp;Settings</source>
         <translation>&amp;Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="399"/>
+        <location filename="../qml/Main.qml" line="433"/>
         <source>Download cover art automatically</source>
         <translation>Scarica automaticamente le copertine</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="406"/>
+        <location filename="../qml/Main.qml" line="440"/>
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="421"/>
-        <source>Folders and language…</source>
-        <translation>Cartelle e lingua…</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="468"/>
+        <location filename="../qml/Main.qml" line="502"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Scarico l&apos;emulatore per %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="481"/>
+        <location filename="../qml/Main.qml" line="515"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la prima volta: il gioco parte appena è pronto.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="485"/>
+        <location filename="../qml/Main.qml" line="519"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
@@ -339,102 +345,82 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>Onboarding</name>
     <message>
-        <location filename="../qml/Onboarding.qml" line="39"/>
-        <source>Settings</source>
-        <translation>Impostazioni</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="39"/>
+        <location filename="../qml/Onboarding.qml" line="35"/>
         <source>Welcome to Emuji</source>
         <translation>Benvenuto in Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="48"/>
+        <location filename="../qml/Onboarding.qml" line="44"/>
         <source>Step 1 of 2 · Language</source>
         <translation>Passo 1 di 2 · Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="92"/>
+        <location filename="../qml/Onboarding.qml" line="88"/>
         <source>Browse…</source>
         <translation>Sfoglia…</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="126"/>
+        <location filename="../qml/Onboarding.qml" line="122"/>
         <source>Download cover art automatically</source>
         <translation>Scarica automaticamente le copertine</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="135"/>
+        <location filename="../qml/Onboarding.qml" line="131"/>
         <source>Games are recognised from their file and the box art comes from the libretro-thumbnails archive.</source>
         <translation>I giochi vengono riconosciuti dal file e le copertine arrivano dall&apos;archivio libretro-thumbnails.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="28"/>
+        <location filename="../qml/Onboarding.qml" line="24"/>
         <source>Where should the Emuji folder go?</source>
         <translation>Dove vuoi mettere la cartella Emuji?</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="49"/>
+        <location filename="../qml/Onboarding.qml" line="45"/>
         <source>Step 2 of 2 · Where Emuji keeps your data</source>
         <translation>Passo 2 di 2 · Dove Emuji tiene i tuoi dati</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="82"/>
+        <location filename="../qml/Onboarding.qml" line="78"/>
         <source>Choose where to put the Emuji folder. It holds everything that is yours: games, BIOS files and saves.</source>
         <translation>Scegli dove mettere la cartella Emuji. Contiene tutto ciò che è tuo: giochi, BIOS e salvataggi.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="109"/>
+        <location filename="../qml/Onboarding.qml" line="105"/>
         <source>console firmware, one folder per emulator that needs it (%1)</source>
         <translation>firmware delle console, una cartella per ogni emulatore che ne ha bisogno (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="112"/>
+        <location filename="../qml/Onboarding.qml" line="108"/>
         <source>your games, subfolders are fine</source>
         <translation>i tuoi giochi, anche in sottocartelle</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="115"/>
+        <location filename="../qml/Onboarding.qml" line="111"/>
         <source>saves and quick saves</source>
         <translation>salvataggi e salvataggi rapidi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="122"/>
+        <location filename="../qml/Onboarding.qml" line="118"/>
         <source>Tip: back up the whole Emuji folder regularly, or put it in a synced folder (kDrive, Nextcloud…): your games and saves will follow you to every computer.</source>
         <translation>Consiglio: fai regolarmente un backup dell&apos;intera cartella Emuji, oppure mettila in una cartella sincronizzata (kDrive, Nextcloud…): giochi e salvataggi ti seguiranno su ogni computer.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="142"/>
-        <source>Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here.</source>
-        <translation>Scegliere un&apos;altra cartella non sposta i tuoi dati: sposta tu la cartella Emuji, poi indica qui la sua nuova posizione.</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="159"/>
-        <source>Cancel</source>
-        <translation>Annulla</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="165"/>
+        <location filename="../qml/Onboarding.qml" line="149"/>
         <source>Back</source>
         <translation>Indietro</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="170"/>
+        <location filename="../qml/Onboarding.qml" line="154"/>
         <source>Next</source>
         <translation>Avanti</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="170"/>
-        <source>Save</source>
-        <translation>Salva</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="170"/>
+        <location filename="../qml/Onboarding.qml" line="154"/>
         <source>Start playing</source>
         <translation>Inizia a giocare</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="181"/>
+        <location filename="../qml/Onboarding.qml" line="163"/>
         <source>Could not create the folder. Check the path and the permissions.</source>
         <translation>Impossibile creare la cartella. Controlla il percorso e i permessi.</translation>
     </message>
@@ -636,19 +622,212 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Accelera (tieni premuto)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="253"/>
+        <location filename="../src/app/Settings.cpp" line="273"/>
         <source>Nintendo, Sega and others</source>
         <translation>Nintendo, Sega e altri</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="255"/>
+        <location filename="../src/app/Settings.cpp" line="275"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="269"/>
+        <location filename="../src/app/Settings.cpp" line="289"/>
         <source>Space</source>
         <translation>Spazio</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPage</name>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="25"/>
+        <source>Where is the Emuji folder?</source>
+        <translation>Dov’è la cartella Emuji?</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="31"/>
+        <source>Could not use this folder. Check the path and the permissions.</source>
+        <translation>Impossibile usare questa cartella. Controlla il percorso e i permessi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="54"/>
+        <source>Back</source>
+        <translation>Indietro</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="64"/>
+        <source>General</source>
+        <translation>Generale</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="65"/>
+        <source>Library and folders</source>
+        <translation>Libreria e cartelle</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="66"/>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="67"/>
+        <source>Controls</source>
+        <translation>Controlli</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="68"/>
+        <source>About Emuji</source>
+        <translation>Informazioni su Emuji</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="140"/>
+        <source>Settings</source>
+        <translation>Impostazioni</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="154"/>
+        <source>Language</source>
+        <translation>Lingua</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="176"/>
+        <source>Appearance</source>
+        <translation>Aspetto</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="177"/>
+        <source>“Follow the system” uses the colours of your desktop (read when Emuji starts).</source>
+        <translation>«Segui il sistema» usa i colori del tuo desktop (letti all’avvio di Emuji).</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="187"/>
+        <source>Dark</source>
+        <translation>Scuro</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="187"/>
+        <source>Light</source>
+        <translation>Chiaro</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="187"/>
+        <source>Follow the system</source>
+        <translation>Segui il sistema</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="198"/>
+        <source>Emuji folder</source>
+        <translation>Cartella Emuji</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="200"/>
+        <source>Games, BIOS files and saves. Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here.</source>
+        <translation>Giochi, BIOS e salvataggi. Scegliere un’altra cartella non sposta i tuoi dati: sposta tu la cartella Emuji, poi indica qui la nuova posizione.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="203"/>
+        <source>Open</source>
+        <translation>Apri</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="204"/>
+        <source>Change…</source>
+        <translation>Cambia…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="215"/>
+        <source>Download cover art automatically</source>
+        <translation>Scarica automaticamente le copertine</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="216"/>
+        <source>Games are recognised from their file and the box art comes from the libretro-thumbnails archive.</source>
+        <translation>I giochi vengono riconosciuti dal file e le copertine arrivano dall’archivio libretro-thumbnails.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="223"/>
+        <source>Cover size</source>
+        <translation>Dimensione copertine</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="238"/>
+        <source>Smooth pixels</source>
+        <translation>Pixel smussati</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="239"/>
+        <source>Softens the edges when the picture is enlarged.</source>
+        <translation>Ammorbidisce i bordi quando l’immagine viene ingrandita.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="246"/>
+        <source>Integer scaling</source>
+        <translation>Scala intera</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="247"/>
+        <source>Enlarges the picture only by whole steps: every pixel the same size, black borders around.</source>
+        <translation>Ingrandisce l’immagine solo di multipli interi: tutti i pixel della stessa dimensione, con bordi neri attorno.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="254"/>
+        <source>PSP resolution</source>
+        <translation>Risoluzione PSP</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="255"/>
+        <source>The PSP draws its 3D with the graphics card, so it can render more detail than the console&apos;s 480×272. Higher needs a stronger card. Applies at once, also during a game.</source>
+        <translation>La PSP disegna il 3D con la scheda video, quindi può avere più dettaglio dei 480×272 della console. Più alta richiede una scheda più potente. Si applica subito, anche durante il gioco.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="264"/>
+        <source>1× · 480×272 (original)</source>
+        <translation>1× · 480×272 (originale)</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="276"/>
+        <source>Keyboard</source>
+        <translation>Tastiera</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="277"/>
+        <source>Keys for Nintendo and PlayStation systems, and for fast forward.</source>
+        <translation>Tasti per i sistemi Nintendo e PlayStation, e per l’acceleratore.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="278"/>
+        <source>Change keys…</source>
+        <translation>Cambia tasti…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="281"/>
+        <source>Controllers</source>
+        <translation>Controller</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="282"/>
+        <source>DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.</source>
+        <translation>I controller DualSense, DualShock, Xbox, 8BitDo e Switch Pro funzionano senza configurazione, in base alla posizione dei tasti. Il tasto PS / Xbox / Home apre il menu di pausa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="291"/>
+        <source>Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.</source>
+        <translation>Frontend di emulazione per Linux pensato per il desktop. Software libero con licenza GNU GPL 3.0 o successiva.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="293"/>
+        <source>Source code</source>
+        <translation>Codice sorgente</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="298"/>
+        <source>Emulators</source>
+        <translation>Emulatori</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="299"/>
+        <source>Emuji runs libretro emulators and downloads the ones it needs from the libretro project, together with their support files.</source>
+        <translation>Emuji usa emulatori libretro e scarica quelli che servono dal progetto libretro, insieme ai loro file di supporto.</translation>
     </message>
 </context>
 <context>
@@ -721,12 +900,12 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Nessun emulatore installato per %1 (cercati: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="255"/>
+        <location filename="../src/core/Emulator.cpp" line="257"/>
         <source>The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>L&apos;emulatore si è chiuso in modo imprevisto (segnale %1). I salvataggi fino a pochi secondi fa sono al sicuro.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="258"/>
+        <location filename="../src/core/Emulator.cpp" line="260"/>
         <source>The emulator could not run this game.</source>
         <translation>L&apos;emulatore non è riuscito ad avviare questo gioco.</translation>
     </message>
@@ -780,9 +959,14 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Nessun salvataggio rapido nello slot %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="355"/>
+        <location filename="../src/core/CoreHost.cpp" line="370"/>
         <source>Resumed where you left off</source>
         <translation>Ripreso dal punto in cui eri rimasto</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="376"/>
+        <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
+        <translation>Non è stato possibile usare la scheda video (%1): l’immagine sarà a bassa risoluzione.</translation>
     </message>
 </context>
 </TS>

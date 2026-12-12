@@ -195,6 +195,26 @@ QVariantList Settings::languages() const
     return list;
 }
 
+int Settings::pspScale() const { return qBound(1, QSettings().value(QStringLiteral("video/pspScale"), 4).toInt(), 5); }
+
+void Settings::setPspScale(int scale)
+{
+    scale = qBound(1, scale, 5);
+    if (scale == pspScale())
+        return;
+    QSettings().setValue(QStringLiteral("video/pspScale"), scale);
+    Q_EMIT pspScaleChanged();
+}
+
+QString Settings::pspResolutionValue(int scale)
+{
+    // PPSSPP's values: 480x272 times the scale, height rounded to 16.
+    static const char *values[] = {"480x272", "960x544", "1440x816", "1920x1088", "2400x1360"};
+    return QString::fromLatin1(values[qBound(1, scale, 5) - 1]);
+}
+
+QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }
+
 bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
 bool Settings::integerScaling() const { return QSettings().value(kInteger, false).toBool(); }
 bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }

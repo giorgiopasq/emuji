@@ -71,6 +71,15 @@ public:
     void setSaveDirectory(const QString &dir) { m_saveDir = dir.toUtf8(); }
     // Curated option values that override the core's defaults.
     void setOptionOverrides(const QHash<QByteArray, QByteArray> &o) { m_optionOverrides = o; }
+    // Changes one option now (the core picks it up on its next frame).
+    void setOption(const QByteArray &key, const QByteArray &value);
+    // The core asked for hardware rendering and no context could be made:
+    // it fell back to software (PPSSPP: 480x272) or will refuse the game.
+    bool hardwareRenderFailed() const { return m_hwRequested && !m_hw.active(); }
+    QString hardwareRenderError() const
+    {
+        return m_hw.lastError().isEmpty() ? QStringLiteral("EMUJI_NO_HW_RENDER") : m_hw.lastError();
+    }
 
     bool load(const QString &corePath, QString *error);
     bool loadGame(const QString &romPath, QString *error);
@@ -164,6 +173,7 @@ private:
 
     QImage m_frame; // last frame, XRGB8888
     HwRenderer m_hw;
+    bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
 };
 
