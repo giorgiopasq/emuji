@@ -76,6 +76,7 @@ public:
     void unloadGame();
 
     void run();
+    void setFastForwarding(bool on) { m_fastForwarding = on; }
     void reset();
 
     CoreInfo coreInfo() const { return m_coreInfo; }
@@ -155,6 +156,7 @@ private:
     QHash<QByteArray, QByteArray> m_options;
     QHash<QByteArray, QByteArray> m_optionOverrides;
     bool m_optionsDirty = false;
+    bool m_fastForwarding = false;
 
     QImage m_frame; // last frame, XRGB8888
     uint16_t m_rumble[8][2] = {};

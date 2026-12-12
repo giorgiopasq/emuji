@@ -32,6 +32,8 @@ class Emulator : public QObject {
 
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
     Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
+    Q_PROPERTY(bool fastForward READ fastForward WRITE setFastForward NOTIFY fastForwardChanged)
+    Q_PROPERTY(int fastForwardSpeed READ fastForwardSpeed CONSTANT)
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
@@ -54,6 +56,11 @@ public:
     // GUI -> input
     Q_INVOKABLE void keyEvent(int key, bool pressed);
     Q_INVOKABLE void clearKeys();
+    // Held-key fast forward.
+    Q_INVOKABLE void setFastForward(bool on);
+    bool fastForward() const { return m_fastForward.load(); }
+    int fastForwardSpeed() const { return kFastForwardSpeed; }
+    static constexpr int kFastForwardSpeed = 4; // times normal speed, at most
     Q_INVOKABLE void pointerEvent(double nx, double ny, bool pressed); // nx, ny in 0..1
 
     bool running() const { return m_running.load(); }
@@ -70,6 +77,7 @@ public:
 Q_SIGNALS:
     void runningChanged();
     void pausedChanged();
+    void fastForwardChanged();
     void gameChanged();
     void geometryChanged();
     void errorChanged();
@@ -88,6 +96,7 @@ private:
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_stopRequested{false};
     std::atomic<bool> m_paused{false};
+    std::atomic<bool> m_fastForward{false};
     std::atomic<double> m_aspect{4.0 / 3.0};
     mutable std::atomic<bool> m_framePending{false};
 

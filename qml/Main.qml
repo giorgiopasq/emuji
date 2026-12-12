@@ -90,6 +90,11 @@ ApplicationWindow {
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
+                if (event.key === Qt.Key_Space) {
+                    root.emulator.fastForward = true
+                    event.accepted = true
+                    return
+                }
                 const ctrl = event.modifiers & Qt.ControlModifier
                 if (event.key === Qt.Key_F11 || (event.key === Qt.Key_F && ctrl)) {
                     root.toggleFullScreen()
@@ -114,7 +119,10 @@ ApplicationWindow {
                 event.accepted = true
             }
             Keys.onReleased: (event) => {
-                if (!event.isAutoRepeat)
+                if (event.isAutoRepeat) { event.accepted = true; return }
+                if (event.key === Qt.Key_Space)
+                    root.emulator.fastForward = false
+                else
                     root.emulator.keyEvent(event.key, false)
                 event.accepted = true
             }
@@ -122,6 +130,25 @@ ApplicationWindow {
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: gameMenu.popup()
+            }
+        }
+
+        // Fast-forward badge
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 16
+            radius: 6
+            color: "#c0202020"
+            visible: root.emulator.fastForward && !root.emulator.paused
+            width: ffLabel.implicitWidth + 20
+            height: ffLabel.implicitHeight + 10
+            Label {
+                id: ffLabel
+                anchors.centerIn: parent
+                color: "white"
+                font.weight: Font.DemiBold
+                text: "▶▶ ×" + root.emulator.fastForwardSpeed
             }
         }
 

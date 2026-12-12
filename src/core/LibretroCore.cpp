@@ -330,7 +330,7 @@ bool LibretroCore::environment(unsigned cmd, void *data)
 
     case RETRO_ENVIRONMENT_GET_FASTFORWARDING:
         if (data)
-            *static_cast<bool *>(data) = false;
+            *static_cast<bool *>(data) = m_fastForwarding;
         return true;
 
     case RETRO_ENVIRONMENT_GET_TARGET_REFRESH_RATE:

@@ -210,7 +210,20 @@ void Emulator::reset()
 }
 
 void Emulator::keyEvent(int key, bool pressed) { m_input->setKey(key, pressed); }
-void Emulator::clearKeys() { m_input->clearKeys(); }
+
+void Emulator::clearKeys()
+{
+    m_input->clearKeys();
+    setFastForward(false);
+}
+
+void Emulator::setFastForward(bool on)
+{
+    if (m_fastForward.load() == on)
+        return;
+    m_fastForward = on;
+    Q_EMIT fastForwardChanged();
+}
 
 void Emulator::pointerEvent(double nx, double ny, bool pressed)
 {
@@ -256,7 +269,10 @@ void Emulator::threadMain(QString romPath, bool resume)
         if (!m_framePending.exchange(true))
             notify([this] { Q_EMIT frameReady(); });
     };
-    host.onAudio = [&s](const int16_t *samples, size_t frames) { s.audio.push(samples, frames); };
+    host.onAudio = [this, &s](const int16_t *samples, size_t frames) {
+        if (!m_fastForward.load()) // sped-up audio is just noise: mute it
+            s.audio.push(samples, frames);
+    };
     host.onPollInput = [] {}; // polled once per frame below
     host.onInputState = [this](unsigned port, unsigned device, unsigned index, unsigned id) {
         return m_input->state(port, device, index, id);
@@ -319,6 +335,9 @@ void Emulator::threadMain(QString romPath, bool resume)
     const auto frameTime = std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / fps));
     auto nextFrame = clock::now();
     bool wasPaused = false;
+    bool wasFast = false;
+    int fpsFrames = 0;
+    auto fpsStart = clock::now();
     int frameCounter = 0;
 
     while (!m_stopRequested.load()) {
@@ -340,8 +359,25 @@ void Emulator::threadMain(QString romPath, bool resume)
             wasPaused = false;
         }
 
+        // Fast forward (held key): run unthrottled up to kFastForwardSpeed, no audio.
+        const bool fast = m_fastForward.load();
+        if (fast != wasFast) {
+            s.core.setFastForwarding(fast);
+            s.audio.clear();
+            nextFrame = clock::now();
+            wasFast = fast;
+        }
+
         m_input->poll();
         s.core.run();
+
+        // Diagnostics: QT_LOGGING_RULES="emuji.emulator.debug=true" prints the real frame rate.
+        ++fpsFrames;
+        if (clock::now() - fpsStart >= std::chrono::seconds(1)) {
+            qCDebug(lcEmu) << "fps" << fpsFrames << (fast ? "(fast forward)" : "");
+            fpsFrames = 0;
+            fpsStart = clock::now();
+        }
 
         // Flush battery saves every ~5 seconds when they change.
         if (++frameCounter % 300 == 0) {
@@ -351,7 +387,13 @@ void Emulator::threadMain(QString romPath, bool resume)
         }
 
         // Pacing
-        if (s.audioOk) {
+        if (fast) {
+            nextFrame += frameTime / kFastForwardSpeed;
+            const auto now = clock::now();
+            if (nextFrame < now - frameTime)
+                nextFrame = now;
+            std::this_thread::sleep_until(nextFrame);
+        } else if (s.audioOk) {
             const auto deadline = clock::now() + std::chrono::milliseconds(100);
             while (s.audio.queuedMs() > AudioOutput::kTargetMs && clock::now() < deadline
                    && !m_stopRequested.load())
@@ -383,6 +425,7 @@ void Emulator::threadMain(QString romPath, bool resume)
 
     notify([this] {
         m_running = false;
+        setFastForward(false);
         Q_EMIT runningChanged();
         Q_EMIT finished();
     });
