@@ -91,7 +91,20 @@ ApplicationWindow {
             showToast(qsTr("Hold Esc for 2 seconds to leave full screen"), 4500)
         }
     }
+    // Esc: a short press pauses or resumes the game, but only if it started
+    // in the game itself (not to close a menu or dialog); held for 2 s it
+    // leaves full screen instead.
+    property bool escapeForGame: false
+    function escapePressed() {
+        escapeForGame = inGame && menuPauseDepth === 0
+    }
+    function escapeTapped() {
+        if (escapeForGame && inGame && menuPauseDepth === 0)
+            emulator.togglePause()
+        escapeForGame = false
+    }
     function leaveFullScreen() {
+        escapeForGame = false
         if (root.visibility === Window.FullScreen)
             root.visibility = Window.Windowed
     }
@@ -214,8 +227,7 @@ ApplicationWindow {
                 }
                 const ctrl = event.modifiers & Qt.ControlModifier
                 if (event.key === Qt.Key_Escape) {
-                    // Short press: pause menu. Held for 2 s: leave full screen (global filter).
-                    root.emulator.togglePause()
+                    // Decided on release by the window filter: see escapeTapped().
                 } else if (event.key === Qt.Key_P && ctrl) {
                     root.emulator.togglePause()
                 } else if (event.key === Qt.Key_S && ctrl && (event.modifiers & Qt.ShiftModifier)) {

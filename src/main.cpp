@@ -295,6 +295,10 @@ int main(int argc, char *argv[])
                      [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "openMenuBar"); });
     QObject::connect(&altTap, &AltTapFilter::toggleFullScreen, engine.rootObjects().first(),
                      [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "toggleFullScreen"); });
+    QObject::connect(&altTap, &AltTapFilter::escapePressed, engine.rootObjects().first(),
+                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "escapePressed"); });
+    QObject::connect(&altTap, &AltTapFilter::escapeTapped, engine.rootObjects().first(),
+                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "escapeTapped"); });
     QObject::connect(&altTap, &AltTapFilter::escapeHeld, engine.rootObjects().first(),
                      [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "leaveFullScreen"); });
 
