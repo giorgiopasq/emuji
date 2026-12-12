@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.21)
+
+project(emuji VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+include(GNUInstallDirs)
+
+# Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+qt_standard_project_setup()
+
+# SDL3 is not packaged on Ubuntu 24.04: by default it is fetched and linked
+# statically, so the .deb has no dependency the distro cannot satisfy.
+option(EMUJI_SYSTEM_SDL3 "Use the system SDL3 instead of the bundled one" OFF)
+if(EMUJI_SYSTEM_SDL3)
+    find_package(SDL3 REQUIRED CONFIG)
+    set(EMUJI_SDL_TARGET SDL3::SDL3)
+else()
+    find_package(SDL3 CONFIG QUIET)
+    if(SDL3_FOUND AND TARGET SDL3::SDL3-static)
+        set(EMUJI_SDL_TARGET SDL3::SDL3-static)
+    else()
+        include(FetchContent)
+        set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+        set(SDL_STATIC ON CACHE BOOL "" FORCE)
+        set(SDL_STATIC_PIC ON CACHE BOOL "" FORCE)
+        set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+        set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+        set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+        set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(SDL3
+            GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+            GIT_TAG release-3.2.24
+            GIT_SHALLOW TRUE)
+        FetchContent_MakeAvailable(SDL3)
+        set(EMUJI_SDL_TARGET SDL3::SDL3-static)
+    endif()
+endif()
+
+qt_add_executable(emuji
+    src/main.cpp
+    src/core/LibretroCore.cpp src/core/LibretroCore.h
+    src/core/Emulator.cpp src/core/Emulator.h
+    src/core/SystemCatalog.cpp src/core/SystemCatalog.h
+    src/audio/AudioOutput.cpp src/audio/AudioOutput.h
+    src/input/InputManager.cpp src/input/InputManager.h
+    src/ui/GameView.cpp src/ui/GameView.h
+)
+
+target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
+target_include_directories(emuji PRIVATE src src/core src/ui third_party/libretro)
+target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
+
+qt_add_qml_module(emuji
+    URI Emuji
+    VERSION 1.0
+    QML_FILES qml/Main.qml
+    RESOURCE_PREFIX /
+)
+
+qt_add_resources(emuji "emuji_data"
+    PREFIX /emuji
+    FILES data/systems.json
+)
+
+target_link_libraries(emuji PRIVATE
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    ${EMUJI_SDL_TARGET}
+    ${CMAKE_DL_LIBS}
+)
+
+install(TARGETS emuji RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES packaging/io.github.emuji.Emuji.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+
+# --- .deb package (cpack -G DEB) -------------------------------------------
+set(CPACK_PACKAGE_NAME "emuji")
+set(CPACK_PACKAGE_VENDOR "Emuji")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Desktop-first emulation frontend for Linux")
+set(CPACK_PACKAGE_CONTACT "Emuji <noreply@localhost>")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_SECTION "games")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libretro-mgba, libretro-snes9x, libretro-nestopia, libretro-desmume")
+set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop")
+include(CPack)

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - input: SDL3 gamepads (plug and play) + keyboard + pointer.
+//
+// Gamepad state is read only on the emulation thread. Keyboard and pointer
+// state are written by the GUI thread into atomics and read by the
+// emulation thread.
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <vector>
+
+#include <QString>
+
+struct SDL_Gamepad;
+
+namespace emuji {
+
+class InputManager {
+public:
+    static constexpr int kMaxPorts = 4;
+
+    enum class Hotkey { TogglePause, SaveState, LoadState };
+
+    InputManager();
+    ~InputManager();
+
+    // --- emulation thread ---
+    bool initGamepads();
+    void shutdownGamepads();
+    void poll(); // pump SDL, handle hotplug, snapshot state
+    int16_t state(unsigned port, unsigned device, unsigned index, unsigned id) const;
+    void rumble(unsigned port, uint16_t strong, uint16_t weak);
+    void setHotkeyHandler(std::function<void(Hotkey)> h) { m_hotkeyHandler = std::move(h); }
+    void setConnectionHandler(std::function<void(const QString &)> h) { m_connectionHandler = std::move(h); }
+
+    // --- GUI thread ---
+    // Qt key code, pressed?
+    void setKey(int qtKey, bool pressed);
+    void clearKeys() { m_keyboard.store(0); }
+    // Pointer in libretro coordinates (-0x7fff..0x7fff), pressed?
+    void setPointer(int x, int y, bool pressed);
+
+private:
+    struct Pad {
+        SDL_Gamepad *pad = nullptr;
+        uint32_t id = 0;
+        uint16_t buttons = 0;          // RETRO_DEVICE_ID_JOYPAD_* bitmask
+        int16_t axes[2][2] = {};       // [stick L/R][x/y]
+        bool guideWasDown = false;
+        uint16_t rumble[2] = {};       // strong, weak (libretro keeps it until changed)
+        int rumbleRefresh = 0;
+    };
+
+    void openPad(uint32_t instanceId);
+    void closePad(uint32_t instanceId);
+
+    std::vector<Pad> m_pads; // index == libretro port
+    bool m_sdlReady = false;
+
+    std::atomic<uint32_t> m_keyboard{0};
+    std::atomic<int32_t> m_pointerX{0};
+    std::atomic<int32_t> m_pointerY{0};
+    std::atomic<bool> m_pointerPressed{false};
+
+    std::function<void(Hotkey)> m_hotkeyHandler;
+    std::function<void(const QString &)> m_connectionHandler;
+};
+
+} // namespace emuji

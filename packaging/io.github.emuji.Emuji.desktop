@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Emuji
+GenericName=Emulator
+GenericName[it]=Emulatore
+Comment=Play your retro games on the Linux desktop
+Comment[it]=Gioca ai tuoi giochi retrò sul desktop Linux
+Exec=emuji %f
+Icon=applications-games
+Terminal=false
+Categories=Game;Emulator;
+Keywords=emulator;retro;libretro;gameboy;snes;nes;playstation;nintendo;
+MimeType=application/x-gameboy-rom;application/x-gameboy-color-rom;application/x-gba-rom;application/x-nes-rom;application/x-snes-rom;application/x-nintendo-ds-rom;

@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - audio output through SDL3, with dynamic rate control.
+//
+// The core produces samples at its own (often odd) rate, e.g. 32040.5 Hz for
+// the SNES. SDL resamples to the device rate; we nudge the resampling ratio by
+// a fraction of a percent depending on how full the queue is, so the queue
+// never runs dry (crackles) nor grows (latency). The emulation thread also
+// uses queuedMs() to pace itself: audio is the master clock.
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+struct SDL_AudioStream;
+
+namespace emuji {
+
+class AudioOutput {
+public:
+    AudioOutput();
+    ~AudioOutput();
+
+    bool open(double sourceRate);
+    void close();
+    bool isOpen() const { return m_stream != nullptr; }
+
+    void push(const int16_t *samples, size_t frames);
+    // Milliseconds of audio waiting to be played.
+    double queuedMs() const;
+    void clear();
+    void setPaused(bool paused);
+
+    // Target latency the pacing aims for.
+    static constexpr double kTargetMs = 64.0;
+
+private:
+    SDL_AudioStream *m_stream = nullptr;
+    double m_sourceRate = 44100.0;
+    int m_sourceRateInt = 44100;
+};
+
+} // namespace emuji

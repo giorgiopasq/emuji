@@ -1,0 +1,144 @@
+{
+  "_comment": "One curated core per system, preferred first. Cores are matched by libretro file stem (<stem>_libretro.so).",
+  "systems": [
+    {
+      "id": "gb",
+      "name": "Game Boy",
+      "extensions": [
+        "gb"
+      ],
+      "cores": [
+        "mgba",
+        "gambatte",
+        "sameboy"
+      ]
+    },
+    {
+      "id": "gbc",
+      "name": "Game Boy Color",
+      "extensions": [
+        "gbc"
+      ],
+      "cores": [
+        "mgba",
+        "gambatte",
+        "sameboy"
+      ]
+    },
+    {
+      "id": "gba",
+      "name": "Game Boy Advance",
+      "extensions": [
+        "gba",
+        "agb"
+      ],
+      "cores": [
+        "mgba"
+      ]
+    },
+    {
+      "id": "nes",
+      "name": "Nintendo Entertainment System",
+      "extensions": [
+        "nes",
+        "fds",
+        "unf",
+        "unif"
+      ],
+      "cores": [
+        "mesen",
+        "nestopia",
+        "fceumm"
+      ]
+    },
+    {
+      "id": "snes",
+      "name": "Super Nintendo",
+      "extensions": [
+        "sfc",
+        "smc",
+        "swc",
+        "fig",
+        "bs"
+      ],
+      "cores": [
+        "snes9x",
+        "bsnes"
+      ]
+    },
+    {
+      "id": "nds",
+      "name": "Nintendo DS",
+      "extensions": [
+        "nds",
+        "dsi"
+      ],
+      "cores": [
+        "melondsds",
+        "melonds",
+        "desmume"
+      ]
+    },
+    {
+      "id": "psx",
+      "name": "PlayStation",
+      "extensions": [
+        "cue",
+        "chd",
+        "m3u",
+        "pbp",
+        "ccd",
+        "exe"
+      ],
+      "cores": [
+        "swanstation",
+        "mednafen_psx",
+        "pcsx_rearmed"
+      ],
+      "options": {
+        "swanstation_GPU_Renderer": "Software",
+        "beetle_psx_renderer": "software"
+      },
+      "biosAnyOf": [
+        "scph5501.bin",
+        "scph5500.bin",
+        "scph5502.bin",
+        "scph1001.bin",
+        "scph7001.bin",
+        "scph101.bin",
+        "ps1_rom.bin"
+      ]
+    },
+    {
+      "id": "psp",
+      "name": "PlayStation Portable",
+      "extensions": [
+        "cso",
+        "elf"
+      ],
+      "cores": [
+        "ppsspp"
+      ],
+      "requiresHwRender": true
+    },
+    {
+      "id": "ps2",
+      "name": "PlayStation 2",
+      "extensions": [],
+      "cores": [
+        "pcsx2",
+        "pcee2"
+      ],
+      "requiresHwRender": true
+    },
+    {
+      "id": "ps3",
+      "name": "PlayStation 3",
+      "extensions": [],
+      "cores": [
+        "rpcs3"
+      ],
+      "requiresHwRender": true
+    }
+  ]
+}
