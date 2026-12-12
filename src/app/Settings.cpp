@@ -42,37 +42,54 @@ constexpr Language kLanguages[] = {
     {"es", "Español"},
 };
 
-// Keyboard actions, in the order shown on the controls page.
-// joypadId < 0: not a joypad button (handled by the UI).
+// Keyboard actions, in the order shown on the controls page. Each system
+// uses one keyboard profile: PlayStation pads have different button names
+// and the confirm button sits elsewhere, so they get their own defaults.
+// joypadId < 0: not a joypad button (fast forward, shared by all profiles).
 struct KeyAction {
     const char *id;
-    const char *label; // translated in the "Settings" context
+    const char *label;   // Nintendo-style name, translated in the "Settings" context
+    const char *psLabel; // PlayStation name
     int joypadId;
     int defaultKey;
+    int psDefaultKey;
 };
 const KeyAction kKeyActions[] = {
-    {"up", QT_TRANSLATE_NOOP("Settings", "Up"), RETRO_DEVICE_ID_JOYPAD_UP, Qt::Key_Up},
-    {"down", QT_TRANSLATE_NOOP("Settings", "Down"), RETRO_DEVICE_ID_JOYPAD_DOWN, Qt::Key_Down},
-    {"left", QT_TRANSLATE_NOOP("Settings", "Left"), RETRO_DEVICE_ID_JOYPAD_LEFT, Qt::Key_Left},
-    {"right", QT_TRANSLATE_NOOP("Settings", "Right"), RETRO_DEVICE_ID_JOYPAD_RIGHT, Qt::Key_Right},
-    {"a", QT_TRANSLATE_NOOP("Settings", "A"), RETRO_DEVICE_ID_JOYPAD_A, Qt::Key_Z},
-    {"b", QT_TRANSLATE_NOOP("Settings", "B"), RETRO_DEVICE_ID_JOYPAD_B, Qt::Key_X},
-    {"x", QT_TRANSLATE_NOOP("Settings", "X"), RETRO_DEVICE_ID_JOYPAD_X, Qt::Key_S},
-    {"y", QT_TRANSLATE_NOOP("Settings", "Y"), RETRO_DEVICE_ID_JOYPAD_Y, Qt::Key_A},
-    {"l", QT_TRANSLATE_NOOP("Settings", "L"), RETRO_DEVICE_ID_JOYPAD_L, Qt::Key_Q},
-    {"r", QT_TRANSLATE_NOOP("Settings", "R"), RETRO_DEVICE_ID_JOYPAD_R, Qt::Key_W},
-    {"l2", QT_TRANSLATE_NOOP("Settings", "L2"), RETRO_DEVICE_ID_JOYPAD_L2, Qt::Key_1},
-    {"r2", QT_TRANSLATE_NOOP("Settings", "R2"), RETRO_DEVICE_ID_JOYPAD_R2, Qt::Key_2},
-    {"l3", QT_TRANSLATE_NOOP("Settings", "L3"), RETRO_DEVICE_ID_JOYPAD_L3, Qt::Key_3},
-    {"r3", QT_TRANSLATE_NOOP("Settings", "R3"), RETRO_DEVICE_ID_JOYPAD_R3, Qt::Key_4},
-    {"start", QT_TRANSLATE_NOOP("Settings", "Start"), RETRO_DEVICE_ID_JOYPAD_START, Qt::Key_Return},
-    {"select", QT_TRANSLATE_NOOP("Settings", "Select"), RETRO_DEVICE_ID_JOYPAD_SELECT, Qt::Key_Backspace},
-    {"fastforward", QT_TRANSLATE_NOOP("Settings", "Fast forward (hold)"), -1, Qt::Key_Space},
+    {"up", QT_TRANSLATE_NOOP("Settings", "Up"), QT_TRANSLATE_NOOP("Settings", "Up"), RETRO_DEVICE_ID_JOYPAD_UP, Qt::Key_Up, Qt::Key_Up},
+    {"down", QT_TRANSLATE_NOOP("Settings", "Down"), QT_TRANSLATE_NOOP("Settings", "Down"), RETRO_DEVICE_ID_JOYPAD_DOWN, Qt::Key_Down, Qt::Key_Down},
+    {"left", QT_TRANSLATE_NOOP("Settings", "Left"), QT_TRANSLATE_NOOP("Settings", "Left"), RETRO_DEVICE_ID_JOYPAD_LEFT, Qt::Key_Left, Qt::Key_Left},
+    {"right", QT_TRANSLATE_NOOP("Settings", "Right"), QT_TRANSLATE_NOOP("Settings", "Right"), RETRO_DEVICE_ID_JOYPAD_RIGHT, Qt::Key_Right, Qt::Key_Right},
+    // libretro B = bottom, A = right, Y = left, X = top
+    {"b", QT_TRANSLATE_NOOP("Settings", "B"), QT_TRANSLATE_NOOP("Settings", "Cross ✕"), RETRO_DEVICE_ID_JOYPAD_B, Qt::Key_X, Qt::Key_Z},
+    {"a", QT_TRANSLATE_NOOP("Settings", "A"), QT_TRANSLATE_NOOP("Settings", "Circle ○"), RETRO_DEVICE_ID_JOYPAD_A, Qt::Key_Z, Qt::Key_X},
+    {"y", QT_TRANSLATE_NOOP("Settings", "Y"), QT_TRANSLATE_NOOP("Settings", "Square □"), RETRO_DEVICE_ID_JOYPAD_Y, Qt::Key_A, Qt::Key_A},
+    {"x", QT_TRANSLATE_NOOP("Settings", "X"), QT_TRANSLATE_NOOP("Settings", "Triangle △"), RETRO_DEVICE_ID_JOYPAD_X, Qt::Key_S, Qt::Key_S},
+    {"l", QT_TRANSLATE_NOOP("Settings", "L"), QT_TRANSLATE_NOOP("Settings", "L1"), RETRO_DEVICE_ID_JOYPAD_L, Qt::Key_Q, Qt::Key_Q},
+    {"r", QT_TRANSLATE_NOOP("Settings", "R"), QT_TRANSLATE_NOOP("Settings", "R1"), RETRO_DEVICE_ID_JOYPAD_R, Qt::Key_W, Qt::Key_W},
+    {"l2", QT_TRANSLATE_NOOP("Settings", "L2"), QT_TRANSLATE_NOOP("Settings", "L2"), RETRO_DEVICE_ID_JOYPAD_L2, Qt::Key_1, Qt::Key_E},
+    {"r2", QT_TRANSLATE_NOOP("Settings", "R2"), QT_TRANSLATE_NOOP("Settings", "R2"), RETRO_DEVICE_ID_JOYPAD_R2, Qt::Key_2, Qt::Key_R},
+    {"l3", QT_TRANSLATE_NOOP("Settings", "L3"), QT_TRANSLATE_NOOP("Settings", "L3"), RETRO_DEVICE_ID_JOYPAD_L3, Qt::Key_3, Qt::Key_3},
+    {"r3", QT_TRANSLATE_NOOP("Settings", "R3"), QT_TRANSLATE_NOOP("Settings", "R3"), RETRO_DEVICE_ID_JOYPAD_R3, Qt::Key_4, Qt::Key_4},
+    {"start", QT_TRANSLATE_NOOP("Settings", "Start"), QT_TRANSLATE_NOOP("Settings", "Start"), RETRO_DEVICE_ID_JOYPAD_START, Qt::Key_Return, Qt::Key_Return},
+    {"select", QT_TRANSLATE_NOOP("Settings", "Select"), QT_TRANSLATE_NOOP("Settings", "Select"), RETRO_DEVICE_ID_JOYPAD_SELECT, Qt::Key_Backspace, Qt::Key_Backspace},
+    {"fastforward", QT_TRANSLATE_NOOP("Settings", "Fast forward (hold)"), QT_TRANSLATE_NOOP("Settings", "Fast forward (hold)"), -1, Qt::Key_Space, Qt::Key_Space},
 };
 
-QString keyKey(const char *id)
+const QString kPlayStation = QStringLiteral("playstation");
+const QString kNintendo = QStringLiteral("nintendo");
+
+// Fast forward is shared; buttons are per profile.
+QString keyKey(const QString &profile, const char *id)
 {
-    return QStringLiteral("keyboard/") + QLatin1String(id);
+    if (qstrcmp(id, "fastforward") == 0)
+        return QStringLiteral("keyboard/fastforward");
+    return QStringLiteral("keyboard/") + profile + u'/' + QLatin1String(id);
+}
+
+int boundKey(const QSettings &s, const QString &profile, const KeyAction &a)
+{
+    const int def = profile == kPlayStation ? a.psDefaultKey : a.defaultKey;
+    return s.value(keyKey(profile, a.id), def).toInt();
 }
 
 QString systemLanguage()
@@ -90,6 +107,7 @@ Settings::Settings(QObject *parent)
     : QObject(parent)
 {
     migrateBiosFolders();
+    migrateKeyBindings();
     applyPaths();
 }
 
@@ -203,41 +221,106 @@ void Settings::setAutoCovers(bool on)
     Q_EMIT autoCoversChanged();
 }
 
-QVariantList Settings::keyBindings() const
+QVariantList Settings::keyboardProfiles() const
+{
+    return {
+        QVariantMap{{QStringLiteral("id"), kNintendo},
+                    {QStringLiteral("name"), QCoreApplication::translate("Settings", "Nintendo, Sega and others")}},
+        QVariantMap{{QStringLiteral("id"), kPlayStation},
+                    {QStringLiteral("name"), QCoreApplication::translate("Settings", "PlayStation")}},
+    };
+}
+
+QVariantMap Settings::keyBindings() const
 {
     QSettings s;
-    QVariantList list;
-    for (const auto &a : kKeyActions) {
-        const int key = s.value(keyKey(a.id), a.defaultKey).toInt();
-        QString name = QKeySequence(key).toString(QKeySequence::NativeText);
-        if (key == Qt::Key_Space)
-            name = QCoreApplication::translate("Settings", "Space");
-        list << QVariantMap{
-            {QStringLiteral("id"), QString::fromLatin1(a.id)},
-            {QStringLiteral("label"), QCoreApplication::translate("Settings", a.label)},
-            {QStringLiteral("key"), key},
-            {QStringLiteral("keyName"), name},
-        };
+    QVariantMap all;
+    for (const QString &profile : {kNintendo, kPlayStation}) {
+        QVariantList list;
+        for (const auto &a : kKeyActions) {
+            const int key = boundKey(s, profile, a);
+            QString name = key == 0 ? QStringLiteral("—") : QKeySequence(key).toString(QKeySequence::NativeText);
+            if (key == Qt::Key_Space)
+                name = QCoreApplication::translate("Settings", "Space");
+            list << QVariantMap{
+                {QStringLiteral("id"), QString::fromLatin1(a.id)},
+                {QStringLiteral("label"), QCoreApplication::translate("Settings", profile == kPlayStation ? a.psLabel : a.label)},
+                {QStringLiteral("key"), key},
+                {QStringLiteral("keyName"), name},
+            };
+        }
+        all.insert(profile, list);
     }
-    return list;
+    return all;
 }
 
 int Settings::fastForwardKey() const
 {
     for (const auto &a : kKeyActions)
         if (a.joypadId < 0)
-            return QSettings().value(keyKey(a.id), a.defaultKey).toInt();
+            return boundKey(QSettings(), kNintendo, a);
     return Qt::Key_Space;
 }
 
-QHash<int, uint32_t> Settings::joypadKeyMap() const
+QHash<int, uint32_t> Settings::joypadKeyMap(const QString &profile) const
 {
     QSettings s;
     QHash<int, uint32_t> map;
-    for (const auto &a : kKeyActions)
-        if (a.joypadId >= 0)
-            map[s.value(keyKey(a.id), a.defaultKey).toInt()] |= 1u << a.joypadId;
+    for (const auto &a : kKeyActions) {
+        const int key = boundKey(s, profile, a);
+        if (a.joypadId >= 0 && key != 0)
+            map[key] |= 1u << a.joypadId;
+    }
     return map;
+}
+
+void Settings::setKeyBinding(const QString &profile, const QString &id, int key)
+{
+    if (isReservedKey(key))
+        return;
+    QSettings s;
+    int previous = 0;
+    for (const auto &a : kKeyActions)
+        if (id == QLatin1String(a.id))
+            previous = boundKey(s, profile, a);
+    for (const auto &a : kKeyActions) {
+        if (id == QLatin1String(a.id))
+            s.setValue(keyKey(profile, a.id), key);
+        else if (boundKey(s, profile, a) == key)
+            s.setValue(keyKey(profile, a.id), previous); // swap
+    }
+    // Fast forward is shared: a profile we are not editing must not keep the same key.
+    const int ff = fastForwardKey();
+    for (const QString &other : {kNintendo, kPlayStation}) {
+        if (other == profile)
+            continue;
+        for (const auto &a : kKeyActions)
+            if (a.joypadId >= 0 && boundKey(s, other, a) == ff)
+                s.setValue(keyKey(other, a.id), 0); // unassigned, shown as "—"
+    }
+    Q_EMIT keyBindingsChanged();
+}
+
+void Settings::resetKeyBindings(const QString &profile)
+{
+    QSettings s;
+    s.remove(QStringLiteral("keyboard/") + profile);
+    s.remove(QStringLiteral("keyboard/fastforward"));
+    Q_EMIT keyBindingsChanged();
+}
+
+void Settings::migrateKeyBindings()
+{
+    // 0.4-0.7 kept one layout under keyboard/<id>: it was the Nintendo one.
+    QSettings s;
+    for (const auto &a : kKeyActions) {
+        const QString old = QStringLiteral("keyboard/") + QLatin1String(a.id);
+        if (a.joypadId < 0 || !s.contains(old))
+            continue;
+        if (!s.contains(keyKey(kNintendo, a.id)))
+            s.setValue(keyKey(kNintendo, a.id), s.value(old));
+        s.remove(old);
+    }
 }
 
 bool Settings::isReservedKey(int key) const
@@ -257,30 +340,6 @@ bool Settings::isReservedKey(int key) const
     }
 }
 
-void Settings::setKeyBinding(const QString &id, int key)
-{
-    if (isReservedKey(key))
-        return;
-    QSettings s;
-    int previous = 0;
-    for (const auto &a : kKeyActions)
-        if (id == QLatin1String(a.id))
-            previous = s.value(keyKey(a.id), a.defaultKey).toInt();
-    for (const auto &a : kKeyActions) {
-        if (id == QLatin1String(a.id))
-            s.setValue(keyKey(a.id), key);
-        else if (s.value(keyKey(a.id), a.defaultKey).toInt() == key)
-            s.setValue(keyKey(a.id), previous); // swap
-    }
-    Q_EMIT keyBindingsChanged();
-}
-
-void Settings::resetKeyBindings()
-{
-    QSettings s;
-    s.remove(QStringLiteral("keyboard"));
-    Q_EMIT keyBindingsChanged();
-}
 
 QString Settings::defaultLocation() const
 {

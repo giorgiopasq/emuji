@@ -8,6 +8,7 @@
 #include <QTranslator>
 #include <QHash>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 #include <memory>
@@ -32,8 +33,10 @@ class Settings : public QObject {
     Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
-    // [{id, label, key, keyName}] for the keyboard controls page
-    Q_PROPERTY(QVariantList keyBindings READ keyBindings NOTIFY keyBindingsChanged)
+    // {profile: [{id, label, key, keyName}]} for the keyboard controls page
+    Q_PROPERTY(QVariantMap keyBindings READ keyBindings NOTIFY keyBindingsChanged)
+    // [{id, name}]
+    Q_PROPERTY(QVariantList keyboardProfiles READ keyboardProfiles NOTIFY languageChanged)
     Q_PROPERTY(int fastForwardKey READ fastForwardKey NOTIFY keyBindingsChanged)
 
 public:
@@ -58,14 +61,15 @@ public:
     bool integerScaling() const;
     void setIntegerScaling(bool on);
     bool autoCovers() const;
-    QVariantList keyBindings() const;
+    QVariantMap keyBindings() const;
+    QVariantList keyboardProfiles() const;
     int fastForwardKey() const;
-    // Qt key -> RETRO_DEVICE_ID_JOYPAD_* bit, for the input manager.
-    QHash<int, uint32_t> joypadKeyMap() const;
+    // Qt key -> RETRO_DEVICE_ID_JOYPAD_* bit for a keyboard profile.
+    QHash<int, uint32_t> joypadKeyMap(const QString &profile) const;
 
-    // Assigns a key; if another action used it, the two swap keys.
-    Q_INVOKABLE void setKeyBinding(const QString &id, int key);
-    Q_INVOKABLE void resetKeyBindings();
+    // Assigns a key; if another action of the profile used it, the two swap.
+    Q_INVOKABLE void setKeyBinding(const QString &profile, const QString &id, int key);
+    Q_INVOKABLE void resetKeyBindings(const QString &profile);
     // Keys that keep their fixed meaning (Esc, F11...).
     Q_INVOKABLE bool isReservedKey(int key) const;
     void setAutoCovers(bool on);
@@ -99,6 +103,7 @@ private:
     void loadTranslator(const QString &code);
     void applyPaths();
     void migrateBiosFolders();
+    void migrateKeyBindings();
 
     QQmlEngine *m_engine = nullptr;
     std::unique_ptr<QTranslator> m_translator;

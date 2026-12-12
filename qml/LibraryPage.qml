@@ -2,6 +2,7 @@
 // Emuji - provisional library: the games found in the library folder.
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import Emuji
 
@@ -13,6 +14,7 @@ Page {
 
     signal play(string path, bool resume)
     signal openSettings()
+    signal coverError()
 
     header: ToolBar {
         RowLayout {
@@ -72,14 +74,41 @@ Page {
                   .arg(page.settings.gamesDir)
     }
 
+    FileDialog {
+        id: coverDialog
+        property string gamePath
+        title: qsTr("Choose a cover")
+        nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp)")]
+        onAccepted: {
+            if (!page.library.setCustomCover(gamePath, selectedFile))
+                page.coverError()
+        }
+    }
+
     Menu {
         id: gameMenu
         width: 280
         property string path
+        property bool customCover
         MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true) }
         MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false) }
         MenuSeparator {}
         MenuItem {
+            text: qsTr("Choose cover…")
+            onTriggered: {
+                coverDialog.gamePath = gameMenu.path
+                coverDialog.open()
+            }
+        }
+        MenuItem {
+            visible: gameMenu.customCover
+            height: visible ? implicitHeight : 0
+            text: qsTr("Use the automatic cover")
+            onTriggered: page.library.resetCover(gameMenu.path)
+        }
+        MenuItem {
+            visible: !gameMenu.customCover
+            height: visible ? implicitHeight : 0
             text: qsTr("Look for the cover again")
             onTriggered: page.library.retryCover(gameMenu.path)
         }
@@ -112,6 +141,7 @@ Page {
             required property string resumeImage
             required property string cover
             required property string displayTitle
+            required property bool customCover
 
             width: grid.cellWidth - 12
             height: grid.cellHeight - 12
@@ -179,6 +209,7 @@ Page {
                 onTapped: {
                     grid.currentIndex = card.index
                     gameMenu.path = card.path
+                    gameMenu.customCover = card.customCover
                     gameMenu.popup()
                 }
             }

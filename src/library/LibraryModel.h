@@ -7,6 +7,7 @@
 
 #include <QAbstractListModel>
 #include <QString>
+#include <QUrl>
 #include <QVector>
 #include <QtQml/qqmlregistration.h>
 
@@ -31,7 +32,8 @@ public:
         SystemNameRole,
         ResumeImageRole, // file:// URL of the auto-save screenshot, or empty
         CoverRole,       // file:// URL of the box art, or empty
-        DisplayTitleRole // official title when identified, else the file name
+        DisplayTitleRole, // official title when identified, else the file name
+        CustomCoverRole   // true when the user picked the cover
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -50,6 +52,10 @@ public:
     Q_INVOKABLE void refreshResumeImages();
     // Looks up the cover of one game again.
     Q_INVOKABLE void retryCover(const QString &path);
+    // Uses an image chosen by the user as the cover (any format Qt reads).
+    Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
+    // Back to the automatic cover.
+    Q_INVOKABLE void resetCover(const QString &gamePath);
     // Automatic cover download (on by default).
     void setCoverFetching(bool on);
 
@@ -66,6 +72,7 @@ public:
         QString resumeImage;
         QString cover;
         QString officialTitle;
+        bool customCover = false;
     };
 
 private:

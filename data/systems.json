@@ -115,7 +115,8 @@
         "ps1_rom.bin"
       ],
       "database": "redump/Sony - PlayStation",
-      "biosFolder": "ps1"
+      "biosFolder": "ps1",
+      "keyboardProfile": "playstation"
     },
     {
       "id": "psp",
@@ -128,7 +129,8 @@
         "ppsspp"
       ],
       "requiresHwRender": true,
-      "database": "redump/Sony - PlayStation Portable"
+      "database": "redump/Sony - PlayStation Portable",
+      "keyboardProfile": "playstation"
     },
     {
       "id": "ps2",
@@ -140,7 +142,8 @@
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation 2",
-      "biosFolder": "ps2"
+      "biosFolder": "ps2",
+      "keyboardProfile": "playstation"
     },
     {
       "id": "ps3",
@@ -151,7 +154,8 @@
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation 3",
-      "biosFolder": "ps3"
+      "biosFolder": "ps3",
+      "keyboardProfile": "playstation"
     }
   ]
 }

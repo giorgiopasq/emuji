@@ -3,6 +3,8 @@
 Things that work for now but should be looked at again later. Newest first.
 
 ## Input
+- Two keyboard layouts (Nintendo-style, PlayStation); the system decides
+  which one applies. Sega Saturn/Xbox-style layouts are not separate yet.
 - Hotkeys (Esc, F11, Ctrl+S/L/R/W/P) are fixed; only game buttons and fast
   forward can be remapped.
 - No controller remapping UI yet (pads use the positional SDL mapping).
@@ -17,6 +19,9 @@ Things that work for now but should be looked at again later. Newest first.
   intelligible but choppy; a higher-quality setting could be offered.
 
 ## Cover art
+- Covers chosen by the user live in `Saves/<system>/Covers` so they are
+  synced. A dedicated `Covers` folder next to Bios/Games/Saves may be
+  clearer.
 - Sources are fetched from `raw.githubusercontent.com` (GitHub, US-hosted).
   Consider `thumbnails.libretro.com` as the primary source, with GitHub as a
   fallback. It could not be tested from the development sandbox.

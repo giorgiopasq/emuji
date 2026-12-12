@@ -39,6 +39,7 @@ SystemCatalog::SystemCatalog()
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
+        s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
         m_systems << s;
@@ -155,6 +156,10 @@ QString statePath(const QString &systemId, const QString &gameId)
     return dataRoot() + u'/' + systemId + QStringLiteral("/States/") + gameId;
 }
 QString stateDir(const QString &systemId, const QString &gameId) { return ensure(statePath(systemId, gameId)); }
+QString customCoverPath(const QString &systemId, const QString &gameId)
+{
+    return dataRoot() + u'/' + systemId + QStringLiteral("/Covers/") + gameId + QStringLiteral(".png");
+}
 QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
 
 } // namespace Paths

@@ -113,6 +113,7 @@ ApplicationWindow {
         settings: root.settings
         onPlay: (path, resume) => root.play(path, resume)
         onOpenSettings: root.openSettingsPage()
+        onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }
 
     // --- Game ----------------------------------------------------------------
@@ -342,6 +343,7 @@ ApplicationWindow {
     ControlsDialog {
         id: controlsDialog
         settings: root.settings
+        onAboutToShow: profile = root.emulator.running ? root.emulator.keyboardProfile : profile
         onOpened: root.menuOpened()
         onClosed: root.menuClosed()
     }

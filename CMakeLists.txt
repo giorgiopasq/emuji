@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.7.1 LANGUAGES C CXX)
+project(emuji VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -116,3 +116,8 @@ include(CPack)
 add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp src/audio/AudioOutput.cpp)
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
+add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/core/SystemCatalog.cpp)
+target_include_directories(library_cover_test PRIVATE src)
+target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
+qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)

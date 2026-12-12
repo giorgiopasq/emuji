@@ -132,6 +132,8 @@ bool Emulator::start(const QString &romPath, bool resume)
 
     m_gameTitle = fi.completeBaseName();
     m_systemName = system->name;
+    m_keyboardProfile = system->keyboardProfile;
+    m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
     m_coreName = stem;
     m_error.clear();
     Q_EMIT errorChanged();
@@ -207,6 +209,12 @@ void Emulator::reset()
         s.core.reset();
         notify([this] { Q_EMIT message(tr("Game restarted")); });
     });
+}
+
+void Emulator::setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps)
+{
+    m_keyMaps = maps;
+    m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
 }
 
 void Emulator::keyEvent(int key, bool pressed) { m_input->setKey(key, pressed); }

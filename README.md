@@ -102,7 +102,12 @@ The box art comes from
 read from `raw.githubusercontent.com`; nothing about your games is sent
 anywhere, apart from the cover file names being requested.
 
-Covers, official titles and the downloaded DATs are cached in
+Right-click a game → **Choose cover…** to use your own image instead (any
+common format, scaled to at most 1024 px high). Your covers live in
+`Emuji/Saves/<system>/Covers/`, so they are synced and backed up with the
+rest. **Use the automatic cover** goes back.
+
+Automatic covers, official titles and the downloaded DATs are cached in
 `~/.cache/emuji`. DATs are refreshed every 30 days. Games without a cover are
 retried after 7 days.
 
@@ -113,6 +118,7 @@ Emuji/Bios/<emulator>/                  firmware (the core's system directory)
 Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
 Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png
+Emuji/Saves/<system>/Covers/<game>.png  covers you chose
 ~/.local/share/emuji/cores/             optional user cores (not synced)
 ~/.config/emuji/emuji.conf              settings
 ~/.cache/emuji/                         covers and game databases (re-downloadable)
@@ -120,21 +126,29 @@ Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png
 
 ## Keys
 
-| Action | Keyboard | Controller |
-|---|---|---|
-| D-pad | Arrow keys | D-pad / left stick |
-| A / B / X / Y | Z / X / S / A | right / bottom / top / left |
-| L / R, L2 / R2, L3 / R3 | Q / W, 1 / 2, 3 / 4 | shoulders, triggers, stick clicks |
-| Start / Select | Enter / Backspace | Start / Select |
-| Fast forward (hold, 4×, same pitch) | Space | — |
-| Pause menu | Esc | PS / Xbox / Home |
-| Quick save / load | Ctrl+S / Ctrl+L | — |
-| Reset | Ctrl+R | — |
-| Fullscreen | F11 | — |
-| Close game | Ctrl+W | — |
+Each system uses one of two keyboard layouts.
 
-Game buttons and fast forward can be remapped in **Settings → Keyboard
-controls** (if a key is taken, the two actions swap). Esc and F11 are
+| Action | Nintendo, Sega and others | PlayStation | Controller |
+|---|---|---|---|
+| D-pad | Arrow keys | Arrow keys | D-pad / left stick |
+| Confirm button (A / ✕) | Z | Z (✕) | right / bottom |
+| Second button (B / ○) | X | X (○) | bottom / right |
+| Y / □ | A | A | left |
+| X / △ | S | S | top |
+| L / L1, R / R1 | Q / W | Q / W | shoulders |
+| L2 / R2 | 1 / 2 | E / R | triggers |
+| L3 / R3 | 3 / 4 | 3 / 4 | stick clicks |
+| Start / Select | Enter / Backspace | Enter / Backspace | Start / Select |
+| Fast forward (hold, 4×, same pitch) | Space | Space | — |
+| Pause menu | Esc | Esc | PS / Xbox / Home |
+| Quick save / load | Ctrl+S / Ctrl+L | Ctrl+S / Ctrl+L | — |
+| Reset | Ctrl+R | Ctrl+R | — |
+| Fullscreen | F11 | F11 | — |
+| Close game | Ctrl+W | Ctrl+W | — |
+
+Game buttons can be remapped per layout in **Settings → Keyboard controls**
+(if a key is taken, the two actions swap). Fast forward is shared by both
+layouts. Esc and F11 are
 reserved.
 
 The menu bar (Game, View, Settings) stays available while playing; it is
@@ -154,11 +168,17 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.7.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.8.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
 statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
+
+### Tests
+
+```sh
+cmake --build build --target audio_stretch_test library_cover_test
+```
 
 ### Headless check
 

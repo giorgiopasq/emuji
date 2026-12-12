@@ -37,6 +37,7 @@ class Emulator : public QObject {
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
+    Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorChanged)
 
@@ -56,7 +57,9 @@ public:
     // GUI -> input
     Q_INVOKABLE void keyEvent(int key, bool pressed);
     Q_INVOKABLE void clearKeys();
-    void setKeyMap(const QHash<int, uint32_t> &map) { m_input->setKeyMap(map); }
+    // Keyboard maps by profile ("nintendo", "playstation"); the running
+    // system picks its own.
+    void setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps);
     // Held-key fast forward.
     Q_INVOKABLE void setFastForward(bool on);
     bool fastForward() const { return m_fastForward.load(); }
@@ -69,6 +72,7 @@ public:
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
     QString coreName() const { return m_coreName; }
+    QString keyboardProfile() const { return m_keyboardProfile; }
     double aspectRatio() const { return m_aspect.load(); }
     QString errorString() const { return m_error; }
 
@@ -112,6 +116,8 @@ private:
     QString m_gameTitle;
     QString m_systemName;
     QString m_coreName;
+    QString m_keyboardProfile = QStringLiteral("nintendo");
+    QHash<QString, QHash<int, uint32_t>> m_keyMaps;
     QString m_error;
 };
 

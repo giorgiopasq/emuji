@@ -190,9 +190,12 @@ int main(int argc, char *argv[])
     Settings settings;
     settings.applyStartupLanguage();
     Emulator emulator;
-    emulator.setKeyMap(settings.joypadKeyMap());
-    QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator,
-                     [&] { emulator.setKeyMap(settings.joypadKeyMap()); });
+    auto applyKeyMaps = [&] {
+        emulator.setKeyMaps({{QStringLiteral("nintendo"), settings.joypadKeyMap(QStringLiteral("nintendo"))},
+                             {QStringLiteral("playstation"), settings.joypadKeyMap(QStringLiteral("playstation"))}});
+    };
+    applyKeyMaps();
+    QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
     LibraryModel library;
     CoreDownloader coreDownloader;
     library.setCoverFetching(settings.autoCovers());

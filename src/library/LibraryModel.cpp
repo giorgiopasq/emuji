@@ -2,7 +2,10 @@
 #include "LibraryModel.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
+#include <QImage>
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QPointer>
@@ -61,10 +64,51 @@ void LibraryModel::retryCover(const QString &path)
         Entry &e = m_entries[i];
         if (e.path != path)
             continue;
-        e.cover.clear();
+        if (!e.customCover)
+            e.cover.clear();
         e.officialTitle.clear();
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
         m_covers->retry({e.path, e.systemId, e.title});
+        return;
+    }
+}
+
+bool LibraryModel::setCustomCover(const QString &gamePath, const QUrl &image)
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        if (e.path != gamePath)
+            continue;
+        QImage img(image.isLocalFile() ? image.toLocalFile() : image.toString());
+        if (img.isNull())
+            return false;
+        if (img.height() > 1024)
+            img = img.scaledToHeight(1024, Qt::SmoothTransformation);
+        const QString target = Paths::customCoverPath(e.systemId, e.title);
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        if (!img.save(target, "PNG"))
+            return false;
+        e.customCover = true;
+        // New URL each time so QML reloads the same file name.
+        e.cover = fileUrl(target) + QStringLiteral("?v=") + QString::number(QDateTime::currentMSecsSinceEpoch());
+        Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
+        return true;
+    }
+    return false;
+}
+
+void LibraryModel::resetCover(const QString &gamePath)
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        if (e.path != gamePath)
+            continue;
+        QFile::remove(Paths::customCoverPath(e.systemId, e.title));
+        e.customCover = false;
+        e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.title));
+        Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
+        if (e.cover.isEmpty())
+            m_covers->retry({e.path, e.systemId, e.title});
         return;
     }
 }
@@ -75,7 +119,8 @@ void LibraryModel::onCoverReady(const QString &path, const QString &cover, const
         Entry &e = m_entries[i];
         if (e.path != path)
             continue;
-        e.cover = fileUrl(cover);
+        if (!e.customCover)
+            e.cover = fileUrl(cover);
         if (!title.isEmpty())
             e.officialTitle = title;
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
@@ -107,6 +152,7 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case ResumeImageRole: return e.resumeImage;
     case CoverRole: return e.cover;
     case DisplayTitleRole: return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
+    case CustomCoverRole: return e.customCover;
     default: return {};
     }
 }
@@ -121,6 +167,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {ResumeImageRole, "resumeImage"},
         {CoverRole, "cover"},
         {DisplayTitleRole, "displayTitle"},
+        {CustomCoverRole, "customCover"},
     };
 }
 
@@ -157,7 +204,9 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 e.systemId = sys->id;
                 e.systemName = sys->name;
                 e.resumeImage = resumeImageFor(sys->id, e.title);
-                e.cover = fileUrl(CoverFetcher::cachedCover(sys->id, e.title));
+                const QString custom = Paths::customCoverPath(sys->id, e.title);
+                e.customCover = QFileInfo::exists(custom);
+                e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(sys->id, e.title));
                 e.officialTitle = CoverFetcher::cachedTitle(sys->id, e.title);
                 found << e;
             }

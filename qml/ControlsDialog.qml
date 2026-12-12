@@ -10,6 +10,8 @@ Dialog {
 
     required property Settings settings
     property string capturing: "" // action id waiting for a key
+    // Profile shown; opening the dialog in game shows the running system's one.
+    property string profile: "nintendo"
 
     title: qsTr("Keyboard controls")
     modal: true
@@ -32,7 +34,7 @@ Dialog {
             }
             if (dialog.settings.isReservedKey(event.key))
                 return
-            dialog.settings.setKeyBinding(dialog.capturing, event.key)
+            dialog.settings.setKeyBinding(dialog.profile, dialog.capturing, event.key)
             dialog.capturing = ""
         }
     }
@@ -44,7 +46,24 @@ Dialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             opacity: 0.7
-            text: qsTr("Click an action, then press the key you want. If the key is already in use, the two actions swap keys. Esc and F11 are reserved.")
+            text: qsTr("Click an action, then press the key you want. If the key is already in use, the two actions swap keys. Fast forward is the same for every system. Esc and F11 are reserved.")
+        }
+
+        TabBar {
+            id: tabs
+            Layout.fillWidth: true
+            currentIndex: dialog.profile === "playstation" ? 1 : 0
+            Repeater {
+                model: dialog.settings.keyboardProfiles
+                delegate: TabButton {
+                    required property var modelData
+                    text: modelData.name
+                    onClicked: {
+                        dialog.capturing = ""
+                        dialog.profile = modelData.id
+                    }
+                }
+            }
         }
 
         ListView {
@@ -52,7 +71,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            model: dialog.settings.keyBindings
+            model: dialog.settings.keyBindings[dialog.profile]
             ScrollBar.vertical: ScrollBar {}
 
             delegate: RowLayout {
@@ -81,7 +100,7 @@ Dialog {
             text: qsTr("Restore defaults")
             onClicked: {
                 dialog.capturing = ""
-                dialog.settings.resetKeyBindings()
+                dialog.settings.resetKeyBindings(dialog.profile)
             }
         }
     }

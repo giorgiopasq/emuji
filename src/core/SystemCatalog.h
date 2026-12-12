@@ -22,6 +22,7 @@ struct SystemDef {
     QHash<QByteArray, QByteArray> options; // curated core option overrides
     bool requiresHwRender = false;
     QStringList biosAnyOf; // at least one of these must be in the system folder
+    QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
 };
@@ -61,6 +62,8 @@ QString saveDir(const QString &systemId);
 QString stateDir(const QString &systemId, const QString &gameId);
 // Same path, without creating it.
 QString statePath(const QString &systemId, const QString &gameId);
+// Cover chosen by the user: <Emuji>/Saves/<system>/Covers/<game>.png (not created).
+QString customCoverPath(const QString &systemId, const QString &gameId);
 QString userCoreDir();
 } // namespace Paths
 
