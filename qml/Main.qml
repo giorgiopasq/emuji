@@ -84,12 +84,22 @@ ApplicationWindow {
     }
 
     function toggleFullScreen() {
-        root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
+        if (root.visibility === Window.FullScreen) {
+            leaveFullScreen()
+        } else {
+            root.visibility = Window.FullScreen
+            showToast(qsTr("Hold Esc for 2 seconds to leave full screen"), 4500)
+        }
+    }
+    function leaveFullScreen() {
+        if (root.visibility === Window.FullScreen)
+            root.visibility = Window.Windowed
     }
 
-    function showToast(text) {
+    function showToast(text, duration) {
         toastLabel.text = text
         toast.opacity = 1
+        toastTimer.interval = duration || 3000
         toastTimer.restart()
     }
 
@@ -186,13 +196,9 @@ ApplicationWindow {
                     return
                 }
                 const ctrl = event.modifiers & Qt.ControlModifier
-                if (event.key === Qt.Key_F11 || (event.key === Qt.Key_F && ctrl)) {
-                    root.toggleFullScreen()
-                } else if (event.key === Qt.Key_Escape) {
-                    if (root.visibility === Window.FullScreen && !root.emulator.paused)
-                        root.toggleFullScreen()
-                    else
-                        root.emulator.togglePause()
+                if (event.key === Qt.Key_Escape) {
+                    // Short press: pause menu. Held for 2 s: leave full screen (global filter).
+                    root.emulator.togglePause()
                 } else if (event.key === Qt.Key_P && ctrl) {
                     root.emulator.togglePause()
                 } else if (event.key === Qt.Key_S && ctrl && (event.modifiers & Qt.ShiftModifier)) {

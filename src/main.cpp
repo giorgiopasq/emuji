@@ -278,6 +278,10 @@ int main(int argc, char *argv[])
     app.installEventFilter(&altTap);
     QObject::connect(&altTap, &AltTapFilter::tapped, engine.rootObjects().first(),
                      [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "openMenuBar"); });
+    QObject::connect(&altTap, &AltTapFilter::toggleFullScreen, engine.rootObjects().first(),
+                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "toggleFullScreen"); });
+    QObject::connect(&altTap, &AltTapFilter::escapeHeld, engine.rootObjects().first(),
+                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "leaveFullScreen"); });
 
     // Development aid: EMUJI_DEBUG_GRAB="seconds:file.png" saves a screenshot of the window.
     const QString grab = qEnvironmentVariable("EMUJI_DEBUG_GRAB");

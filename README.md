@@ -164,6 +164,7 @@ Each system uses one of two keyboard layouts.
 | Start / Select | Enter / Backspace | Enter / Backspace | Start / Select |
 | Fast forward (hold, 4×, same pitch) | Space | Space | — |
 | Pause menu | Esc | Esc | PS / Xbox / Home |
+| Leave full screen | hold Esc for 2 s | hold Esc for 2 s | — |
 | Quick save / load | Ctrl+S / Ctrl+L | Ctrl+S / Ctrl+L | — |
 | Saves window | Ctrl+Shift+S | Ctrl+Shift+S | — |
 | Menu bar | Alt (alone) | Alt (alone) | — |
@@ -219,7 +220,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.12.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.12.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

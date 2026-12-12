@@ -162,8 +162,13 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
 </context>
 <context>
     <name>Main</name>
+    <message>
+        <location filename="../qml/Main.qml" line="91" />
+        <source>Hold Esc for 2 seconds to leave full screen</source>
+        <translation>Maintenez Échap pendant 2 secondes pour quitter le plein écran</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="115" />
+        <location filename="../qml/Main.qml" line="125" />
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n jeu renommé reconnu : sauvegardes mises à jour</numerusform>
@@ -171,161 +176,161 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="164" />
+        <location filename="../qml/Main.qml" line="174" />
         <source>This image cannot be used as a cover</source>
         <translation>Cette image ne peut pas servir de jaquette</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="281" />
-        <location filename="../qml/Main.qml" line="300" />
-        <location filename="../qml/Main.qml" line="347" />
+        <location filename="../qml/Main.qml" line="287" />
+        <location filename="../qml/Main.qml" line="306" />
+        <location filename="../qml/Main.qml" line="353" />
         <source>Resume</source>
         <translation>Reprendre</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="282" />
-        <location filename="../qml/Main.qml" line="304" />
-        <location filename="../qml/Main.qml" line="351" />
+        <location filename="../qml/Main.qml" line="288" />
+        <location filename="../qml/Main.qml" line="310" />
+        <location filename="../qml/Main.qml" line="357" />
         <source>Quick save</source>
         <translation>Sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="283" />
-        <location filename="../qml/Main.qml" line="305" />
-        <location filename="../qml/Main.qml" line="352" />
+        <location filename="../qml/Main.qml" line="289" />
+        <location filename="../qml/Main.qml" line="311" />
+        <location filename="../qml/Main.qml" line="358" />
         <source>Load quick save</source>
         <translation>Charger la sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="284" />
-        <location filename="../qml/Main.qml" line="306" />
-        <location filename="../qml/Main.qml" line="353" />
+        <location filename="../qml/Main.qml" line="290" />
+        <location filename="../qml/Main.qml" line="312" />
+        <location filename="../qml/Main.qml" line="359" />
         <source>Saves…</source>
         <translation>Sauvegardes…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="285" />
-        <location filename="../qml/Main.qml" line="307" />
-        <location filename="../qml/Main.qml" line="354" />
+        <location filename="../qml/Main.qml" line="291" />
+        <location filename="../qml/Main.qml" line="313" />
+        <location filename="../qml/Main.qml" line="360" />
         <source>Restart game</source>
         <translation>Redémarrer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="286" />
-        <location filename="../qml/Main.qml" line="310" />
+        <location filename="../qml/Main.qml" line="292" />
+        <location filename="../qml/Main.qml" line="316" />
         <source>Exit full screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="286" />
-        <location filename="../qml/Main.qml" line="310" />
-        <location filename="../qml/Main.qml" line="364" />
+        <location filename="../qml/Main.qml" line="292" />
+        <location filename="../qml/Main.qml" line="316" />
+        <location filename="../qml/Main.qml" line="370" />
         <source>Full screen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="287" />
-        <location filename="../qml/Main.qml" line="328" />
-        <location filename="../qml/Main.qml" line="356" />
+        <location filename="../qml/Main.qml" line="293" />
+        <location filename="../qml/Main.qml" line="334" />
+        <location filename="../qml/Main.qml" line="362" />
         <source>Close game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="300" />
-        <location filename="../qml/Main.qml" line="347" />
+        <location filename="../qml/Main.qml" line="306" />
+        <location filename="../qml/Main.qml" line="353" />
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="314" />
-        <location filename="../qml/Main.qml" line="366" />
+        <location filename="../qml/Main.qml" line="320" />
+        <location filename="../qml/Main.qml" line="372" />
         <source>Integer scaling</source>
         <translation>Mise à l'échelle entière</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="320" />
-        <location filename="../qml/Main.qml" line="372" />
+        <location filename="../qml/Main.qml" line="326" />
+        <location filename="../qml/Main.qml" line="378" />
         <source>Smooth pixels</source>
         <translation>Pixels lissés</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="326" />
-        <location filename="../qml/Main.qml" line="391" />
+        <location filename="../qml/Main.qml" line="332" />
+        <location filename="../qml/Main.qml" line="397" />
         <source>Keyboard controls…</source>
         <translation>Commandes clavier…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="327" />
+        <location filename="../qml/Main.qml" line="333" />
         <source>Settings…</source>
         <translation>Paramètres…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="341" />
+        <location filename="../qml/Main.qml" line="347" />
         <source>&amp;Game</source>
         <translation>&amp;Jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="357" />
+        <location filename="../qml/Main.qml" line="363" />
         <source>Quit Emuji</source>
         <translation>Quitter Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="360" />
+        <location filename="../qml/Main.qml" line="366" />
         <source>&amp;View</source>
         <translation>&amp;Affichage</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="379" />
+        <location filename="../qml/Main.qml" line="385" />
         <source>Appearance</source>
         <translation>Apparence</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="380" />
+        <location filename="../qml/Main.qml" line="386" />
         <source>Dark</source>
         <translation>Sombre</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="381" />
+        <location filename="../qml/Main.qml" line="387" />
         <source>Light</source>
         <translation>Clair</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="382" />
+        <location filename="../qml/Main.qml" line="388" />
         <source>Follow the system</source>
         <translation>Suivre le système</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="387" />
+        <location filename="../qml/Main.qml" line="393" />
         <source>&amp;Settings</source>
         <translation>&amp;Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="393" />
+        <location filename="../qml/Main.qml" line="399" />
         <source>Download cover art automatically</source>
         <translation>Télécharger automatiquement les jaquettes</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="400" />
+        <location filename="../qml/Main.qml" line="406" />
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="415" />
+        <location filename="../qml/Main.qml" line="421" />
         <source>Folders and language…</source>
         <translation>Dossiers et langue…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="462" />
+        <location filename="../qml/Main.qml" line="468" />
         <source>Downloading the %1 emulator…</source>
         <translation>Téléchargement de l'émulateur %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="475" />
+        <location filename="../qml/Main.qml" line="481" />
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Uniquement la première fois : le jeu démarre dès que tout est prêt.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479" />
+        <location filename="../qml/Main.qml" line="485" />
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
