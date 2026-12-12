@@ -13,8 +13,8 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 ## First run
 
-1. **Language**: Italian or English. The system language is preselected, and
-   switching applies immediately.
+1. **Language**: Italian, English, French, German or Spanish. The system
+   language is preselected, and switching applies immediately.
 2. **Emuji folder**: choose where it goes (default: your home). If the
    folder you pick is already an Emuji folder (it is named `Emuji`, or it
    holds `Games` and `Saves`), Emuji uses it as is, so a synced folder works
@@ -145,7 +145,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.5.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.6.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -166,8 +166,16 @@ Known rough edges and ideas to revisit are tracked in [docs/TODO.md](docs/TODO.m
 
 ## Translations
 
-English is the source language; Italian lives in `i18n/emuji_it.ts`. After
-changing UI strings:
+English is the source language. Translations live in `i18n/emuji_<lang>.ts`
+(Italian, French, German, Spanish). To add a language: add its `.ts` file
+to `qt_add_translations` in `CMakeLists.txt` and its native name to
+`kLanguages` in `src/app/Settings.cpp`.
+
+The folder names inside the Emuji folder (`Bios`, `Games`, `Saves`) are the
+same in every language, so a synced folder works across PCs set to different
+languages.
+
+After changing UI strings:
 
 ```sh
 cmake --build build --target update_translations

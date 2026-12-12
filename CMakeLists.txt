@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.5.0 LANGUAGES C CXX)
+project(emuji VERSION 0.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,7 +71,7 @@ qt_add_qml_module(emuji
 # UI translations. English is the source language.
 # Update the .ts files with: cmake --build build --target update_translations
 qt_add_translations(emuji
-    TS_FILES i18n/emuji_it.ts
+    TS_FILES i18n/emuji_it.ts i18n/emuji_fr.ts i18n/emuji_de.ts i18n/emuji_es.ts
     RESOURCE_PREFIX /i18n
     LUPDATE_OPTIONS -no-obsolete
 )
@@ -104,7 +104,7 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libretro-mgba, libretro-snes9x, libretro-nestopia, libretro-desmume")
-set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop")
+set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop, qt6-translations-l10n")
 include(CPack)
 
 # --- tests (not installed) ---------------------------------------------------

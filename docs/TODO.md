@@ -32,6 +32,10 @@ Things that work for now but should be looked at again later. Newest first.
   serial would be more reliable.
 
 ## UI
+- French, German and Spanish were translated without review by a native
+  speaker; have them checked before a public release.
+- Qt's own strings (file dialog buttons) need the `qt6-translations-l10n`
+  package; it is only suggested by the .deb.
 - Keyboard shortcut hints were removed from the context menu because the
   fallback style truncated them; show them properly (e.g. with Actions in
   the KDE style).

@@ -37,6 +37,9 @@ struct Language {
 constexpr Language kLanguages[] = {
     {"it", "Italiano"},
     {"en", "English"},
+    {"fr", "Français"},
+    {"de", "Deutsch"},
+    {"es", "Español"},
 };
 
 // Keyboard actions, in the order shown on the controls page.
