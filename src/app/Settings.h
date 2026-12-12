@@ -98,6 +98,7 @@ Q_SIGNALS:
 private:
     void loadTranslator(const QString &code);
     void applyPaths();
+    void migrateBiosFolders();
 
     QQmlEngine *m_engine = nullptr;
     std::unique_ptr<QTranslator> m_translator;

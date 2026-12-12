@@ -12,6 +12,7 @@ ApplicationWindow {
     required property Emulator emulator
     required property Settings settings
     required property LibraryModel library
+    required property CoreDownloader coreDownloader
 
     property bool showSettings: false
 
@@ -55,10 +56,28 @@ ApplicationWindow {
     }
 
     function play(path, resume) {
+        // Missing emulator: fetch it first, then start the game.
+        const missing = root.coreDownloader.missingCoreFor(path)
+        if (missing !== "") {
+            root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume }))
+            return
+        }
         if (!root.emulator.start(path, resume))
             root.showToast(root.emulator.errorString)
         else
             view.forceActiveFocus()
+    }
+
+    Connections {
+        target: root.coreDownloader
+        function onFinished(ok, error, context) {
+            if (!ok) {
+                root.showToast(error)
+                return
+            }
+            const c = JSON.parse(context)
+            root.play(c.path, c.resume)
+        }
     }
 
     Connections {
@@ -334,6 +353,47 @@ ApplicationWindow {
         onDropped: (drop) => {
             if (drop.hasUrls)
                 root.play(root.settings.urlToPath(drop.urls[0]), true)
+        }
+    }
+
+    // Emulator download
+    Rectangle {
+        anchors.fill: parent
+        z: 15
+        color: "#c0000000"
+        visible: root.coreDownloader.busy
+        MouseArea { anchors.fill: parent } // block clicks underneath
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 420)
+            spacing: 12
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: "white"
+                font.pixelSize: 18
+                text: qsTr("Downloading the %1 emulator…").arg(root.coreDownloader.systemName)
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                from: 0; to: 1
+                indeterminate: root.coreDownloader.progress < 0
+                value: Math.max(0, root.coreDownloader.progress)
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: "#bdbdbd"
+                text: qsTr("Only the first time: the game starts as soon as it is ready.")
+            }
+            Button {
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Cancel")
+                onClicked: root.coreDownloader.cancel()
+            }
         }
     }
 

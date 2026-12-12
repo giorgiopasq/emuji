@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - downloads a missing emulator core from the libretro buildbot.
+//
+// When a game needs a core that is not installed, Emuji fetches the system's
+// preferred core (<stem>_libretro.so.zip from buildbot.libretro.com), unpacks
+// it into ~/.local/share/emuji/cores and starts the game. Cores downloaded
+// there take precedence over the distribution's ones.
+#pragma once
+
+#include <QByteArray>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QtQml/qqmlregistration.h>
+
+class QNetworkAccessManager;
+class QNetworkReply;
+
+namespace emuji {
+
+class CoreDownloader : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Provided by the application")
+
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY progressChanged) // 0..1, -1 unknown
+    Q_PROPERTY(QString systemName READ systemName NOTIFY busyChanged)
+
+public:
+    explicit CoreDownloader(QObject *parent = nullptr);
+
+    bool busy() const { return m_busy; }
+    double progress() const { return m_progress; }
+    QString systemName() const { return m_systemName; }
+
+    // System id whose core is missing for this game, or empty.
+    Q_INVOKABLE QString missingCoreFor(const QString &gamePath) const;
+    // Downloads the core for a system; `context` is handed back in finished().
+    Q_INVOKABLE void download(const QString &systemId, const QString &context);
+    Q_INVOKABLE void cancel();
+
+    // Extracts the first file of a zip archive (stored or deflated).
+    static QByteArray unzipFirst(const QByteArray &zip, QString *name, QString *error);
+
+Q_SIGNALS:
+    void busyChanged();
+    void progressChanged();
+    void finished(bool ok, const QString &error, const QString &context);
+
+private:
+    void tryNext();
+    void done(bool ok, const QString &error);
+
+    QNetworkAccessManager *m_net;
+    QPointer<QNetworkReply> m_reply;
+    bool m_busy = false;
+    double m_progress = -1;
+    QString m_systemName;
+    QString m_context;
+    QStringList m_candidates; // core stems still to try
+    QString m_lastError;
+};
+
+} // namespace emuji

@@ -25,9 +25,9 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
    ```
    Emuji/
      Bios/      console firmware, one folder per emulator that needs it:
-       psx/       PlayStation (scph5501.bin, …)
-       pcsx2/     PlayStation 2
-       rpcs3/     PlayStation 3
+       ps1/       PlayStation (scph5501.bin, …)
+       ps2/       PlayStation 2
+       ps3/       PlayStation 3
      Games/     your games, subfolders are fine
      Saves/     saves and quick saves
    ```
@@ -68,6 +68,11 @@ video, audio, controllers, saves.
 
 The table lives in `data/systems.json`.
 
+When a game needs an emulator that is not installed, Emuji downloads the
+system's preferred core from the libretro buildbot
+(`buildbot.libretro.com`), unpacks it into `~/.local/share/emuji/cores` and
+starts the game. This happens only once per system.
+
 Cores are searched in these places, in order:
 
 1. `$EMUJI_CORE_DIR`
@@ -75,9 +80,9 @@ Cores are searched in these places, in order:
 3. the system libretro directories (`/usr/lib/x86_64-linux-gnu/libretro`, …)
 
 > The cores packaged by Ubuntu 24.04 (`libretro-*`) are **old**. For example,
-> mGBA 0.10.2 fails an ARM pipeline test that current mGBA passes. For real
-> use, put current builds in `~/.local/share/emuji/cores`. Fetching them
-> automatically is on the roadmap.
+> mGBA 0.10.2 fails an ARM pipeline test that current mGBA passes. Downloaded
+> cores are used instead whenever a system's preferred core is not
+> installed.
 
 ## Cover art
 
@@ -145,7 +150,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.6.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.7.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

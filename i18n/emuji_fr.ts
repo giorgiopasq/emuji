@@ -122,116 +122,131 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="200" />
-        <location filename="../qml/Main.qml" line="218" />
-        <location filename="../qml/Main.qml" line="259" />
+        <location filename="../qml/Main.qml" line="219" />
+        <location filename="../qml/Main.qml" line="237" />
+        <location filename="../qml/Main.qml" line="278" />
         <source>Resume</source>
         <translation>Reprendre</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="201" />
-        <location filename="../qml/Main.qml" line="222" />
-        <location filename="../qml/Main.qml" line="263" />
+        <location filename="../qml/Main.qml" line="220" />
+        <location filename="../qml/Main.qml" line="241" />
+        <location filename="../qml/Main.qml" line="282" />
         <source>Quick save</source>
         <translation>Sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="202" />
-        <location filename="../qml/Main.qml" line="223" />
-        <location filename="../qml/Main.qml" line="264" />
+        <location filename="../qml/Main.qml" line="221" />
+        <location filename="../qml/Main.qml" line="242" />
+        <location filename="../qml/Main.qml" line="283" />
         <source>Load quick save</source>
         <translation>Charger la sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="203" />
-        <location filename="../qml/Main.qml" line="224" />
-        <location filename="../qml/Main.qml" line="265" />
+        <location filename="../qml/Main.qml" line="222" />
+        <location filename="../qml/Main.qml" line="243" />
+        <location filename="../qml/Main.qml" line="284" />
         <source>Restart game</source>
         <translation>Redémarrer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="204" />
-        <location filename="../qml/Main.qml" line="227" />
+        <location filename="../qml/Main.qml" line="223" />
+        <location filename="../qml/Main.qml" line="246" />
         <source>Exit full screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="204" />
-        <location filename="../qml/Main.qml" line="227" />
-        <location filename="../qml/Main.qml" line="275" />
+        <location filename="../qml/Main.qml" line="223" />
+        <location filename="../qml/Main.qml" line="246" />
+        <location filename="../qml/Main.qml" line="294" />
         <source>Full screen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="205" />
-        <location filename="../qml/Main.qml" line="245" />
-        <location filename="../qml/Main.qml" line="267" />
+        <location filename="../qml/Main.qml" line="224" />
+        <location filename="../qml/Main.qml" line="264" />
+        <location filename="../qml/Main.qml" line="286" />
         <source>Close game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="218" />
-        <location filename="../qml/Main.qml" line="259" />
+        <location filename="../qml/Main.qml" line="237" />
+        <location filename="../qml/Main.qml" line="278" />
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="231" />
-        <location filename="../qml/Main.qml" line="277" />
+        <location filename="../qml/Main.qml" line="250" />
+        <location filename="../qml/Main.qml" line="296" />
         <source>Integer scaling</source>
         <translation>Mise à l'échelle entière</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="237" />
-        <location filename="../qml/Main.qml" line="283" />
+        <location filename="../qml/Main.qml" line="256" />
+        <location filename="../qml/Main.qml" line="302" />
         <source>Smooth pixels</source>
         <translation>Pixels lissés</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="243" />
-        <location filename="../qml/Main.qml" line="295" />
+        <location filename="../qml/Main.qml" line="262" />
+        <location filename="../qml/Main.qml" line="314" />
         <source>Keyboard controls…</source>
         <translation>Commandes clavier…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="244" />
+        <location filename="../qml/Main.qml" line="263" />
         <source>Settings…</source>
         <translation>Paramètres…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="253" />
+        <location filename="../qml/Main.qml" line="272" />
         <source>&amp;Game</source>
         <translation>&amp;Jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="268" />
+        <location filename="../qml/Main.qml" line="287" />
         <source>Quit Emuji</source>
         <translation>Quitter Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="271" />
+        <location filename="../qml/Main.qml" line="290" />
         <source>&amp;View</source>
         <translation>&amp;Affichage</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="291" />
+        <location filename="../qml/Main.qml" line="310" />
         <source>&amp;Settings</source>
         <translation>&amp;Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="297" />
+        <location filename="../qml/Main.qml" line="316" />
         <source>Download cover art automatically</source>
         <translation>Télécharger automatiquement les jaquettes</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="304" />
+        <location filename="../qml/Main.qml" line="323" />
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="319" />
+        <location filename="../qml/Main.qml" line="338" />
         <source>Folders and language…</source>
         <translation>Dossiers et langue…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="377" />
+        <source>Downloading the %1 emulator…</source>
+        <translation>Téléchargement de l'émulateur %1…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="390" />
+        <source>Only the first time: the game starts as soon as it is ready.</source>
+        <translation>Uniquement la première fois : le jeu démarre dès que tout est prêt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="394" />
+        <source>Cancel</source>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>
@@ -425,7 +440,7 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
         <translation>Avance rapide (maintenir)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="183" />
+        <location filename="../src/app/Settings.cpp" line="214" />
         <source>Space</source>
         <translation>Espace</translation>
     </message>
@@ -436,6 +451,34 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
         <location filename="../src/core/SystemCatalog.cpp" line="106" />
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 a besoin du BIOS de la console. Copiez l'un de ces fichiers (%2) dans le dossier %3</translation>
+    </message>
+</context>
+<context>
+    <name>emuji::CoreDownloader</name>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="80" />
+        <source>No downloadable emulator for %1</source>
+        <translation>Aucun émulateur téléchargeable pour %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="96" />
+        <source>Download cancelled</source>
+        <translation>Téléchargement annulé</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="100" />
+        <source>Could not download the emulator: %1</source>
+        <translation>Impossible de télécharger l'émulateur : %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="111" />
+        <source>The downloaded emulator is damaged: %1</source>
+        <translation>L'émulateur téléchargé est endommagé : %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="118" />
+        <source>Could not save the emulator in %1</source>
+        <translation>Impossible d'enregistrer l'émulateur dans %1</translation>
     </message>
 </context>
 <context>

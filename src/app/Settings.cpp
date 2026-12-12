@@ -89,7 +89,38 @@ QString systemLanguage()
 Settings::Settings(QObject *parent)
     : QObject(parent)
 {
+    migrateBiosFolders();
     applyPaths();
+}
+
+void Settings::migrateBiosFolders()
+{
+    // 0.5 named the BIOS folders after emulators; they are now ps1, ps2, ps3.
+    const QString bios = biosDir();
+    if (bios.isEmpty() || !QDir(bios).exists())
+        return;
+    const QList<QPair<QString, QString>> renames = {
+        {QStringLiteral("psx"), QStringLiteral("ps1")},
+        {QStringLiteral("pcsx2"), QStringLiteral("ps2")},
+        {QStringLiteral("rpcs3"), QStringLiteral("ps3")},
+    };
+    QDir dir(bios);
+    for (const auto &[from, to] : renames) {
+        if (!dir.exists(from))
+            continue;
+        const QDir target(dir.filePath(to));
+        if (!target.exists()) {
+            dir.rename(from, to);
+        } else if (target.isEmpty()) {
+            dir.rmdir(to);
+            dir.rename(from, to);
+        } else if (QDir(dir.filePath(from)).isEmpty()) {
+            dir.rmdir(from);
+        }
+        // Both full: leave them alone rather than guess.
+    }
+    for (const QString &b : biosSubfolders())
+        dir.mkpath(b);
 }
 
 Settings::~Settings()

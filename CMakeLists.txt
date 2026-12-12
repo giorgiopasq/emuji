@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.6.0 LANGUAGES C CXX)
+project(emuji VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,6 +49,7 @@ qt_add_executable(emuji
     src/core/LibretroCore.cpp src/core/LibretroCore.h
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
+    src/core/CoreDownloader.cpp src/core/CoreDownloader.h
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
     src/input/InputManager.cpp src/input/InputManager.h
     src/ui/GameView.cpp src/ui/GameView.h

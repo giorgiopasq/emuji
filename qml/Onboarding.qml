@@ -106,7 +106,7 @@ Page {
                         Label { Layout.columnSpan: 2; text: page.emujiRoot; font.weight: Font.DemiBold; elide: Text.ElideMiddle; Layout.fillWidth: true }
                         Label { text: "  Bios"; font.family: "monospace" }
                         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
-                                text: qsTr("console firmware, one folder per emulator that needs it (%1)").arg("psx, pcsx2, rpcs3") }
+                                text: qsTr("console firmware, one folder per emulator that needs it (%1)").arg("ps1, ps2, ps3") }
                         Label { text: "  Games"; font.family: "monospace" }
                         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
                                 text: qsTr("your games, subfolders are fine") }

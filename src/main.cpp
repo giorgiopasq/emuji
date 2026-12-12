@@ -24,6 +24,7 @@
 #include <unistd.h>
 
 #include "app/Settings.h"
+#include "core/CoreDownloader.h"
 #include "core/Emulator.h"
 #include "core/LibretroCore.h"
 #include "core/SystemCatalog.h"
@@ -193,6 +194,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator,
                      [&] { emulator.setKeyMap(settings.joypadKeyMap()); });
     LibraryModel library;
+    CoreDownloader coreDownloader;
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });
@@ -202,6 +204,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("emulator"), QVariant::fromValue(&emulator)},
         {QStringLiteral("settings"), QVariant::fromValue(&settings)},
         {QStringLiteral("library"), QVariant::fromValue(&library)},
+        {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
@@ -210,8 +213,10 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    if (!args.isEmpty() && settings.onboardingDone())
-        emulator.start(args.first(), !parser.isSet(noResume));
+    if (!args.isEmpty() && settings.onboardingDone()) {
+        QMetaObject::invokeMethod(engine.rootObjects().first(), "play",
+                                  Q_ARG(QVariant, args.first()), Q_ARG(QVariant, !parser.isSet(noResume)));
+    }
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stop);
     installQuitOnSignal(app);

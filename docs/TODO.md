@@ -46,17 +46,23 @@ Things that work for now but should be looked at again later. Newest first.
 - Changing the Emuji folder does not move data: the user moves it by hand.
 - Setups from before 0.5 (separate games/saves folders) go through onboarding
   again; their old saves are not migrated automatically.
-- BIOS folders follow the user's naming (psx, pcsx2, rpcs3). In phase 4,
-  check where each core actually looks: LRPS2, for example, expects
-  `<system>/pcsx2/bios/`. Adapt the system directory per core rather than
-  asking the user to nest folders.
+- BIOS folders are ps1, ps2, ps3 (0.5 used psx, pcsx2, rpcs3; they are
+  renamed automatically). In phase 4, check where each core actually looks:
+  LRPS2, for example, expects `<system>/pcsx2/bios/`. Adapt the system
+  directory per core rather than asking the user to nest folders.
 - PSP (PPSSPP) needs no BIOS, so it has no Bios subfolder. Nintendo DS can
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
-- Ubuntu 24.04 `libretro-*` cores are old: mGBA 0.10.2 fails jsmolka's ARM
-  test 235; the 2015 mednafen_psx core aborts the whole app without a BIOS.
-  Automatic download of current cores is planned (phase 2), and process
+- Missing cores are downloaded from buildbot.libretro.com (0.7). The host was
+  not reachable from the development sandbox: the download was tested
+  against a local mirror only. Verify on a real network.
+- Downloaded cores are never updated yet; add an update check, plus
+  checksums or signatures (the buildbot publishes none).
+- Cores are downloaded only when no core is installed: an old distribution
+  core (e.g. Ubuntu's mGBA 0.10.2, the 2015 mednafen_psx) still wins over a
+  current download. Consider always preferring current downloaded cores.
+- The 2015 mednafen_psx core aborts the whole app without a BIOS; process
   isolation of cores (phase 4) would contain such crashes.
 - Nintendo DS and PlayStation have not been tested with a real game yet.
 - Controllers (DualSense etc.) have not been tested on real hardware yet.

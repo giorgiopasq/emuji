@@ -115,7 +115,7 @@
         "ps1_rom.bin"
       ],
       "database": "redump/Sony - PlayStation",
-      "biosFolder": "psx"
+      "biosFolder": "ps1"
     },
     {
       "id": "psp",
@@ -140,7 +140,7 @@
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation 2",
-      "biosFolder": "pcsx2"
+      "biosFolder": "ps2"
     },
     {
       "id": "ps3",
@@ -151,7 +151,7 @@
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation 3",
-      "biosFolder": "rpcs3"
+      "biosFolder": "ps3"
     }
   ]
 }
