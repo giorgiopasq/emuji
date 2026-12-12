@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - user settings (QSettings, ~/.config/emuji/emuji.conf) and UI language.
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QTranslator>
+#include <QVariantList>
+#include <QtQml/qqmlregistration.h>
+
+#include <memory>
+
+class QQmlEngine;
+
+namespace emuji {
+
+class Settings : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Provided by the application")
+
+    Q_PROPERTY(bool onboardingDone READ onboardingDone NOTIFY changed)
+    Q_PROPERTY(QString language READ language NOTIFY languageChanged)
+    Q_PROPERTY(QString libraryDir READ libraryDir NOTIFY changed)
+    Q_PROPERTY(QString saveDir READ saveDir NOTIFY changed)
+    Q_PROPERTY(bool sameFolder READ sameFolder NOTIFY changed)
+    Q_PROPERTY(QString biosDir READ biosDir NOTIFY changed)
+    Q_PROPERTY(QVariantList languages READ languages CONSTANT)
+    Q_PROPERTY(QString defaultLibraryDir READ defaultLibraryDir CONSTANT)
+    Q_PROPERTY(QString embeddedSaveFolder READ embeddedSaveFolderName CONSTANT)
+
+public:
+    explicit Settings(QObject *parent = nullptr);
+    ~Settings() override;
+
+    // Must be called once the QML engine exists, so language changes retranslate live.
+    void attachEngine(QQmlEngine *engine) { m_engine = engine; }
+    // Applies the saved (or system) language. Call before loading QML.
+    void applyStartupLanguage();
+
+    bool onboardingDone() const;
+    QString language() const { return m_language; }
+    QString libraryDir() const;
+    QString saveDir() const;
+    bool sameFolder() const;
+    QString biosDir() const;
+    QVariantList languages() const;
+    QString defaultLibraryDir() const;
+
+    // Switches the UI language immediately ("it", "en").
+    Q_INVOKABLE void setLanguage(const QString &code);
+    // Saves the folder choice and marks onboarding as done.
+    // sameFolder: saves go to <library>/Emuji, otherwise to saveDir.
+    Q_INVOKABLE bool completeOnboarding(const QString &libraryDir, bool sameFolder, const QString &saveDir);
+    // Turns a QML folder URL into a local path.
+    Q_INVOKABLE QString urlToPath(const QUrl &url) const;
+    // Opens a folder in the file manager.
+    Q_INVOKABLE void openFolder(const QString &path) const;
+
+    // Folder name used for saves when they live inside the library.
+    static QString embeddedSaveFolderName() { return QStringLiteral("Saves"); }
+
+Q_SIGNALS:
+    void changed();
+    void languageChanged();
+
+private:
+    void loadTranslator(const QString &code);
+    void applyPaths();
+
+    QQmlEngine *m_engine = nullptr;
+    std::unique_ptr<QTranslator> m_translator;
+    std::unique_ptr<QTranslator> m_qtTranslator; // Qt's own strings (dialogs, buttons)
+    QString m_language;
+};
+
+} // namespace emuji

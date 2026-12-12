@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - prototype player window.
+// Emuji - main window: onboarding, library, game.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,13 +10,17 @@ ApplicationWindow {
     id: root
 
     required property Emulator emulator
-    property string startupError: ""
+    required property Settings settings
+    required property LibraryModel library
 
-    width: 960
-    height: 720
+    property bool showSettings: false
+
+    width: 1100
+    height: 760
     visible: true
-    color: "black"
     title: emulator.running ? emulator.gameTitle + " — Emuji" : "Emuji"
+
+    readonly property bool inGame: emulator.running && settings.onboardingDone && !showSettings
 
     function toggleFullScreen() {
         root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
@@ -28,138 +32,213 @@ ApplicationWindow {
         toastTimer.restart()
     }
 
+    function play(path, resume) {
+        if (!root.emulator.start(path, resume))
+            root.showToast(root.emulator.errorString)
+        else
+            view.forceActiveFocus()
+    }
+
     Connections {
         target: root.emulator
         function onMessage(text) { root.showToast(text) }
+        function onFinished() {
+            root.library.refreshResumeImages()
+            if (root.visibility === Window.FullScreen)
+                root.visibility = Window.Windowed
+        }
     }
 
     onActiveChanged: if (!active) root.emulator.clearKeys()
 
-    GameView {
-        id: view
+    // --- Onboarding / settings -------------------------------------------
+    Loader {
         anchors.fill: parent
-        emulator: root.emulator
-        focus: true
+        active: !root.settings.onboardingDone || root.showSettings
+        z: 10
+        sourceComponent: Onboarding {
+            settings: root.settings
+            editing: root.settings.onboardingDone
+            onDone: root.showSettings = false
+            onCancelled: root.showSettings = false
+        }
+    }
 
-        Keys.onPressed: (event) => {
-            if (event.isAutoRepeat) { event.accepted = true; return }
-            const ctrl = event.modifiers & Qt.ControlModifier
-            if (event.key === Qt.Key_F11 || (event.key === Qt.Key_F && ctrl)) {
-                root.toggleFullScreen()
-            } else if (event.key === Qt.Key_Escape) {
-                if (root.visibility === Window.FullScreen && !root.emulator.paused)
+    // --- Library -----------------------------------------------------------
+    LibraryPage {
+        anchors.fill: parent
+        visible: root.settings.onboardingDone && !root.emulator.running && !root.showSettings
+        library: root.library
+        settings: root.settings
+        onPlay: (path, resume) => root.play(path, resume)
+        onOpenSettings: root.showSettings = true
+    }
+
+    // --- Game ----------------------------------------------------------------
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        visible: root.inGame
+
+        GameView {
+            id: view
+            anchors.fill: parent
+            emulator: root.emulator
+            focus: root.inGame
+
+            Keys.onPressed: (event) => {
+                if (event.isAutoRepeat) { event.accepted = true; return }
+                const ctrl = event.modifiers & Qt.ControlModifier
+                if (event.key === Qt.Key_F11 || (event.key === Qt.Key_F && ctrl)) {
                     root.toggleFullScreen()
-                else
+                } else if (event.key === Qt.Key_Escape) {
+                    if (root.visibility === Window.FullScreen && !root.emulator.paused)
+                        root.toggleFullScreen()
+                    else
+                        root.emulator.togglePause()
+                } else if (event.key === Qt.Key_P && ctrl) {
                     root.emulator.togglePause()
-            } else if (event.key === Qt.Key_P && ctrl) {
-                root.emulator.togglePause()
-            } else if (event.key === Qt.Key_S && ctrl) {
-                root.emulator.saveState(1)
-            } else if (event.key === Qt.Key_L && ctrl) {
-                root.emulator.loadState(1)
-            } else if (event.key === Qt.Key_R && ctrl) {
-                root.emulator.reset()
-            } else {
-                root.emulator.keyEvent(event.key, true)
+                } else if (event.key === Qt.Key_S && ctrl) {
+                    root.emulator.saveState(1)
+                } else if (event.key === Qt.Key_L && ctrl) {
+                    root.emulator.loadState(1)
+                } else if (event.key === Qt.Key_R && ctrl) {
+                    root.emulator.reset()
+                } else if (event.key === Qt.Key_W && ctrl) {
+                    root.emulator.stop()
+                } else {
+                    root.emulator.keyEvent(event.key, true)
+                }
+                event.accepted = true
             }
-            event.accepted = true
+            Keys.onReleased: (event) => {
+                if (!event.isAutoRepeat)
+                    root.emulator.keyEvent(event.key, false)
+                event.accepted = true
+            }
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: gameMenu.popup()
+            }
         }
-        Keys.onReleased: (event) => {
-            if (!event.isAutoRepeat)
-                root.emulator.keyEvent(event.key, false)
-            event.accepted = true
+
+        // Pause overlay (Esc, or the PS / Xbox / Home button)
+        Rectangle {
+            anchors.fill: parent
+            color: "#b0000000"
+            visible: root.emulator.paused && !gameMenu.visible
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                spacing: 10
+
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: root.emulator.gameTitle
+                    color: "white"
+                    font.pixelSize: 26
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: root.emulator.systemName
+                    color: "#bdbdbd"
+                }
+                Item { Layout.preferredHeight: 8 }
+                Button { Layout.fillWidth: true; text: qsTr("Resume"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
+                Button { Layout.fillWidth: true; text: qsTr("Quick save"); onClicked: root.emulator.saveState(1) }
+                Button { Layout.fillWidth: true; text: qsTr("Load quick save"); onClicked: root.emulator.loadState(1) }
+                Button { Layout.fillWidth: true; text: qsTr("Restart game"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
+                Button { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); onClicked: root.toggleFullScreen() }
+                Button { Layout.fillWidth: true; text: qsTr("Close game"); onClicked: root.emulator.stop() }
+            }
         }
+    }
+
+    // Right-click menu in game. The game pauses while the menu is open.
+    Menu {
+        id: gameMenu
+        property bool wasPaused: false
+
+        onAboutToShow: {
+            wasPaused = root.emulator.paused
+            root.emulator.setPaused(true)
+        }
+        onAboutToHide: {
+            if (!wasPaused)
+                root.emulator.setPaused(false)
+            view.forceActiveFocus()
+        }
+
+        MenuItem {
+            text: gameMenu.wasPaused ? qsTr("Resume") : qsTr("Pause")
+            onTriggered: gameMenu.wasPaused = !gameMenu.wasPaused
+        }
+        MenuSeparator {}
+        MenuItem { text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
+        MenuItem { text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
+        MenuItem { text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
+        MenuSeparator {}
+        MenuItem {
+            text: (root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"))
+            onTriggered: root.toggleFullScreen()
+        }
+        MenuItem {
+            text: qsTr("Integer scaling")
+            checkable: true
+            checked: view.integerScaling
+            onTriggered: view.integerScaling = checked
+        }
+        MenuItem {
+            text: qsTr("Smooth pixels")
+            checkable: true
+            checked: view.smooth
+            onTriggered: view.smooth = checked
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Settings…")
+            onTriggered: { gameMenu.wasPaused = true; root.showSettings = true }
+        }
+        MenuItem { text: qsTr("Close game"); onTriggered: root.emulator.stop() }
     }
 
     // Drop a game anywhere to play it.
     DropArea {
         anchors.fill: parent
+        enabled: root.settings.onboardingDone && !root.showSettings
         onDropped: (drop) => {
-            if (drop.hasUrls) {
-                const path = decodeURIComponent(drop.urls[0].toString().replace(/^file:\/\//, ""))
-                root.startupError = ""
-                root.emulator.start(path, true)
-            }
-        }
-    }
-
-    // Empty state / errors
-    ColumnLayout {
-        anchors.centerIn: parent
-        visible: !root.emulator.running
-        spacing: 12
-        width: Math.min(parent.width - 48, 560)
-
-        Label {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Emuji"
-            font.pixelSize: 40
-            font.weight: Font.DemiBold
-            color: "#eeeeee"
-        }
-        Label {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            color: root.emulator.errorString !== "" ? "#ff8a80" : "#9e9e9e"
-            text: root.emulator.errorString !== "" ? root.emulator.errorString
-                                                   : qsTr("Trascina qui un gioco per iniziare")
-        }
-    }
-
-    // Pause overlay (Esc, or the PS / Xbox / Home button)
-    Rectangle {
-        anchors.fill: parent
-        color: "#b0000000"
-        visible: root.emulator.running && root.emulator.paused
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            spacing: 10
-
-            Label {
-                Layout.alignment: Qt.AlignHCenter
-                text: root.emulator.gameTitle
-                color: "white"
-                font.pixelSize: 26
-                font.weight: Font.DemiBold
-            }
-            Label {
-                Layout.alignment: Qt.AlignHCenter
-                text: root.emulator.systemName
-                color: "#bdbdbd"
-            }
-            Item { Layout.preferredHeight: 8 }
-            Button { Layout.fillWidth: true; text: qsTr("Riprendi"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
-            Button { Layout.fillWidth: true; text: qsTr("Salvataggio rapido"); onClicked: root.emulator.saveState(1) }
-            Button { Layout.fillWidth: true; text: qsTr("Carica salvataggio rapido"); onClicked: root.emulator.loadState(1) }
-            Button { Layout.fillWidth: true; text: qsTr("Riavvia il gioco"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
-            Button { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Esci dallo schermo intero") : qsTr("Schermo intero"); onClicked: root.toggleFullScreen() }
-            Button { Layout.fillWidth: true; text: qsTr("Chiudi il gioco"); onClicked: root.emulator.stop() }
+            if (drop.hasUrls)
+                root.play(root.settings.urlToPath(drop.urls[0]), true)
         }
     }
 
     // Toast
     Rectangle {
         id: toast
+        z: 20
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 32
         radius: 8
         color: "#e0202020"
         opacity: 0
-        width: toastLabel.implicitWidth + 32
+        visible: opacity > 0
+        width: Math.min(toastLabel.implicitWidth + 32, root.width - 48)
         height: toastLabel.implicitHeight + 18
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
         Label {
             id: toastLabel
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, root.width - 80)
+            wrapMode: Text.WordWrap
             color: "white"
         }
         Timer {
             id: toastTimer
-            interval: 2500
+            interval: 3000
             onTriggered: toast.opacity = 0
         }
     }

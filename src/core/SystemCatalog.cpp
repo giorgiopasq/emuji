@@ -7,7 +7,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QObject>
+#include <QCoreApplication>
 #include <QStandardPaths>
 
 namespace emuji {
@@ -101,7 +101,7 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
         for (const QString &name : system.biosAnyOf)
             if (e.compare(name, Qt::CaseInsensitive) == 0)
                 return {};
-    return QObject::tr("%1 ha bisogno del BIOS della console. Copia uno di questi file (%2) nella cartella %3")
+    return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS. Copy one of these files (%2) into the folder %3")
         .arg(system.name, system.biosAnyOf.join(QStringLiteral(", ")), dir.absolutePath());
 }
 
@@ -113,22 +113,43 @@ static QString ensure(const QString &path)
     return path;
 }
 
+static QString g_saveRoot;
+static QString g_biosDir;
+
+void configure(const QString &saveRoot, const QString &biosDir)
+{
+    g_saveRoot = saveRoot;
+    g_biosDir = biosDir;
+}
+
+QString appDataDir()
+{
+    return ensure(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/emuji"));
+}
+
 QString dataRoot()
 {
     const QString env = qEnvironmentVariable("EMUJI_DATA_DIR");
     if (!env.isEmpty())
         return ensure(env);
-    return ensure(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-                  + QStringLiteral("/emuji"));
+    if (!g_saveRoot.isEmpty())
+        return ensure(g_saveRoot);
+    return appDataDir();
 }
 
-QString systemDir() { return ensure(dataRoot() + QStringLiteral("/system")); }
+QString systemDir()
+{
+    if (qEnvironmentVariableIsEmpty("EMUJI_DATA_DIR") && !g_biosDir.isEmpty())
+        return ensure(g_biosDir);
+    return ensure(dataRoot() + QStringLiteral("/system"));
+}
+
 QString saveDir(const QString &systemId) { return ensure(dataRoot() + QStringLiteral("/saves/") + systemId); }
 QString stateDir(const QString &systemId, const QString &gameId)
 {
     return ensure(dataRoot() + QStringLiteral("/states/") + systemId + u'/' + gameId);
 }
-QString userCoreDir() { return ensure(dataRoot() + QStringLiteral("/cores")); }
+QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
 
 } // namespace Paths
 

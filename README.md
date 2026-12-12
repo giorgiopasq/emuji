@@ -7,7 +7,23 @@ work, nothing to configure.
 
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
-> Status: **prototype (phase 1)**. No library yet: you open one game at a time.
+> Status: **prototype (phase 1)**. The game list is provisional: it shows the
+> games found in your folder. The real library, with game identification and
+> cover art, comes in phase 2.
+
+## First run
+
+1. **Language**: Italian or English. The system language is preselected, and
+   switching applies immediately.
+2. **Folders**: choose between two setups:
+   - **one folder for everything**: `<folder>` holds your games (in any
+     subfolder), `<folder>/BIOS` holds the BIOS files and `<folder>/Saves`
+     holds the saves. Sync one folder and you have everything everywhere.
+   - **separate folders**: games (and `BIOS`) in one folder, saves in
+     another.
+
+You can change both later from **Settings**. Moving the saves folder does not
+move existing saves.
 
 ## How it works
 
@@ -52,15 +68,16 @@ Cores are searched in these places, in order:
 
 ## Data layout
 
-Everything lives in `~/.local/share/emuji`, as plain files, so you can sync it
-with kDrive or Nextcloud:
+```
+<games folder>/            your games, any subfolder
+<games folder>/BIOS/       BIOS / firmware (e.g. scph5501.bin for PlayStation)
+<saves folder>/saves/<system>/           battery saves (.srm)
+<saves folder>/states/<system>/<game>/   auto.state (resume), slot1.state + .png
+~/.local/share/emuji/cores/              optional user cores (not synced)
+~/.config/emuji/emuji.conf               settings
+```
 
-```
-cores/                 optional user cores (<name>_libretro.so)
-system/                BIOS / firmware (e.g. scph5501.bin for PlayStation)
-saves/<system>/        battery saves (.srm)
-states/<system>/<game>/auto.state, slot1.state + .png
-```
+The saves folder is `<games folder>/Saves` in the one-folder setup.
 
 ## Keys
 
@@ -74,6 +91,11 @@ states/<system>/<game>/auto.state, slot1.state + .png
 | Quick save / load | Ctrl+S / Ctrl+L | — |
 | Reset | Ctrl+R | — |
 | Fullscreen | F11 | — |
+| Close game | Ctrl+W | — |
+
+Right-click on the game for the context menu (pause, quick save/load, restart,
+full screen, integer scaling, smooth pixels, settings, close). Right-click on a
+game in the list to play it, play it from the start, or show it in its folder.
 
 On the Nintendo DS, you tap the lower screen with the mouse.
 
@@ -82,9 +104,10 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 ```sh
 sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
+# plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.1.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.2.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -98,6 +121,17 @@ emuji --selftest game.sfc -n 600 -o frame.png
 
 This runs the game for 600 frames without a window, writes the last frame,
 and checks that restoring a save state is deterministic.
+
+## Translations
+
+English is the source language; Italian lives in `i18n/emuji_it.ts`. After
+changing UI strings:
+
+```sh
+cmake --build build --target update_translations
+```
+
+Then translate the new entries (Qt Linguist, or edit the XML).
 
 ## Roadmap
 

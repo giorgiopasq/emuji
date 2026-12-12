@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <QCoreApplication>
 #include <QLoggingCategory>
 #include <Qt>
 
@@ -125,7 +126,7 @@ void InputManager::openPad(uint32_t instanceId)
     const QString name = QString::fromUtf8(SDL_GetGamepadName(pad));
     qCInfo(lcInput) << "Controller collegato:" << name << "-> giocatore" << m_pads.size();
     if (m_connectionHandler)
-        m_connectionHandler(QStringLiteral("%1 collegato (giocatore %2)").arg(name).arg(m_pads.size()));
+        m_connectionHandler(QCoreApplication::translate("InputManager", "%1 connected (player %2)").arg(name).arg(m_pads.size()));
 }
 
 void InputManager::closePad(uint32_t instanceId)
@@ -136,7 +137,7 @@ void InputManager::closePad(uint32_t instanceId)
             SDL_CloseGamepad(it->pad);
             m_pads.erase(it);
             if (m_connectionHandler)
-                m_connectionHandler(QStringLiteral("%1 scollegato").arg(name));
+                m_connectionHandler(QCoreApplication::translate("InputManager", "%1 disconnected").arg(name));
             return;
         }
     }

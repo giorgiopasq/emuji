@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LibretroCore.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
@@ -24,7 +25,7 @@ bool resolve(void *handle, const char *name, T &out, QString *error)
 {
     out = reinterpret_cast<T>(dlsym(handle, name));
     if (!out && error)
-        *error = QStringLiteral("Il core non esporta il simbolo %1").arg(QString::fromLatin1(name));
+        *error = QCoreApplication::translate("LibretroCore", "The core does not export the symbol %1").arg(QString::fromLatin1(name));
     return out != nullptr;
 }
 
@@ -66,14 +67,14 @@ bool LibretroCore::load(const QString &corePath, QString *error)
 {
     if (s_active && s_active != this) {
         if (error)
-            *error = QStringLiteral("Un altro core è già attivo");
+            *error = QCoreApplication::translate("LibretroCore", "Another core is already running");
         return false;
     }
 
     m_handle = dlopen(QFile::encodeName(corePath).constData(), RTLD_NOW | RTLD_LOCAL);
     if (!m_handle) {
         if (error)
-            *error = QStringLiteral("Impossibile caricare il core: %1").arg(QString::fromLocal8Bit(dlerror()));
+            *error = QCoreApplication::translate("LibretroCore", "Could not load the core: %1").arg(QString::fromLocal8Bit(dlerror()));
         return false;
     }
 
@@ -104,7 +105,7 @@ bool LibretroCore::load(const QString &corePath, QString *error)
 
     if (m_api.api_version() != RETRO_API_VERSION) {
         if (error)
-            *error = QStringLiteral("Versione API libretro non supportata");
+            *error = QCoreApplication::translate("LibretroCore", "Unsupported libretro API version");
         return false;
     }
 
@@ -142,7 +143,7 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
         QFile f(romPath);
         if (!f.open(QIODevice::ReadOnly)) {
             if (error)
-                *error = QStringLiteral("Impossibile leggere %1").arg(romPath);
+                *error = QCoreApplication::translate("LibretroCore", "Could not read %1").arg(romPath);
             return false;
         }
         m_romData = f.readAll();
@@ -152,7 +153,7 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
 
     if (!m_api.load_game(&game)) {
         if (error)
-            *error = QStringLiteral("Il core ha rifiutato il gioco (formato non valido o BIOS mancante?)");
+            *error = QCoreApplication::translate("LibretroCore", "The core refused the game (unsupported format or missing BIOS?)");
         m_romData.clear();
         return false;
     }

@@ -44,9 +44,15 @@ private:
     QList<SystemDef> m_systems;
 };
 
-// Per-user data layout (XDG), e.g. ~/.local/share/emuji
+// Per-user data layout.
+//   saves root (user's choice):  saves/<system>, states/<system>/<game>
+//   BIOS folder (user's choice): <library>/BIOS
+//   app data (XDG, not synced):  ~/.local/share/emuji/cores
 namespace Paths {
-QString dataRoot();
+// Set from the user's settings; empty strings mean "use the XDG default".
+void configure(const QString &saveRoot, const QString &biosDir);
+QString appDataDir();                                 // ~/.local/share/emuji
+QString dataRoot();                                   // saves root
 QString systemDir();                                  // BIOS / firmware
 QString saveDir(const QString &systemId);             // battery saves
 QString stateDir(const QString &systemId, const QString &gameId);

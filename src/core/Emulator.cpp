@@ -107,16 +107,16 @@ bool Emulator::start(const QString &romPath, bool resume)
 
     const QFileInfo fi(romPath);
     if (!fi.exists()) {
-        setError(tr("File non trovato: %1").arg(romPath));
+        setError(tr("File not found: %1").arg(romPath));
         return false;
     }
     const SystemDef *system = SystemCatalog::instance().byExtension(fi.suffix());
     if (!system) {
-        setError(tr("Non so quale sistema usi un file .%1").arg(fi.suffix()));
+        setError(tr("No system uses .%1 files").arg(fi.suffix()));
         return false;
     }
     if (system->requiresHwRender) {
-        setError(tr("%1 richiede il rendering hardware, previsto in una fase successiva").arg(system->name));
+        setError(tr("%1 needs hardware rendering, which comes in a later phase").arg(system->name));
         return false;
     }
     if (const QString bios = SystemCatalog::biosProblem(*system); !bios.isEmpty()) {
@@ -125,7 +125,7 @@ bool Emulator::start(const QString &romPath, bool resume)
     }
     QString stem;
     if (SystemCatalog::findCore(*system, &stem).isEmpty()) {
-        setError(tr("Nessun emulatore installato per %1 (cercati: %2)")
+        setError(tr("No emulator installed for %1 (looked for: %2)")
                      .arg(system->name, system->cores.join(QStringLiteral(", "))));
         return false;
     }
@@ -173,7 +173,7 @@ void Emulator::saveState(int slot)
     post([this, slot](Session &s) {
         const QByteArray data = s.core.serialize();
         if (data.isEmpty()) {
-            notify([this] { Q_EMIT message(tr("Questo sistema non supporta i salvataggi rapidi")); });
+            notify([this] { Q_EMIT message(tr("This system does not support quick saves")); });
             return;
         }
         const QString base = QDir(s.stateDir).filePath(slotName(slot));
@@ -181,8 +181,8 @@ void Emulator::saveState(int slot)
         if (!s.lastFrame.isNull())
             s.lastFrame.save(base + QStringLiteral(".png"));
         notify([this, ok, slot] {
-            Q_EMIT message(ok ? tr("Salvataggio rapido %1 creato").arg(slot)
-                              : tr("Impossibile scrivere il salvataggio rapido"));
+            Q_EMIT message(ok ? tr("Quick save %1 created").arg(slot)
+                              : tr("Could not write the quick save"));
         });
     });
 }
@@ -195,8 +195,8 @@ void Emulator::loadState(int slot)
         if (ok)
             s.audio.clear();
         notify([this, ok, slot] {
-            Q_EMIT message(ok ? tr("Salvataggio rapido %1 caricato").arg(slot)
-                              : tr("Nessun salvataggio rapido nello slot %1").arg(slot));
+            Q_EMIT message(ok ? tr("Quick save %1 loaded").arg(slot)
+                              : tr("No quick save in slot %1").arg(slot));
         });
     });
 }
@@ -205,7 +205,7 @@ void Emulator::reset()
 {
     post([this](Session &s) {
         s.core.reset();
-        notify([this] { Q_EMIT message(tr("Gioco riavviato")); });
+        notify([this] { Q_EMIT message(tr("Game restarted")); });
     });
 }
 
@@ -311,7 +311,7 @@ void Emulator::threadMain(QString romPath, bool resume)
             ok = s.core.unserialize(data);
         }
         if (ok)
-            notify([this] { Q_EMIT message(tr("Ripreso dal punto in cui eri rimasto")); });
+            notify([this] { Q_EMIT message(tr("Resumed where you left off")); });
     }
 
     // --- main loop ------------------------------------------------------

@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - provisional library: the games found in the library folder.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Emuji
+
+Page {
+    id: page
+
+    required property LibraryModel library
+    required property Settings settings
+
+    signal play(string path, bool resume)
+    signal openSettings()
+
+    header: ToolBar {
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 6
+            Label {
+                text: qsTr("Library")
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+            }
+            Label {
+                Layout.fillWidth: true
+                elide: Text.ElideMiddle
+                opacity: 0.6
+                text: page.settings.libraryDir
+            }
+            BusyIndicator {
+                visible: page.library.scanning
+                running: visible
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: 28
+            }
+            ToolButton {
+                text: qsTr("Refresh")
+                onClicked: page.rescan()
+            }
+            ToolButton {
+                text: qsTr("Open folder")
+                onClicked: page.settings.openFolder(page.settings.libraryDir)
+            }
+            ToolButton {
+                text: qsTr("Settings")
+                onClicked: page.openSettings()
+            }
+        }
+    }
+
+    function rescan() {
+        library.rescan(settings.libraryDir, [settings.saveDir, settings.biosDir])
+    }
+
+    Component.onCompleted: rescan()
+    Connections {
+        target: page.settings
+        function onChanged() { page.rescan() }
+    }
+
+    Label {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 64, 520)
+        visible: page.library.count === 0 && !page.library.scanning
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        opacity: 0.7
+        text: qsTr("No games yet.\nCopy your games into %1 (any subfolder is fine), or drop a game onto this window.")
+                  .arg(page.settings.libraryDir)
+    }
+
+    Menu {
+        id: gameMenu
+        property string path
+        MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true) }
+        MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false) }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Show in folder")
+            onTriggered: page.settings.openFolder(gameMenu.path.substring(0, gameMenu.path.lastIndexOf("/")))
+        }
+    }
+
+    GridView {
+        id: grid
+        anchors.fill: parent
+        anchors.margins: 16
+        clip: true
+        model: page.library
+        cellWidth: 220
+        cellHeight: 200
+        focus: true
+        keyNavigationEnabled: true
+        ScrollBar.vertical: ScrollBar {}
+        Keys.onReturnPressed: if (currentItem) page.play(currentItem.path, true)
+        Keys.onEnterPressed: if (currentItem) page.play(currentItem.path, true)
+
+        delegate: ItemDelegate {
+            id: card
+            required property int index
+            required property string title
+            required property string path
+            required property string systemName
+            required property string resumeImage
+
+            width: grid.cellWidth - 12
+            height: grid.cellHeight - 12
+            highlighted: GridView.isCurrentItem
+
+            contentItem: ColumnLayout {
+                spacing: 6
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 6
+                    color: "#26000000"
+                    clip: true
+                    Image {
+                        anchors.fill: parent
+                        source: card.resumeImage
+                        visible: status === Image.Ready
+                        fillMode: Image.PreserveAspectFit
+                        smooth: false
+                        cache: false
+                        asynchronous: true
+                    }
+                    Label {
+                        anchors.centerIn: parent
+                        visible: card.resumeImage === ""
+                        text: card.systemName
+                        opacity: 0.6
+                        width: parent.width - 16
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: card.title
+                    elide: Text.ElideRight
+                    font.weight: Font.DemiBold
+                }
+                Label {
+                    Layout.fillWidth: true
+                    text: card.systemName
+                    elide: Text.ElideRight
+                    opacity: 0.6
+                    font.pixelSize: 11
+                }
+            }
+
+            onClicked: grid.currentIndex = index
+            onDoubleClicked: page.play(path, true)
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: {
+                    grid.currentIndex = card.index
+                    gameMenu.path = card.path
+                    gameMenu.popup()
+                }
+            }
+        }
+    }
+}

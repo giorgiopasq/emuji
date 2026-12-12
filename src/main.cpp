@@ -22,9 +22,11 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "app/Settings.h"
 #include "core/Emulator.h"
 #include "core/LibretroCore.h"
 #include "core/SystemCatalog.h"
+#include "library/LibraryModel.h"
 
 using namespace emuji;
 
@@ -148,23 +150,24 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
+    QGuiApplication::setOrganizationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Emuji - emulatore per il desktop Linux"));
+    parser.setApplicationDescription(QStringLiteral("Emuji - emulation for the Linux desktop"));
     parser.addHelpOption();
     parser.addVersionOption();
-    QCommandLineOption selftest(QStringLiteral("selftest"), QStringLiteral("Prova headless di un gioco"));
-    QCommandLineOption frames({QStringLiteral("n"), QStringLiteral("frames")}, QStringLiteral("Frame da eseguire"),
+    QCommandLineOption selftest(QStringLiteral("selftest"), QStringLiteral("Headless check of a game"));
+    QCommandLineOption frames({QStringLiteral("n"), QStringLiteral("frames")}, QStringLiteral("Frames to run"),
                               QStringLiteral("N"), QStringLiteral("600"));
     QCommandLineOption output({QStringLiteral("o"), QStringLiteral("output")},
-                              QStringLiteral("PNG dell'ultimo frame"), QStringLiteral("file"));
-    QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Non riprendere dall'ultima partita"));
+                              QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
+    QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
     parser.addOptions({selftest, frames, output, noResume});
-    parser.addPositionalArgument(QStringLiteral("gioco"), QStringLiteral("File del gioco da avviare"));
+    parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
 
     const QStringList args = parser.positionalArguments();
@@ -179,9 +182,17 @@ int main(int argc, char *argv[])
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
         QQuickStyle::setFallbackStyle(QStringLiteral("Fusion"));
 
+    Settings settings;
+    settings.applyStartupLanguage();
     Emulator emulator;
+    LibraryModel library;
     QQmlApplicationEngine engine;
-    engine.setInitialProperties({{QStringLiteral("emulator"), QVariant::fromValue(&emulator)}});
+    settings.attachEngine(&engine);
+    engine.setInitialProperties({
+        {QStringLiteral("emulator"), QVariant::fromValue(&emulator)},
+        {QStringLiteral("settings"), QVariant::fromValue(&settings)},
+        {QStringLiteral("library"), QVariant::fromValue(&library)},
+    });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImportPath(QStringLiteral("qrc:/"));
@@ -189,7 +200,7 @@ int main(int argc, char *argv[])
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    if (!args.isEmpty())
+    if (!args.isEmpty() && settings.onboardingDone())
         emulator.start(args.first(), !parser.isSet(noResume));
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stop);

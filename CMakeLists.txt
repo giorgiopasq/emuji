@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.1.0 LANGUAGES C CXX)
+project(emuji VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 include(GNUInstallDirs)
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools)
 qt_standard_project_setup()
 
 # SDL3 is not packaged on Ubuntu 24.04: by default it is fetched and linked
@@ -49,17 +49,27 @@ qt_add_executable(emuji
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
     src/input/InputManager.cpp src/input/InputManager.h
     src/ui/GameView.cpp src/ui/GameView.h
+    src/app/Settings.cpp src/app/Settings.h
+    src/library/LibraryModel.cpp src/library/LibraryModel.h
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
-target_include_directories(emuji PRIVATE src src/core src/ui third_party/libretro)
+target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library third_party/libretro)
 target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml
     RESOURCE_PREFIX /
+)
+
+# UI translations. English is the source language.
+# Update the .ts files with: cmake --build build --target update_translations
+qt_add_translations(emuji
+    TS_FILES i18n/emuji_it.ts
+    RESOURCE_PREFIX /i18n
+    LUPDATE_OPTIONS -no-obsolete
 )
 
 qt_add_resources(emuji "emuji_data"
@@ -86,7 +96,7 @@ set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
+    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libretro-mgba, libretro-snes9x, libretro-nestopia, libretro-desmume")
 set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop")
 include(CPack)

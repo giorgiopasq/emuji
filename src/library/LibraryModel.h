@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - provisional game list: every file in the library folder whose
+// extension belongs to a known system. The real library (identification by
+// hash, cover art, collections) comes in phase 2; this is enough to make the
+// folder chosen during onboarding useful right away.
+#pragma once
+
+#include <QAbstractListModel>
+#include <QString>
+#include <QVector>
+#include <QtQml/qqmlregistration.h>
+
+#include <atomic>
+#include <memory>
+
+namespace emuji {
+
+class LibraryModel : public QAbstractListModel {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Provided by the application")
+
+    Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
+    Q_PROPERTY(int count READ count NOTIFY countChanged)
+
+public:
+    enum Role {
+        TitleRole = Qt::UserRole + 1,
+        PathRole,
+        SystemIdRole,
+        SystemNameRole,
+        ResumeImageRole, // file:// URL of the auto-save screenshot, or empty
+    };
+
+    explicit LibraryModel(QObject *parent = nullptr);
+    ~LibraryModel() override;
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    bool scanning() const { return m_scanning; }
+    int count() const { return int(m_entries.size()); }
+
+    // Rescans the folder in the background. Folders in `skip` are ignored.
+    Q_INVOKABLE void rescan(const QString &folder, const QStringList &skip = {});
+    // Refreshes the "resume" screenshots without rescanning.
+    Q_INVOKABLE void refreshResumeImages();
+
+Q_SIGNALS:
+    void scanningChanged();
+    void countChanged();
+
+public:
+    struct Entry {
+        QString title;
+        QString path;
+        QString systemId;
+        QString systemName;
+        QString resumeImage;
+    };
+
+private:
+    QVector<Entry> m_entries;
+    bool m_scanning = false;
+    std::shared_ptr<std::atomic<int>> m_generation = std::make_shared<std::atomic<int>>(0);
+};
+
+} // namespace emuji

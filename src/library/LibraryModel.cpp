@@ -1,0 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "LibraryModel.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QPointer>
+#include <QUrl>
+
+#include <algorithm>
+#include <thread>
+
+#include "core/SystemCatalog.h"
+
+namespace emuji {
+
+namespace {
+
+QString resumeImageFor(const QString &systemId, const QString &title)
+{
+    // Do not create folders just to look: check the path directly.
+    const QString png = Paths::dataRoot() + QStringLiteral("/states/") + systemId + u'/' + title
+        + QStringLiteral("/auto.png");
+    return QFileInfo::exists(png) ? QUrl::fromLocalFile(png).toString() : QString();
+}
+
+} // namespace
+
+LibraryModel::LibraryModel(QObject *parent)
+    : QAbstractListModel(parent)
+{
+}
+
+LibraryModel::~LibraryModel()
+{
+    ++*m_generation; // results of a running scan are dropped
+}
+
+int LibraryModel::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : int(m_entries.size());
+}
+
+QVariant LibraryModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_entries.size())
+        return {};
+    const Entry &e = m_entries.at(index.row());
+    switch (role) {
+    case Qt::DisplayRole:
+    case TitleRole: return e.title;
+    case PathRole: return e.path;
+    case SystemIdRole: return e.systemId;
+    case SystemNameRole: return e.systemName;
+    case ResumeImageRole: return e.resumeImage;
+    default: return {};
+    }
+}
+
+QHash<int, QByteArray> LibraryModel::roleNames() const
+{
+    return {
+        {TitleRole, "title"},
+        {PathRole, "path"},
+        {SystemIdRole, "systemId"},
+        {SystemNameRole, "systemName"},
+        {ResumeImageRole, "resumeImage"},
+    };
+}
+
+void LibraryModel::rescan(const QString &folder, const QStringList &skip)
+{
+    const int generation = ++*m_generation;
+    m_scanning = true;
+    Q_EMIT scanningChanged();
+
+    QPointer<LibraryModel> self(this);
+    auto gen = m_generation;
+    std::thread([self, gen, generation, folder, skip] {
+        QVector<Entry> found;
+        QStringList skipClean;
+        for (const QString &s : skip)
+            skipClean << QDir::cleanPath(s) + u'/';
+
+        if (!folder.isEmpty()) {
+            QDirIterator it(folder, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+            while (it.hasNext()) {
+                if (gen->load() != generation)
+                    return;
+                const QString path = it.next();
+                if (std::any_of(skipClean.begin(), skipClean.end(),
+                                [&](const QString &s) { return path.startsWith(s); }))
+                    continue;
+                const QFileInfo fi = it.fileInfo();
+                const SystemDef *sys = SystemCatalog::instance().byExtension(fi.suffix());
+                if (!sys)
+                    continue;
+                Entry e;
+                e.title = fi.completeBaseName();
+                e.path = fi.absoluteFilePath();
+                e.systemId = sys->id;
+                e.systemName = sys->name;
+                e.resumeImage = resumeImageFor(sys->id, e.title);
+                found << e;
+            }
+        }
+        // Grouped by system (catalog order), then alphabetically.
+        const auto &systems = SystemCatalog::instance().systems();
+        auto systemIndex = [&](const QString &id) {
+            for (int i = 0; i < systems.size(); ++i)
+                if (systems[i].id == id)
+                    return i;
+            return int(systems.size());
+        };
+        std::sort(found.begin(), found.end(), [&](const Entry &a, const Entry &b) {
+            const int sa = systemIndex(a.systemId), sb = systemIndex(b.systemId);
+            if (sa != sb)
+                return sa < sb;
+            return QString::localeAwareCompare(a.title, b.title) < 0;
+        });
+
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, gen, generation, found = std::move(found)]() mutable {
+                if (!self || gen->load() != generation)
+                    return;
+                self->beginResetModel();
+                self->m_entries = std::move(found);
+                self->endResetModel();
+                self->m_scanning = false;
+                Q_EMIT self->scanningChanged();
+                Q_EMIT self->countChanged();
+            },
+            Qt::QueuedConnection);
+    }).detach();
+}
+
+void LibraryModel::refreshResumeImages()
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        const QString img = resumeImageFor(e.systemId, e.title);
+        // Same path, new content: force QML to reload by changing the URL.
+        const QString withStamp = img.isEmpty() ? img
+            : img + QStringLiteral("?t=") + QString::number(QFileInfo(QUrl(img).toLocalFile()).lastModified().toMSecsSinceEpoch());
+        if (withStamp != e.resumeImage) {
+            e.resumeImage = withStamp;
+            Q_EMIT dataChanged(index(i), index(i), {ResumeImageRole});
+        }
+    }
+}
+
+} // namespace emuji
