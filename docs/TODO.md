@@ -69,9 +69,11 @@ Things that work for now but should be looked at again later. Newest first.
   serial would be more reliable.
 
 ## UI
-- The app now forces a dark Fusion look instead of following the Plasma
-  theme (0.11). Decide whether to offer a light variant or follow Plasma's
-  colour scheme.
+- Appearance: dark (default), light, or follow the system (0.12). "System"
+  reads the desktop palette at startup: changing the Plasma colour scheme
+  while Emuji runs needs a restart.
+- Cover frames per system (Theme.coverRatio): SNES uses the wide US box
+  shape because most libretro scans are US; PAL boxes are fitted inside.
 - System icons are original line drawings; check them against the real
   consoles' feel without copying their designs.
 - Icon: first version (yellow joystick on a white tile). Check how it

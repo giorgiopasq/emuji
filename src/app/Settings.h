@@ -34,6 +34,9 @@ class Settings : public QObject {
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
+    // "dark", "light" or "system"
+    Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
+    Q_PROPERTY(bool systemPrefersDark READ systemPrefersDark CONSTANT)
     // {profile: [{id, label, key, keyName}]} for the keyboard controls page
     Q_PROPERTY(QVariantMap keyBindings READ keyBindings NOTIFY keyBindingsChanged)
     // [{id, name}]
@@ -63,6 +66,11 @@ public:
     void setIntegerScaling(bool on);
     bool autoCovers() const;
     int coverSize() const;
+    QString theme() const;
+    void setTheme(const QString &theme);
+    bool systemPrefersDark() const { return m_systemDark; }
+    // Read the desktop's colours before the app installs its own palette.
+    void setSystemPrefersDark(bool dark) { m_systemDark = dark; }
     void setCoverSize(int px);
     QVariantMap keyBindings() const;
     QVariantList keyboardProfiles() const;
@@ -101,6 +109,7 @@ Q_SIGNALS:
     void videoChanged();
     void autoCoversChanged();
     void coverSizeChanged();
+    void themeChanged();
     void keyBindingsChanged();
 
 private:
@@ -113,6 +122,7 @@ private:
     std::unique_ptr<QTranslator> m_translator;
     std::unique_ptr<QTranslator> m_qtTranslator; // Qt's own strings (dialogs, buttons)
     QString m_language;
+    bool m_systemDark = true;
 };
 
 } // namespace emuji

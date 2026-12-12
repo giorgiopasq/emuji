@@ -21,7 +21,15 @@ ApplicationWindow {
     visible: true
     color: Theme.background
 
-    // Dark palette for every control (menus, dialogs, buttons).
+    // Dark, light, or the system's choice.
+    Binding {
+        target: Theme
+        property: "dark"
+        value: root.settings.theme === "dark"
+               || (root.settings.theme === "system" && root.settings.systemPrefersDark)
+    }
+
+    // Palette for every control (menus, dialogs, buttons), from the theme.
     palette.window: Theme.sidebar
     palette.windowText: Theme.text
     palette.base: Theme.surface
@@ -29,16 +37,16 @@ ApplicationWindow {
     palette.text: Theme.text
     palette.button: Theme.surface
     palette.buttonText: Theme.text
-    palette.brightText: "#ffffff"
+    palette.brightText: Theme.text
     palette.highlight: Theme.accent
     palette.highlightedText: Theme.accentText
     palette.placeholderText: Theme.textDim
     palette.toolTipBase: Theme.surface
     palette.toolTipText: Theme.text
-    palette.light: "#3a3f48"
-    palette.midlight: "#30343c"
+    palette.light: Theme.light
+    palette.midlight: Theme.midlight
     palette.mid: Theme.border
-    palette.dark: "#101215"
+    palette.dark: Theme.darkShade
     palette.shadow: "#000000"
     title: emulator.running ? emulator.gameTitle + " — Emuji" : "Emuji"
 
@@ -365,6 +373,13 @@ ApplicationWindow {
                 checkable: true
                 checked: root.settings.smoothPixels
                 onTriggered: root.settings.smoothPixels = checked
+            }
+            MenuSeparator {}
+            Menu {
+                title: qsTr("Appearance")
+                MenuItem { text: qsTr("Dark"); checkable: true; checked: root.settings.theme === "dark"; onTriggered: root.settings.theme = "dark" }
+                MenuItem { text: qsTr("Light"); checkable: true; checked: root.settings.theme === "light"; onTriggered: root.settings.theme = "light" }
+                MenuItem { text: qsTr("Follow the system"); checkable: true; checked: root.settings.theme === "system"; onTriggered: root.settings.theme = "system" }
             }
         }
         Menu {

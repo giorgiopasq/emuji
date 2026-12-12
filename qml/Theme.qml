@@ -1,22 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - colours and shapes, in one place.
+// Emuji - colours and shapes, in one place. `dark` is set by the app from
+// the user's choice (dark, light, or follow the system).
 pragma Singleton
 import QtQuick
 
 QtObject {
-    // Dark, like a console menu: the covers are what should stand out.
-    readonly property color background: "#15171b"
-    readonly property color sidebar: "#1b1e23"
-    readonly property color surface: "#23262d"
-    readonly property color surfaceHover: "#2c3038"
-    readonly property color border: "#2f333b"
-    readonly property color text: "#eceff4"
-    readonly property color textDim: "#9aa1ad"
-    readonly property color accent: "#f5c518"      // the yellow of the icon
+    property bool dark: true
+
+    readonly property color background: dark ? "#15171b" : "#f3f4f6"
+    readonly property color sidebar: dark ? "#1b1e23" : "#e9ebef"
+    readonly property color surface: dark ? "#23262d" : "#ffffff"
+    readonly property color surfaceHover: dark ? "#2c3038" : "#f6f7f9"
+    readonly property color border: dark ? "#2f333b" : "#d6d9df"
+    readonly property color text: dark ? "#eceff4" : "#1d2026"
+    readonly property color textDim: dark ? "#9aa1ad" : "#5f6673"
+    readonly property color accent: dark ? "#f5c518" : "#e5b000"  // the yellow of the icon
     readonly property color accentText: "#15171b"
-    readonly property color selection: Qt.rgba(245 / 255, 197 / 255, 24 / 255, 0.16)
+    readonly property color selection: dark ? Qt.rgba(245 / 255, 197 / 255, 24 / 255, 0.16)
+                                            : Qt.rgba(229 / 255, 176 / 255, 0, 0.22)
+    readonly property color shadow: dark ? "#a0000000" : "#40000000"
+    readonly property color light: dark ? "#3a3f48" : "#ffffff"
+    readonly property color midlight: dark ? "#30343c" : "#eceef2"
+    readonly property color darkShade: dark ? "#101215" : "#a9aeb8"
+
+    // Line icons drawn in light or dark strokes.
+    readonly property string iconBase: dark ? "qrc:/emuji/data/icons/systems/" : "qrc:/emuji/data/icons/systems-dark/"
+    function icon(name) { return iconBase + name + ".svg" }
 
     readonly property int radius: 14
     readonly property int radiusSmall: 9
     readonly property int radiusPill: 999
+
+    // Width / height of a box for each system. Every cover of a system is
+    // shown in a frame of this shape, so they all have the same size.
+    function coverRatio(systemId) {
+        switch (systemId) {
+        case "gb": case "gbc": case "gba": return 1.0
+        case "nds": return 0.9
+        case "nes": return 0.72
+        case "snes": return 1.38   // most SNES box scans are the wide US boxes
+        case "psx": return 1.0
+        case "psp": return 0.58
+        case "ps2": return 0.71
+        case "ps3": return 0.86
+        default: return 0.75
+        }
+    }
 }

@@ -200,6 +200,19 @@ bool Settings::integerScaling() const { return QSettings().value(kInteger, false
 bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }
 int Settings::coverSize() const { return QSettings().value(QStringLiteral("library/coverSize"), 190).toInt(); }
 
+QString Settings::theme() const
+{
+    return QSettings().value(QStringLiteral("ui/theme"), QStringLiteral("dark")).toString();
+}
+
+void Settings::setTheme(const QString &theme)
+{
+    if (theme == this->theme())
+        return;
+    QSettings().setValue(QStringLiteral("ui/theme"), theme);
+    Q_EMIT themeChanged();
+}
+
 void Settings::setCoverSize(int px)
 {
     px = std::clamp(px, 120, 340);

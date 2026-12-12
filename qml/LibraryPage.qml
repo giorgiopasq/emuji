@@ -22,6 +22,17 @@ Rectangle {
     property string selectedSystem: ""
     property string selectedName: qsTr("Library")
 
+    // Smallest width/height ratio among the systems on screen.
+    readonly property real tallestRatio: {
+        if (selectedSystem !== "" && selectedSystem !== "@recent")
+            return Theme.coverRatio(selectedSystem)
+        let r = 1.0
+        for (const s of library.systems)
+            if (s.count > 0)
+                r = Math.min(r, Theme.coverRatio(s.id))
+        return r
+    }
+
     function rescan() {
         library.rescan(settings.gamesDir)
     }
@@ -149,7 +160,7 @@ Rectangle {
                     anchors.rightMargin: 10
                     spacing: 12
                     Image {
-                        source: row.modelData.icon !== "" ? "qrc:/emuji/data/icons/systems/" + row.modelData.icon + ".svg" : ""
+                        source: row.modelData.icon !== "" ? Theme.icon(row.modelData.icon) : ""
                         sourceSize: Qt.size(22, 22)
                         opacity: row.modelData.count === 0 ? 0.4 : (row.selected ? 1 : 0.85)
                     }
@@ -247,7 +258,7 @@ Rectangle {
             }
 
             ToolButton {
-                icon.source: "qrc:/emuji/data/icons/systems/refresh.svg"
+                icon.source: Theme.icon("refresh")
                 icon.width: 20
                 icon.height: 20
                 onClicked: page.rescan()
@@ -255,7 +266,7 @@ Rectangle {
                 ToolTip.text: qsTr("Refresh")
             }
             ToolButton {
-                icon.source: "qrc:/emuji/data/icons/systems/folder.svg"
+                icon.source: Theme.icon("folder")
                 icon.width: 20
                 icon.height: 20
                 onClicked: page.settings.openFolder(page.settings.gamesDir)
@@ -263,7 +274,7 @@ Rectangle {
                 ToolTip.text: qsTr("Open folder")
             }
             ToolButton {
-                icon.source: "qrc:/emuji/data/icons/systems/settings.svg"
+                icon.source: Theme.icon("settings")
                 icon.width: 20
                 icon.height: 20
                 onClicked: page.openSettings()
@@ -291,7 +302,8 @@ Rectangle {
         // Fill the row evenly: as many columns of about the chosen size as fit.
         readonly property int columns: Math.max(1, Math.floor(width / (page.settings.coverSize + 28)))
         cellWidth: Math.floor(width / columns)
-        cellHeight: Math.round((cellWidth - 28) / 0.72) + 70
+        // Tall enough for the most upright box shown (all boxes of a system match).
+        cellHeight: Math.round((cellWidth - 28) / page.tallestRatio) + 70
         bottomMargin: 24
         ScrollBar.vertical: ScrollBar {}
 
@@ -344,8 +356,8 @@ Rectangle {
         spacing: 14
         Image {
             Layout.alignment: Qt.AlignHCenter
-            source: "qrc:/emuji/data/icons/systems/" + (page.selectedSystem === "" || page.selectedSystem === "@recent"
-                    ? (page.selectedSystem === "" ? "library" : "recent") : page.selectedSystem) + ".svg"
+            source: Theme.icon(page.selectedSystem === "" ? "library"
+                               : page.selectedSystem === "@recent" ? "recent" : page.selectedSystem)
             sourceSize: Qt.size(64, 64)
             opacity: 0.35
         }

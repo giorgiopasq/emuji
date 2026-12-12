@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - a game in the library: the cover (rounded, standing on a common
-// baseline like on a shelf) and its title.
+// Emuji - a game in the library. Every cover of a system sits in a frame of
+// the same shape and size (Theme.coverRatio), standing on a common baseline
+// like on a shelf: small differences between scans are trimmed away, a cover
+// of a different shape (e.g. a US box of a PAL system) is fitted inside.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -21,10 +23,10 @@ Item {
     signal contextMenuRequested()
 
     readonly property bool hovered: mouse.containsMouse
-    // Shader effects need a GPU backend; with software rendering, plain images.
+    // Shader effects need a GPU backend; with software rendering, no rounding/shadow.
     readonly property bool effects: GraphicsInfo.api !== GraphicsInfo.Software
+    readonly property real ratio: Theme.coverRatio(systemId)
 
-    // --- picture area ------------------------------------------------------
     Item {
         id: art
         anchors.top: parent.top
@@ -33,91 +35,96 @@ Item {
         anchors.bottom: titleLabel.top
         anchors.bottomMargin: 10
 
-        // Cover or resume screenshot, at its own aspect ratio, bottom-aligned.
-        Image {
-            id: picture
-            source: card.cover.toString() !== "" ? card.cover : card.resumeImage
-            visible: !card.effects && status === Image.Ready
-            asynchronous: true
-            cache: card.cover.toString() !== ""
-            smooth: true
-            mipmap: true
-            sourceSize.height: 512
-            readonly property real ratio: implicitHeight > 0 ? implicitWidth / implicitHeight : 0.72
-            width: Math.min(art.width, art.height * ratio)
-            height: width / ratio
+        // The frame: same size for every game of the system.
+        Item {
+            id: frame
+            width: Math.min(art.width, art.height * card.ratio)
+            height: width / card.ratio
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
-        }
-        Rectangle {
-            id: mask
-            anchors.fill: picture
-            radius: Theme.radius
-            visible: false
-        }
-        DropShadow {
-            anchors.fill: picture
-            source: rounded
-            visible: card.effects && picture.status === Image.Ready
-            radius: card.hovered || card.current ? 18 : 10
-            samples: 25
-            verticalOffset: card.hovered ? 6 : 3
-            color: "#a0000000"
-        }
-        OpacityMask {
-            id: rounded
-            anchors.fill: picture
-            source: picture
-            maskSource: mask
-            visible: card.effects && picture.status === Image.Ready
             scale: card.hovered ? 1.03 : 1.0
             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        }
-        // Selection ring
-        Rectangle {
-            anchors.fill: picture
-            anchors.margins: -4
-            radius: Theme.radius + 4
-            color: "transparent"
-            border.width: 3
-            border.color: Theme.accent
-            visible: card.current && picture.status === Image.Ready
-        }
 
-        // No picture yet: a tile with the console icon.
-        Rectangle {
-            visible: picture.status !== Image.Ready
-            width: Math.min(art.width, art.height * 0.72)
-            height: width / 0.72
-            anchors.bottom: parent.bottom
-            anchors.horizontalCenter: parent.horizontalCenter
-            radius: Theme.radius
-            color: card.hovered ? Theme.surfaceHover : Theme.surface
-            border.width: card.current ? 3 : 1
-            border.color: card.current ? Theme.accent : Theme.border
-            ColumnLayout {
-                anchors.centerIn: parent
-                width: parent.width - 24
-                spacing: 10
+            Item {
+                id: content
+                anchors.fill: parent
+                visible: !card.effects
+                Rectangle { // behind letterboxed covers and placeholders
+                    anchors.fill: parent
+                    color: card.hovered ? Theme.surfaceHover : Theme.surface
+                    radius: card.effects ? 0 : Theme.radius
+                }
                 Image {
-                    Layout.alignment: Qt.AlignHCenter
-                    source: "qrc:/emuji/data/icons/systems/" + card.systemId + ".svg"
-                    sourceSize: Qt.size(56, 56)
-                    opacity: 0.8
+                    id: picture
+                    anchors.fill: parent
+                    source: card.cover.toString() !== "" ? card.cover : card.resumeImage
+                    asynchronous: true
+                    cache: card.cover.toString() !== ""
+                    smooth: true
+                    mipmap: true
+                    sourceSize.height: 512
+                    // Within 15% of the frame's shape: fill it (trims a few pixels).
+                    // Otherwise: fit inside, so nothing important is cut.
+                    property real own: card.ratio
+                    onStatusChanged: if (status === Image.Ready && implicitHeight > 0) own = implicitWidth / implicitHeight
+                    fillMode: Math.abs(own / card.ratio - 1) < 0.15 ? Image.PreserveAspectCrop : Image.PreserveAspectFit
                 }
-                Label {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: card.systemName
-                    color: Theme.textDim
-                    font.pixelSize: 12
+                ColumnLayout { // no picture yet: the console icon
+                    anchors.centerIn: parent
+                    width: parent.width - 24
+                    visible: picture.status !== Image.Ready
+                    spacing: 10
+                    Image {
+                        Layout.alignment: Qt.AlignHCenter
+                        source: Theme.icon(card.systemId)
+                        sourceSize: Qt.size(56, 56)
+                        opacity: 0.8
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: card.systemName
+                        color: Theme.textDim
+                        font.pixelSize: 12
+                    }
                 }
+            }
+
+            Rectangle {
+                id: mask
+                anchors.fill: parent
+                radius: Theme.radius
+                visible: false
+            }
+            OpacityMask {
+                id: rounded
+                anchors.fill: parent
+                source: content
+                maskSource: mask
+                visible: false
+            }
+            DropShadow {
+                anchors.fill: parent
+                source: rounded
+                visible: card.effects
+                radius: card.hovered || card.current ? 18 : 10
+                samples: 25
+                verticalOffset: card.hovered ? 6 : 3
+                color: Theme.shadow
+            }
+            Rectangle { // outline for placeholders, ring for the selected game
+                anchors.fill: parent
+                anchors.margins: card.current ? -4 : 0
+                radius: Theme.radius + (card.current ? 4 : 0)
+                color: "transparent"
+                border.width: card.current ? 3 : 1
+                border.color: card.current ? Theme.accent : Theme.border
+                opacity: card.current ? 1 : (picture.status === Image.Ready ? 0 : 1)
             }
         }
     }
 
-    // --- text ----------------------------------------------------------------
     Label {
         id: titleLabel
         anchors.left: parent.left

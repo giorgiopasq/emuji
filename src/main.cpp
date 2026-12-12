@@ -196,8 +196,11 @@ int main(int argc, char *argv[])
         return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output));
     }
 
-    // One dark look everywhere (Fusion + dark palette); menus and dialogs match
-    // the library. QT_QUICK_CONTROLS_STYLE still wins if set.
+    // Does the desktop use dark colours? Asked before we install our palette.
+    const bool systemDark = QGuiApplication::palette().color(QPalette::Window).lightness() < 128;
+
+    // One look everywhere (Fusion + our palette, dark or light from QML);
+    // menus and dialogs match the library. QT_QUICK_CONTROLS_STYLE still wins if set.
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
         QQuickStyle::setStyle(QStringLiteral("Fusion"));
     {
@@ -230,6 +233,7 @@ int main(int argc, char *argv[])
     QNetworkProxyFactory::setUseSystemConfiguration(true);
 
     Settings settings;
+    settings.setSystemPrefersDark(systemDark);
     settings.applyStartupLanguage();
     Emulator emulator;
     auto applyKeyMaps = [&] {
