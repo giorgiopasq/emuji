@@ -49,6 +49,8 @@ public:
     static QString cachedTitle(const QString &systemId, const QString &gameId);
 
     void request(const Request &r);
+    // Forgets any cached result for this game and looks it up again.
+    void retry(const Request &r);
     void cancelAll();
 
 Q_SIGNALS:
@@ -60,6 +62,7 @@ public:
     struct Index {
         QHash<quint32, QString> byCrc;
         QMultiHash<QString, QString> byTitle;
+        QMultiHash<QString, QString> bySerial; // game code from the cartridge header (GBA, NDS)
     };
 
 private:

@@ -22,6 +22,28 @@ ApplicationWindow {
 
     readonly property bool inGame: emulator.running && settings.onboardingDone && !showSettings
 
+    // Menus and dialogs pause the game while open, and restore it afterwards.
+    property int menuPauseDepth: 0
+    property bool pausedBeforeMenu: false
+    function menuOpened() {
+        if (menuPauseDepth++ === 0) {
+            pausedBeforeMenu = emulator.paused
+            emulator.setPaused(true)
+        }
+    }
+    function menuClosed() {
+        if (menuPauseDepth > 0 && --menuPauseDepth === 0) {
+            if (!pausedBeforeMenu)
+                emulator.setPaused(false)
+            if (inGame)
+                view.forceActiveFocus()
+        }
+    }
+    function openSettingsPage() {
+        pausedBeforeMenu = true
+        showSettings = true
+    }
+
     function toggleFullScreen() {
         root.visibility = root.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen
     }
@@ -71,7 +93,7 @@ ApplicationWindow {
         library: root.library
         settings: root.settings
         onPlay: (path, resume) => root.play(path, resume)
-        onOpenSettings: root.showSettings = true
+        onOpenSettings: root.openSettingsPage()
     }
 
     // --- Game ----------------------------------------------------------------
@@ -90,7 +112,7 @@ ApplicationWindow {
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
-                if (event.key === Qt.Key_Space) {
+                if (event.key === root.settings.fastForwardKey) {
                     root.emulator.fastForward = true
                     event.accepted = true
                     return
@@ -120,7 +142,7 @@ ApplicationWindow {
             }
             Keys.onReleased: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
-                if (event.key === Qt.Key_Space)
+                if (event.key === root.settings.fastForwardKey)
                     root.emulator.fastForward = false
                 else
                     root.emulator.keyEvent(event.key, false)
@@ -156,7 +178,7 @@ ApplicationWindow {
         Rectangle {
             anchors.fill: parent
             color: "#b0000000"
-            visible: root.emulator.paused && !gameMenu.visible
+            visible: root.emulator.paused && root.menuPauseDepth === 0
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -185,24 +207,16 @@ ApplicationWindow {
         }
     }
 
-    // Right-click menu in game. The game pauses while the menu is open.
+    // Right-click menu in game.
     Menu {
         id: gameMenu
-        property bool wasPaused: false
-
-        onAboutToShow: {
-            wasPaused = root.emulator.paused
-            root.emulator.setPaused(true)
-        }
-        onAboutToHide: {
-            if (!wasPaused)
-                root.emulator.setPaused(false)
-            view.forceActiveFocus()
-        }
+        width: 300
+        onAboutToShow: root.menuOpened()
+        onAboutToHide: root.menuClosed()
 
         MenuItem {
-            text: gameMenu.wasPaused ? qsTr("Resume") : qsTr("Pause")
-            onTriggered: gameMenu.wasPaused = !gameMenu.wasPaused
+            text: root.pausedBeforeMenu ? qsTr("Resume") : qsTr("Pause")
+            onTriggered: root.pausedBeforeMenu = !root.pausedBeforeMenu
         }
         MenuSeparator {}
         MenuItem { text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
@@ -210,7 +224,7 @@ ApplicationWindow {
         MenuItem { text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
         MenuSeparator {}
         MenuItem {
-            text: (root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"))
+            text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen")
             onTriggered: root.toggleFullScreen()
         }
         MenuItem {
@@ -226,11 +240,91 @@ ApplicationWindow {
             onTriggered: root.settings.smoothPixels = checked
         }
         MenuSeparator {}
-        MenuItem {
-            text: qsTr("Settings…")
-            onTriggered: { gameMenu.wasPaused = true; root.showSettings = true }
-        }
+        MenuItem { text: qsTr("Keyboard controls…"); onTriggered: controlsDialog.open() }
+        MenuItem { text: qsTr("Settings…"); onTriggered: root.openSettingsPage() }
         MenuItem { text: qsTr("Close game"); onTriggered: root.emulator.stop() }
+    }
+
+    // Top menu bar (hidden in full screen and during setup).
+    menuBar: MenuBar {
+        visible: root.settings.onboardingDone && !root.showSettings && root.visibility !== Window.FullScreen
+
+        Menu {
+            title: qsTr("&Game")
+            width: 300
+            onAboutToShow: root.menuOpened()
+            onAboutToHide: root.menuClosed()
+            MenuItem {
+                enabled: root.emulator.running
+                text: root.pausedBeforeMenu ? qsTr("Resume") : qsTr("Pause")
+                onTriggered: root.pausedBeforeMenu = !root.pausedBeforeMenu
+            }
+            MenuSeparator {}
+            MenuItem { enabled: root.emulator.running; text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
+            MenuItem { enabled: root.emulator.running; text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
+            MenuItem { enabled: root.emulator.running; text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
+            MenuSeparator {}
+            MenuItem { enabled: root.emulator.running; text: qsTr("Close game"); onTriggered: root.emulator.stop() }
+            MenuItem { text: qsTr("Quit Emuji"); onTriggered: Qt.quit() }
+        }
+        Menu {
+            title: qsTr("&View")
+            width: 300
+            onAboutToShow: root.menuOpened()
+            onAboutToHide: root.menuClosed()
+            MenuItem { text: qsTr("Full screen"); onTriggered: root.toggleFullScreen() }
+            MenuItem {
+                text: qsTr("Integer scaling")
+                checkable: true
+                checked: root.settings.integerScaling
+                onTriggered: root.settings.integerScaling = checked
+            }
+            MenuItem {
+                text: qsTr("Smooth pixels")
+                checkable: true
+                checked: root.settings.smoothPixels
+                onTriggered: root.settings.smoothPixels = checked
+            }
+        }
+        Menu {
+            id: settingsMenu
+            title: qsTr("&Settings")
+            width: 320
+            onAboutToShow: root.menuOpened()
+            onAboutToHide: root.menuClosed()
+            MenuItem { text: qsTr("Keyboard controls…"); onTriggered: controlsDialog.open() }
+            MenuItem {
+                text: qsTr("Download cover art automatically")
+                checkable: true
+                checked: root.settings.autoCovers
+                onTriggered: root.settings.autoCovers = checked
+            }
+            Menu {
+                id: languageMenu
+                title: qsTr("Language")
+                Instantiator {
+                    model: root.settings.languages
+                    delegate: MenuItem {
+                        required property var modelData
+                        text: modelData.name
+                        checkable: true
+                        checked: root.settings.language === modelData.code
+                        onTriggered: root.settings.setLanguage(modelData.code)
+                    }
+                    onObjectAdded: (index, object) => languageMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => languageMenu.removeItem(object)
+                }
+            }
+            MenuSeparator {}
+            MenuItem { text: qsTr("Folders and language…"); onTriggered: root.openSettingsPage() }
+        }
+    }
+
+    ControlsDialog {
+        id: controlsDialog
+        settings: root.settings
+        onOpened: root.menuOpened()
+        onClosed: root.menuClosed()
     }
 
     // Drop a game anywhere to play it.

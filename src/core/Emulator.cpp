@@ -18,7 +18,7 @@
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
 
-Q_LOGGING_CATEGORY(lcEmu, "emuji.emulator")
+Q_LOGGING_CATEGORY(lcEmu, "emuji.emulator", QtInfoMsg)
 
 namespace emuji {
 
@@ -269,10 +269,7 @@ void Emulator::threadMain(QString romPath, bool resume)
         if (!m_framePending.exchange(true))
             notify([this] { Q_EMIT frameReady(); });
     };
-    host.onAudio = [this, &s](const int16_t *samples, size_t frames) {
-        if (!m_fastForward.load()) // sped-up audio is just noise: mute it
-            s.audio.push(samples, frames);
-    };
+    host.onAudio = [&s](const int16_t *samples, size_t frames) { s.audio.push(samples, frames); };
     host.onPollInput = [] {}; // polled once per frame below
     host.onInputState = [this](unsigned port, unsigned device, unsigned index, unsigned id) {
         return m_input->state(port, device, index, id);
@@ -359,11 +356,14 @@ void Emulator::threadMain(QString romPath, bool resume)
             wasPaused = false;
         }
 
-        // Fast forward (held key): run unthrottled up to kFastForwardSpeed, no audio.
+        // Fast forward (held key): kFastForwardSpeed times faster; the audio
+        // plays faster too and keeps being the clock.
         const bool fast = m_fastForward.load();
         if (fast != wasFast) {
             s.core.setFastForwarding(fast);
-            s.audio.clear();
+            s.audio.setSpeed(fast ? kFastForwardSpeed : 1.0);
+            if (!fast)
+                s.audio.clear(); // leftover sped-up audio would add latency
             nextFrame = clock::now();
             wasFast = fast;
         }
@@ -387,19 +387,13 @@ void Emulator::threadMain(QString romPath, bool resume)
         }
 
         // Pacing
-        if (fast) {
-            nextFrame += frameTime / kFastForwardSpeed;
-            const auto now = clock::now();
-            if (nextFrame < now - frameTime)
-                nextFrame = now;
-            std::this_thread::sleep_until(nextFrame);
-        } else if (s.audioOk) {
+        if (s.audioOk) {
             const auto deadline = clock::now() + std::chrono::milliseconds(100);
             while (s.audio.queuedMs() > AudioOutput::kTargetMs && clock::now() < deadline
                    && !m_stopRequested.load())
                 std::this_thread::sleep_for(std::chrono::microseconds(500));
         } else {
-            nextFrame += frameTime;
+            nextFrame += fast ? frameTime / kFastForwardSpeed : frameTime;
             const auto now = clock::now();
             if (nextFrame < now - frameTime * 4)
                 nextFrame = now; // we fell far behind, do not try to catch up

@@ -56,6 +56,7 @@ public:
     // GUI -> input
     Q_INVOKABLE void keyEvent(int key, bool pressed);
     Q_INVOKABLE void clearKeys();
+    void setKeyMap(const QHash<int, uint32_t> &map) { m_input->setKeyMap(map); }
     // Held-key fast forward.
     Q_INVOKABLE void setFastForward(bool on);
     bool fastForward() const { return m_fastForward.load(); }

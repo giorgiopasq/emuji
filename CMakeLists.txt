@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.3.1 LANGUAGES C CXX)
+project(emuji VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -62,7 +62,7 @@ target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml
     RESOURCE_PREFIX /
 )
 

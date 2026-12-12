@@ -48,6 +48,8 @@ public:
     Q_INVOKABLE void rescan(const QString &folder, const QStringList &skip = {});
     // Refreshes the "resume" screenshots without rescanning.
     Q_INVOKABLE void refreshResumeImages();
+    // Looks up the cover of one game again.
+    Q_INVOKABLE void retryCover(const QString &path);
     // Automatic cover download (on by default).
     void setCoverFetching(bool on);
 

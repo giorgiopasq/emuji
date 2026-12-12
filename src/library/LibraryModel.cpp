@@ -56,6 +56,20 @@ void LibraryModel::requestCovers()
             m_covers->request({e.path, e.systemId, e.title});
 }
 
+void LibraryModel::retryCover(const QString &path)
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        if (e.path != path)
+            continue;
+        e.cover.clear();
+        e.officialTitle.clear();
+        Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
+        m_covers->retry({e.path, e.systemId, e.title});
+        return;
+    }
+}
+
 void LibraryModel::onCoverReady(const QString &path, const QString &cover, const QString &title)
 {
     for (int i = 0; i < m_entries.size(); ++i) {

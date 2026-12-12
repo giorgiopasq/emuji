@@ -11,6 +11,7 @@
 #include <functional>
 #include <vector>
 
+#include <QHash>
 #include <QString>
 
 struct SDL_Gamepad;
@@ -38,6 +39,8 @@ public:
     // --- GUI thread ---
     // Qt key code, pressed?
     void setKey(int qtKey, bool pressed);
+    // Qt key -> joypad bits (RETRO_DEVICE_ID_JOYPAD_*). GUI thread only.
+    void setKeyMap(const QHash<int, uint32_t> &map) { m_keyMap = map; clearKeys(); }
     void clearKeys() { m_keyboard.store(0); }
     // Pointer in libretro coordinates (-0x7fff..0x7fff), pressed?
     void setPointer(int x, int y, bool pressed);
@@ -60,6 +63,7 @@ private:
     bool m_sdlReady = false;
 
     std::atomic<uint32_t> m_keyboard{0};
+    QHash<int, uint32_t> m_keyMap;
     std::atomic<int32_t> m_pointerX{0};
     std::atomic<int32_t> m_pointerY{0};
     std::atomic<bool> m_pointerPressed{false};

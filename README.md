@@ -70,8 +70,9 @@ Cores are searched in these places, in order:
 
 ## Cover art
 
-Each game is identified first by the CRC32 of its file (cartridge systems, up
-to 64 MB), checked against the No-Intro and Redump DATs of
+Each game is identified first by the CRC32 of its file (cartridges; disc
+images are skipped), then by the game code in the header (GBA and Nintendo DS,
+which also works for trimmed dumps), checked against the No-Intro and Redump DATs of
 [libretro-database](https://github.com/libretro/libretro-database). If the
 hash is unknown, Emuji falls back to the file name: a region written in the
 name wins, otherwise Italy/Europe releases come first.
@@ -104,15 +105,22 @@ The saves folder is `<games folder>/Saves` in the one-folder setup.
 | Action | Keyboard | Controller |
 |---|---|---|
 | D-pad | Arrow keys | D-pad / left stick |
-| B / A / Y / X | Z / X / A / S | bottom / right / left / top |
-| L / R, L2 / R2 | Q / W, 1 / 2 | shoulders, triggers |
+| A / B / X / Y | Z / X / S / A | right / bottom / top / left |
+| L / R, L2 / R2, L3 / R3 | Q / W, 1 / 2, 3 / 4 | shoulders, triggers, stick clicks |
 | Start / Select | Enter / Backspace | Start / Select |
-| Fast forward (hold, 4×) | Space | — |
+| Fast forward (hold, 4×, sound sped up) | Space | — |
 | Pause menu | Esc | PS / Xbox / Home |
 | Quick save / load | Ctrl+S / Ctrl+L | — |
 | Reset | Ctrl+R | — |
 | Fullscreen | F11 | — |
 | Close game | Ctrl+W | — |
+
+Game buttons and fast forward can be remapped in **Settings → Keyboard
+controls** (if a key is taken, the two actions swap). Esc and F11 are
+reserved.
+
+The menu bar (Game, View, Settings) stays available while playing; it is
+hidden in full screen. Opening any menu pauses the game.
 
 Right-click on the game for the context menu (pause, quick save/load, restart,
 full screen, integer scaling, smooth pixels, settings, close). Right-click on a
@@ -128,7 +136,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.3.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.4.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

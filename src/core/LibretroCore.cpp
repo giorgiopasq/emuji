@@ -12,7 +12,7 @@
 #include <cstring>
 #include <dlfcn.h>
 
-Q_LOGGING_CATEGORY(lcCore, "emuji.core")
+Q_LOGGING_CATEGORY(lcCore, "emuji.core", QtInfoMsg)
 
 namespace emuji {
 

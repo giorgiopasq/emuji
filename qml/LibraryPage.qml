@@ -74,10 +74,15 @@ Page {
 
     Menu {
         id: gameMenu
+        width: 280
         property string path
         MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true) }
         MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false) }
         MenuSeparator {}
+        MenuItem {
+            text: qsTr("Look for the cover again")
+            onTriggered: page.library.retryCover(gameMenu.path)
+        }
         MenuItem {
             text: qsTr("Show in folder")
             onTriggered: page.settings.openFolder(gameMenu.path.substring(0, gameMenu.path.lastIndexOf("/")))

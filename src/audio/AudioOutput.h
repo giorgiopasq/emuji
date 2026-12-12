@@ -25,10 +25,12 @@ public:
     bool isOpen() const { return m_stream != nullptr; }
 
     void push(const int16_t *samples, size_t frames);
-    // Milliseconds of audio waiting to be played.
+    // Milliseconds (of real time) of audio waiting to be played.
     double queuedMs() const;
     void clear();
     void setPaused(bool paused);
+    // Playback speed (fast forward plays faster and higher, like a tape).
+    void setSpeed(double speed) { m_speed = speed > 0 ? speed : 1.0; }
 
     // Target latency the pacing aims for.
     static constexpr double kTargetMs = 64.0;
@@ -37,6 +39,7 @@ private:
     SDL_AudioStream *m_stream = nullptr;
     double m_sourceRate = 44100.0;
     int m_sourceRateInt = 44100;
+    double m_speed = 1.0;
 };
 
 } // namespace emuji

@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
@@ -22,14 +23,16 @@
 
 #include "core/SystemCatalog.h"
 
-Q_LOGGING_CATEGORY(lcCovers, "emuji.covers")
+Q_LOGGING_CATEGORY(lcCovers, "emuji.covers", QtInfoMsg)
 
 namespace emuji {
 
 namespace {
 
 constexpr int kMaxActive = 3;
-constexpr qint64 kMaxHashBytes = 64LL * 1024 * 1024; // larger files: match by name only
+constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
+// Bump when identification improves: forgotten misses are looked up again.
+constexpr int kMatcherVersion = 2;
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -71,6 +74,7 @@ std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
     auto index = std::make_shared<CoverFetcher::Index>();
     static const QRegularExpression nameRe(QStringLiteral(R"re(^\s*name\s+"(.*)"\s*$)re"));
     static const QRegularExpression crcRe(QStringLiteral(R"(\bcrc\s+([0-9A-Fa-f]{8})\b)"));
+    static const QRegularExpression serialRe(QStringLiteral(R"re(\bserial\s+"([^"]+)")re"));
 
     QString currentName;
     const QList<QByteArray> lines = data.split('\n');
@@ -92,6 +96,9 @@ std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
             const auto m = crcRe.match(line);
             if (m.hasMatch())
                 index->byCrc.insert(m.captured(1).toUInt(nullptr, 16), currentName);
+            const auto s = serialRe.match(line);
+            if (s.hasMatch())
+                index->bySerial.insert(s.captured(1).trimmed().toUpper(), currentName);
         }
     }
     return index;
@@ -103,7 +110,8 @@ int preference(const QString &name)
     int score = 0;
     static const QStringList bad = {QStringLiteral("(Beta"), QStringLiteral("(Proto"), QStringLiteral("(Demo"),
                                     QStringLiteral("(Pirate"), QStringLiteral("(Sample"), QStringLiteral("(Kiosk"),
-                                    QStringLiteral("(Unl)"), QStringLiteral("(Hack"), QStringLiteral("(Program")};
+                                    QStringLiteral("(Unl)"), QStringLiteral("(Hack"), QStringLiteral("(Program"),
+                                    QStringLiteral("Virtual Console"), QStringLiteral("(Debug")};
     for (const QString &b : bad)
         if (name.contains(b))
             score += 100;
@@ -150,6 +158,29 @@ quint32 crcOf(const QString &path, quint32 *headerless)
     return quint32(crc);
 }
 
+// 4-character game code stored in the cartridge header ("A2DP"). Trimmed or
+// patched dumps keep it, so it identifies games whose CRC is unknown.
+QString headerSerial(const QString &path, const QString &systemId)
+{
+    qint64 offset = -1;
+    if (systemId == QLatin1String("nds"))
+        offset = 0x0C;
+    else if (systemId == QLatin1String("gba"))
+        offset = 0xAC;
+    if (offset < 0)
+        return {};
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly) || !f.seek(offset))
+        return {};
+    const QByteArray code = f.read(4);
+    if (code.size() != 4)
+        return {};
+    for (char ch : code)
+        if (!QChar::fromLatin1(ch).isLetterOrNumber())
+            return {};
+    return QString::fromLatin1(code).toUpper();
+}
+
 bool fresh(const QString &path, int days)
 {
     const QFileInfo fi(path);
@@ -191,6 +222,19 @@ CoverFetcher::CoverFetcher(QObject *parent)
     : QObject(parent)
     , m_net(new QNetworkAccessManager(this))
 {
+    // Identification got better since the misses were recorded: forget them.
+    const QString coversDir = cacheRoot() + QStringLiteral("/covers");
+    QFile versionFile(coversDir + QStringLiteral("/.version"));
+    const int cached = versionFile.open(QIODevice::ReadOnly) ? versionFile.readAll().trimmed().toInt() : 0;
+    versionFile.close();
+    if (cached != kMatcherVersion) {
+        QDirIterator it(coversDir, {QStringLiteral("*.none")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            QFile::remove(it.next());
+        QDir().mkpath(coversDir);
+        if (versionFile.open(QIODevice::WriteOnly))
+            versionFile.write(QByteArray::number(kMatcherVersion));
+    }
     m_net->setTransferTimeout(20000);
     m_net->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
 }
@@ -215,6 +259,14 @@ void CoverFetcher::cancelAll()
     m_waiting.clear();
     m_inFlight.clear();
     m_active = 0;
+}
+
+void CoverFetcher::retry(const Request &r)
+{
+    const QString base = coverBase(r.systemId, r.gameId);
+    for (const char *ext : {".png", ".none", ".title"})
+        QFile::remove(base + QLatin1String(ext));
+    request(r);
 }
 
 void CoverFetcher::request(const Request &r)
@@ -327,7 +379,18 @@ void CoverFetcher::identify(Job job)
                 candidates << others;
             }
         }
-        // 2. by name. A region written in the file name ("(USA)") wins over our default order.
+        // 2. by the game code in the header (GBA, NDS)
+        if (candidates.isEmpty()) {
+            const QString serial = headerSerial(job.req.path, job.req.systemId);
+            if (!serial.isEmpty()) {
+                QStringList bySerial = index->bySerial.values(serial);
+                std::sort(bySerial.begin(), bySerial.end(),
+                          [](const QString &a, const QString &b) { return preference(a) < preference(b); });
+                bySerial.removeDuplicates();
+                candidates = bySerial;
+            }
+        }
+        // 3. by name. A region written in the file name ("(USA)") wins over our default order.
         if (candidates.isEmpty()) {
             const QString base = fi.completeBaseName();
             static const QRegularExpression firstTag(QStringLiteral(R"(\([^\)]*\))"));

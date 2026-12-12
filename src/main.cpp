@@ -189,6 +189,9 @@ int main(int argc, char *argv[])
     Settings settings;
     settings.applyStartupLanguage();
     Emulator emulator;
+    emulator.setKeyMap(settings.joypadKeyMap());
+    QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator,
+                     [&] { emulator.setKeyMap(settings.joypadKeyMap()); });
     LibraryModel library;
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,

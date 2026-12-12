@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-Q_LOGGING_CATEGORY(lcAudio, "emuji.audio")
+Q_LOGGING_CATEGORY(lcAudio, "emuji.audio", QtInfoMsg)
 
 namespace emuji {
 
@@ -63,7 +63,7 @@ void AudioOutput::push(const int16_t *samples, size_t frames)
     const double ratio = 1.0 + std::clamp(error, -1.0, 1.0) * 0.005;
     // A ratio > 1 consumes input faster; include the fractional part of the core rate.
     const double base = m_sourceRate / m_sourceRateInt;
-    SDL_SetAudioStreamFrequencyRatio(m_stream, static_cast<float>(base * ratio));
+    SDL_SetAudioStreamFrequencyRatio(m_stream, static_cast<float>(base * ratio * m_speed));
 
     SDL_PutAudioStreamData(m_stream, samples, static_cast<int>(frames * 2 * sizeof(int16_t)));
 }
@@ -74,7 +74,7 @@ double AudioOutput::queuedMs() const
         return 0.0;
     const int bytes = SDL_GetAudioStreamQueued(m_stream);
     const double frames = bytes / (2.0 * sizeof(int16_t));
-    return frames * 1000.0 / m_sourceRate;
+    return frames * 1000.0 / (m_sourceRate * m_speed);
 }
 
 void AudioOutput::clear()

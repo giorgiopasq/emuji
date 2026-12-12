@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTranslator>
+#include <QHash>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
@@ -32,6 +33,9 @@ class Settings : public QObject {
     Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
+    // [{id, label, key, keyName}] for the keyboard controls page
+    Q_PROPERTY(QVariantList keyBindings READ keyBindings NOTIFY keyBindingsChanged)
+    Q_PROPERTY(int fastForwardKey READ fastForwardKey NOTIFY keyBindingsChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -54,6 +58,16 @@ public:
     bool integerScaling() const;
     void setIntegerScaling(bool on);
     bool autoCovers() const;
+    QVariantList keyBindings() const;
+    int fastForwardKey() const;
+    // Qt key -> RETRO_DEVICE_ID_JOYPAD_* bit, for the input manager.
+    QHash<int, uint32_t> joypadKeyMap() const;
+
+    // Assigns a key; if another action used it, the two swap keys.
+    Q_INVOKABLE void setKeyBinding(const QString &id, int key);
+    Q_INVOKABLE void resetKeyBindings();
+    // Keys that keep their fixed meaning (Esc, F11...).
+    Q_INVOKABLE bool isReservedKey(int key) const;
     void setAutoCovers(bool on);
     QString defaultLibraryDir() const;
 
@@ -75,6 +89,7 @@ Q_SIGNALS:
     void languageChanged();
     void videoChanged();
     void autoCoversChanged();
+    void keyBindingsChanged();
 
 private:
     void loadTranslator(const QString &code);

@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
+#include <QKeySequence>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QQmlEngine>
@@ -13,6 +14,7 @@
 #include <QVariantMap>
 
 #include "core/SystemCatalog.h"
+#include "libretro.h"
 
 namespace emuji {
 
@@ -36,6 +38,39 @@ constexpr Language kLanguages[] = {
     {"it", "Italiano"},
     {"en", "English"},
 };
+
+// Keyboard actions, in the order shown on the controls page.
+// joypadId < 0: not a joypad button (handled by the UI).
+struct KeyAction {
+    const char *id;
+    const char *label; // translated in the "Settings" context
+    int joypadId;
+    int defaultKey;
+};
+const KeyAction kKeyActions[] = {
+    {"up", QT_TRANSLATE_NOOP("Settings", "Up"), RETRO_DEVICE_ID_JOYPAD_UP, Qt::Key_Up},
+    {"down", QT_TRANSLATE_NOOP("Settings", "Down"), RETRO_DEVICE_ID_JOYPAD_DOWN, Qt::Key_Down},
+    {"left", QT_TRANSLATE_NOOP("Settings", "Left"), RETRO_DEVICE_ID_JOYPAD_LEFT, Qt::Key_Left},
+    {"right", QT_TRANSLATE_NOOP("Settings", "Right"), RETRO_DEVICE_ID_JOYPAD_RIGHT, Qt::Key_Right},
+    {"a", QT_TRANSLATE_NOOP("Settings", "A"), RETRO_DEVICE_ID_JOYPAD_A, Qt::Key_Z},
+    {"b", QT_TRANSLATE_NOOP("Settings", "B"), RETRO_DEVICE_ID_JOYPAD_B, Qt::Key_X},
+    {"x", QT_TRANSLATE_NOOP("Settings", "X"), RETRO_DEVICE_ID_JOYPAD_X, Qt::Key_S},
+    {"y", QT_TRANSLATE_NOOP("Settings", "Y"), RETRO_DEVICE_ID_JOYPAD_Y, Qt::Key_A},
+    {"l", QT_TRANSLATE_NOOP("Settings", "L"), RETRO_DEVICE_ID_JOYPAD_L, Qt::Key_Q},
+    {"r", QT_TRANSLATE_NOOP("Settings", "R"), RETRO_DEVICE_ID_JOYPAD_R, Qt::Key_W},
+    {"l2", QT_TRANSLATE_NOOP("Settings", "L2"), RETRO_DEVICE_ID_JOYPAD_L2, Qt::Key_1},
+    {"r2", QT_TRANSLATE_NOOP("Settings", "R2"), RETRO_DEVICE_ID_JOYPAD_R2, Qt::Key_2},
+    {"l3", QT_TRANSLATE_NOOP("Settings", "L3"), RETRO_DEVICE_ID_JOYPAD_L3, Qt::Key_3},
+    {"r3", QT_TRANSLATE_NOOP("Settings", "R3"), RETRO_DEVICE_ID_JOYPAD_R3, Qt::Key_4},
+    {"start", QT_TRANSLATE_NOOP("Settings", "Start"), RETRO_DEVICE_ID_JOYPAD_START, Qt::Key_Return},
+    {"select", QT_TRANSLATE_NOOP("Settings", "Select"), RETRO_DEVICE_ID_JOYPAD_SELECT, Qt::Key_Backspace},
+    {"fastforward", QT_TRANSLATE_NOOP("Settings", "Fast forward (hold)"), -1, Qt::Key_Space},
+};
+
+QString keyKey(const char *id)
+{
+    return QStringLiteral("keyboard/") + QLatin1String(id);
+}
 
 QString systemLanguage()
 {
@@ -136,6 +171,85 @@ void Settings::setAutoCovers(bool on)
     Q_EMIT autoCoversChanged();
 }
 
+QVariantList Settings::keyBindings() const
+{
+    QSettings s;
+    QVariantList list;
+    for (const auto &a : kKeyActions) {
+        const int key = s.value(keyKey(a.id), a.defaultKey).toInt();
+        QString name = QKeySequence(key).toString(QKeySequence::NativeText);
+        if (key == Qt::Key_Space)
+            name = QCoreApplication::translate("Settings", "Space");
+        list << QVariantMap{
+            {QStringLiteral("id"), QString::fromLatin1(a.id)},
+            {QStringLiteral("label"), QCoreApplication::translate("Settings", a.label)},
+            {QStringLiteral("key"), key},
+            {QStringLiteral("keyName"), name},
+        };
+    }
+    return list;
+}
+
+int Settings::fastForwardKey() const
+{
+    for (const auto &a : kKeyActions)
+        if (a.joypadId < 0)
+            return QSettings().value(keyKey(a.id), a.defaultKey).toInt();
+    return Qt::Key_Space;
+}
+
+QHash<int, uint32_t> Settings::joypadKeyMap() const
+{
+    QSettings s;
+    QHash<int, uint32_t> map;
+    for (const auto &a : kKeyActions)
+        if (a.joypadId >= 0)
+            map[s.value(keyKey(a.id), a.defaultKey).toInt()] |= 1u << a.joypadId;
+    return map;
+}
+
+bool Settings::isReservedKey(int key) const
+{
+    switch (key) {
+    case Qt::Key_Escape:
+    case Qt::Key_F11:
+    case Qt::Key_Control:
+    case Qt::Key_Alt:
+    case Qt::Key_Meta:
+    case Qt::Key_AltGr:
+    case Qt::Key_unknown:
+    case 0:
+        return true;
+    default:
+        return false;
+    }
+}
+
+void Settings::setKeyBinding(const QString &id, int key)
+{
+    if (isReservedKey(key))
+        return;
+    QSettings s;
+    int previous = 0;
+    for (const auto &a : kKeyActions)
+        if (id == QLatin1String(a.id))
+            previous = s.value(keyKey(a.id), a.defaultKey).toInt();
+    for (const auto &a : kKeyActions) {
+        if (id == QLatin1String(a.id))
+            s.setValue(keyKey(a.id), key);
+        else if (s.value(keyKey(a.id), a.defaultKey).toInt() == key)
+            s.setValue(keyKey(a.id), previous); // swap
+    }
+    Q_EMIT keyBindingsChanged();
+}
+
+void Settings::resetKeyBindings()
+{
+    QSettings s;
+    s.remove(QStringLiteral("keyboard"));
+    Q_EMIT keyBindingsChanged();
+}
+
 QString Settings::defaultLibraryDir() const
 {
     return QDir(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)).filePath(QStringLiteral("Emuji"));
@@ -178,6 +292,7 @@ void Settings::loadTranslator(const QString &code)
     if (m_engine)
         m_engine->retranslate();
     Q_EMIT languageChanged();
+    Q_EMIT keyBindingsChanged(); // labels are translated
 }
 
 bool Settings::completeOnboarding(const QString &libraryDir, bool sameFolder, const QString &saveDir)

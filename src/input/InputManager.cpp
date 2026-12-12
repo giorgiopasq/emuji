@@ -9,7 +9,7 @@
 
 #include "libretro.h"
 
-Q_LOGGING_CATEGORY(lcInput, "emuji.input")
+Q_LOGGING_CATEGORY(lcInput, "emuji.input", QtInfoMsg)
 
 namespace emuji {
 
@@ -42,30 +42,6 @@ constexpr ButtonMap kButtons[] = {
 
 constexpr int16_t kTriggerThreshold = 8000;
 constexpr int16_t kStickToDpadThreshold = 16000;
-
-// Default keyboard layout (port 0).
-uint32_t keyToRetro(int key)
-{
-    switch (key) {
-    case Qt::Key_Up: return 1u << RETRO_DEVICE_ID_JOYPAD_UP;
-    case Qt::Key_Down: return 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
-    case Qt::Key_Left: return 1u << RETRO_DEVICE_ID_JOYPAD_LEFT;
-    case Qt::Key_Right: return 1u << RETRO_DEVICE_ID_JOYPAD_RIGHT;
-    case Qt::Key_Z: return 1u << RETRO_DEVICE_ID_JOYPAD_B;
-    case Qt::Key_X: return 1u << RETRO_DEVICE_ID_JOYPAD_A;
-    case Qt::Key_A: return 1u << RETRO_DEVICE_ID_JOYPAD_Y;
-    case Qt::Key_S: return 1u << RETRO_DEVICE_ID_JOYPAD_X;
-    case Qt::Key_Q: return 1u << RETRO_DEVICE_ID_JOYPAD_L;
-    case Qt::Key_W: return 1u << RETRO_DEVICE_ID_JOYPAD_R;
-    case Qt::Key_1: return 1u << RETRO_DEVICE_ID_JOYPAD_L2;
-    case Qt::Key_2: return 1u << RETRO_DEVICE_ID_JOYPAD_R2;
-    case Qt::Key_Return:
-    case Qt::Key_Enter: return 1u << RETRO_DEVICE_ID_JOYPAD_START;
-    case Qt::Key_Shift:
-    case Qt::Key_Backspace: return 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
-    default: return 0;
-    }
-}
 
 } // namespace
 
@@ -253,7 +229,7 @@ void InputManager::rumble(unsigned port, uint16_t strong, uint16_t weak)
 
 void InputManager::setKey(int qtKey, bool pressed)
 {
-    const uint32_t bit = keyToRetro(qtKey);
+    const uint32_t bit = m_keyMap.value(qtKey, 0);
     if (!bit)
         return;
     if (pressed)
