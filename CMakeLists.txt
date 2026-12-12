@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.9.2 LANGUAGES C CXX)
+project(emuji VERSION 0.10.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -55,9 +55,12 @@ qt_add_executable(emuji
     src/input/InputManager.cpp src/input/InputManager.h
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
+    src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
     src/library/GameIdentity.cpp src/library/GameIdentity.h
+    src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
+    src/library/LibraryFilter.cpp src/library/LibraryFilter.h
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -67,7 +70,7 @@ target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml
     RESOURCE_PREFIX /
 )
 
@@ -81,7 +84,7 @@ qt_add_translations(emuji
 
 qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
-    FILES data/systems.json
+    FILES data/systems.json data/icons/io.github.emuji.Emuji-256.png
 )
 
 target_link_libraries(emuji PRIVATE
@@ -94,6 +97,9 @@ target_link_libraries(emuji PRIVATE
 
 install(TARGETS emuji RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/icons/io.github.emuji.Emuji.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES data/icons/io.github.emuji.Emuji-256.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+        RENAME io.github.emuji.Emuji.png)
 install(FILES packaging/io.github.emuji.Emuji.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 
 # --- .deb package (cpack -G DEB) -------------------------------------------

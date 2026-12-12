@@ -8,6 +8,7 @@
 #include <QAbstractListModel>
 #include <QString>
 #include <QUrl>
+#include <QVariantList>
 #include <QVector>
 #include <QtQml/qqmlregistration.h>
 
@@ -23,6 +24,8 @@ class LibraryModel : public QAbstractListModel {
 
     Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    // Sidebar: [{id, name, count}] for every playable system, in catalog order.
+    Q_PROPERTY(QVariantList systems READ systems NOTIFY countChanged)
 
 public:
     enum Role {
@@ -46,6 +49,7 @@ public:
 
     bool scanning() const { return m_scanning; }
     int count() const { return int(m_entries.size()); }
+    QVariantList systems() const;
 
     // Rescans the folder in the background. Folders in `skip` are ignored.
     Q_INVOKABLE void rescan(const QString &folder, const QStringList &skip = {});

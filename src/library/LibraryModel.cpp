@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QPointer>
 #include <QUrl>
+#include <QVariantMap>
 
 #include <algorithm>
 #include <thread>
@@ -41,6 +42,21 @@ LibraryModel::LibraryModel(QObject *parent)
     , m_covers(new CoverFetcher(this))
 {
     connect(m_covers, &CoverFetcher::coverReady, this, &LibraryModel::onCoverReady);
+}
+
+QVariantList LibraryModel::systems() const
+{
+    QHash<QString, int> counts;
+    for (const Entry &e : m_entries)
+        ++counts[e.systemId];
+    QVariantList list;
+    for (const SystemDef &s : SystemCatalog::instance().systems()) {
+        if (s.requiresHwRender && !counts.contains(s.id))
+            continue; // not playable yet
+        list << QVariantMap{{QStringLiteral("id"), s.id}, {QStringLiteral("name"), s.name},
+                            {QStringLiteral("count"), counts.value(s.id)}};
+    }
+    return list;
 }
 
 void LibraryModel::setCoverFetching(bool on)

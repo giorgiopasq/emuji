@@ -184,24 +184,42 @@ void Host::handle(const ipc::Packet &p)
         sendText(ipc::Msg::Text, tr("Game restarted"));
         break;
     case ipc::Msg::SaveState: {
+        const bool named = p.text[0] != 0;
+        const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
         const QByteArray data = m_core.serialize();
+        bool ok = false;
         if (data.isEmpty()) {
             sendText(ipc::Msg::Text, tr("This system does not support quick saves"));
-            break;
+        } else {
+            const QString base = QDir(m_stateDir).filePath(name);
+            QDir().mkpath(m_stateDir);
+            // Screenshot first: the library refreshes when the state appears.
+            if (!m_lastFrame.isNull())
+                m_lastFrame.save(base + QStringLiteral(".png"));
+            ok = writeFileAtomic(base + QStringLiteral(".state"), data);
+            if (named)
+                sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
+            else
+                sendText(ipc::Msg::Text, ok ? tr("Quick save %1 created").arg(p.a) : tr("Could not write the quick save"));
         }
-        const QString base = QDir(m_stateDir).filePath(slotName(p.a));
-        const bool ok = writeFileAtomic(base + QStringLiteral(".state"), data);
-        if (!m_lastFrame.isNull())
-            m_lastFrame.save(base + QStringLiteral(".png"));
-        sendText(ipc::Msg::Text, ok ? tr("Quick save %1 created").arg(p.a) : tr("Could not write the quick save"));
+        ipc::Packet done{ipc::Msg::StateSaved};
+        done.a = ok;
+        const QByteArray utf8 = name.toUtf8();
+        done.setText(utf8.constData(), size_t(utf8.size()));
+        send(done);
         break;
     }
     case ipc::Msg::LoadState: {
-        const QByteArray data = readFile(QDir(m_stateDir).filePath(slotName(p.a) + QStringLiteral(".state")));
+        const bool named = p.text[0] != 0;
+        const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
+        const QByteArray data = readFile(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
         if (ok)
             m_audio.clear();
-        sendText(ipc::Msg::Text, ok ? tr("Quick save %1 loaded").arg(p.a) : tr("No quick save in slot %1").arg(p.a));
+        if (named)
+            sendText(ipc::Msg::Text, ok ? tr("Save loaded") : tr("This save could not be loaded"));
+        else
+            sendText(ipc::Msg::Text, ok ? tr("Quick save %1 loaded").arg(p.a) : tr("No quick save in slot %1").arg(p.a));
         break;
     }
     case ipc::Msg::Stop: m_stop = true; break;

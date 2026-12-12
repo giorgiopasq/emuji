@@ -13,6 +13,16 @@ Page {
     required property Settings settings
 
     signal play(string path, bool resume, string gameId)
+
+    // Sidebar selection: "" = whole library, otherwise a system id.
+    property string selectedSystem: ""
+    property string selectedName: qsTr("Library")
+
+    LibraryFilter {
+        id: filtered
+        sourceModel: page.library
+        systemId: page.selectedSystem
+    }
     signal openSettings()
     signal coverError()
 
@@ -22,7 +32,7 @@ Page {
             anchors.leftMargin: 12
             anchors.rightMargin: 6
             Label {
-                text: qsTr("Library")
+                text: page.selectedName
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
             }
@@ -64,14 +74,16 @@ Page {
     }
 
     Label {
-        anchors.centerIn: parent
-        width: Math.min(parent.width - 64, 520)
-        visible: page.library.count === 0 && !page.library.scanning
+        anchors.centerIn: grid
+        width: Math.min(grid.width - 32, 520)
+        visible: filtered.count === 0 && !page.library.scanning
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         opacity: 0.7
-        text: qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.")
-                  .arg(page.settings.gamesDir)
+        text: page.library.count === 0
+              ? qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.")
+                    .arg(page.settings.gamesDir)
+              : qsTr("No games for this system yet.")
     }
 
     FileDialog {
@@ -119,12 +131,70 @@ Page {
         }
     }
 
+    // Sidebar: the whole library first, then each system.
+    Pane {
+        id: sidebar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 230
+        padding: 0
+
+        ListView {
+            id: systemList
+            anchors.fill: parent
+            anchors.topMargin: 8
+            clip: true
+            model: [{ id: "", name: qsTr("Library"), count: page.library.count }].concat(page.library.systems)
+            currentIndex: 0
+            delegate: ItemDelegate {
+                required property var modelData
+                required property int index
+                width: systemList.width
+                highlighted: ListView.isCurrentItem
+                opacity: modelData.count === 0 && modelData.id !== "" ? 0.5 : 1
+                font.weight: modelData.id === "" ? Font.DemiBold : Font.Normal
+                text: modelData.name
+                contentItem: RowLayout {
+                    Label {
+                        Layout.fillWidth: true
+                        text: modelData.name
+                        font: parent.parent.font
+                        elide: Text.ElideRight
+                    }
+                    Label {
+                        text: modelData.count
+                        opacity: 0.6
+                    }
+                }
+                onClicked: {
+                    systemList.currentIndex = index
+                    page.selectedSystem = modelData.id
+                    page.selectedName = modelData.name
+                    grid.currentIndex = -1
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: sidebarLine
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        width: 1
+        color: palette.mid
+    }
+
     GridView {
         id: grid
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: sidebarLine.right
+        anchors.right: parent.right
         anchors.margins: 16
         clip: true
-        model: page.library
+        model: filtered
         cellWidth: 200
         cellHeight: 290
         focus: true

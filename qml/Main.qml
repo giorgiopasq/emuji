@@ -40,6 +40,15 @@ ApplicationWindow {
                 view.forceActiveFocus()
         }
     }
+    // Alt alone: open the first menu (Game), as KDE apps do.
+    function openMenuBar() {
+        if (!appMenuBar.visible)
+            return
+        const item = appMenuBar.itemAt(0)
+        if (item && !item.menu.visible)
+            item.triggered()
+    }
+
     function openSettingsPage() {
         pausedBeforeMenu = true
         showSettings = true
@@ -155,6 +164,8 @@ ApplicationWindow {
                         root.emulator.togglePause()
                 } else if (event.key === Qt.Key_P && ctrl) {
                     root.emulator.togglePause()
+                } else if (event.key === Qt.Key_S && ctrl && (event.modifiers & Qt.ShiftModifier)) {
+                    saveStatesDialog.open()
                 } else if (event.key === Qt.Key_S && ctrl) {
                     root.emulator.saveState(1)
                 } else if (event.key === Qt.Key_L && ctrl) {
@@ -228,6 +239,7 @@ ApplicationWindow {
                 Button { Layout.fillWidth: true; text: qsTr("Resume"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
                 Button { Layout.fillWidth: true; text: qsTr("Quick save"); onClicked: root.emulator.saveState(1) }
                 Button { Layout.fillWidth: true; text: qsTr("Load quick save"); onClicked: root.emulator.loadState(1) }
+                Button { Layout.fillWidth: true; text: qsTr("Saves…"); onClicked: saveStatesDialog.open() }
                 Button { Layout.fillWidth: true; text: qsTr("Restart game"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
                 Button { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); onClicked: root.toggleFullScreen() }
                 Button { Layout.fillWidth: true; text: qsTr("Close game"); onClicked: root.emulator.stop() }
@@ -249,6 +261,7 @@ ApplicationWindow {
         MenuSeparator {}
         MenuItem { text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
         MenuItem { text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
+        MenuItem { text: qsTr("Saves…"); onTriggered: saveStatesDialog.open() }
         MenuItem { text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
         MenuSeparator {}
         MenuItem {
@@ -275,6 +288,7 @@ ApplicationWindow {
 
     // Top menu bar (hidden in full screen and during setup).
     menuBar: MenuBar {
+        id: appMenuBar
         visible: root.settings.onboardingDone && !root.showSettings && root.visibility !== Window.FullScreen
 
         Menu {
@@ -290,6 +304,7 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem { enabled: root.emulator.running; text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
             MenuItem { enabled: root.emulator.running; text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
+            MenuItem { enabled: root.emulator.running; text: qsTr("Saves…"); onTriggered: saveStatesDialog.open() }
             MenuItem { enabled: root.emulator.running; text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
             MenuSeparator {}
             MenuItem { enabled: root.emulator.running; text: qsTr("Close game"); onTriggered: root.emulator.stop() }
@@ -346,6 +361,13 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem { text: qsTr("Folders and language…"); onTriggered: root.openSettingsPage() }
         }
+    }
+
+    SaveStatesDialog {
+        id: saveStatesDialog
+        emulator: root.emulator
+        onOpened: root.menuOpened()
+        onClosed: root.menuClosed()
     }
 
     ControlsDialog {

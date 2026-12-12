@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Emuji: a yellow joystick on a white tile. GPL-3.0-or-later -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f1f1f1"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#e9a800"/>
+    </linearGradient>
+    <radialGradient id="ball" cx="0.38" cy="0.32" r="0.7">
+      <stop offset="0" stop-color="#ffe680"/>
+      <stop offset="0.55" stop-color="#ffc61a"/>
+      <stop offset="1" stop-color="#e0a000"/>
+    </radialGradient>
+  </defs>
+
+  <!-- tile -->
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#tile)"/>
+  <rect x="16.5" y="16.5" width="223" height="223" rx="47.5" fill="none" stroke="#000" stroke-opacity="0.10"/>
+
+  <!-- shadow -->
+  <ellipse cx="128" cy="200" rx="74" ry="11" fill="#000" opacity="0.12"/>
+
+  <!-- base -->
+  <path d="M62 158 Q62 146 76 146 H180 Q194 146 194 158 V178 Q194 194 176 194 H80 Q62 194 62 178 Z" fill="url(#base)"/>
+  <ellipse cx="128" cy="150" rx="66" ry="13" fill="#ffdd57"/>
+  <circle cx="171" cy="171" r="9" fill="#2f2f2f"/>
+  <circle cx="168.5" cy="168.5" r="3" fill="#fff" opacity="0.35"/>
+
+  <!-- stick -->
+  <ellipse cx="128" cy="150" rx="17" ry="5" fill="#2a2a2a"/>
+  <rect x="121" y="84" width="14" height="66" rx="7" fill="#3a3a3a"/>
+  <rect x="123" y="86" width="4" height="60" rx="2" fill="#fff" opacity="0.18"/>
+
+  <!-- ball -->
+  <circle cx="128" cy="76" r="32" fill="url(#ball)"/>
+  <ellipse cx="117" cy="63" rx="10" ry="7" fill="#fff" opacity="0.55" transform="rotate(-25 117 63)"/>
+</svg>

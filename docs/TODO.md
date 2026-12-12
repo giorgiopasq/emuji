@@ -69,6 +69,10 @@ Things that work for now but should be looked at again later. Newest first.
   serial would be more reliable.
 
 ## UI
+- Icon: first version (yellow joystick on a white tile). Check how it
+  reads at small sizes in the Plasma panel and task switcher.
+- Saves window: only for the running game. Loading a save from the library
+  (before starting the game) would be handy.
 - French, German and Spanish were translated without review by a native
   speaker; have them checked before a public release.
 - Qt's own strings (file dialog buttons) need the `qt6-translations-l10n`

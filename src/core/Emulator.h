@@ -43,6 +43,8 @@ class Emulator : public QObject {
     Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorChanged)
+    // Folder of the running game's save states.
+    Q_PROPERTY(QString stateDirectory READ stateDirectory NOTIFY gameChanged)
 
 public:
     explicit Emulator(QObject *parent = nullptr);
@@ -60,6 +62,9 @@ public:
     Q_INVOKABLE void saveState(int slot);
     Q_INVOKABLE void loadState(int slot);
     Q_INVOKABLE void reset();
+    // Named save states, by file base name inside stateDirectory.
+    Q_INVOKABLE void saveStateAs(const QString &name);
+    Q_INVOKABLE void loadStateNamed(const QString &name);
 
     // GUI -> input
     Q_INVOKABLE void keyEvent(int key, bool pressed);
@@ -87,6 +92,7 @@ public:
     QString keyboardProfile() const { return m_keyboardProfile; }
     double aspectRatio() const { return m_aspect; }
     QString errorString() const { return m_error; }
+    QString stateDirectory() const { return m_stateDir; }
 
     // Latest frame for the renderer (render thread).
     QImage currentFrame();
@@ -101,6 +107,8 @@ Q_SIGNALS:
     void errorChanged();
     void message(const QString &text);
     void finished();
+    // A save state was written (or failed): name is its file base name.
+    void stateSaved(const QString &name, bool ok);
 
 private:
     void send(const ipc::Packet &p);
@@ -140,6 +148,7 @@ private:
     QString m_coreName;
     QString m_keyboardProfile = QStringLiteral("nintendo");
     QString m_error;
+    QString m_stateDir;
 };
 
 } // namespace emuji

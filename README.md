@@ -7,9 +7,9 @@ work, nothing to configure.
 
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
-> Status: **prototype (phase 1)**. The game list is provisional: it shows the
-> games found in your folder. The real library, with game identification and
-> cover art, comes in phase 2.
+> Status: **prototype**. Nintendo (GB, GBC, GBA, NES, SNES, DS) and
+> PlayStation work; PSP, PS2 and PS3 need hardware rendering (phase 4).
+> Only Sony and Nintendo systems are planned, on purpose.
 
 ## First run
 
@@ -165,6 +165,8 @@ Each system uses one of two keyboard layouts.
 | Fast forward (hold, 4×, same pitch) | Space | Space | — |
 | Pause menu | Esc | Esc | PS / Xbox / Home |
 | Quick save / load | Ctrl+S / Ctrl+L | Ctrl+S / Ctrl+L | — |
+| Saves window | Ctrl+Shift+S | Ctrl+Shift+S | — |
+| Menu bar | Alt (alone) | Alt (alone) | — |
 | Reset | Ctrl+R | Ctrl+R | — |
 | Fullscreen | F11 | F11 | — |
 | Close game | Ctrl+W | Ctrl+W | — |
@@ -175,7 +177,23 @@ layouts. Esc and F11 are
 reserved.
 
 The menu bar (Game, View, Settings) stays available while playing; it is
-hidden in full screen. Opening any menu pauses the game.
+hidden in full screen. Pressing Alt on its own opens the Game menu, as in KDE
+apps. Opening any menu pauses the game.
+
+## Library
+
+A sidebar lists **Library** (every game) and then each system with its
+number of games; pick one to see only its games.
+
+## Saves
+
+Battery saves are automatic. On top of that, **Game → Saves…** (Ctrl+Shift+S)
+opens the save states of the running game, each with a screenshot and a date:
+
+- **Resume point**: written every time you close the game.
+- **Quick save**: the one Ctrl+S / Ctrl+L use.
+- **Your saves**: as many as you like. Create them with **New save**, then
+  right-click one to load it, overwrite it, rename it or delete it.
 
 Right-click on the game for the context menu (pause, quick save/load, restart,
 full screen, integer scaling, smooth pixels, settings, close). Right-click on a
@@ -191,7 +209,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.9.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.10.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -250,4 +268,4 @@ Then translate the new entries (Qt Linguist, or edit the XML).
 
 ## License
 
-GPL-3.0-or-later. `third_party/libretro/libretro.h` is MIT-licensed.
+GPL-3.0-or-later, icon included (`data/icons`). `third_party/libretro/libretro.h` is MIT-licensed.

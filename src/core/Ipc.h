@@ -24,8 +24,8 @@ enum class Msg : uint32_t {
     Pointer,         // a, b = x, y (libretro coordinates), c = pressed
     Pause,           // a = paused
     FastForward,     // a = on
-    SaveState,       // a = slot
-    LoadState,       // a = slot
+    SaveState,       // text = state name (file base), or empty and a = slot
+    LoadState,       // text = state name (file base), or empty and a = slot
     Reset,
     Stop,            // save everything and exit
     DisplayRate,     // d = refresh rate of the screen showing the game (Hz)
@@ -37,6 +37,7 @@ enum class Msg : uint32_t {
     Error,           // text = why the game could not start
     Hotkey,          // a = 1: toggle pause (guide button)
     Pacing,          // a = 1 when frames follow the display's vsync
+    StateSaved,      // text = state name, a = ok
 };
 
 struct Packet {

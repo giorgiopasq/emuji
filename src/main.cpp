@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QNetworkProxyFactory>
 #include <QQuickStyle>
@@ -23,6 +24,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include "app/AltTapFilter.h"
 #include "app/Settings.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
@@ -168,6 +170,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.emuji.Emuji"),
+                                                    QIcon(QStringLiteral(":/emuji/data/icons/io.github.emuji.Emuji-256.png"))));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Emuji - emulation for the Linux desktop"));
@@ -237,6 +241,12 @@ int main(int argc, char *argv[])
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stopAndWait);
     installQuitOnSignal(app);
+
+    // Alt on its own opens the menu bar (KDE behaviour).
+    AltTapFilter altTap;
+    app.installEventFilter(&altTap);
+    QObject::connect(&altTap, &AltTapFilter::tapped, engine.rootObjects().first(),
+                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "openMenuBar"); });
 
     // Development aid: EMUJI_DEBUG_GRAB="seconds:file.png" saves a screenshot of the window.
     const QString grab = qEnvironmentVariable("EMUJI_DEBUG_GRAB");

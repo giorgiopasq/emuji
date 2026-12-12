@@ -170,6 +170,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     connect(m_notifier, &QSocketNotifier::activated, this, &Emulator::readPackets);
 
     m_gameTitle = gameId;
+    m_stateDir = Paths::statePath(system->id, gameId);
     m_systemName = system->name;
     m_coreName = stem;
     m_keyboardProfile = system->keyboardProfile;
@@ -221,6 +222,7 @@ void Emulator::readPackets()
         case ipc::Msg::Text: Q_EMIT message(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Hotkey: togglePause(); break;
+        case ipc::Msg::StateSaved: Q_EMIT stateSaved(QString::fromUtf8(p.text), p.a != 0); break;
         case ipc::Msg::Pacing:
             m_vsync = p.a != 0;
             Q_EMIT vsyncChanged();
@@ -356,6 +358,22 @@ void Emulator::loadState(int slot)
 {
     ipc::Packet p{ipc::Msg::LoadState};
     p.a = slot;
+    send(p);
+}
+
+void Emulator::saveStateAs(const QString &name)
+{
+    ipc::Packet p{ipc::Msg::SaveState};
+    const QByteArray utf8 = name.toUtf8();
+    p.setText(utf8.constData(), size_t(utf8.size()));
+    send(p);
+}
+
+void Emulator::loadStateNamed(const QString &name)
+{
+    ipc::Packet p{ipc::Msg::LoadState};
+    const QByteArray utf8 = name.toUtf8();
+    p.setText(utf8.constData(), size_t(utf8.size()));
     send(p);
 }
 
