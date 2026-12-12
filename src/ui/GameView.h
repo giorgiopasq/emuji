@@ -51,7 +51,7 @@ private:
     QPointer<Emulator> m_emulator;
     QSize m_frameSize;
     bool m_integer = false;
-    bool m_smooth = false;
+    bool m_smooth = true;
 };
 
 } // namespace emuji

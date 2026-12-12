@@ -30,6 +30,8 @@ public:
         SystemIdRole,
         SystemNameRole,
         ResumeImageRole, // file:// URL of the auto-save screenshot, or empty
+        CoverRole,       // file:// URL of the box art, or empty
+        DisplayTitleRole // official title when identified, else the file name
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -46,6 +48,8 @@ public:
     Q_INVOKABLE void rescan(const QString &folder, const QStringList &skip = {});
     // Refreshes the "resume" screenshots without rescanning.
     Q_INVOKABLE void refreshResumeImages();
+    // Automatic cover download (on by default).
+    void setCoverFetching(bool on);
 
 Q_SIGNALS:
     void scanningChanged();
@@ -58,9 +62,15 @@ public:
         QString systemId;
         QString systemName;
         QString resumeImage;
+        QString cover;
+        QString officialTitle;
     };
 
 private:
+    void onCoverReady(const QString &path, const QString &cover, const QString &title);
+    void requestCovers();
+
+    class CoverFetcher *m_covers = nullptr;
     QVector<Entry> m_entries;
     bool m_scanning = false;
     std::shared_ptr<std::atomic<int>> m_generation = std::make_shared<std::atomic<int>>(0);

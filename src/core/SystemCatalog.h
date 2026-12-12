@@ -22,6 +22,7 @@ struct SystemDef {
     QHash<QByteArray, QByteArray> options; // curated core option overrides
     bool requiresHwRender = false;
     QStringList biosAnyOf; // at least one of these must be in the system folder
+    QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
 };
 
 class SystemCatalog {

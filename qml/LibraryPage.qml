@@ -90,8 +90,8 @@ Page {
         anchors.margins: 16
         clip: true
         model: page.library
-        cellWidth: 220
-        cellHeight: 200
+        cellWidth: 200
+        cellHeight: 290
         focus: true
         keyNavigationEnabled: true
         ScrollBar.vertical: ScrollBar {}
@@ -105,6 +105,8 @@ Page {
             required property string path
             required property string systemName
             required property string resumeImage
+            required property string cover
+            required property string displayTitle
 
             width: grid.cellWidth - 12
             height: grid.cellHeight - 12
@@ -119,8 +121,20 @@ Page {
                     color: "#26000000"
                     clip: true
                     Image {
+                        id: coverImage
                         anchors.fill: parent
-                        source: card.resumeImage
+                        anchors.margins: 4
+                        source: card.cover
+                        visible: status === Image.Ready
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
+                        asynchronous: true
+                        sourceSize.height: 400
+                    }
+                    Image {
+                        anchors.fill: parent
+                        source: card.cover === "" ? card.resumeImage : ""
                         visible: status === Image.Ready
                         fillMode: Image.PreserveAspectFit
                         smooth: false
@@ -129,7 +143,7 @@ Page {
                     }
                     Label {
                         anchors.centerIn: parent
-                        visible: card.resumeImage === ""
+                        visible: card.cover === "" && card.resumeImage === ""
                         text: card.systemName
                         opacity: 0.6
                         width: parent.width - 16
@@ -139,7 +153,7 @@ Page {
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: card.title
+                    text: card.displayTitle
                     elide: Text.ElideRight
                     font.weight: Font.DemiBold
                 }

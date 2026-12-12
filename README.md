@@ -22,6 +22,8 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
    - **separate folders**: games (and `BIOS`) in one folder, saves in
      another.
 
+Cover art download is on by default and can be turned off on the same page.
+
 You can change both later from **Settings**. Moving the saves folder does not
 move existing saves.
 
@@ -66,6 +68,23 @@ Cores are searched in these places, in order:
 > use, put current builds in `~/.local/share/emuji/cores`. Fetching them
 > automatically is on the roadmap.
 
+## Cover art
+
+Each game is identified first by the CRC32 of its file (cartridge systems, up
+to 64 MB), checked against the No-Intro and Redump DATs of
+[libretro-database](https://github.com/libretro/libretro-database). If the
+hash is unknown, Emuji falls back to the file name: a region written in the
+name wins, otherwise Italy/Europe releases come first.
+
+The box art comes from
+[libretro-thumbnails](https://github.com/libretro-thumbnails). Both sources are
+read from `raw.githubusercontent.com`; nothing about your games is sent
+anywhere, apart from the cover file names being requested.
+
+Covers, official titles and the downloaded DATs are cached in
+`~/.cache/emuji`. DATs are refreshed every 30 days. Games without a cover are
+retried after 7 days.
+
 ## Data layout
 
 ```
@@ -75,6 +94,7 @@ Cores are searched in these places, in order:
 <saves folder>/states/<system>/<game>/   auto.state (resume), slot1.state + .png
 ~/.local/share/emuji/cores/              optional user cores (not synced)
 ~/.config/emuji/emuji.conf               settings
+~/.cache/emuji/                          covers and game databases (re-downloadable)
 ```
 
 The saves folder is `<games folder>/Saves` in the one-folder setup.
@@ -102,12 +122,12 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
 ```sh
-sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev \
+sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev zlib1g-dev \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.2.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.3.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

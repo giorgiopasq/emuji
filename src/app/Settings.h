@@ -29,6 +29,9 @@ class Settings : public QObject {
     Q_PROPERTY(QVariantList languages READ languages CONSTANT)
     Q_PROPERTY(QString defaultLibraryDir READ defaultLibraryDir CONSTANT)
     Q_PROPERTY(QString embeddedSaveFolder READ embeddedSaveFolderName CONSTANT)
+    Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
+    Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
+    Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr);
@@ -46,6 +49,12 @@ public:
     bool sameFolder() const;
     QString biosDir() const;
     QVariantList languages() const;
+    bool smoothPixels() const;
+    void setSmoothPixels(bool on);
+    bool integerScaling() const;
+    void setIntegerScaling(bool on);
+    bool autoCovers() const;
+    void setAutoCovers(bool on);
     QString defaultLibraryDir() const;
 
     // Switches the UI language immediately ("it", "en").
@@ -64,6 +73,8 @@ public:
 Q_SIGNALS:
     void changed();
     void languageChanged();
+    void videoChanged();
+    void autoCoversChanged();
 
 private:
     void loadTranslator(const QString &code);

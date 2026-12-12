@@ -37,6 +37,7 @@ SystemCatalog::SystemCatalog()
         for (auto it = opts.begin(); it != opts.end(); ++it)
             s.options.insert(it.key().toUtf8(), it.value().toString().toUtf8());
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
+        s.database = o.value(QStringLiteral("database")).toString();
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
         m_systems << s;

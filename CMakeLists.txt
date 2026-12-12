@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.2.0 LANGUAGES C CXX)
+project(emuji VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +10,8 @@ set(CMAKE_AUTOMOC ON)
 include(GNUInstallDirs)
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools)
+find_package(ZLIB REQUIRED)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network)
 qt_standard_project_setup()
 
 # SDL3 is not packaged on Ubuntu 24.04: by default it is fetched and linked
@@ -51,6 +52,7 @@ qt_add_executable(emuji
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
+    src/library/CoverFetcher.cpp src/library/CoverFetcher.h
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -78,7 +80,8 @@ qt_add_resources(emuji "emuji_data"
 )
 
 target_link_libraries(emuji PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
+    ZLIB::ZLIB
     ${EMUJI_SDL_TARGET}
     ${CMAKE_DL_LIBS}
 )

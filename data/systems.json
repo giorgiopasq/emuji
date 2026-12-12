@@ -1,5 +1,5 @@
 {
-  "_comment": "One curated core per system, preferred first. Cores are matched by libretro file stem (<stem>_libretro.so).",
+  "_comment": "One curated core per system, preferred first. Cores are matched by libretro file stem (<stem>_libretro.so). 'database' is the libretro-database DAT (metadat/<database>.dat); its last path component is also the libretro-thumbnails system name.",
   "systems": [
     {
       "id": "gb",
@@ -11,7 +11,8 @@
         "mgba",
         "gambatte",
         "sameboy"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Game Boy"
     },
     {
       "id": "gbc",
@@ -23,7 +24,8 @@
         "mgba",
         "gambatte",
         "sameboy"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Game Boy Color"
     },
     {
       "id": "gba",
@@ -34,7 +36,8 @@
       ],
       "cores": [
         "mgba"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Game Boy Advance"
     },
     {
       "id": "nes",
@@ -49,7 +52,8 @@
         "mesen",
         "nestopia",
         "fceumm"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Nintendo Entertainment System"
     },
     {
       "id": "snes",
@@ -64,7 +68,8 @@
       "cores": [
         "snes9x",
         "bsnes"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Super Nintendo Entertainment System"
     },
     {
       "id": "nds",
@@ -77,7 +82,8 @@
         "melondsds",
         "melonds",
         "desmume"
-      ]
+      ],
+      "database": "no-intro/Nintendo - Nintendo DS"
     },
     {
       "id": "psx",
@@ -107,7 +113,8 @@
         "scph7001.bin",
         "scph101.bin",
         "ps1_rom.bin"
-      ]
+      ],
+      "database": "redump/Sony - PlayStation"
     },
     {
       "id": "psp",
@@ -119,7 +126,8 @@
       "cores": [
         "ppsspp"
       ],
-      "requiresHwRender": true
+      "requiresHwRender": true,
+      "database": "redump/Sony - PlayStation Portable"
     },
     {
       "id": "ps2",
@@ -129,7 +137,8 @@
         "pcsx2",
         "pcee2"
       ],
-      "requiresHwRender": true
+      "requiresHwRender": true,
+      "database": "redump/Sony - PlayStation 2"
     },
     {
       "id": "ps3",
@@ -138,7 +147,8 @@
       "cores": [
         "rpcs3"
       ],
-      "requiresHwRender": true
+      "requiresHwRender": true,
+      "database": "redump/Sony - PlayStation 3"
     }
   ]
 }

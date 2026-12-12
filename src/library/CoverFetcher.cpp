@@ -1,0 +1,435 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "CoverFetcher.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QLoggingCategory>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPointer>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QUrl>
+
+#include <algorithm>
+#include <thread>
+#include <zlib.h>
+
+#include "core/SystemCatalog.h"
+
+Q_LOGGING_CATEGORY(lcCovers, "emuji.covers")
+
+namespace emuji {
+
+namespace {
+
+constexpr int kMaxActive = 3;
+constexpr qint64 kMaxHashBytes = 64LL * 1024 * 1024; // larger files: match by name only
+constexpr int kDatMaxAgeDays = 30;
+constexpr int kNoCoverRetryDays = 7;
+
+const QString kDatBase = QStringLiteral("https://raw.githubusercontent.com/libretro/libretro-database/master/metadat/");
+const QString kThumbBase = QStringLiteral("https://raw.githubusercontent.com/libretro-thumbnails/");
+
+QString cacheRoot()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/emuji");
+}
+
+QString coverBase(const QString &systemId, const QString &gameId)
+{
+    return cacheRoot() + QStringLiteral("/covers/") + systemId + u'/' + gameId;
+}
+
+QString datPath(const SystemDef &sys)
+{
+    return cacheRoot() + QStringLiteral("/db/") + sys.id + QStringLiteral(".dat");
+}
+
+// "no-intro/Nintendo - Game Boy" -> "Nintendo - Game Boy"
+QString databaseName(const SystemDef &sys)
+{
+    return sys.database.section(u'/', -1);
+}
+
+bool isDiscImage(const QString &suffix)
+{
+    static const QSet<QString> disc = {QStringLiteral("cue"), QStringLiteral("chd"), QStringLiteral("m3u"),
+                                       QStringLiteral("pbp"), QStringLiteral("iso"), QStringLiteral("cso"),
+                                       QStringLiteral("ccd")};
+    return disc.contains(suffix.toLower());
+}
+
+// Parses a clrmamepro DAT ("game ( name "..." ... rom ( ... crc XXXXXXXX ... ) )").
+std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
+{
+    auto index = std::make_shared<CoverFetcher::Index>();
+    static const QRegularExpression nameRe(QStringLiteral(R"re(^\s*name\s+"(.*)"\s*$)re"));
+    static const QRegularExpression crcRe(QStringLiteral(R"(\bcrc\s+([0-9A-Fa-f]{8})\b)"));
+
+    QString currentName;
+    const QList<QByteArray> lines = data.split('\n');
+    for (const QByteArray &raw : lines) {
+        const QString line = QString::fromUtf8(raw);
+        if (line.startsWith(QLatin1String("game ("))) {
+            currentName.clear();
+            continue;
+        }
+        if (currentName.isEmpty()) {
+            const auto m = nameRe.match(line);
+            if (m.hasMatch()) {
+                currentName = m.captured(1);
+                index->byTitle.insert(normalizeTitle(currentName), currentName);
+            }
+            continue;
+        }
+        if (line.contains(QLatin1String("rom ("))) {
+            const auto m = crcRe.match(line);
+            if (m.hasMatch())
+                index->byCrc.insert(m.captured(1).toUInt(nullptr, 16), currentName);
+        }
+    }
+    return index;
+}
+
+// Lower is better.
+int preference(const QString &name)
+{
+    int score = 0;
+    static const QStringList bad = {QStringLiteral("(Beta"), QStringLiteral("(Proto"), QStringLiteral("(Demo"),
+                                    QStringLiteral("(Pirate"), QStringLiteral("(Sample"), QStringLiteral("(Kiosk"),
+                                    QStringLiteral("(Unl)"), QStringLiteral("(Hack"), QStringLiteral("(Program")};
+    for (const QString &b : bad)
+        if (name.contains(b))
+            score += 100;
+    if (name.contains(QLatin1String("Italy")))
+        score += 0;
+    else if (name.contains(QLatin1String("Europe")))
+        score += 1;
+    else if (name.contains(QLatin1String("World")))
+        score += 2;
+    else if (name.contains(QLatin1String("USA")))
+        score += 3;
+    else if (name.contains(QLatin1String("Japan")))
+        score += 6;
+    else
+        score += 4;
+    if (name.contains(QLatin1String("(Rev")))
+        score += 1; // the first release usually has the art
+    return score;
+}
+
+quint32 crcOf(const QString &path, quint32 *headerless)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return 0;
+    uLong crc = crc32(0L, Z_NULL, 0);
+    uLong crcNoHeader = crc32(0L, Z_NULL, 0);
+    const QByteArray head = f.peek(16);
+    const bool inesHeader = head.startsWith(QByteArrayLiteral("NES\x1A"));
+    qint64 skip = inesHeader ? 16 : 0;
+    while (!f.atEnd()) {
+        const QByteArray chunk = f.read(1 << 20);
+        crc = crc32(crc, reinterpret_cast<const Bytef *>(chunk.constData()), uInt(chunk.size()));
+        if (skip >= chunk.size()) {
+            skip -= chunk.size();
+            continue;
+        }
+        crcNoHeader = crc32(crcNoHeader, reinterpret_cast<const Bytef *>(chunk.constData() + skip),
+                            uInt(chunk.size() - skip));
+        skip = 0;
+    }
+    if (headerless)
+        *headerless = inesHeader ? quint32(crcNoHeader) : 0;
+    return quint32(crc);
+}
+
+bool fresh(const QString &path, int days)
+{
+    const QFileInfo fi(path);
+    return fi.exists() && fi.lastModified().daysTo(QDateTime::currentDateTime()) < days;
+}
+
+} // namespace
+
+QString normalizeTitle(const QString &name)
+{
+    QString s = name;
+    // Drop (Region), [!], (Rev 1)...
+    static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
+    s.remove(tags);
+    s = s.toLower().trimmed();
+    // "Legend of Zelda, The - A Link..." -> "the legend of zelda - a link..."
+    static const QRegularExpression article(QStringLiteral(R"(^(.*?), (the|a|an)(\s+-.*|$))"));
+    const auto m = article.match(s);
+    if (m.hasMatch())
+        s = m.captured(2) + u' ' + m.captured(1) + m.captured(3);
+    s.replace(u'&', QStringLiteral("and"));
+    QString out;
+    out.reserve(s.size());
+    for (const QChar c : std::as_const(s))
+        if (c.isLetterOrNumber())
+            out += c;
+    return out;
+}
+
+QString thumbnailFileName(const QString &datName)
+{
+    QString s = datName;
+    for (const QChar c : QStringLiteral("&*/:`<>?\\|"))
+        s.replace(c, u'_');
+    return s + QStringLiteral(".png");
+}
+
+CoverFetcher::CoverFetcher(QObject *parent)
+    : QObject(parent)
+    , m_net(new QNetworkAccessManager(this))
+{
+    m_net->setTransferTimeout(20000);
+    m_net->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+}
+
+CoverFetcher::~CoverFetcher() = default;
+
+QString CoverFetcher::cachedCover(const QString &systemId, const QString &gameId)
+{
+    const QString png = coverBase(systemId, gameId) + QStringLiteral(".png");
+    return QFileInfo::exists(png) ? png : QString();
+}
+
+QString CoverFetcher::cachedTitle(const QString &systemId, const QString &gameId)
+{
+    QFile f(coverBase(systemId, gameId) + QStringLiteral(".title"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+}
+
+void CoverFetcher::cancelAll()
+{
+    ++m_generation;
+    m_waiting.clear();
+    m_inFlight.clear();
+    m_active = 0;
+}
+
+void CoverFetcher::request(const Request &r)
+{
+    if (!m_enabled || m_inFlight.contains(r.path))
+        return;
+    if (!cachedCover(r.systemId, r.gameId).isEmpty())
+        return;
+    if (fresh(coverBase(r.systemId, r.gameId) + QStringLiteral(".none"), kNoCoverRetryDays))
+        return;
+    const SystemDef *sys = SystemCatalog::instance().byId(r.systemId);
+    if (!sys || sys->database.isEmpty())
+        return;
+    m_inFlight.insert(r.path);
+    Job job;
+    job.req = r;
+    m_waiting.push_back(job);
+    ensureIndex(r.systemId);
+    pump();
+}
+
+void CoverFetcher::ensureIndex(const QString &systemId)
+{
+    if (m_indexes.contains(systemId) || m_indexLoading.contains(systemId))
+        return;
+    const SystemDef *sys = SystemCatalog::instance().byId(systemId);
+    m_indexLoading.insert(systemId);
+
+    const QString file = datPath(*sys);
+    const int generation = m_generation;
+    QPointer<CoverFetcher> self(this);
+
+    auto parseInBackground = [self, systemId, file, generation] {
+        std::thread([self, systemId, file, generation] {
+            QFile f(file);
+            auto index = f.open(QIODevice::ReadOnly) ? parseDat(f.readAll())
+                                                     : std::make_shared<const Index>();
+            QMetaObject::invokeMethod(qApp, [self, systemId, index, generation] {
+                if (!self)
+                    return;
+                self->m_indexLoading.remove(systemId);
+                self->m_indexes.insert(systemId, index);
+                qCInfo(lcCovers) << "Database" << systemId << ":" << index->byTitle.size() << "titoli";
+                if (generation == self->m_generation)
+                    self->pump();
+            }, Qt::QueuedConnection);
+        }).detach();
+    };
+
+    if (fresh(file, kDatMaxAgeDays)) {
+        parseInBackground();
+        return;
+    }
+
+    QDir().mkpath(QFileInfo(file).absolutePath());
+    QNetworkReply *reply = m_net->get(QNetworkRequest(QUrl(kDatBase + sys->database + QStringLiteral(".dat"))));
+    connect(reply, &QNetworkReply::finished, this, [reply, file, parseInBackground] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            QSaveFile out(file);
+            if (out.open(QIODevice::WriteOnly)) {
+                out.write(reply->readAll());
+                out.commit();
+            }
+        } else {
+            qCWarning(lcCovers) << "Database non scaricato:" << reply->errorString();
+        }
+        // Use whatever we have, even a stale copy.
+        parseInBackground();
+    });
+}
+
+void CoverFetcher::pump()
+{
+    while (m_active < kMaxActive) {
+        auto it = std::find_if(m_waiting.begin(), m_waiting.end(),
+                               [this](const Job &j) { return m_indexes.contains(j.req.systemId); });
+        if (it == m_waiting.end())
+            return;
+        Job job = *it;
+        m_waiting.erase(it);
+        ++m_active;
+        identify(job);
+    }
+}
+
+void CoverFetcher::identify(Job job)
+{
+    auto index = m_indexes.value(job.req.systemId);
+    const int generation = m_generation;
+    QPointer<CoverFetcher> self(this);
+
+    std::thread([self, job, index, generation]() mutable {
+        const QFileInfo fi(job.req.path);
+        QStringList candidates;
+
+        // 1. by hash
+        if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes) {
+            quint32 headerless = 0;
+            const quint32 crc = crcOf(job.req.path, &headerless);
+            QString exact = index->byCrc.value(crc);
+            if (exact.isEmpty() && headerless)
+                exact = index->byCrc.value(headerless);
+            if (!exact.isEmpty()) {
+                candidates << exact;
+                QStringList others = index->byTitle.values(normalizeTitle(exact));
+                others.removeAll(exact);
+                std::sort(others.begin(), others.end(),
+                          [](const QString &a, const QString &b) { return preference(a) < preference(b); });
+                candidates << others;
+            }
+        }
+        // 2. by name. A region written in the file name ("(USA)") wins over our default order.
+        if (candidates.isEmpty()) {
+            const QString base = fi.completeBaseName();
+            static const QRegularExpression firstTag(QStringLiteral(R"(\([^\)]*\))"));
+            const QString wanted = firstTag.match(base).captured(0);
+            auto score = [&wanted](const QString &name) {
+                return preference(name) - (!wanted.isEmpty() && name.contains(wanted) ? 50 : 0);
+            };
+            QStringList byName = index->byTitle.values(normalizeTitle(base));
+            std::sort(byName.begin(), byName.end(),
+                      [&score](const QString &a, const QString &b) { return score(a) < score(b); });
+            byName.removeDuplicates();
+            candidates = byName;
+        }
+        job.candidates = candidates;
+
+        QMetaObject::invokeMethod(qApp, [self, job, generation] {
+            if (!self || generation != self->m_generation)
+                return;
+            self->fetchNext(std::make_shared<Job>(job));
+        }, Qt::QueuedConnection);
+    }).detach();
+}
+
+void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(job->req.systemId);
+    // Try at most a handful of releases of the same game.
+    if (job->next >= job->candidates.size() || job->next >= 6) {
+        finish(*job, {}, job->candidates.value(0));
+        return;
+    }
+    const QString name = job->candidates.at(job->next++);
+    QString repo = databaseName(*sys);
+    repo.replace(u' ', u'_');
+    QUrl url(kThumbBase);
+    url.setPath(url.path() + repo + QStringLiteral("/master/Named_Boxarts/") + thumbnailFileName(name),
+                QUrl::DecodedMode);
+
+    const int generation = m_generation;
+    QNetworkReply *reply = m_net->get(QNetworkRequest(url));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, job, name, generation] {
+        reply->deleteLater();
+        if (generation != m_generation)
+            return;
+        const QByteArray data = reply->readAll();
+        if (reply->error() == QNetworkReply::NoError && data.startsWith("\x89PNG")) {
+            const QString base = coverBase(job->req.systemId, job->req.gameId);
+            QDir().mkpath(QFileInfo(base).absolutePath());
+            QSaveFile out(base + QStringLiteral(".png"));
+            if (out.open(QIODevice::WriteOnly)) {
+                out.write(data);
+                if (out.commit()) {
+                    finish(*job, base + QStringLiteral(".png"), name);
+                    return;
+                }
+            }
+        } else if (reply->error() != QNetworkReply::ContentNotFoundError
+                   && reply->error() != QNetworkReply::NoError) {
+            // Network trouble: give up for now without remembering a miss.
+            qCWarning(lcCovers) << "Copertina non scaricata:" << reply->errorString();
+            --m_active;
+            m_inFlight.remove(job->req.path);
+            pump();
+            return;
+        }
+        fetchNext(job);
+    });
+}
+
+void CoverFetcher::finish(const Job &job, const QString &coverPath, const QString &datName)
+{
+    const QString base = coverBase(job.req.systemId, job.req.gameId);
+    QDir().mkpath(QFileInfo(base).absolutePath());
+
+    // Official title without the release tags: "Super Mario World (USA)" -> "Super Mario World"
+    QString title = datName;
+    static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
+    title.remove(tags);
+    title = title.trimmed();
+    // "Legend of Zelda, The - A Link to the Past" -> "The Legend of Zelda - A Link to the Past"
+    static const QRegularExpression article(QStringLiteral(R"(^(.*?), (The|A|An)( - .*|$))"));
+    if (const auto m = article.match(title); m.hasMatch())
+        title = m.captured(2) + u' ' + m.captured(1) + m.captured(3);
+    if (!title.isEmpty()) {
+        QSaveFile t(base + QStringLiteral(".title"));
+        if (t.open(QIODevice::WriteOnly)) {
+            t.write(title.toUtf8());
+            t.commit();
+        }
+    }
+    if (coverPath.isEmpty()) {
+        QFile none(base + QStringLiteral(".none"));
+        if (none.open(QIODevice::WriteOnly))
+            none.close();
+    } else {
+        QFile::remove(base + QStringLiteral(".none"));
+    }
+
+    --m_active;
+    m_inFlight.remove(job.req.path);
+    Q_EMIT coverReady(job.req.path, coverPath, title);
+    pump();
+}
+
+} // namespace emuji

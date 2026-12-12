@@ -168,6 +168,18 @@ Page {
                         Label { Layout.fillWidth: true; elide: Text.ElideMiddle; text: page.effectiveSaveDir }
                     }
                 }
+                CheckBox {
+                    text: qsTr("Download cover art automatically")
+                    checked: page.settings.autoCovers
+                    onToggled: page.settings.autoCovers = checked
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 32
+                    wrapMode: Text.WordWrap
+                    opacity: 0.7
+                    text: qsTr("Games are recognised from their file and the box art comes from the libretro-thumbnails archive.")
+                }
                 Label {
                     Layout.fillWidth: true
                     visible: page.editing

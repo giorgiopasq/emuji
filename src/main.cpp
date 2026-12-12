@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QNetworkProxyFactory>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QTextStream>
@@ -182,10 +183,16 @@ int main(int argc, char *argv[])
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
         QQuickStyle::setFallbackStyle(QStringLiteral("Fusion"));
 
+    // Honour the desktop / environment proxy settings for downloads.
+    QNetworkProxyFactory::setUseSystemConfiguration(true);
+
     Settings settings;
     settings.applyStartupLanguage();
     Emulator emulator;
     LibraryModel library;
+    library.setCoverFetching(settings.autoCovers());
+    QObject::connect(&settings, &Settings::autoCoversChanged, &library,
+                     [&] { library.setCoverFetching(settings.autoCovers()); });
     QQmlApplicationEngine engine;
     settings.attachEngine(&engine);
     engine.setInitialProperties({

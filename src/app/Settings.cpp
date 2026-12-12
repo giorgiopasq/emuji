@@ -23,6 +23,9 @@ const QString kLanguage = QStringLiteral("ui/language");
 const QString kLibrary = QStringLiteral("folders/library");
 const QString kSaves = QStringLiteral("folders/saves");
 const QString kSame = QStringLiteral("folders/sameFolder");
+const QString kSmooth = QStringLiteral("video/smoothPixels");
+const QString kInteger = QStringLiteral("video/integerScaling");
+const QString kCovers = QStringLiteral("library/autoCovers");
 
 // Languages shipped with the app. The native name is never translated.
 struct Language {
@@ -103,6 +106,34 @@ QVariantList Settings::languages() const
         list << QVariantMap{{QStringLiteral("code"), QString::fromLatin1(l.code)},
                             {QStringLiteral("name"), QString::fromUtf8(l.nativeName)}};
     return list;
+}
+
+bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
+bool Settings::integerScaling() const { return QSettings().value(kInteger, false).toBool(); }
+bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }
+
+void Settings::setSmoothPixels(bool on)
+{
+    if (on == smoothPixels())
+        return;
+    QSettings().setValue(kSmooth, on);
+    Q_EMIT videoChanged();
+}
+
+void Settings::setIntegerScaling(bool on)
+{
+    if (on == integerScaling())
+        return;
+    QSettings().setValue(kInteger, on);
+    Q_EMIT videoChanged();
+}
+
+void Settings::setAutoCovers(bool on)
+{
+    if (on == autoCovers())
+        return;
+    QSettings().setValue(kCovers, on);
+    Q_EMIT autoCoversChanged();
 }
 
 QString Settings::defaultLibraryDir() const

@@ -1,15 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="it_IT">
 <context>
     <name>InputManager</name>
     <message>
-        <location filename="../src/input/InputManager.cpp" line="129"/>
+        <location filename="../src/input/InputManager.cpp" line="129" />
         <source>%1 connected (player %2)</source>
         <translation>%1 collegato (giocatore %2)</translation>
     </message>
     <message>
-        <location filename="../src/input/InputManager.cpp" line="140"/>
+        <location filename="../src/input/InputManager.cpp" line="140" />
         <source>%1 disconnected</source>
         <translation>%1 scollegato</translation>
     </message>
@@ -17,44 +16,44 @@
 <context>
     <name>LibraryPage</name>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="23"/>
+        <location filename="../qml/LibraryPage.qml" line="23" />
         <source>Library</source>
         <translation>Libreria</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="40"/>
+        <location filename="../qml/LibraryPage.qml" line="40" />
         <source>Refresh</source>
         <translation>Aggiorna</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="44"/>
+        <location filename="../qml/LibraryPage.qml" line="44" />
         <source>Open folder</source>
         <translation>Apri cartella</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="48"/>
+        <location filename="../qml/LibraryPage.qml" line="48" />
         <source>Settings</source>
         <translation>Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="71"/>
+        <location filename="../qml/LibraryPage.qml" line="71" />
         <source>No games yet.
 Copy your games into %1 (any subfolder is fine), or drop a game onto this window.</source>
         <translation>Ancora nessun gioco.
 Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina un gioco in questa finestra.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="78"/>
+        <location filename="../qml/LibraryPage.qml" line="78" />
         <source>Play</source>
         <translation>Gioca</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="79"/>
+        <location filename="../qml/LibraryPage.qml" line="79" />
         <source>Play from the start</source>
-        <translation>Gioca dall&apos;inizio</translation>
+        <translation>Gioca dall'inizio</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="82"/>
+        <location filename="../qml/LibraryPage.qml" line="82" />
         <source>Show in folder</source>
         <translation>Mostra nella cartella</translation>
     </message>
@@ -62,32 +61,32 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>LibretroCore</name>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="28"/>
+        <location filename="../src/core/LibretroCore.cpp" line="28" />
         <source>The core does not export the symbol %1</source>
         <translation>Il core non esporta il simbolo %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="70"/>
+        <location filename="../src/core/LibretroCore.cpp" line="70" />
         <source>Another core is already running</source>
         <translation>Un altro core è già in esecuzione</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="77"/>
+        <location filename="../src/core/LibretroCore.cpp" line="77" />
         <source>Could not load the core: %1</source>
         <translation>Impossibile caricare il core: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="108"/>
+        <location filename="../src/core/LibretroCore.cpp" line="108" />
         <source>Unsupported libretro API version</source>
-        <translation>Versione dell&apos;API libretro non supportata</translation>
+        <translation>Versione dell'API libretro non supportata</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="146"/>
+        <location filename="../src/core/LibretroCore.cpp" line="146" />
         <source>Could not read %1</source>
         <translation>Impossibile leggere %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="156"/>
+        <location filename="../src/core/LibretroCore.cpp" line="156" />
         <source>The core refused the game (unsupported format or missing BIOS?)</source>
         <translation>Il core ha rifiutato il gioco (formato non supportato o BIOS mancante?)</translation>
     </message>
@@ -95,64 +94,64 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="149"/>
-        <location filename="../qml/Main.qml" line="175"/>
+        <location filename="../qml/Main.qml" line="151" />
+        <location filename="../qml/Main.qml" line="177" />
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="150"/>
-        <location filename="../qml/Main.qml" line="179"/>
+        <location filename="../qml/Main.qml" line="152" />
+        <location filename="../qml/Main.qml" line="181" />
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="151"/>
-        <location filename="../qml/Main.qml" line="180"/>
+        <location filename="../qml/Main.qml" line="153" />
+        <location filename="../qml/Main.qml" line="182" />
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="152"/>
-        <location filename="../qml/Main.qml" line="181"/>
+        <location filename="../qml/Main.qml" line="154" />
+        <location filename="../qml/Main.qml" line="183" />
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="153"/>
-        <location filename="../qml/Main.qml" line="184"/>
+        <location filename="../qml/Main.qml" line="155" />
+        <location filename="../qml/Main.qml" line="186" />
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="153"/>
-        <location filename="../qml/Main.qml" line="184"/>
+        <location filename="../qml/Main.qml" line="155" />
+        <location filename="../qml/Main.qml" line="186" />
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="154"/>
-        <location filename="../qml/Main.qml" line="204"/>
+        <location filename="../qml/Main.qml" line="156" />
+        <location filename="../qml/Main.qml" line="206" />
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="175"/>
+        <location filename="../qml/Main.qml" line="177" />
         <source>Pause</source>
         <translation>Pausa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188"/>
+        <location filename="../qml/Main.qml" line="190" />
         <source>Integer scaling</source>
         <translation>Scala intera</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="194"/>
+        <location filename="../qml/Main.qml" line="196" />
         <source>Smooth pixels</source>
         <translation>Pixel smussati</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="201"/>
+        <location filename="../qml/Main.qml" line="203" />
         <source>Settings…</source>
         <translation>Impostazioni…</translation>
     </message>
@@ -160,133 +159,143 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>Onboarding</name>
     <message>
-        <location filename="../qml/Onboarding.qml" line="41"/>
+        <location filename="../qml/Onboarding.qml" line="41" />
         <source>Choose the games folder</source>
         <translation>Scegli la cartella dei giochi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="47"/>
+        <location filename="../qml/Onboarding.qml" line="47" />
         <source>Choose the saves folder</source>
         <translation>Scegli la cartella dei salvataggi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="58"/>
+        <location filename="../qml/Onboarding.qml" line="58" />
         <source>Settings</source>
         <translation>Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="58"/>
+        <location filename="../qml/Onboarding.qml" line="58" />
         <source>Welcome to Emuji</source>
         <translation>Benvenuto in Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="67"/>
+        <location filename="../qml/Onboarding.qml" line="67" />
         <source>Step 1 of 2 · Language</source>
         <translation>Passo 1 di 2 · Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="68"/>
+        <location filename="../qml/Onboarding.qml" line="68" />
         <source>Step 2 of 2 · Where your games and saves live</source>
         <translation>Passo 2 di 2 · Dove stanno giochi e salvataggi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="99"/>
+        <location filename="../qml/Onboarding.qml" line="99" />
         <source>One folder for everything</source>
-        <translation>Un&apos;unica cartella per tutto</translation>
+        <translation>Un'unica cartella per tutto</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="108"/>
+        <location filename="../qml/Onboarding.qml" line="108" />
         <source>Simplest: sync a single folder (kDrive, Nextcloud…) and you have games and saves everywhere.</source>
         <translation>La soluzione più semplice: sincronizzi una sola cartella (kDrive, Nextcloud…) e hai giochi e salvataggi ovunque.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="111"/>
+        <location filename="../qml/Onboarding.qml" line="111" />
         <source>Games and saves in separate folders</source>
         <translation>Giochi e salvataggi in cartelle separate</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="120"/>
+        <location filename="../qml/Onboarding.qml" line="120" />
         <source>Useful when the games sit on a large disk or a NAS and only the saves should be synced.</source>
         <translation>Utile se i giochi stanno su un disco capiente o su un NAS e vuoi sincronizzare solo i salvataggi.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="125"/>
+        <location filename="../qml/Onboarding.qml" line="125" />
         <source>Emuji folder</source>
         <translation>Cartella di Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="125"/>
+        <location filename="../qml/Onboarding.qml" line="125" />
         <source>Games folder</source>
         <translation>Cartella dei giochi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="134"/>
-        <location filename="../qml/Onboarding.qml" line="150"/>
+        <location filename="../qml/Onboarding.qml" line="134" />
+        <location filename="../qml/Onboarding.qml" line="150" />
         <source>Browse…</source>
         <translation>Sfoglia…</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="139"/>
+        <location filename="../qml/Onboarding.qml" line="139" />
         <source>Saves folder</source>
         <translation>Cartella dei salvataggi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="146"/>
+        <location filename="../qml/Onboarding.qml" line="146" />
         <source>Choose a folder</source>
         <translation>Scegli una cartella</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="163"/>
+        <location filename="../qml/Onboarding.qml" line="163" />
         <source>Games</source>
         <translation>Giochi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="164"/>
+        <location filename="../qml/Onboarding.qml" line="164" />
         <source> (any subfolder)</source>
         <translation> (anche nelle sottocartelle)</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="165"/>
+        <location filename="../qml/Onboarding.qml" line="165" />
         <source>BIOS</source>
         <translation>BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="167"/>
+        <location filename="../qml/Onboarding.qml" line="167" />
         <source>Saves</source>
         <translation>Salvataggi</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="176"/>
+        <location filename="../qml/Onboarding.qml" line="172" />
+        <source>Download cover art automatically</source>
+        <translation>Scarica automaticamente le copertine</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="181" />
+        <source>Games are recognised from their file and the box art comes from the libretro-thumbnails archive.</source>
+        <translation>I giochi vengono riconosciuti dal file e le copertine arrivano dall'archivio libretro-thumbnails.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="188" />
         <source>Changing the saves folder does not move existing saves: copy them yourself if needed.</source>
         <translation>Cambiare la cartella dei salvataggi non sposta quelli esistenti: se serve, copiali tu.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="193"/>
+        <location filename="../qml/Onboarding.qml" line="205" />
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="199"/>
+        <location filename="../qml/Onboarding.qml" line="211" />
         <source>Back</source>
         <translation>Indietro</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="204"/>
+        <location filename="../qml/Onboarding.qml" line="216" />
         <source>Next</source>
         <translation>Avanti</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="204"/>
+        <location filename="../qml/Onboarding.qml" line="216" />
         <source>Save</source>
         <translation>Salva</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="204"/>
+        <location filename="../qml/Onboarding.qml" line="216" />
         <source>Start playing</source>
         <translation>Inizia a giocare</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="215"/>
+        <location filename="../qml/Onboarding.qml" line="227" />
         <source>Could not create the folder. Check the path and the permissions.</source>
         <translation>Impossibile creare la cartella. Controlla il percorso e i permessi.</translation>
     </message>
@@ -294,7 +303,7 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="104"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="105" />
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 ha bisogno del BIOS della console. Copia uno di questi file (%2) nella cartella %3</translation>
     </message>
@@ -302,57 +311,57 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="110"/>
+        <location filename="../src/core/Emulator.cpp" line="110" />
         <source>File not found: %1</source>
         <translation>File non trovato: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="115"/>
+        <location filename="../src/core/Emulator.cpp" line="115" />
         <source>No system uses .%1 files</source>
         <translation>Nessun sistema usa file .%1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="119"/>
+        <location filename="../src/core/Emulator.cpp" line="119" />
         <source>%1 needs hardware rendering, which comes in a later phase</source>
         <translation>%1 richiede il rendering hardware, previsto in una fase successiva</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="128"/>
+        <location filename="../src/core/Emulator.cpp" line="128" />
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Nessun emulatore installato per %1 (cercati: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="176"/>
+        <location filename="../src/core/Emulator.cpp" line="176" />
         <source>This system does not support quick saves</source>
         <translation>Questo sistema non supporta i salvataggi rapidi</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="184"/>
+        <location filename="../src/core/Emulator.cpp" line="184" />
         <source>Quick save %1 created</source>
         <translation>Salvataggio rapido %1 creato</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="185"/>
+        <location filename="../src/core/Emulator.cpp" line="185" />
         <source>Could not write the quick save</source>
         <translation>Impossibile scrivere il salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="198"/>
+        <location filename="../src/core/Emulator.cpp" line="198" />
         <source>Quick save %1 loaded</source>
         <translation>Salvataggio rapido %1 caricato</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="199"/>
+        <location filename="../src/core/Emulator.cpp" line="199" />
         <source>No quick save in slot %1</source>
         <translation>Nessun salvataggio rapido nello slot %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="208"/>
+        <location filename="../src/core/Emulator.cpp" line="208" />
         <source>Game restarted</source>
         <translation>Gioco riavviato</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="314"/>
+        <location filename="../src/core/Emulator.cpp" line="314" />
         <source>Resumed where you left off</source>
         <translation>Ripreso dal punto in cui eri rimasto</translation>
     </message>

@@ -85,6 +85,8 @@ ApplicationWindow {
             anchors.fill: parent
             emulator: root.emulator
             focus: root.inGame
+            smooth: root.settings.smoothPixels
+            integerScaling: root.settings.integerScaling
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
@@ -187,14 +189,14 @@ ApplicationWindow {
         MenuItem {
             text: qsTr("Integer scaling")
             checkable: true
-            checked: view.integerScaling
-            onTriggered: view.integerScaling = checked
+            checked: root.settings.integerScaling
+            onTriggered: root.settings.integerScaling = checked
         }
         MenuItem {
             text: qsTr("Smooth pixels")
             checkable: true
-            checked: view.smooth
-            onTriggered: view.smooth = checked
+            checked: root.settings.smoothPixels
+            onTriggered: root.settings.smoothPixels = checked
         }
         MenuSeparator {}
         MenuItem {

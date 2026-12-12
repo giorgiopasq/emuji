@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <thread>
 
+#include "CoverFetcher.h"
 #include "core/SystemCatalog.h"
 
 namespace emuji {
@@ -27,9 +28,46 @@ QString resumeImageFor(const QString &systemId, const QString &title)
 
 } // namespace
 
+static QString fileUrl(const QString &path)
+{
+    return path.isEmpty() ? QString() : QUrl::fromLocalFile(path).toString();
+}
+
 LibraryModel::LibraryModel(QObject *parent)
     : QAbstractListModel(parent)
+    , m_covers(new CoverFetcher(this))
 {
+    connect(m_covers, &CoverFetcher::coverReady, this, &LibraryModel::onCoverReady);
+}
+
+void LibraryModel::setCoverFetching(bool on)
+{
+    m_covers->setEnabled(on);
+    if (on)
+        requestCovers();
+    else
+        m_covers->cancelAll();
+}
+
+void LibraryModel::requestCovers()
+{
+    for (const Entry &e : std::as_const(m_entries))
+        if (e.cover.isEmpty())
+            m_covers->request({e.path, e.systemId, e.title});
+}
+
+void LibraryModel::onCoverReady(const QString &path, const QString &cover, const QString &title)
+{
+    for (int i = 0; i < m_entries.size(); ++i) {
+        Entry &e = m_entries[i];
+        if (e.path != path)
+            continue;
+        e.cover = fileUrl(cover);
+        if (!title.isEmpty())
+            e.officialTitle = title;
+        Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
+        return;
+    }
 }
 
 LibraryModel::~LibraryModel()
@@ -54,6 +92,8 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case SystemIdRole: return e.systemId;
     case SystemNameRole: return e.systemName;
     case ResumeImageRole: return e.resumeImage;
+    case CoverRole: return e.cover;
+    case DisplayTitleRole: return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
     default: return {};
     }
 }
@@ -66,6 +106,8 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {SystemIdRole, "systemId"},
         {SystemNameRole, "systemName"},
         {ResumeImageRole, "resumeImage"},
+        {CoverRole, "cover"},
+        {DisplayTitleRole, "displayTitle"},
     };
 }
 
@@ -102,6 +144,8 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 e.systemId = sys->id;
                 e.systemName = sys->name;
                 e.resumeImage = resumeImageFor(sys->id, e.title);
+                e.cover = fileUrl(CoverFetcher::cachedCover(sys->id, e.title));
+                e.officialTitle = CoverFetcher::cachedTitle(sys->id, e.title);
                 found << e;
             }
         }
@@ -117,7 +161,9 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
             const int sa = systemIndex(a.systemId), sb = systemIndex(b.systemId);
             if (sa != sb)
                 return sa < sb;
-            return QString::localeAwareCompare(a.title, b.title) < 0;
+            const QString ta = a.officialTitle.isEmpty() ? a.title : a.officialTitle;
+            const QString tb = b.officialTitle.isEmpty() ? b.title : b.officialTitle;
+            return QString::localeAwareCompare(ta, tb) < 0;
         });
 
         QMetaObject::invokeMethod(
@@ -131,6 +177,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 self->m_scanning = false;
                 Q_EMIT self->scanningChanged();
                 Q_EMIT self->countChanged();
+                self->requestCovers();
             },
             Qt::QueuedConnection);
     }).detach();
