@@ -2,6 +2,8 @@
 #include "Settings.h"
 
 #include <QCoreApplication>
+
+#include <algorithm>
 #include <QDesktopServices>
 #include <QDir>
 #include <QKeySequence>
@@ -196,6 +198,16 @@ QVariantList Settings::languages() const
 bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
 bool Settings::integerScaling() const { return QSettings().value(kInteger, false).toBool(); }
 bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }
+int Settings::coverSize() const { return QSettings().value(QStringLiteral("library/coverSize"), 190).toInt(); }
+
+void Settings::setCoverSize(int px)
+{
+    px = std::clamp(px, 120, 340);
+    if (px == coverSize())
+        return;
+    QSettings().setValue(QStringLiteral("library/coverSize"), px);
+    Q_EMIT coverSizeChanged();
+}
 
 void Settings::setSmoothPixels(bool on)
 {

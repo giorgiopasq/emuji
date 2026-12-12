@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.10.0 LANGUAGES C CXX)
+project(emuji VERSION 0.11.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,10 +67,12 @@ target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
 target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library third_party/libretro)
 target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml
     RESOURCE_PREFIX /
 )
 
@@ -85,6 +87,8 @@ qt_add_translations(emuji
 qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
     FILES data/systems.json data/icons/io.github.emuji.Emuji-256.png
+        data/icons/systems/library.svg data/icons/systems/recent.svg data/icons/systems/gb.svg data/icons/systems/gbc.svg data/icons/systems/gba.svg data/icons/systems/nes.svg data/icons/systems/snes.svg data/icons/systems/nds.svg data/icons/systems/psx.svg data/icons/systems/psp.svg data/icons/systems/ps2.svg data/icons/systems/ps3.svg data/icons/systems/default.svg
+        data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg
 )
 
 target_link_libraries(emuji PRIVATE
@@ -111,7 +115,7 @@ set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
+    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qt5compat-graphicaleffects, libqt6svg6, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
 # Emuji is itself a libretro frontend: distribution core packages
 # (libretro-*) depend on "retroarch | libretro-frontend", so without this
 # line apt would pull RetroArch in. No core is recommended: missing cores are

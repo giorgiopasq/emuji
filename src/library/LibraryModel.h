@@ -37,7 +37,8 @@ public:
         CoverRole,       // file:// URL of the box art, or empty
         DisplayTitleRole, // official title when identified, else the file name
         CustomCoverRole,  // true when the user picked the cover
-        GameIdRole        // name of the game's saves
+        GameIdRole,       // name of the game's saves
+        LastPlayedRole    // msecs since epoch, 0 = never
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -58,6 +59,8 @@ public:
     // Looks up the cover of one game again.
     Q_INVOKABLE void retryCover(const QString &path);
     // Uses an image chosen by the user as the cover (any format Qt reads).
+    // Records that a game was just started (for "Recently played").
+    Q_INVOKABLE void markPlayed(const QString &gamePath, const QString &gameId);
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);
@@ -81,12 +84,17 @@ public:
         QString cover;
         QString officialTitle;
         bool customCover = false;
+        qint64 lastPlayed = 0;
     };
 
 private:
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();
     void identifyGames(int generation);
+    static QString recentFile();
+public:
+    static QString recentFileForRead() { return recentFile(); }
+private:
     void applyRenames(int count);
 
     class CoverFetcher *m_covers = nullptr;

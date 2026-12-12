@@ -33,6 +33,7 @@ class Settings : public QObject {
     Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
+    Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
     // {profile: [{id, label, key, keyName}]} for the keyboard controls page
     Q_PROPERTY(QVariantMap keyBindings READ keyBindings NOTIFY keyBindingsChanged)
     // [{id, name}]
@@ -61,6 +62,8 @@ public:
     bool integerScaling() const;
     void setIntegerScaling(bool on);
     bool autoCovers() const;
+    int coverSize() const;
+    void setCoverSize(int px);
     QVariantMap keyBindings() const;
     QVariantList keyboardProfiles() const;
     int fastForwardKey() const;
@@ -97,6 +100,7 @@ Q_SIGNALS:
     void languageChanged();
     void videoChanged();
     void autoCoversChanged();
+    void coverSizeChanged();
     void keyBindingsChanged();
 
 private:

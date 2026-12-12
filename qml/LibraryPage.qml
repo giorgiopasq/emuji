@@ -1,89 +1,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - provisional library: the games found in the library folder.
+// Emuji - the library: sidebar with the systems, search, cover grid.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import Emuji
 
-Page {
+Rectangle {
     id: page
 
     required property LibraryModel library
     required property Settings settings
 
     signal play(string path, bool resume, string gameId)
-
-    // Sidebar selection: "" = whole library, otherwise a system id.
-    property string selectedSystem: ""
-    property string selectedName: qsTr("Library")
-
-    LibraryFilter {
-        id: filtered
-        sourceModel: page.library
-        systemId: page.selectedSystem
-    }
     signal openSettings()
     signal coverError()
 
-    header: ToolBar {
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 6
-            Label {
-                text: page.selectedName
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-            }
-            Label {
-                Layout.fillWidth: true
-                elide: Text.ElideMiddle
-                opacity: 0.6
-                text: page.settings.gamesDir
-            }
-            BusyIndicator {
-                visible: page.library.scanning
-                running: visible
-                Layout.preferredHeight: 28
-                Layout.preferredWidth: 28
-            }
-            ToolButton {
-                text: qsTr("Refresh")
-                onClicked: page.rescan()
-            }
-            ToolButton {
-                text: qsTr("Open folder")
-                onClicked: page.settings.openFolder(page.settings.gamesDir)
-            }
-            ToolButton {
-                text: qsTr("Settings")
-                onClicked: page.openSettings()
-            }
-        }
-    }
+    color: Theme.background
+
+    // Sidebar selection: "" = every game, "@recent" = recently played, else a system id.
+    property string selectedSystem: ""
+    property string selectedName: qsTr("Library")
 
     function rescan() {
         library.rescan(settings.gamesDir)
     }
-
     Component.onCompleted: rescan()
     Connections {
         target: page.settings
         function onChanged() { page.rescan() }
     }
 
-    Label {
-        anchors.centerIn: grid
-        width: Math.min(grid.width - 32, 520)
-        visible: filtered.count === 0 && !page.library.scanning
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.WordWrap
-        opacity: 0.7
-        text: page.library.count === 0
-              ? qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.")
-                    .arg(page.settings.gamesDir)
-              : qsTr("No games for this system yet.")
+    LibraryFilter {
+        id: filtered
+        sourceModel: page.library
+        systemId: page.selectedSystem
+        searchText: search.text
     }
 
     FileDialog {
@@ -131,161 +83,282 @@ Page {
         }
     }
 
-    // Sidebar: the whole library first, then each system.
-    Pane {
+    // --- sidebar -------------------------------------------------------------
+    Rectangle {
         id: sidebar
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        width: 230
-        padding: 0
+        width: 240
+        color: Theme.sidebar
 
         ListView {
             id: systemList
             anchors.fill: parent
-            anchors.topMargin: 8
+            anchors.margins: 10
+            anchors.topMargin: 14
+            spacing: 2
             clip: true
-            model: [{ id: "", name: qsTr("Library"), count: page.library.count }].concat(page.library.systems)
             currentIndex: 0
-            delegate: ItemDelegate {
+            model: [
+                { id: "", name: qsTr("Library"), count: page.library.count, icon: "library" },
+                { id: "@recent", name: qsTr("Recently played"), count: -1, icon: "recent" },
+                { id: "-", name: "", count: -1, icon: "" }
+            ].concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id })))
+
+            delegate: Item {
+                id: row
                 required property var modelData
                 required property int index
+                readonly property bool separator: modelData.id === "-"
+                readonly property bool selected: ListView.isCurrentItem
                 width: systemList.width
-                highlighted: ListView.isCurrentItem
-                opacity: modelData.count === 0 && modelData.id !== "" ? 0.5 : 1
-                font.weight: modelData.id === "" ? Font.DemiBold : Font.Normal
-                text: modelData.name
-                contentItem: RowLayout {
+                height: separator ? 18 : 40
+
+                Rectangle {
+                    visible: row.separator
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    height: 1
+                    color: Theme.border
+                }
+
+                Rectangle {
+                    visible: !row.separator
+                    anchors.fill: parent
+                    radius: Theme.radiusSmall
+                    color: row.selected ? Theme.selection : (rowMouse.containsMouse ? Theme.surface : "transparent")
+                }
+                Rectangle { // accent bar on the selected entry
+                    visible: row.selected && !row.separator
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 3
+                    height: 18
+                    radius: 2
+                    color: Theme.accent
+                }
+
+                RowLayout {
+                    visible: !row.separator
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 10
+                    spacing: 12
+                    Image {
+                        source: row.modelData.icon !== "" ? "qrc:/emuji/data/icons/systems/" + row.modelData.icon + ".svg" : ""
+                        sourceSize: Qt.size(22, 22)
+                        opacity: row.modelData.count === 0 ? 0.4 : (row.selected ? 1 : 0.85)
+                    }
                     Label {
                         Layout.fillWidth: true
-                        text: modelData.name
-                        font: parent.parent.font
+                        text: row.modelData.name
                         elide: Text.ElideRight
+                        color: row.modelData.count === 0 ? Theme.textDim : Theme.text
+                        font.weight: row.selected ? Font.DemiBold : Font.Normal
                     }
-                    Label {
-                        text: modelData.count
-                        opacity: 0.6
+                    Rectangle { // count pill
+                        visible: row.modelData.count > 0
+                        radius: Theme.radiusPill
+                        color: row.selected ? Theme.accent : Theme.surface
+                        implicitWidth: countLabel.implicitWidth + 14
+                        implicitHeight: 20
+                        Label {
+                            id: countLabel
+                            anchors.centerIn: parent
+                            text: row.modelData.count
+                            font.pixelSize: 11
+                            color: row.selected ? Theme.accentText : Theme.textDim
+                        }
                     }
                 }
-                onClicked: {
-                    systemList.currentIndex = index
-                    page.selectedSystem = modelData.id
-                    page.selectedName = modelData.name
-                    grid.currentIndex = -1
+
+                MouseArea {
+                    id: rowMouse
+                    anchors.fill: parent
+                    enabled: !row.separator
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        systemList.currentIndex = row.index
+                        page.selectedSystem = row.modelData.id
+                        page.selectedName = row.modelData.name
+                        grid.currentIndex = -1
+                    }
                 }
             }
         }
     }
 
-    Rectangle {
-        id: sidebarLine
+    // --- header --------------------------------------------------------------
+    Item {
+        id: header
         anchors.top: parent.top
-        anchors.bottom: parent.bottom
         anchors.left: sidebar.right
-        width: 1
-        color: palette.mid
+        anchors.right: parent.right
+        height: 72
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 28
+            anchors.rightMargin: 20
+            spacing: 14
+
+            Label {
+                text: page.selectedName
+                color: Theme.text
+                font.pixelSize: 24
+                font.weight: Font.Bold
+            }
+            Label {
+                text: filtered.count
+                color: Theme.textDim
+                font.pixelSize: 15
+                Layout.alignment: Qt.AlignBaseline
+            }
+            BusyIndicator {
+                visible: page.library.scanning
+                running: visible
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 26
+            }
+            Item { Layout.fillWidth: true }
+
+            SearchField {
+                id: search
+                Layout.preferredWidth: 260
+            }
+
+            // Cover size
+            RowLayout {
+                spacing: 4
+                Rectangle { width: 8; height: 11; radius: 2; color: "transparent"; border.color: Theme.textDim; border.width: 1.4 }
+                Slider {
+                    id: sizeSlider
+                    Layout.preferredWidth: 110
+                    from: 120; to: 340
+                    value: page.settings.coverSize
+                    onMoved: page.settings.coverSize = value
+                }
+                Rectangle { width: 12; height: 16; radius: 3; color: "transparent"; border.color: Theme.textDim; border.width: 1.4 }
+            }
+
+            ToolButton {
+                icon.source: "qrc:/emuji/data/icons/systems/refresh.svg"
+                icon.width: 20
+                icon.height: 20
+                onClicked: page.rescan()
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Refresh")
+            }
+            ToolButton {
+                icon.source: "qrc:/emuji/data/icons/systems/folder.svg"
+                icon.width: 20
+                icon.height: 20
+                onClicked: page.settings.openFolder(page.settings.gamesDir)
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Open folder")
+            }
+            ToolButton {
+                icon.source: "qrc:/emuji/data/icons/systems/settings.svg"
+                icon.width: 20
+                icon.height: 20
+                onClicked: page.openSettings()
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Settings")
+            }
+        }
     }
 
+    // --- grid ----------------------------------------------------------------
     GridView {
         id: grid
-        anchors.top: parent.top
+        anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        anchors.left: sidebarLine.right
+        anchors.left: sidebar.right
         anchors.right: parent.right
-        anchors.margins: 16
+        anchors.leftMargin: 20
+        anchors.rightMargin: 8
         clip: true
         model: filtered
-        cellWidth: 200
-        cellHeight: 290
+        currentIndex: -1
         focus: true
         keyNavigationEnabled: true
+
+        // Fill the row evenly: as many columns of about the chosen size as fit.
+        readonly property int columns: Math.max(1, Math.floor(width / (page.settings.coverSize + 28)))
+        cellWidth: Math.floor(width / columns)
+        cellHeight: Math.round((cellWidth - 28) / 0.72) + 70
+        bottomMargin: 24
         ScrollBar.vertical: ScrollBar {}
+
         Keys.onReturnPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
         Keys.onEnterPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
 
-        delegate: ItemDelegate {
-            id: card
+        delegate: Item {
+            id: cell
             required property int index
-            required property string title
+            required property string displayTitle
             required property string path
+            required property string systemId
             required property string systemName
             required property string resumeImage
             required property string cover
-            required property string displayTitle
             required property bool customCover
             required property string gameId
 
-            width: grid.cellWidth - 12
-            height: grid.cellHeight - 12
-            highlighted: GridView.isCurrentItem
+            width: grid.cellWidth
+            height: grid.cellHeight
 
-            contentItem: ColumnLayout {
-                spacing: 6
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 6
-                    color: "#26000000"
-                    clip: true
-                    Image {
-                        id: coverImage
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        source: card.cover
-                        visible: status === Image.Ready
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        mipmap: true
-                        asynchronous: true
-                        sourceSize.height: 400
-                    }
-                    Image {
-                        anchors.fill: parent
-                        source: card.cover === "" ? card.resumeImage : ""
-                        visible: status === Image.Ready
-                        fillMode: Image.PreserveAspectFit
-                        smooth: false
-                        cache: false
-                        asynchronous: true
-                    }
-                    Label {
-                        anchors.centerIn: parent
-                        visible: card.cover === "" && card.resumeImage === ""
-                        text: card.systemName
-                        opacity: 0.6
-                        width: parent.width - 16
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                    }
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: card.displayTitle
-                    elide: Text.ElideRight
-                    font.weight: Font.DemiBold
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: card.systemName
-                    elide: Text.ElideRight
-                    opacity: 0.6
-                    font.pixelSize: 11
-                }
-            }
-
-            onClicked: grid.currentIndex = index
-            onDoubleClicked: page.play(path, true, gameId)
-
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                onTapped: {
-                    grid.currentIndex = card.index
-                    gameMenu.path = card.path
-                    gameMenu.gameId = card.gameId
-                    gameMenu.customCover = card.customCover
+            GameCard {
+                anchors.fill: parent
+                anchors.margins: 14
+                anchors.topMargin: 10
+                title: cell.displayTitle
+                systemName: cell.systemName
+                systemId: cell.systemId
+                cover: cell.cover
+                resumeImage: cell.resumeImage
+                current: cell.GridView.isCurrentItem
+                onClicked: { grid.currentIndex = cell.index; grid.forceActiveFocus() }
+                onDoubleClicked: page.play(cell.path, true, cell.gameId)
+                onContextMenuRequested: {
+                    grid.currentIndex = cell.index
+                    gameMenu.path = cell.path
+                    gameMenu.gameId = cell.gameId
+                    gameMenu.customCover = cell.customCover
                     gameMenu.popup()
                 }
             }
+        }
+    }
+
+    // --- empty states --------------------------------------------------------
+    ColumnLayout {
+        anchors.centerIn: grid
+        width: Math.min(grid.width - 48, 520)
+        visible: filtered.count === 0 && !page.library.scanning
+        spacing: 14
+        Image {
+            Layout.alignment: Qt.AlignHCenter
+            source: "qrc:/emuji/data/icons/systems/" + (page.selectedSystem === "" || page.selectedSystem === "@recent"
+                    ? (page.selectedSystem === "" ? "library" : "recent") : page.selectedSystem) + ".svg"
+            sourceSize: Qt.size(64, 64)
+            opacity: 0.35
+        }
+        Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            color: Theme.textDim
+            text: search.text !== "" ? qsTr("No games match \"%1\".").arg(search.text)
+                : page.selectedSystem === "@recent" ? qsTr("Games you play will appear here.")
+                : page.library.count === 0
+                  ? qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.").arg(page.settings.gamesDir)
+                  : qsTr("No games for this system yet.")
         }
     }
 }

@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QPalette>
 #include <QQmlApplicationEngine>
 #include <QNetworkProxyFactory>
 #include <QQuickStyle>
@@ -195,9 +196,35 @@ int main(int argc, char *argv[])
         return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output));
     }
 
-    // Native look on Plasma (Breeze through qqc2-desktop-style), sane fallback elsewhere.
+    // One dark look everywhere (Fusion + dark palette); menus and dialogs match
+    // the library. QT_QUICK_CONTROLS_STYLE still wins if set.
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE"))
-        QQuickStyle::setFallbackStyle(QStringLiteral("Fusion"));
+        QQuickStyle::setStyle(QStringLiteral("Fusion"));
+    {
+        QPalette p;
+        const QColor bg(0x15, 0x17, 0x1b), surface(0x23, 0x26, 0x2d), text(0xec, 0xef, 0xf4);
+        p.setColor(QPalette::Window, QColor(0x1b, 0x1e, 0x23));
+        p.setColor(QPalette::WindowText, text);
+        p.setColor(QPalette::Base, surface);
+        p.setColor(QPalette::AlternateBase, bg);
+        p.setColor(QPalette::Text, text);
+        p.setColor(QPalette::Button, surface);
+        p.setColor(QPalette::ButtonText, text);
+        p.setColor(QPalette::ToolTipBase, surface);
+        p.setColor(QPalette::ToolTipText, text);
+        p.setColor(QPalette::PlaceholderText, QColor(0x9a, 0xa1, 0xad));
+        p.setColor(QPalette::Highlight, QColor(0xf5, 0xc5, 0x18));
+        p.setColor(QPalette::HighlightedText, bg);
+        p.setColor(QPalette::Light, QColor(0x3a, 0x3f, 0x48));
+        p.setColor(QPalette::Midlight, QColor(0x30, 0x34, 0x3c));
+        p.setColor(QPalette::Mid, QColor(0x2f, 0x33, 0x3b));
+        p.setColor(QPalette::Dark, QColor(0x10, 0x12, 0x15));
+        p.setColor(QPalette::Shadow, Qt::black);
+        p.setColor(QPalette::Disabled, QPalette::Text, QColor(0x6b, 0x71, 0x7c));
+        p.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(0x6b, 0x71, 0x7c));
+        p.setColor(QPalette::Disabled, QPalette::WindowText, QColor(0x6b, 0x71, 0x7c));
+        QGuiApplication::setPalette(p);
+    }
 
     // Honour the desktop / environment proxy settings for downloads.
     QNetworkProxyFactory::setUseSystemConfiguration(true);

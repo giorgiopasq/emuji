@@ -16,9 +16,30 @@ ApplicationWindow {
 
     property bool showSettings: false
 
-    width: 1100
-    height: 760
+    width: 1240
+    height: 800
     visible: true
+    color: Theme.background
+
+    // Dark palette for every control (menus, dialogs, buttons).
+    palette.window: Theme.sidebar
+    palette.windowText: Theme.text
+    palette.base: Theme.surface
+    palette.alternateBase: Theme.background
+    palette.text: Theme.text
+    palette.button: Theme.surface
+    palette.buttonText: Theme.text
+    palette.brightText: "#ffffff"
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.accentText
+    palette.placeholderText: Theme.textDim
+    palette.toolTipBase: Theme.surface
+    palette.toolTipText: Theme.text
+    palette.light: "#3a3f48"
+    palette.midlight: "#30343c"
+    palette.mid: Theme.border
+    palette.dark: "#101215"
+    palette.shadow: "#000000"
     title: emulator.running ? emulator.gameTitle + " — Emuji" : "Emuji"
 
     readonly property bool inGame: emulator.running && settings.onboardingDone && !showSettings
@@ -72,10 +93,12 @@ ApplicationWindow {
             root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
-        if (!root.emulator.start(path, resume, gameId))
+        if (!root.emulator.start(path, resume, gameId)) {
             root.showToast(root.emulator.errorString)
-        else
+        } else {
+            root.library.markPlayed(path, gameId)
             view.forceActiveFocus()
+        }
     }
 
     Connections {
@@ -216,11 +239,22 @@ ApplicationWindow {
         // Pause overlay (Esc, or the PS / Xbox / Home button)
         Rectangle {
             anchors.fill: parent
-            color: "#b0000000"
+            color: "#a0000000"
             visible: root.emulator.paused && root.menuPauseDepth === 0
 
+            Rectangle { // rounded panel behind the menu
+                anchors.centerIn: pauseColumn
+                width: pauseColumn.width + 56
+                height: pauseColumn.height + 48
+                radius: Theme.radius + 6
+                color: Theme.sidebar
+                border.color: Theme.border
+            }
+
             ColumnLayout {
+                id: pauseColumn
                 anchors.centerIn: parent
+                width: 300
                 spacing: 10
 
                 Label {
@@ -236,13 +270,13 @@ ApplicationWindow {
                     color: "#bdbdbd"
                 }
                 Item { Layout.preferredHeight: 8 }
-                Button { Layout.fillWidth: true; text: qsTr("Resume"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
-                Button { Layout.fillWidth: true; text: qsTr("Quick save"); onClicked: root.emulator.saveState(1) }
-                Button { Layout.fillWidth: true; text: qsTr("Load quick save"); onClicked: root.emulator.loadState(1) }
-                Button { Layout.fillWidth: true; text: qsTr("Saves…"); onClicked: saveStatesDialog.open() }
-                Button { Layout.fillWidth: true; text: qsTr("Restart game"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
-                Button { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); onClicked: root.toggleFullScreen() }
-                Button { Layout.fillWidth: true; text: qsTr("Close game"); onClicked: root.emulator.stop() }
+                PillButton { Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { Layout.fillWidth: true; text: qsTr("Quick save"); onClicked: root.emulator.saveState(1) }
+                PillButton { Layout.fillWidth: true; text: qsTr("Load quick save"); onClicked: root.emulator.loadState(1) }
+                PillButton { Layout.fillWidth: true; text: qsTr("Saves…"); onClicked: saveStatesDialog.open() }
+                PillButton { Layout.fillWidth: true; text: qsTr("Restart game"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); onClicked: root.toggleFullScreen() }
+                PillButton { Layout.fillWidth: true; text: qsTr("Close game"); onClicked: root.emulator.stop() }
             }
         }
     }
@@ -289,6 +323,10 @@ ApplicationWindow {
     // Top menu bar (hidden in full screen and during setup).
     menuBar: MenuBar {
         id: appMenuBar
+        background: Rectangle {
+            color: Theme.sidebar
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+        }
         visible: root.settings.onboardingDone && !root.showSettings && root.visibility !== Window.FullScreen
 
         Menu {
@@ -436,12 +474,13 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 32
-        radius: 8
-        color: "#e0202020"
+        radius: Theme.radiusPill
+        color: "#ee23262d"
+        border.color: Theme.border
         opacity: 0
         visible: opacity > 0
-        width: Math.min(toastLabel.implicitWidth + 32, root.width - 48)
-        height: toastLabel.implicitHeight + 18
+        width: Math.min(toastLabel.implicitWidth + 40, root.width - 48)
+        height: toastLabel.implicitHeight + 22
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
         Label {

@@ -182,8 +182,13 @@ apps. Opening any menu pauses the game.
 
 ## Library
 
-A sidebar lists **Library** (every game) and then each system with its
-number of games; pick one to see only its games.
+Dark, cover-first design. The sidebar lists **Library** (every game),
+**Recently played** (`Saves/recent.json`, so it follows you across
+computers) and then each system with its icon and number of games. At the
+top: search, a slider for the cover size, refresh, open folder, settings.
+
+Covers are drawn with rounded corners and a shadow when the GPU renders the
+interface; with software rendering they are shown plain.
 
 ## Saves
 
@@ -205,11 +210,12 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 
 ```sh
 sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev zlib1g-dev libsoundtouch-dev \
+  qml6-module-qt5compat-graphicaleffects libqt6svg6 \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.10.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.11.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

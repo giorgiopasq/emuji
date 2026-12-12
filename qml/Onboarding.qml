@@ -154,18 +154,18 @@ Page {
 
         RowLayout {
             Layout.fillWidth: true
-            Button {
+            PillButton {
                 visible: page.editing
                 text: qsTr("Cancel")
                 onClicked: page.cancelled()
             }
             Item { Layout.fillWidth: true }
-            Button {
+            PillButton {
                 visible: page.step > 0
                 text: qsTr("Back")
                 onClicked: page.step--
             }
-            Button {
+            PillButton {
                 highlighted: true
                 text: page.step === 0 ? qsTr("Next") : (page.editing ? qsTr("Save") : qsTr("Start playing"))
                 enabled: page.step === 0 || page.foldersValid

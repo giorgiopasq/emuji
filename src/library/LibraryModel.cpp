@@ -3,6 +3,9 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSaveFile>
 #include <QDir>
 #include <QFile>
 #include <QImage>
@@ -42,6 +45,46 @@ LibraryModel::LibraryModel(QObject *parent)
     , m_covers(new CoverFetcher(this))
 {
     connect(m_covers, &CoverFetcher::coverReady, this, &LibraryModel::onCoverReady);
+}
+
+// Saves/recent.json: {"<system>/<gameId>": msecs}. Lives with the saves, so
+// "Recently played" follows you to other computers.
+QString LibraryModel::recentFile()
+{
+    return Paths::dataRoot() + QStringLiteral("/recent.json");
+}
+
+static QJsonObject readRecent()
+{
+    QFile f(LibraryModel::recentFileForRead());
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+static void writeRecent(const QJsonObject &o)
+{
+    QSaveFile f(LibraryModel::recentFileForRead());
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(o).toJson(QJsonDocument::Compact));
+        f.commit();
+    }
+}
+
+void LibraryModel::markPlayed(const QString &gamePath, const QString &gameId)
+{
+    const SystemDef *sys = SystemCatalog::instance().byExtension(QFileInfo(gamePath).suffix());
+    if (!sys)
+        return;
+    const QString id = gameId.isEmpty() ? QFileInfo(gamePath).completeBaseName() : gameId;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QJsonObject recent = readRecent();
+    recent.insert(sys->id + u'/' + id, now);
+    writeRecent(recent);
+    for (int i = 0; i < m_entries.size(); ++i) {
+        if (m_entries[i].path == gamePath) {
+            m_entries[i].lastPlayed = now;
+            Q_EMIT dataChanged(index(i), index(i), {LastPlayedRole});
+        }
+    }
 }
 
 QVariantList LibraryModel::systems() const
@@ -164,6 +207,7 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case Qt::DisplayRole:
     case TitleRole: return e.title;
     case GameIdRole: return e.gameId;
+    case LastPlayedRole: return e.lastPlayed;
     case PathRole: return e.path;
     case SystemIdRole: return e.systemId;
     case SystemNameRole: return e.systemName;
@@ -187,6 +231,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {DisplayTitleRole, "displayTitle"},
         {CustomCoverRole, "customCover"},
         {GameIdRole, "gameId"},
+        {LastPlayedRole, "lastPlayed"},
     };
 }
 
@@ -241,7 +286,9 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
             if (QDir::cleanPath(dir.absolutePath()) != rootClean)
                 e.gameId = dir.dirName() + QStringLiteral(" - ") + e.title;
         }
+        const QJsonObject recent = readRecent();
         for (Entry &e : found) {
+            e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
             e.resumeImage = resumeImageFor(e.systemId, e.gameId);
             const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
             e.customCover = QFileInfo::exists(custom);
@@ -304,6 +351,17 @@ void LibraryModel::identifyGames(int generation)
             GameIndex index(Paths::dataRoot());
             const auto renames = index.reconcile(identified);
             index.save();
+            if (!renames.isEmpty()) {
+                QJsonObject recent = readRecent();
+                for (const auto &r : renames) {
+                    const QString from = r.systemId + u'/' + r.from;
+                    if (recent.contains(from)) {
+                        recent.insert(r.systemId + u'/' + r.to, recent.value(from));
+                        recent.remove(from);
+                    }
+                }
+                writeRecent(recent);
+            }
             if (!renames.isEmpty())
                 self->applyRenames(renames.size());
         }, Qt::QueuedConnection);
@@ -321,6 +379,9 @@ void LibraryModel::applyRenames(int count)
         e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.gameId));
         e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
     }
+    const QJsonObject recent = readRecent();
+    for (Entry &e : m_entries)
+        e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
     Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
     Q_EMIT gamesRenamed(count);
 }

@@ -106,7 +106,7 @@ Dialog {
                 opacity: 0.7
                 text: qsTr("Double-click a save to load it; right-click for more. The resume point is written every time you close the game.")
             }
-            Button {
+            PillButton {
                 text: qsTr("New save")
                 highlighted: true
                 onClicked: dialog.emulator.saveStateAs(states.newName())

@@ -69,6 +69,11 @@ Things that work for now but should be looked at again later. Newest first.
   serial would be more reliable.
 
 ## UI
+- The app now forces a dark Fusion look instead of following the Plasma
+  theme (0.11). Decide whether to offer a light variant or follow Plasma's
+  colour scheme.
+- System icons are original line drawings; check them against the real
+  consoles' feel without copying their designs.
 - Icon: first version (yellow joystick on a white tile). Check how it
   reads at small sizes in the Plasma panel and task switcher.
 - Saves window: only for the running game. Loading a save from the library

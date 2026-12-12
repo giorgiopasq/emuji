@@ -39,75 +39,90 @@
 <context>
     <name>LibraryPage</name>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="19" />
-        <location filename="../qml/LibraryPage.qml" line="148" />
+        <location filename="../qml/LibraryPage.qml" line="23" />
+        <location filename="../qml/LibraryPage.qml" line="104" />
         <source>Library</source>
         <translation>Bibliothèque</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="52" />
+        <location filename="../qml/LibraryPage.qml" line="105" />
+        <source>Recently played</source>
+        <translation>Joués récemment</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="255" />
         <source>Refresh</source>
         <translation>Actualiser</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="56" />
+        <location filename="../qml/LibraryPage.qml" line="263" />
         <source>Open folder</source>
         <translation>Ouvrir le dossier</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="60" />
+        <location filename="../qml/LibraryPage.qml" line="271" />
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="84" />
+        <location filename="../qml/LibraryPage.qml" line="357" />
+        <source>No games match "%1".</source>
+        <translation>Aucun jeu ne correspond à « %1 ».</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="358" />
+        <source>Games you play will appear here.</source>
+        <translation>Les jeux auxquels vous jouez apparaîtront ici.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="360" />
         <source>No games yet.
 Copy your games into %1 (subfolders are fine), or drop a game onto this window.</source>
         <translation>Aucun jeu pour l'instant.
 Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur cette fenêtre.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="86" />
+        <location filename="../qml/LibraryPage.qml" line="361" />
         <source>No games for this system yet.</source>
         <translation>Aucun jeu pour ce système pour l'instant.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="92" />
+        <location filename="../qml/LibraryPage.qml" line="44" />
         <source>Choose a cover</source>
         <translation>Choisir une jaquette</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="93" />
+        <location filename="../qml/LibraryPage.qml" line="45" />
         <source>Images (*.png *.jpg *.jpeg *.webp *.bmp)</source>
         <translation>Images (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="106" />
+        <location filename="../qml/LibraryPage.qml" line="58" />
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="107" />
+        <location filename="../qml/LibraryPage.qml" line="59" />
         <source>Play from the start</source>
         <translation>Jouer depuis le début</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="110" />
+        <location filename="../qml/LibraryPage.qml" line="62" />
         <source>Choose cover…</source>
         <translation>Choisir la jaquette…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="119" />
+        <location filename="../qml/LibraryPage.qml" line="71" />
         <source>Use the automatic cover</source>
         <translation>Utiliser la jaquette automatique</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="125" />
+        <location filename="../qml/LibraryPage.qml" line="77" />
         <source>Look for the cover again</source>
         <translation>Rechercher à nouveau la jaquette</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="129" />
+        <location filename="../qml/LibraryPage.qml" line="81" />
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
     </message>
@@ -148,7 +163,7 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
 <context>
     <name>Main</name>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="84" />
+        <location filename="../qml/Main.qml" line="107" />
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n jeu renommé reconnu : sauvegardes mises à jour</numerusform>
@@ -156,141 +171,141 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="133" />
+        <location filename="../qml/Main.qml" line="156" />
         <source>This image cannot be used as a cover</source>
         <translation>Cette image ne peut pas servir de jaquette</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="239" />
-        <location filename="../qml/Main.qml" line="258" />
-        <location filename="../qml/Main.qml" line="301" />
+        <location filename="../qml/Main.qml" line="273" />
+        <location filename="../qml/Main.qml" line="292" />
+        <location filename="../qml/Main.qml" line="339" />
         <source>Resume</source>
         <translation>Reprendre</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="240" />
-        <location filename="../qml/Main.qml" line="262" />
-        <location filename="../qml/Main.qml" line="305" />
+        <location filename="../qml/Main.qml" line="274" />
+        <location filename="../qml/Main.qml" line="296" />
+        <location filename="../qml/Main.qml" line="343" />
         <source>Quick save</source>
         <translation>Sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="241" />
-        <location filename="../qml/Main.qml" line="263" />
-        <location filename="../qml/Main.qml" line="306" />
+        <location filename="../qml/Main.qml" line="275" />
+        <location filename="../qml/Main.qml" line="297" />
+        <location filename="../qml/Main.qml" line="344" />
         <source>Load quick save</source>
         <translation>Charger la sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="242" />
-        <location filename="../qml/Main.qml" line="264" />
-        <location filename="../qml/Main.qml" line="307" />
+        <location filename="../qml/Main.qml" line="276" />
+        <location filename="../qml/Main.qml" line="298" />
+        <location filename="../qml/Main.qml" line="345" />
         <source>Saves…</source>
         <translation>Sauvegardes…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="243" />
-        <location filename="../qml/Main.qml" line="265" />
-        <location filename="../qml/Main.qml" line="308" />
+        <location filename="../qml/Main.qml" line="277" />
+        <location filename="../qml/Main.qml" line="299" />
+        <location filename="../qml/Main.qml" line="346" />
         <source>Restart game</source>
         <translation>Redémarrer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="244" />
-        <location filename="../qml/Main.qml" line="268" />
+        <location filename="../qml/Main.qml" line="278" />
+        <location filename="../qml/Main.qml" line="302" />
         <source>Exit full screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="244" />
-        <location filename="../qml/Main.qml" line="268" />
-        <location filename="../qml/Main.qml" line="318" />
+        <location filename="../qml/Main.qml" line="278" />
+        <location filename="../qml/Main.qml" line="302" />
+        <location filename="../qml/Main.qml" line="356" />
         <source>Full screen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="245" />
-        <location filename="../qml/Main.qml" line="286" />
-        <location filename="../qml/Main.qml" line="310" />
+        <location filename="../qml/Main.qml" line="279" />
+        <location filename="../qml/Main.qml" line="320" />
+        <location filename="../qml/Main.qml" line="348" />
         <source>Close game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="258" />
-        <location filename="../qml/Main.qml" line="301" />
+        <location filename="../qml/Main.qml" line="292" />
+        <location filename="../qml/Main.qml" line="339" />
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="272" />
-        <location filename="../qml/Main.qml" line="320" />
+        <location filename="../qml/Main.qml" line="306" />
+        <location filename="../qml/Main.qml" line="358" />
         <source>Integer scaling</source>
         <translation>Mise à l'échelle entière</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="278" />
-        <location filename="../qml/Main.qml" line="326" />
+        <location filename="../qml/Main.qml" line="312" />
+        <location filename="../qml/Main.qml" line="364" />
         <source>Smooth pixels</source>
         <translation>Pixels lissés</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="284" />
-        <location filename="../qml/Main.qml" line="338" />
+        <location filename="../qml/Main.qml" line="318" />
+        <location filename="../qml/Main.qml" line="376" />
         <source>Keyboard controls…</source>
         <translation>Commandes clavier…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="285" />
+        <location filename="../qml/Main.qml" line="319" />
         <source>Settings…</source>
         <translation>Paramètres…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="295" />
+        <location filename="../qml/Main.qml" line="333" />
         <source>&amp;Game</source>
         <translation>&amp;Jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="311" />
+        <location filename="../qml/Main.qml" line="349" />
         <source>Quit Emuji</source>
         <translation>Quitter Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="314" />
+        <location filename="../qml/Main.qml" line="352" />
         <source>&amp;View</source>
         <translation>&amp;Affichage</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="334" />
+        <location filename="../qml/Main.qml" line="372" />
         <source>&amp;Settings</source>
         <translation>&amp;Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="340" />
+        <location filename="../qml/Main.qml" line="378" />
         <source>Download cover art automatically</source>
         <translation>Télécharger automatiquement les jaquettes</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="347" />
+        <location filename="../qml/Main.qml" line="385" />
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="362" />
+        <location filename="../qml/Main.qml" line="400" />
         <source>Folders and language…</source>
         <translation>Dossiers et langue…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="409" />
+        <location filename="../qml/Main.qml" line="447" />
         <source>Downloading the %1 emulator…</source>
         <translation>Téléchargement de l'émulateur %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="422" />
+        <location filename="../qml/Main.qml" line="460" />
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Uniquement la première fois : le jeu démarre dès que tout est prêt.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="426" />
+        <location filename="../qml/Main.qml" line="464" />
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -470,134 +485,142 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
     </message>
 </context>
 <context>
+    <name>SearchField</name>
+    <message>
+        <location filename="../qml/SearchField.qml" line="8" />
+        <source>Search games</source>
+        <translation>Rechercher des jeux</translation>
+    </message>
+</context>
+<context>
     <name>Settings</name>
     <message>
-        <location filename="../src/app/Settings.cpp" line="58" />
+        <location filename="../src/app/Settings.cpp" line="60" />
         <source>Up</source>
         <translation>Haut</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="59" />
+        <location filename="../src/app/Settings.cpp" line="61" />
         <source>Down</source>
         <translation>Bas</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="60" />
+        <location filename="../src/app/Settings.cpp" line="62" />
         <source>Left</source>
         <translation>Gauche</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="61" />
+        <location filename="../src/app/Settings.cpp" line="63" />
         <source>Right</source>
         <translation>Droite</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="64" />
+        <location filename="../src/app/Settings.cpp" line="66" />
         <source>A</source>
         <translation>A</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="63" />
+        <location filename="../src/app/Settings.cpp" line="65" />
         <source>B</source>
         <translation>B</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="66" />
+        <location filename="../src/app/Settings.cpp" line="68" />
         <source>X</source>
         <translation>X</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="65" />
+        <location filename="../src/app/Settings.cpp" line="67" />
         <source>Y</source>
         <translation>Y</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="63" />
+        <location filename="../src/app/Settings.cpp" line="65" />
         <source>Cross ✕</source>
         <translation>Croix ✕</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="64" />
+        <location filename="../src/app/Settings.cpp" line="66" />
         <source>Circle ○</source>
         <translation>Rond ○</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="65" />
+        <location filename="../src/app/Settings.cpp" line="67" />
         <source>Square □</source>
         <translation>Carré □</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="66" />
+        <location filename="../src/app/Settings.cpp" line="68" />
         <source>Triangle △</source>
         <translation>Triangle △</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="67" />
+        <location filename="../src/app/Settings.cpp" line="69" />
         <source>L</source>
         <translation>L</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="67" />
+        <location filename="../src/app/Settings.cpp" line="69" />
         <source>L1</source>
         <translation>L1</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="68" />
+        <location filename="../src/app/Settings.cpp" line="70" />
         <source>R</source>
         <translation>R</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="68" />
+        <location filename="../src/app/Settings.cpp" line="70" />
         <source>R1</source>
         <translation>R1</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="69" />
+        <location filename="../src/app/Settings.cpp" line="71" />
         <source>L2</source>
         <translation>L2</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="70" />
+        <location filename="../src/app/Settings.cpp" line="72" />
         <source>R2</source>
         <translation>R2</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="71" />
+        <location filename="../src/app/Settings.cpp" line="73" />
         <source>L3</source>
         <translation>L3</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="72" />
+        <location filename="../src/app/Settings.cpp" line="74" />
         <source>R3</source>
         <translation>R3</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="73" />
+        <location filename="../src/app/Settings.cpp" line="75" />
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="74" />
+        <location filename="../src/app/Settings.cpp" line="76" />
         <source>Select</source>
         <translation>Select</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="75" />
+        <location filename="../src/app/Settings.cpp" line="77" />
         <source>Fast forward (hold)</source>
         <translation>Avance rapide (maintenir)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="228" />
+        <location filename="../src/app/Settings.cpp" line="240" />
         <source>Nintendo, Sega and others</source>
         <translation>Nintendo, Sega et autres</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="230" />
+        <location filename="../src/app/Settings.cpp" line="242" />
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="244" />
+        <location filename="../src/app/Settings.cpp" line="256" />
         <source>Space</source>
         <translation>Espace</translation>
     </message>
