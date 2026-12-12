@@ -28,7 +28,7 @@ Page {
                 Layout.fillWidth: true
                 elide: Text.ElideMiddle
                 opacity: 0.6
-                text: page.settings.libraryDir
+                text: page.settings.gamesDir
             }
             BusyIndicator {
                 visible: page.library.scanning
@@ -42,7 +42,7 @@ Page {
             }
             ToolButton {
                 text: qsTr("Open folder")
-                onClicked: page.settings.openFolder(page.settings.libraryDir)
+                onClicked: page.settings.openFolder(page.settings.gamesDir)
             }
             ToolButton {
                 text: qsTr("Settings")
@@ -52,7 +52,7 @@ Page {
     }
 
     function rescan() {
-        library.rescan(settings.libraryDir, [settings.saveDir, settings.biosDir])
+        library.rescan(settings.gamesDir)
     }
 
     Component.onCompleted: rescan()
@@ -68,8 +68,8 @@ Page {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         opacity: 0.7
-        text: qsTr("No games yet.\nCopy your games into %1 (any subfolder is fine), or drop a game onto this window.")
-                  .arg(page.settings.libraryDir)
+        text: qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.")
+                  .arg(page.settings.gamesDir)
     }
 
     Menu {

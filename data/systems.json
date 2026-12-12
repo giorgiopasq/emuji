@@ -114,7 +114,8 @@
         "scph101.bin",
         "ps1_rom.bin"
       ],
-      "database": "redump/Sony - PlayStation"
+      "database": "redump/Sony - PlayStation",
+      "biosFolder": "psx"
     },
     {
       "id": "psp",
@@ -138,7 +139,8 @@
         "pcee2"
       ],
       "requiresHwRender": true,
-      "database": "redump/Sony - PlayStation 2"
+      "database": "redump/Sony - PlayStation 2",
+      "biosFolder": "pcsx2"
     },
     {
       "id": "ps3",
@@ -148,7 +150,8 @@
         "rpcs3"
       ],
       "requiresHwRender": true,
-      "database": "redump/Sony - PlayStation 3"
+      "database": "redump/Sony - PlayStation 3",
+      "biosFolder": "rpcs3"
     }
   ]
 }

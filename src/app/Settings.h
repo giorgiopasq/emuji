@@ -23,13 +23,12 @@ class Settings : public QObject {
 
     Q_PROPERTY(bool onboardingDone READ onboardingDone NOTIFY changed)
     Q_PROPERTY(QString language READ language NOTIFY languageChanged)
-    Q_PROPERTY(QString libraryDir READ libraryDir NOTIFY changed)
+    Q_PROPERTY(QString rootDir READ rootDir NOTIFY changed)
+    Q_PROPERTY(QString gamesDir READ gamesDir NOTIFY changed)
     Q_PROPERTY(QString saveDir READ saveDir NOTIFY changed)
-    Q_PROPERTY(bool sameFolder READ sameFolder NOTIFY changed)
     Q_PROPERTY(QString biosDir READ biosDir NOTIFY changed)
     Q_PROPERTY(QVariantList languages READ languages CONSTANT)
-    Q_PROPERTY(QString defaultLibraryDir READ defaultLibraryDir CONSTANT)
-    Q_PROPERTY(QString embeddedSaveFolder READ embeddedSaveFolderName CONSTANT)
+    Q_PROPERTY(QString defaultLocation READ defaultLocation CONSTANT)
     Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
@@ -48,9 +47,10 @@ public:
 
     bool onboardingDone() const;
     QString language() const { return m_language; }
-    QString libraryDir() const;
+    // <root>/Bios, <root>/Games, <root>/Saves
+    QString rootDir() const;
+    QString gamesDir() const;
     QString saveDir() const;
-    bool sameFolder() const;
     QString biosDir() const;
     QVariantList languages() const;
     bool smoothPixels() const;
@@ -69,20 +69,24 @@ public:
     // Keys that keep their fixed meaning (Esc, F11...).
     Q_INVOKABLE bool isReservedKey(int key) const;
     void setAutoCovers(bool on);
-    QString defaultLibraryDir() const;
+    QString defaultLocation() const;
 
     // Switches the UI language immediately ("it", "en").
     Q_INVOKABLE void setLanguage(const QString &code);
     // Saves the folder choice and marks onboarding as done.
-    // sameFolder: saves go to <library>/Emuji, otherwise to saveDir.
-    Q_INVOKABLE bool completeOnboarding(const QString &libraryDir, bool sameFolder, const QString &saveDir);
+    // The Emuji folder for a location the user picked: the location itself if
+    // it already is an Emuji folder (named "Emuji" or holding Games/Saves),
+    // otherwise <location>/Emuji.
+    Q_INVOKABLE QString resolveRoot(const QString &location) const;
+    // Creates the folder structure there and marks onboarding as done.
+    Q_INVOKABLE bool completeOnboarding(const QString &location);
     // Turns a QML folder URL into a local path.
     Q_INVOKABLE QString urlToPath(const QUrl &url) const;
     // Opens a folder in the file manager.
     Q_INVOKABLE void openFolder(const QString &path) const;
 
-    // Folder name used for saves when they live inside the library.
-    static QString embeddedSaveFolderName() { return QStringLiteral("Saves"); }
+    // BIOS subfolders for the emulators that need proprietary firmware.
+    static QStringList biosSubfolders();
 
 Q_SIGNALS:
     void changed();

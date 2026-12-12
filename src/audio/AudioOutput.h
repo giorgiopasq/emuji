@@ -11,7 +11,11 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <memory>
+#include <vector>
+
 struct SDL_AudioStream;
+namespace soundtouch { class SoundTouch; }
 
 namespace emuji {
 
@@ -29,8 +33,9 @@ public:
     double queuedMs() const;
     void clear();
     void setPaused(bool paused);
-    // Playback speed (fast forward plays faster and higher, like a tape).
-    void setSpeed(double speed) { m_speed = speed > 0 ? speed : 1.0; }
+    // Playback speed for fast forward. The sound is time-stretched: faster,
+    // same pitch.
+    void setSpeed(double speed);
 
     // Target latency the pacing aims for.
     static constexpr double kTargetMs = 64.0;
@@ -40,6 +45,10 @@ private:
     double m_sourceRate = 44100.0;
     int m_sourceRateInt = 44100;
     double m_speed = 1.0;
+    std::unique_ptr<soundtouch::SoundTouch> m_stretch;
+    std::vector<float> m_floatIn;
+    std::vector<float> m_floatOut;
+    std::vector<int16_t> m_pcmOut;
 };
 
 } // namespace emuji

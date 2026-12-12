@@ -20,11 +20,11 @@ namespace emuji {
 
 namespace {
 
-const QString kOnboarding = QStringLiteral("onboarding/done");
+// Version 2: one Emuji folder with Bios/Games/Saves. Older setups redo onboarding.
+const QString kOnboarding = QStringLiteral("onboarding/version");
+constexpr int kOnboardingVersion = 2;
+const QString kRoot = QStringLiteral("folders/root");
 const QString kLanguage = QStringLiteral("ui/language");
-const QString kLibrary = QStringLiteral("folders/library");
-const QString kSaves = QStringLiteral("folders/saves");
-const QString kSame = QStringLiteral("folders/sameFolder");
 const QString kSmooth = QStringLiteral("video/smoothPixels");
 const QString kInteger = QStringLiteral("video/integerScaling");
 const QString kCovers = QStringLiteral("library/autoCovers");
@@ -105,33 +105,31 @@ void Settings::applyStartupLanguage()
 
 bool Settings::onboardingDone() const
 {
-    return QSettings().value(kOnboarding, false).toBool();
-}
-
-QString Settings::libraryDir() const
-{
-    return QSettings().value(kLibrary).toString();
-}
-
-bool Settings::sameFolder() const
-{
-    return QSettings().value(kSame, true).toBool();
-}
-
-QString Settings::saveDir() const
-{
     QSettings s;
-    if (s.value(kSame, true).toBool()) {
-        const QString lib = s.value(kLibrary).toString();
-        return lib.isEmpty() ? QString() : QDir(lib).filePath(embeddedSaveFolderName());
-    }
-    return s.value(kSaves).toString();
+    return s.value(kOnboarding, 0).toInt() >= kOnboardingVersion && !s.value(kRoot).toString().isEmpty();
 }
 
-QString Settings::biosDir() const
+QString Settings::rootDir() const
 {
-    const QString lib = libraryDir();
-    return lib.isEmpty() ? QString() : QDir(lib).filePath(QStringLiteral("BIOS"));
+    return QSettings().value(kRoot).toString();
+}
+
+static QString sub(const QString &root, const char *name)
+{
+    return root.isEmpty() ? QString() : QDir(root).filePath(QLatin1String(name));
+}
+
+QString Settings::gamesDir() const { return sub(rootDir(), "Games"); }
+QString Settings::saveDir() const { return sub(rootDir(), "Saves"); }
+QString Settings::biosDir() const { return sub(rootDir(), "Bios"); }
+
+QStringList Settings::biosSubfolders()
+{
+    QStringList list;
+    for (const auto &s : SystemCatalog::instance().systems())
+        if (!s.biosFolder.isEmpty() && !list.contains(s.biosFolder))
+            list << s.biosFolder;
+    return list;
 }
 
 QVariantList Settings::languages() const
@@ -250,9 +248,9 @@ void Settings::resetKeyBindings()
     Q_EMIT keyBindingsChanged();
 }
 
-QString Settings::defaultLibraryDir() const
+QString Settings::defaultLocation() const
 {
-    return QDir(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)).filePath(QStringLiteral("Emuji"));
+    return QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
 }
 
 void Settings::setLanguage(const QString &code)
@@ -295,23 +293,36 @@ void Settings::loadTranslator(const QString &code)
     Q_EMIT keyBindingsChanged(); // labels are translated
 }
 
-bool Settings::completeOnboarding(const QString &libraryDir, bool sameFolder, const QString &saveDir)
+QString Settings::resolveRoot(const QString &location) const
 {
-    if (libraryDir.isEmpty() || (!sameFolder && saveDir.isEmpty()))
+    if (location.isEmpty())
+        return {};
+    const QDir dir(QDir::cleanPath(location));
+    if (dir.dirName() == QLatin1String("Emuji")
+        || (dir.exists(QStringLiteral("Games")) && dir.exists(QStringLiteral("Saves"))))
+        return dir.absolutePath();
+    return dir.filePath(QStringLiteral("Emuji"));
+}
+
+bool Settings::completeOnboarding(const QString &location)
+{
+    const QString root = resolveRoot(location);
+    if (root.isEmpty())
         return false;
-    if (!QDir().mkpath(libraryDir))
+    QDir d;
+    bool ok = d.mkpath(sub(root, "Games")) && d.mkpath(sub(root, "Saves")) && d.mkpath(sub(root, "Bios"));
+    for (const QString &b : biosSubfolders())
+        ok = ok && d.mkpath(QDir(sub(root, "Bios")).filePath(b));
+    if (!ok)
         return false;
     QSettings s;
-    s.setValue(kLibrary, QDir::cleanPath(libraryDir));
-    s.setValue(kSame, sameFolder);
-    if (!sameFolder)
-        s.setValue(kSaves, QDir::cleanPath(saveDir));
+    s.remove(QStringLiteral("folders")); // drop the pre-0.5 layout keys
+    s.setValue(kRoot, root);
     s.setValue(kLanguage, m_language); // keep the choice even if the system language changes later
-    s.setValue(kOnboarding, true);
+    s.setValue(kOnboarding, kOnboardingVersion);
+    s.remove(QStringLiteral("onboarding/done"));
     s.sync();
     applyPaths();
-    QDir().mkpath(biosDir());
-    QDir().mkpath(this->saveDir());
     Q_EMIT changed();
     return true;
 }

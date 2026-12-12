@@ -91,7 +91,7 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng)
     host.onAudio = [&](const int16_t *, size_t n) { audioFrames += n; };
     host.onInputState = [](unsigned, unsigned, unsigned, unsigned) -> int16_t { return 0; };
     core.setHost(host);
-    core.setSystemDirectory(Paths::systemDir());
+    core.setSystemDirectory(Paths::systemDir(*system));
     core.setSaveDirectory(QDir::tempPath());
     core.setOptionOverrides(system->options);
 

@@ -21,8 +21,7 @@ namespace {
 QString resumeImageFor(const QString &systemId, const QString &title)
 {
     // Do not create folders just to look: check the path directly.
-    const QString png = Paths::dataRoot() + QStringLiteral("/states/") + systemId + u'/' + title
-        + QStringLiteral("/auto.png");
+    const QString png = Paths::statePath(systemId, title) + QStringLiteral("/auto.png");
     return QFileInfo::exists(png) ? QUrl::fromLocalFile(png).toString() : QString();
 }
 

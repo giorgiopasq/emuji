@@ -15,17 +15,28 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 1. **Language**: Italian or English. The system language is preselected, and
    switching applies immediately.
-2. **Folders**: choose between two setups:
-   - **one folder for everything**: `<folder>` holds your games (in any
-     subfolder), `<folder>/BIOS` holds the BIOS files and `<folder>/Saves`
-     holds the saves. Sync one folder and you have everything everywhere.
-   - **separate folders**: games (and `BIOS`) in one folder, saves in
-     another.
+2. **Emuji folder**: choose where it goes (default: your home). If the
+   folder you pick is already an Emuji folder (it is named `Emuji`, or it
+   holds `Games` and `Saves`), Emuji uses it as is, so a synced folder works
+   on a second PC.
 
-Cover art download is on by default and can be turned off on the same page.
+   The folder looks like this:
 
-You can change both later from **Settings**. Moving the saves folder does not
-move existing saves.
+   ```
+   Emuji/
+     Bios/      console firmware, one folder per emulator that needs it:
+       psx/       PlayStation (scph5501.bin, …)
+       pcsx2/     PlayStation 2
+       rpcs3/     PlayStation 3
+     Games/     your games, subfolders are fine
+     Saves/     saves and quick saves
+   ```
+
+   Back up the whole folder regularly, or keep it in a synced folder
+   (kDrive, Nextcloud…).
+
+Cover art download is on by default, and can be turned off on the same page
+or from the Settings menu.
 
 ## How it works
 
@@ -89,16 +100,14 @@ retried after 7 days.
 ## Data layout
 
 ```
-<games folder>/            your games, any subfolder
-<games folder>/BIOS/       BIOS / firmware (e.g. scph5501.bin for PlayStation)
-<saves folder>/saves/<system>/           battery saves (.srm)
-<saves folder>/states/<system>/<game>/   auto.state (resume), slot1.state + .png
-~/.local/share/emuji/cores/              optional user cores (not synced)
-~/.config/emuji/emuji.conf               settings
-~/.cache/emuji/                          covers and game databases (re-downloadable)
+Emuji/Bios/<emulator>/                  firmware (the core's system directory)
+Emuji/Games/                            your games
+Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
+Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png
+~/.local/share/emuji/cores/             optional user cores (not synced)
+~/.config/emuji/emuji.conf              settings
+~/.cache/emuji/                         covers and game databases (re-downloadable)
 ```
-
-The saves folder is `<games folder>/Saves` in the one-folder setup.
 
 ## Keys
 
@@ -108,7 +117,7 @@ The saves folder is `<games folder>/Saves` in the one-folder setup.
 | A / B / X / Y | Z / X / S / A | right / bottom / top / left |
 | L / R, L2 / R2, L3 / R3 | Q / W, 1 / 2, 3 / 4 | shoulders, triggers, stick clicks |
 | Start / Select | Enter / Backspace | Start / Select |
-| Fast forward (hold, 4×, sound sped up) | Space | — |
+| Fast forward (hold, 4×, same pitch) | Space | — |
 | Pause menu | Esc | PS / Xbox / Home |
 | Quick save / load | Ctrl+S / Ctrl+L | — |
 | Reset | Ctrl+R | — |
@@ -131,12 +140,12 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
 ```sh
-sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev zlib1g-dev \
+sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev zlib1g-dev libsoundtouch-dev \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.4.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.5.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

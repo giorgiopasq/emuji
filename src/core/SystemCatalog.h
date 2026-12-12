@@ -22,6 +22,7 @@ struct SystemDef {
     QHash<QByteArray, QByteArray> options; // curated core option overrides
     bool requiresHwRender = false;
     QStringList biosAnyOf; // at least one of these must be in the system folder
+    QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
 };
 
@@ -45,18 +46,21 @@ private:
     QList<SystemDef> m_systems;
 };
 
-// Per-user data layout.
-//   saves root (user's choice):  saves/<system>, states/<system>/<game>
-//   BIOS folder (user's choice): <library>/BIOS
-//   app data (XDG, not synced):  ~/.local/share/emuji/cores
+// Per-user data layout:
+//   <Emuji>/Bios/<biosFolder>          firmware, given to the core as its system directory
+//   <Emuji>/Saves/<system>/<game>.srm  battery saves (and core-managed saves)
+//   <Emuji>/Saves/<system>/States/<game>/auto.state, slot1.state + .png
+//   ~/.local/share/emuji/cores         optional user cores (not synced)
 namespace Paths {
 // Set from the user's settings; empty strings mean "use the XDG default".
-void configure(const QString &saveRoot, const QString &biosDir);
+void configure(const QString &saveRoot, const QString &biosRoot);
 QString appDataDir();                                 // ~/.local/share/emuji
-QString dataRoot();                                   // saves root
-QString systemDir();                                  // BIOS / firmware
-QString saveDir(const QString &systemId);             // battery saves
+QString dataRoot();                                   // <Emuji>/Saves
+QString systemDir(const SystemDef &system);           // BIOS folder for this system
+QString saveDir(const QString &systemId);
 QString stateDir(const QString &systemId, const QString &gameId);
+// Same path, without creating it.
+QString statePath(const QString &systemId, const QString &gameId);
 QString userCoreDir();
 } // namespace Paths
 

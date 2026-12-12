@@ -38,6 +38,7 @@ SystemCatalog::SystemCatalog()
             s.options.insert(it.key().toUtf8(), it.value().toString().toUtf8());
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.database = o.value(QStringLiteral("database")).toString();
+        s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
         m_systems << s;
@@ -95,7 +96,7 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
 {
     if (system.biosAnyOf.isEmpty())
         return {};
-    const QDir dir(Paths::systemDir());
+    const QDir dir(Paths::systemDir(system));
     // Be lenient with case: SCPH5501.BIN works too.
     const QStringList entries = dir.entryList(QDir::Files);
     for (const QString &e : entries)
@@ -115,12 +116,12 @@ static QString ensure(const QString &path)
 }
 
 static QString g_saveRoot;
-static QString g_biosDir;
+static QString g_biosRoot;
 
-void configure(const QString &saveRoot, const QString &biosDir)
+void configure(const QString &saveRoot, const QString &biosRoot)
 {
     g_saveRoot = saveRoot;
-    g_biosDir = biosDir;
+    g_biosRoot = biosRoot;
 }
 
 QString appDataDir()
@@ -138,18 +139,22 @@ QString dataRoot()
     return appDataDir();
 }
 
-QString systemDir()
+QString systemDir(const SystemDef &system)
 {
-    if (qEnvironmentVariableIsEmpty("EMUJI_DATA_DIR") && !g_biosDir.isEmpty())
-        return ensure(g_biosDir);
-    return ensure(dataRoot() + QStringLiteral("/system"));
+    QString root;
+    if (qEnvironmentVariableIsEmpty("EMUJI_DATA_DIR") && !g_biosRoot.isEmpty())
+        root = g_biosRoot;
+    else
+        root = dataRoot() + QStringLiteral("/Bios");
+    return ensure(system.biosFolder.isEmpty() ? root : root + u'/' + system.biosFolder);
 }
 
-QString saveDir(const QString &systemId) { return ensure(dataRoot() + QStringLiteral("/saves/") + systemId); }
-QString stateDir(const QString &systemId, const QString &gameId)
+QString saveDir(const QString &systemId) { return ensure(dataRoot() + u'/' + systemId); }
+QString statePath(const QString &systemId, const QString &gameId)
 {
-    return ensure(dataRoot() + QStringLiteral("/states/") + systemId + u'/' + gameId);
+    return dataRoot() + u'/' + systemId + QStringLiteral("/States/") + gameId;
 }
+QString stateDir(const QString &systemId, const QString &gameId) { return ensure(statePath(systemId, gameId)); }
 QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
 
 } // namespace Paths

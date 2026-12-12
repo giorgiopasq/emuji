@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.4.0 LANGUAGES C CXX)
+project(emuji VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,6 +11,8 @@ include(GNUInstallDirs)
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
 find_package(ZLIB REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network)
 qt_standard_project_setup()
 
@@ -82,6 +84,7 @@ qt_add_resources(emuji "emuji_data"
 target_link_libraries(emuji PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
+    PkgConfig::SOUNDTOUCH
     ${EMUJI_SDL_TARGET}
     ${CMAKE_DL_LIBS}
 )
@@ -103,3 +106,8 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libretro-mgba, libretro-snes9x, libretro-nestopia, libretro-desmume")
 set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop")
 include(CPack)
+
+# --- tests (not installed) ---------------------------------------------------
+add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp src/audio/AudioOutput.cpp)
+target_include_directories(audio_stretch_test PRIVATE src)
+target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)

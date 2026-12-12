@@ -287,7 +287,7 @@ void Emulator::threadMain(QString romPath, bool resume)
     };
 
     s.core.setHost(host);
-    s.core.setSystemDirectory(Paths::systemDir());
+    s.core.setSystemDirectory(Paths::systemDir(*s.system));
     s.core.setSaveDirectory(Paths::saveDir(s.system->id));
     s.core.setOptionOverrides(s.system->options);
 

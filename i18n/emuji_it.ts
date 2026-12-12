@@ -61,27 +61,27 @@
     <message>
         <location filename="../qml/LibraryPage.qml" line="71" />
         <source>No games yet.
-Copy your games into %1 (any subfolder is fine), or drop a game onto this window.</source>
+Copy your games into %1 (subfolders are fine), or drop a game onto this window.</source>
         <translation>Ancora nessun gioco.
 Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina un gioco in questa finestra.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="78" />
+        <location filename="../qml/LibraryPage.qml" line="79" />
         <source>Play</source>
         <translation>Gioca</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="79" />
+        <location filename="../qml/LibraryPage.qml" line="80" />
         <source>Play from the start</source>
         <translation>Gioca dall'inizio</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="82" />
+        <location filename="../qml/LibraryPage.qml" line="83" />
         <source>Look for the cover again</source>
         <translation>Cerca di nuovo la copertina</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="86" />
+        <location filename="../qml/LibraryPage.qml" line="87" />
         <source>Show in folder</source>
         <translation>Mostra nella cartella</translation>
     </message>
@@ -123,113 +123,113 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
     <name>Main</name>
     <message>
         <location filename="../qml/Main.qml" line="200" />
-        <location filename="../qml/Main.qml" line="217" />
-        <location filename="../qml/Main.qml" line="257" />
+        <location filename="../qml/Main.qml" line="218" />
+        <location filename="../qml/Main.qml" line="259" />
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="201" />
-        <location filename="../qml/Main.qml" line="221" />
-        <location filename="../qml/Main.qml" line="261" />
+        <location filename="../qml/Main.qml" line="222" />
+        <location filename="../qml/Main.qml" line="263" />
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="202" />
-        <location filename="../qml/Main.qml" line="222" />
-        <location filename="../qml/Main.qml" line="262" />
+        <location filename="../qml/Main.qml" line="223" />
+        <location filename="../qml/Main.qml" line="264" />
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="203" />
-        <location filename="../qml/Main.qml" line="223" />
-        <location filename="../qml/Main.qml" line="263" />
+        <location filename="../qml/Main.qml" line="224" />
+        <location filename="../qml/Main.qml" line="265" />
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="204" />
-        <location filename="../qml/Main.qml" line="226" />
+        <location filename="../qml/Main.qml" line="227" />
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="204" />
-        <location filename="../qml/Main.qml" line="226" />
-        <location filename="../qml/Main.qml" line="272" />
+        <location filename="../qml/Main.qml" line="227" />
+        <location filename="../qml/Main.qml" line="275" />
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="205" />
-        <location filename="../qml/Main.qml" line="244" />
-        <location filename="../qml/Main.qml" line="265" />
+        <location filename="../qml/Main.qml" line="245" />
+        <location filename="../qml/Main.qml" line="267" />
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="217" />
-        <location filename="../qml/Main.qml" line="257" />
+        <location filename="../qml/Main.qml" line="218" />
+        <location filename="../qml/Main.qml" line="259" />
         <source>Pause</source>
         <translation>Pausa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="230" />
-        <location filename="../qml/Main.qml" line="274" />
+        <location filename="../qml/Main.qml" line="231" />
+        <location filename="../qml/Main.qml" line="277" />
         <source>Integer scaling</source>
         <translation>Scala intera</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="236" />
-        <location filename="../qml/Main.qml" line="280" />
+        <location filename="../qml/Main.qml" line="237" />
+        <location filename="../qml/Main.qml" line="283" />
         <source>Smooth pixels</source>
         <translation>Pixel smussati</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="242" />
-        <location filename="../qml/Main.qml" line="291" />
+        <location filename="../qml/Main.qml" line="243" />
+        <location filename="../qml/Main.qml" line="295" />
         <source>Keyboard controls…</source>
         <translation>Comandi da tastiera…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="243" />
+        <location filename="../qml/Main.qml" line="244" />
         <source>Settings…</source>
         <translation>Impostazioni…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="252" />
+        <location filename="../qml/Main.qml" line="253" />
         <source>&amp;Game</source>
         <translation>&amp;Gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="266" />
+        <location filename="../qml/Main.qml" line="268" />
         <source>Quit Emuji</source>
         <translation>Esci da Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="269" />
+        <location filename="../qml/Main.qml" line="271" />
         <source>&amp;View</source>
         <translation>&amp;Visualizza</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="288" />
+        <location filename="../qml/Main.qml" line="291" />
         <source>&amp;Settings</source>
         <translation>&amp;Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="293" />
+        <location filename="../qml/Main.qml" line="297" />
         <source>Download cover art automatically</source>
         <translation>Scarica automaticamente le copertine</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="300" />
+        <location filename="../qml/Main.qml" line="304" />
         <source>Language</source>
         <translation>Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="315" />
+        <location filename="../qml/Main.qml" line="319" />
         <source>Folders and language…</source>
         <translation>Cartelle e lingua…</translation>
     </message>
@@ -237,143 +237,102 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>Onboarding</name>
     <message>
-        <location filename="../qml/Onboarding.qml" line="41" />
-        <source>Choose the games folder</source>
-        <translation>Scegli la cartella dei giochi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="47" />
-        <source>Choose the saves folder</source>
-        <translation>Scegli la cartella dei salvataggi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="58" />
+        <location filename="../qml/Onboarding.qml" line="39" />
         <source>Settings</source>
         <translation>Impostazioni</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="58" />
+        <location filename="../qml/Onboarding.qml" line="39" />
         <source>Welcome to Emuji</source>
         <translation>Benvenuto in Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="67" />
+        <location filename="../qml/Onboarding.qml" line="48" />
         <source>Step 1 of 2 · Language</source>
         <translation>Passo 1 di 2 · Lingua</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="68" />
-        <source>Step 2 of 2 · Where your games and saves live</source>
-        <translation>Passo 2 di 2 · Dove stanno giochi e salvataggi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="99" />
-        <source>One folder for everything</source>
-        <translation>Un'unica cartella per tutto</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="108" />
-        <source>Simplest: sync a single folder (kDrive, Nextcloud…) and you have games and saves everywhere.</source>
-        <translation>La soluzione più semplice: sincronizzi una sola cartella (kDrive, Nextcloud…) e hai giochi e salvataggi ovunque.</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="111" />
-        <source>Games and saves in separate folders</source>
-        <translation>Giochi e salvataggi in cartelle separate</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="120" />
-        <source>Useful when the games sit on a large disk or a NAS and only the saves should be synced.</source>
-        <translation>Utile se i giochi stanno su un disco capiente o su un NAS e vuoi sincronizzare solo i salvataggi.</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="125" />
-        <source>Emuji folder</source>
-        <translation>Cartella di Emuji</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="125" />
-        <source>Games folder</source>
-        <translation>Cartella dei giochi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="134" />
-        <location filename="../qml/Onboarding.qml" line="150" />
+        <location filename="../qml/Onboarding.qml" line="92" />
         <source>Browse…</source>
         <translation>Sfoglia…</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="139" />
-        <source>Saves folder</source>
-        <translation>Cartella dei salvataggi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="146" />
-        <source>Choose a folder</source>
-        <translation>Scegli una cartella</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="163" />
-        <source>Games</source>
-        <translation>Giochi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="164" />
-        <source> (any subfolder)</source>
-        <translation> (anche nelle sottocartelle)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="165" />
-        <source>BIOS</source>
-        <translation>BIOS</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="167" />
-        <source>Saves</source>
-        <translation>Salvataggi</translation>
-    </message>
-    <message>
-        <location filename="../qml/Onboarding.qml" line="172" />
+        <location filename="../qml/Onboarding.qml" line="126" />
         <source>Download cover art automatically</source>
         <translation>Scarica automaticamente le copertine</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="181" />
+        <location filename="../qml/Onboarding.qml" line="135" />
         <source>Games are recognised from their file and the box art comes from the libretro-thumbnails archive.</source>
         <translation>I giochi vengono riconosciuti dal file e le copertine arrivano dall'archivio libretro-thumbnails.</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="188" />
-        <source>Changing the saves folder does not move existing saves: copy them yourself if needed.</source>
-        <translation>Cambiare la cartella dei salvataggi non sposta quelli esistenti: se serve, copiali tu.</translation>
+        <location filename="../qml/Onboarding.qml" line="28" />
+        <source>Where should the Emuji folder go?</source>
+        <translation>Dove vuoi mettere la cartella Emuji?</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="205" />
+        <location filename="../qml/Onboarding.qml" line="49" />
+        <source>Step 2 of 2 · Where Emuji keeps your data</source>
+        <translation>Passo 2 di 2 · Dove Emuji tiene i tuoi dati</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="82" />
+        <source>Choose where to put the Emuji folder. It holds everything that is yours: games, BIOS files and saves.</source>
+        <translation>Scegli dove mettere la cartella Emuji. Contiene tutto ciò che è tuo: giochi, BIOS e salvataggi.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="109" />
+        <source>console firmware, one folder per emulator that needs it (%1)</source>
+        <translation>firmware delle console, una cartella per ogni emulatore che ne ha bisogno (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="112" />
+        <source>your games, subfolders are fine</source>
+        <translation>i tuoi giochi, anche in sottocartelle</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="115" />
+        <source>saves and quick saves</source>
+        <translation>salvataggi e salvataggi rapidi</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="122" />
+        <source>Tip: back up the whole Emuji folder regularly, or put it in a synced folder (kDrive, Nextcloud…): your games and saves will follow you to every computer.</source>
+        <translation>Consiglio: fai regolarmente un backup dell'intera cartella Emuji, oppure mettila in una cartella sincronizzata (kDrive, Nextcloud…): giochi e salvataggi ti seguiranno su ogni computer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="142" />
+        <source>Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here.</source>
+        <translation>Scegliere un'altra cartella non sposta i tuoi dati: sposta tu la cartella Emuji, poi indica qui la sua nuova posizione.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Onboarding.qml" line="159" />
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="211" />
+        <location filename="../qml/Onboarding.qml" line="165" />
         <source>Back</source>
         <translation>Indietro</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="216" />
+        <location filename="../qml/Onboarding.qml" line="170" />
         <source>Next</source>
         <translation>Avanti</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="216" />
+        <location filename="../qml/Onboarding.qml" line="170" />
         <source>Save</source>
         <translation>Salva</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="216" />
+        <location filename="../qml/Onboarding.qml" line="170" />
         <source>Start playing</source>
         <translation>Inizia a giocare</translation>
     </message>
     <message>
-        <location filename="../qml/Onboarding.qml" line="227" />
+        <location filename="../qml/Onboarding.qml" line="181" />
         <source>Could not create the folder. Check the path and the permissions.</source>
         <translation>Impossibile creare la cartella. Controlla il percorso e i permessi.</translation>
     </message>
@@ -466,7 +425,7 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Accelera (tieni premuto)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="182" />
+        <location filename="../src/app/Settings.cpp" line="180" />
         <source>Space</source>
         <translation>Spazio</translation>
     </message>
@@ -474,7 +433,7 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="105" />
+        <location filename="../src/core/SystemCatalog.cpp" line="106" />
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 ha bisogno del BIOS della console. Copia uno di questi file (%2) nella cartella %3</translation>
     </message>

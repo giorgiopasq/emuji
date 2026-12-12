@@ -13,8 +13,8 @@ Things that work for now but should be looked at again later. Newest first.
   "as fast as possible" mode.
 - Keyboard only. There is no controller binding yet; a natural candidate is
   holding a trigger or the right stick button.
-- The sound plays sped up (higher pitch), like a tape. Time-stretching
-  (same pitch) could be an option.
+- The sound is time-stretched with SoundTouch (same pitch). At 4× it is
+  intelligible but choppy; a higher-quality setting could be offered.
 
 ## Cover art
 - Sources are fetched from `raw.githubusercontent.com` (GitHub, US-hosted).
@@ -37,6 +37,17 @@ Things that work for now but should be looked at again later. Newest first.
   the KDE style).
 - Verify the Breeze look and the native KDE folder dialog on Plasma.
 - Changing the saves folder does not migrate existing saves.
+
+## Folders
+- Changing the Emuji folder does not move data: the user moves it by hand.
+- Setups from before 0.5 (separate games/saves folders) go through onboarding
+  again; their old saves are not migrated automatically.
+- BIOS folders follow the user's naming (psx, pcsx2, rpcs3). In phase 4,
+  check where each core actually looks: LRPS2, for example, expects
+  `<system>/pcsx2/bios/`. Adapt the system directory per core rather than
+  asking the user to nest folders.
+- PSP (PPSSPP) needs no BIOS, so it has no Bios subfolder. Nintendo DS can
+  optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
 - Ubuntu 24.04 `libretro-*` cores are old: mGBA 0.10.2 fails jsmolka's ARM

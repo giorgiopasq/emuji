@@ -17,36 +17,17 @@ Page {
     signal cancelled()
 
     property int step: 0
-    property bool sameFolder: true
-    property string libraryDir: ""
-    property string saveDir: ""
+    property string location: ""
+    readonly property string emujiRoot: settings.resolveRoot(location)
+    readonly property bool foldersValid: emujiRoot !== ""
 
-    readonly property string effectiveSaveDir: sameFolder
-        ? (libraryDir !== "" ? libraryDir + "/" + settings.embeddedSaveFolder : "")
-        : saveDir
-    readonly property bool foldersValid: libraryDir !== "" && (sameFolder || saveDir !== "")
-
-    Component.onCompleted: {
-        if (editing) {
-            libraryDir = settings.libraryDir
-            sameFolder = settings.sameFolder
-            saveDir = settings.sameFolder ? "" : settings.saveDir
-        } else {
-            libraryDir = settings.defaultLibraryDir
-        }
-    }
+    Component.onCompleted: location = editing ? settings.rootDir : settings.defaultLocation
 
     FolderDialog {
-        id: libraryDialog
-        title: qsTr("Choose the games folder")
-        currentFolder: "file://" + (page.libraryDir !== "" ? page.libraryDir : page.settings.defaultLibraryDir)
-        onAccepted: page.libraryDir = page.settings.urlToPath(selectedFolder)
-    }
-    FolderDialog {
-        id: saveDialog
-        title: qsTr("Choose the saves folder")
-        currentFolder: "file://" + (page.saveDir !== "" ? page.saveDir : page.libraryDir)
-        onAccepted: page.saveDir = page.settings.urlToPath(selectedFolder)
+        id: locationDialog
+        title: qsTr("Where should the Emuji folder go?")
+        currentFolder: "file://" + (page.location !== "" ? page.location : page.settings.defaultLocation)
+        onAccepted: page.location = page.settings.urlToPath(selectedFolder)
     }
 
     ColumnLayout {
@@ -65,7 +46,7 @@ Page {
             opacity: 0.7
             text: page.step === 0
                 ? qsTr("Step 1 of 2 · Language")
-                : qsTr("Step 2 of 2 · Where your games and saves live")
+                : qsTr("Step 2 of 2 · Where Emuji keeps your data")
         }
 
         StackLayout {
@@ -91,68 +72,29 @@ Page {
                 }
             }
 
-            // --- Step 2: folders ---------------------------------------
+            // --- Step 2: the Emuji folder ------------------------------
             ColumnLayout {
                 spacing: 10
 
-                RadioButton {
-                    text: qsTr("One folder for everything")
-                    checked: page.sameFolder
-                    onClicked: page.sameFolder = true
-                }
                 Label {
                     Layout.fillWidth: true
-                    Layout.leftMargin: 32
                     wrapMode: Text.WordWrap
-                    opacity: 0.7
-                    text: qsTr("Simplest: sync a single folder (kDrive, Nextcloud…) and you have games and saves everywhere.")
+                    text: qsTr("Choose where to put the Emuji folder. It holds everything that is yours: games, BIOS files and saves.")
                 }
-                RadioButton {
-                    text: qsTr("Games and saves in separate folders")
-                    checked: !page.sameFolder
-                    onClicked: page.sameFolder = false
-                }
-                Label {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 32
-                    wrapMode: Text.WordWrap
-                    opacity: 0.7
-                    text: qsTr("Useful when the games sit on a large disk or a NAS and only the saves should be synced.")
-                }
-
-                Item { Layout.preferredHeight: 4 }
-
-                Label { text: page.sameFolder ? qsTr("Emuji folder") : qsTr("Games folder") }
                 RowLayout {
                     Layout.fillWidth: true
                     TextField {
                         Layout.fillWidth: true
-                        text: page.libraryDir
-                        onEditingFinished: page.libraryDir = text
+                        text: page.location
+                        onEditingFinished: page.location = text
                     }
                     Button {
                         text: qsTr("Browse…")
-                        onClicked: libraryDialog.open()
+                        onClicked: locationDialog.open()
                     }
                 }
 
-                Label { visible: !page.sameFolder; text: qsTr("Saves folder") }
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: !page.sameFolder
-                    TextField {
-                        Layout.fillWidth: true
-                        text: page.saveDir
-                        placeholderText: qsTr("Choose a folder")
-                        onEditingFinished: page.saveDir = text
-                    }
-                    Button {
-                        text: qsTr("Browse…")
-                        onClicked: saveDialog.open()
-                    }
-                }
-
-                // What will end up where
+                // What will be created
                 Frame {
                     Layout.fillWidth: true
                     visible: page.foldersValid
@@ -160,14 +102,26 @@ Page {
                         anchors.fill: parent
                         columns: 2
                         columnSpacing: 12
-                        Label { text: qsTr("Games"); opacity: 0.7 }
-                        Label { Layout.fillWidth: true; elide: Text.ElideMiddle; text: page.libraryDir + qsTr(" (any subfolder)") }
-                        Label { text: qsTr("BIOS"); opacity: 0.7 }
-                        Label { Layout.fillWidth: true; elide: Text.ElideMiddle; text: page.libraryDir + "/BIOS" }
-                        Label { text: qsTr("Saves"); opacity: 0.7 }
-                        Label { Layout.fillWidth: true; elide: Text.ElideMiddle; text: page.effectiveSaveDir }
+                        rowSpacing: 4
+                        Label { Layout.columnSpan: 2; text: page.emujiRoot; font.weight: Font.DemiBold; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                        Label { text: "  Bios"; font.family: "monospace" }
+                        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
+                                text: qsTr("console firmware, one folder per emulator that needs it (%1)").arg("psx, pcsx2, rpcs3") }
+                        Label { text: "  Games"; font.family: "monospace" }
+                        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
+                                text: qsTr("your games, subfolders are fine") }
+                        Label { text: "  Saves"; font.family: "monospace" }
+                        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
+                                text: qsTr("saves and quick saves") }
                     }
                 }
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Tip: back up the whole Emuji folder regularly, or put it in a synced folder (kDrive, Nextcloud…): your games and saves will follow you to every computer.")
+                }
+
                 CheckBox {
                     text: qsTr("Download cover art automatically")
                     checked: page.settings.autoCovers
@@ -185,7 +139,7 @@ Page {
                     visible: page.editing
                     wrapMode: Text.WordWrap
                     opacity: 0.7
-                    text: qsTr("Changing the saves folder does not move existing saves: copy them yourself if needed.")
+                    text: qsTr("Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here.")
                 }
             }
         }
@@ -221,7 +175,7 @@ Page {
                         return
                     }
                     errorLabel.text = ""
-                    if (page.settings.completeOnboarding(page.libraryDir, page.sameFolder, page.saveDir))
+                    if (page.settings.completeOnboarding(page.location))
                         page.done()
                     else
                         errorLabel.text = qsTr("Could not create the folder. Check the path and the permissions.")
