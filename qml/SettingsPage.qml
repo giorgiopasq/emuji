@@ -283,6 +283,22 @@ Rectangle {
                             onActivated: (i) => page.settings.pspTextureScale = i + 1
                         }
                     }
+                    SettingRow {
+                        title: qsTr("PSP video sharpening")
+                        description: qsTr("PSP videos are recorded at 480×272 and look blurry when enlarged. This filter makes their edges crisper without adding halos; it also touches the rest of the picture, lightly.")
+                        ComboBox {
+                            width: 220
+                            background: Rectangle {
+                                implicitHeight: 36
+                                radius: Theme.radiusSmall
+                                color: parent.hovered ? Theme.surfaceHover : Theme.background
+                                border.color: parent.visualFocus ? Theme.accent : Theme.border
+                            }
+                            model: [qsTr("Off", "sharpening"), qsTr("Light", "sharpening"), qsTr("Medium", "sharpening"), qsTr("Strong", "sharpening")]
+                            currentIndex: page.settings.pspSharpen
+                            onActivated: (i) => page.settings.pspSharpen = i
+                        }
+                    }
                 }
 
                 // --- Controls ----------------------------------------------

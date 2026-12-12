@@ -170,6 +170,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_gameTitle = gameId;
     m_stateDir = Paths::statePath(system->id, gameId);
     m_systemName = system->name;
+    m_systemId = system->id;
     m_coreName = stem;
     m_keyboardProfile = system->keyboardProfile;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));

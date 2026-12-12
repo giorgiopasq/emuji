@@ -38,6 +38,8 @@ class Settings : public QObject {
     Q_PROPERTY(int pspScale READ pspScale WRITE setPspScale NOTIFY pspScaleChanged)
     // PSP texture upscaling (xBRZ) for text and 2D art: 1 = off, 2..4.
     Q_PROPERTY(int pspTextureScale READ pspTextureScale WRITE setPspTextureScale NOTIFY pspTextureScaleChanged)
+    // Sharpening of the final PSP picture (mostly for videos): 0 off .. 3 strong.
+    Q_PROPERTY(int pspSharpen READ pspSharpen WRITE setPspSharpen NOTIFY pspSharpenChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -77,6 +79,8 @@ public:
     static QString pspResolutionValue(int scale);
     QString appVersion() const;
     int pspTextureScale() const;
+    int pspSharpen() const;
+    void setPspSharpen(int level);
     void setPspTextureScale(int scale);
     QString theme() const;
     void setTheme(const QString &theme);
@@ -123,6 +127,7 @@ Q_SIGNALS:
     void coverSizeChanged();
     void pspScaleChanged();
     void pspTextureScaleChanged();
+    void pspSharpenChanged();
     void themeChanged();
     void keyBindingsChanged();
 

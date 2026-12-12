@@ -61,6 +61,11 @@ controllers and saves.
   `EMUJI_GL=glx|egl` forces one. If no context can be made, the core falls
   back to its own software renderer (PPSSPP: 480×272) and Emuji says so on
   screen, with the reason.
+- **Picture filter**: PSP videos are 480×272 recordings, enlarged with a
+  blur. A shader (`shaders/sharpen.frag`) sharpens the finished picture at
+  the scale of that blur (about half a PSP pixel), clamped to the
+  neighbouring colours so it adds no halos. Settings ▸ Video ▸ PSP video
+  sharpening (default medium); `sharpen_test` renders a frame with it.
 - **Settings**: a settings page (gear in the library, or Settings ▸
   Settings…) with General, Library and folders, Video (including the PSP
   resolution, which applies during a game too), Controls and About. The
@@ -86,7 +91,7 @@ controllers and saves.
 | SNES | snes9x, bsnes | ✅ tested |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
-| PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×) |
+| PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×); video sharpening |
 | PS2, PS3 | pcsx2, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
@@ -238,13 +243,13 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
 ```sh
-sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev zlib1g-dev libsoundtouch-dev \
+sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-shadertools-dev libegl-dev zlib1g-dev libsoundtouch-dev \
   qml6-module-qt5compat-graphicaleffects libqt6svg6 \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.14.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.15.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -253,7 +258,8 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test sharpen_test
+# sharpen_test frame.png 1920 1.6 out.png: a 480x272 frame enlarged and sharpened
 # disc_test tells PSP / PS2 / PS1 discs apart and prints PSP game codes: build/disc_test game.iso
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```

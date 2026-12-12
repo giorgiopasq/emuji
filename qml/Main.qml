@@ -218,6 +218,25 @@ ApplicationWindow {
             smooth: root.settings.smoothPixels
             integerScaling: root.settings.integerScaling
 
+            // PSP sharpening (mostly for videos, which are 480x272 enlarged):
+            // a pass over the finished picture, on the graphics card.
+            readonly property real sharpenAmount: [0, 0.8, 1.6, 2.6][root.settings.pspSharpen]
+            layer.enabled: sharpenAmount > 0 && root.emulator.running && root.emulator.systemId === "psp"
+                           && GraphicsInfo.api !== GraphicsInfo.Software
+            layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio),
+                                       Math.round(height * Screen.devicePixelRatio))
+            layer.smooth: true
+            layer.effect: ShaderEffect {
+                readonly property real dpr: Screen.devicePixelRatio
+                // Width of the picture inside the view (black bars excluded).
+                readonly property real pictureWidth: Math.min(width, height * Math.max(0.1, root.emulator.aspectRatio)) * dpr
+                property vector2d texel: Qt.vector2d(1 / Math.max(1, width * dpr), 1 / Math.max(1, height * dpr))
+                // Half a PSP pixel, in screen pixels: the width of the video's blur.
+                property real radius: Math.max(1, pictureWidth / 480 * 0.5)
+                property real amount: view.sharpenAmount
+                fragmentShader: "qrc:/emuji/shaders/sharpen.frag.qsb"
+            }
+
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }
                 if (event.key === root.settings.fastForwardKey) {
@@ -441,6 +460,23 @@ ApplicationWindow {
                     }
                     onObjectAdded: (index, object) => pspTexMenu.insertItem(index, object)
                     onObjectRemoved: (index, object) => pspTexMenu.removeItem(object)
+                }
+            }
+            Menu {
+                id: pspSharpMenu
+                title: qsTr("PSP video sharpening")
+                Instantiator {
+                    model: [qsTr("Off", "sharpening"), qsTr("Light", "sharpening"), qsTr("Medium", "sharpening"), qsTr("Strong", "sharpening")]
+                    delegate: MenuItem {
+                        required property var modelData
+                        required property int index
+                        text: modelData
+                        checkable: true
+                        checked: root.settings.pspSharpen === index
+                        onTriggered: root.settings.pspSharpen = index
+                    }
+                    onObjectAdded: (index, object) => pspSharpMenu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => pspSharpMenu.removeItem(object)
                 }
             }
             MenuSeparator {}

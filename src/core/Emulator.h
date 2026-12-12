@@ -39,6 +39,7 @@ class Emulator : public QObject {
     Q_PROPERTY(bool vsync READ vsync NOTIFY vsyncChanged)
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
+    Q_PROPERTY(QString systemId READ systemId NOTIFY gameChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
     Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
@@ -91,6 +92,7 @@ public:
     bool vsync() const { return m_vsync; }
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
+    QString systemId() const { return m_systemId; }
     QString coreName() const { return m_coreName; }
     QString keyboardProfile() const { return m_keyboardProfile; }
     double aspectRatio() const { return m_aspect; }
@@ -149,6 +151,7 @@ private:
     double m_aspect = 4.0 / 3.0;
     QString m_gameTitle;
     QString m_systemName;
+    QString m_systemId;
     QString m_coreName;
     QString m_keyboardProfile = QStringLiteral("nintendo");
     QString m_error;

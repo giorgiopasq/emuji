@@ -26,9 +26,12 @@ Things that work for now but should be looked at again later. Newest first.
   and 2D art were the low-res part: they're textures made for 480x272.
   0.14.1 upscales textures with xBRZ (default 3×, setting "PSP text and 2D
   art"). Check the result on real games; xBRZ makes some fonts rounder.
-- PSP videos are 480×272 recordings: they can only be scaled smoothly (PPSSPP
-  already filters them). An optional sharpening/upscaling shader on Emuji's
-  side could help a little.
+- PSP videos are 480×272 recordings. 0.15 sharpens the final picture
+  (default medium); it applies to the whole frame, not only to videos. It
+  could be limited to moments when a video plays if PPSSPP told us, or
+  replaced by a proper upscaler (FSR 1 EASU+RCAS) on a frame captured
+  before Emuji's own scaling. Strong also brings out video compression
+  blocks.
 - Wayland without XWayland uses EGL. The official PPSSPP build initialises
   OpenGL through GLX (GLEW) and fails there; it would need a build with
   `GLEW_EGL=1`, or Vulkan support in Emuji.

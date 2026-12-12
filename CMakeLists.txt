@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.14.2 LANGUAGES C CXX)
+project(emuji VERSION 0.15.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,7 +15,7 @@ find_package(ZLIB REQUIRED)
 find_package(OpenGL REQUIRED COMPONENTS EGL)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network ShaderTools)
 qt_standard_project_setup()
 
 # SDL3 is not packaged on Ubuntu 24.04: by default it is fetched and linked
@@ -65,6 +65,12 @@ qt_add_executable(emuji
     src/library/GameIdentity.cpp src/library/GameIdentity.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
     src/library/LibraryFilter.cpp src/library/LibraryFilter.h
+)
+
+# Shaders for the picture (compiled to .qsb, every graphics API Qt supports).
+qt_add_shaders(emuji "emuji_shaders"
+    PREFIX /emuji
+    FILES shaders/sharpen.frag
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -160,3 +166,6 @@ add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCat
 target_include_directories(disc_test PRIVATE src)
 target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB)
 qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(sharpen_test EXCLUDE_FROM_ALL tests/sharpen_test.cpp)
+target_link_libraries(sharpen_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
+qt_add_shaders(sharpen_test "sharpen_test_shaders" PREFIX /emuji FILES shaders/sharpen.frag)
