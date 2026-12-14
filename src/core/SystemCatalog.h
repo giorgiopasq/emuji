@@ -27,7 +27,7 @@ struct SystemDef {
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
     // Support files the core needs (fonts, compatibility tables), downloaded
     // with it into the app's data — never into the user's Bios folder.
-    QString assets;        // archive path on the libretro asset server, "system/PPSSPP.zip"
+    QString assets;        // support files published with the core in emuji-cores ("PPSSPP.zip")
     QString assetsCheck;   // file that proves they're installed, "PPSSPP/compat.ini"
 };
 

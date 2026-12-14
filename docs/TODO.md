@@ -167,11 +167,13 @@ Things that work for now but should be looked at again later. Newest first.
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
-- Missing cores are downloaded from buildbot.libretro.com (0.7). The host was
-  not reachable from the development sandbox: the download was tested
-  against a local mirror only. Verify on a real network.
-- Downloaded cores are never updated yet; add an update check, plus
-  checksums or signatures (the buildbot publishes none).
+- Missing cores come from emuji-cores (0.17), checked by SHA-256; the
+  buildbot is no longer used. Downloaded cores are never updated yet: each
+  install leaves <library>.json with its version, so an update check can
+  compare it with index.json (ask before replacing a working core).
+- PS3 / PS Vita firmware (decided): Emuji tries to download it from Sony's
+  site; if that fails, it tells the user to put it in Bios/ps3 or Bios/vita.
+- Snes9x is non-commercial only: switch to bsnes before any monetisation.
 - Cores are downloaded only when no core is installed: an old distribution
   core (e.g. Ubuntu's mGBA 0.10.2, the 2015 mednafen_psx) still wins over a
   current download. Consider always preferring current downloaded cores.

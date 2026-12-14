@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - downloads a missing emulator core from the libretro buildbot.
+// Emuji - downloads a missing emulator core.
 //
-// When a game needs a core that is not installed, Emuji fetches the system's
-// preferred core (<stem>_libretro.so.zip from buildbot.libretro.com), unpacks
-// it into ~/.local/share/emuji/cores and starts the game. Cores downloaded
-// there take precedence over the distribution's ones.
+// Emulators come from the emuji-cores repository: built by its CI from
+// pinned sources, listed with their SHA-256 in index.json. When a game needs
+// a core that is not installed, Emuji takes the system's preferred one from
+// that list, checks it, unpacks it into ~/.local/share/emuji/cores (with any
+// support files it needs) and starts the game. Cores there take precedence
+// over the distribution's ones.
 #pragma once
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -58,7 +61,8 @@ Q_SIGNALS:
     void finished(bool ok, const QString &error, const QString &context);
 
 private:
-    void tryNext();
+    void fetchIndex();
+    void fetchCore();
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);
@@ -70,8 +74,7 @@ private:
     QString m_systemName;
     QString m_systemId;
     QString m_context;
-    QStringList m_candidates; // core stems still to try
-    QString m_lastError;
+    QJsonObject m_entry; // the chosen core in index.json
 };
 
 } // namespace emuji

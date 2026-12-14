@@ -2,7 +2,10 @@
 #include "CoreDownloader.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
@@ -22,17 +25,21 @@ namespace emuji {
 
 namespace {
 
-QString buildbotBase()
+// The list of emulators Emuji may download: built and published by the
+// emuji-cores repository from pinned sources (see its README).
+// EMUJI_CORES_INDEX overrides it for tests and mirrors.
+QUrl indexUrl()
 {
-    // Overridable for tests and mirrors.
-    const QString env = qEnvironmentVariable("EMUJI_CORE_URL");
-    return env.isEmpty() ? QStringLiteral("https://buildbot.libretro.com/nightly/linux/x86_64/latest/") : env;
+    const QString env = qEnvironmentVariable("EMUJI_CORES_INDEX");
+    return QUrl(env.isEmpty()
+                    ? QStringLiteral("https://raw.githubusercontent.com/giorgiopasq/emuji-cores/main/index.json")
+                    : env);
 }
 
-QString assetsBase()
+bool sha256Matches(const QByteArray &data, const QString &expected)
 {
-    const QString env = qEnvironmentVariable("EMUJI_ASSETS_URL");
-    return env.isEmpty() ? QStringLiteral("https://buildbot.libretro.com/assets/") : env;
+    return !expected.isEmpty()
+        && QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() == expected.toLatin1().toLower();
 }
 
 template <typename T>
@@ -66,16 +73,48 @@ void CoreDownloader::download(const QString &systemId, const QString &context)
     m_context = context;
     m_systemName = sys->name;
     m_systemId = sys->id;
-    m_candidates = sys->cores;
-    m_lastError.clear();
+    m_entry = {};
     m_busy = true;
     m_progress = -1;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
-    if (SystemCatalog::findCore(*sys).isEmpty())
-        tryNext();
-    else
-        coreReady();
+    fetchIndex();
+}
+
+void CoreDownloader::fetchIndex()
+{
+    qCInfo(lcCoreDl) << "Leggo l'elenco degli emulatori" << indexUrl().toString();
+    m_reply = m_net->get(QNetworkRequest(indexUrl()));
+    connect(m_reply, &QNetworkReply::finished, this, [this] {
+        QNetworkReply *reply = m_reply;
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::OperationCanceledError) {
+            done(false, tr("Download cancelled"));
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            done(false, tr("Could not reach the list of emulators: %1").arg(reply->errorString()));
+            return;
+        }
+        const QJsonObject cores = QJsonDocument::fromJson(reply->readAll()).object().value(u"cores").toObject();
+        const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+        // The system's preferred emulator among those published.
+        for (const QString &id : sys->cores) {
+            const QJsonObject entry = cores.value(id).toObject();
+            if (!entry.isEmpty() && entry.value(u"systems").toVariant().toStringList().contains(m_systemId)) {
+                m_entry = entry;
+                break;
+            }
+        }
+        if (m_entry.isEmpty()) {
+            done(false, tr("No downloadable emulator for %1").arg(m_systemName));
+            return;
+        }
+        if (SystemCatalog::findCore(*sys).isEmpty())
+            fetchCore();
+        else
+            coreReady();
+    });
 }
 
 void CoreDownloader::coreReady()
@@ -89,8 +128,12 @@ void CoreDownloader::coreReady()
 
 void CoreDownloader::fetchAssets()
 {
-    const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
-    const QUrl url(assetsBase() + sys->assets);
+    const QJsonObject assets = m_entry.value(u"assets").toObject();
+    if (assets.isEmpty()) {
+        done(false, tr("Could not download the files %1 needs: %2").arg(m_systemName, tr("not published")));
+        return;
+    }
+    const QUrl url(assets.value(u"url").toString());
     qCInfo(lcCoreDl) << "Scarico i file di supporto" << url.toString();
     m_progress = -1;
     Q_EMIT progressChanged();
@@ -112,13 +155,18 @@ void CoreDownloader::fetchAssets()
             done(false, tr("Could not download the files %1 needs: %2").arg(m_systemName, reply->errorString()));
             return;
         }
+        const QByteArray zip = reply->readAll();
+        if (!sha256Matches(zip, m_entry.value(u"assets").toObject().value(u"sha256").toString())) {
+            done(false, tr("The files %1 needs are damaged: %2").arg(m_systemName, tr("checksum mismatch")));
+            return;
+        }
         // Unpack next to the old copy, then swap: a half-written folder never
         // counts as installed.
         const QString dir = Paths::assetDir(*sys);
         const QString staging = dir + QStringLiteral(".new");
         QDir(staging).removeRecursively();
         QString error;
-        bool ok = unzipTo(reply->readAll(), staging, &error);
+        bool ok = unzipTo(zip, staging, &error);
         // Some mirrors pack the files without their top folder ("compat.ini"
         // instead of "PPSSPP/compat.ini"): put them where the core looks.
         const QFileInfo check(sys->assetsCheck);
@@ -150,22 +198,24 @@ void CoreDownloader::cancel()
         m_reply->abort();
 }
 
-void CoreDownloader::tryNext()
+void CoreDownloader::fetchCore()
 {
-    if (m_candidates.isEmpty()) {
-        done(false, m_lastError.isEmpty() ? tr("No downloadable emulator for %1").arg(m_systemName) : m_lastError);
+    const QJsonObject core = m_entry.value(u"core").toObject();
+    const QString library = m_entry.value(u"library").toString();
+    const QUrl url(core.value(u"url").toString());
+    if (library.isEmpty() || !url.isValid()) {
+        done(false, tr("No downloadable emulator for %1").arg(m_systemName));
         return;
     }
-    const QString stem = m_candidates.takeFirst();
-    const QUrl url(buildbotBase() + stem + QStringLiteral("_libretro.so.zip"));
-    qCInfo(lcCoreDl) << "Scarico" << url.toString();
+    qCInfo(lcCoreDl) << "Scarico" << m_entry.value(u"name").toString() << m_entry.value(u"version").toString()
+                     << url.toString();
 
     m_reply = m_net->get(QNetworkRequest(url));
     connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
         m_progress = total > 0 ? double(got) / double(total) : -1;
         Q_EMIT progressChanged();
     });
-    connect(m_reply, &QNetworkReply::finished, this, [this, stem] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, library] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
         if (reply->error() == QNetworkReply::OperationCanceledError) {
@@ -173,22 +223,21 @@ void CoreDownloader::tryNext()
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
-            m_lastError = tr("Could not download the emulator: %1").arg(reply->errorString());
-            if (reply->error() == QNetworkReply::ContentNotFoundError) {
-                tryNext(); // this core is not on the buildbot, try the next one
-                return;
-            }
-            done(false, m_lastError);
+            done(false, tr("Could not download the emulator: %1").arg(reply->errorString()));
+            return;
+        }
+        const QByteArray zip = reply->readAll();
+        if (!sha256Matches(zip, m_entry.value(u"core").toObject().value(u"sha256").toString())) {
+            done(false, tr("The downloaded emulator is damaged: %1").arg(tr("checksum mismatch")));
             return;
         }
         QString name, error;
-        const QByteArray so = unzipFirst(reply->readAll(), &name, &error);
+        const QByteArray so = unzipFirst(zip, &name, &error);
         if (so.isEmpty() || !so.startsWith("\x7f" "ELF")) {
-            m_lastError = tr("The downloaded emulator is damaged: %1").arg(error);
-            tryNext();
+            done(false, tr("The downloaded emulator is damaged: %1").arg(error));
             return;
         }
-        const QString target = QDir(Paths::userCoreDir()).filePath(stem + QStringLiteral("_libretro.so"));
+        const QString target = QDir(Paths::userCoreDir()).filePath(library);
         QSaveFile out(target);
         if (!out.open(QIODevice::WriteOnly) || out.write(so) != so.size() || !out.commit()) {
             done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
@@ -196,6 +245,15 @@ void CoreDownloader::tryNext()
         }
         QFile::setPermissions(target, QFile::permissions(target) | QFile::ExeOwner | QFile::ExeGroup
                                           | QFile::ExeOther);
+        // What was installed, for future updates.
+        QSaveFile record(target + QStringLiteral(".json"));
+        if (record.open(QIODevice::WriteOnly)) {
+            QJsonObject info{{QStringLiteral("name"), m_entry.value(u"name")},
+                             {QStringLiteral("version"), m_entry.value(u"version")},
+                             {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}};
+            record.write(QJsonDocument(info).toJson());
+            record.commit();
+        }
         qCInfo(lcCoreDl) << "Core installato:" << target;
         coreReady();
     });

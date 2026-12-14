@@ -151,12 +151,12 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
         <translation>Versión de la API de libretro no compatible</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="147"/>
+        <location filename="../src/core/LibretroCore.cpp" line="150"/>
         <source>Could not read %1</source>
         <translation>No se pudo leer %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="157"/>
+        <location filename="../src/core/LibretroCore.cpp" line="160"/>
         <source>The core refused the game (unsupported format or missing BIOS?)</source>
         <translation>El núcleo ha rechazado el juego (¿formato no compatible o falta la BIOS?)</translation>
     </message>
@@ -989,43 +989,64 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>emuji::CoreDownloader</name>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="156"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="110"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="207"/>
         <source>No downloadable emulator for %1</source>
         <translation>No hay ningún emulador descargable para %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="108"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="172"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="92"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="151"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="222"/>
         <source>Download cancelled</source>
         <translation>Descarga cancelada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="112"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="96"/>
+        <source>Could not reach the list of emulators: %1</source>
+        <translation>No se pudo acceder a la lista de emuladores: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="133"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="155"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>No se pudieron descargar los archivos que necesita %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="134"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="133"/>
+        <source>not published</source>
+        <translation>no publicados</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="160"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="182"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Los archivos que necesita %1 están dañados: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="139"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="160"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="231"/>
+        <source>checksum mismatch</source>
+        <translation>la suma de comprobación no coincide</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="187"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>No se pudieron guardar los archivos que necesita %1 en %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="176"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="226"/>
         <source>Could not download the emulator: %1</source>
         <translation>No se pudo descargar el emulador: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="187"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="231"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="237"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>El emulador descargado está dañado: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="194"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="243"/>
         <source>Could not save the emulator in %1</source>
         <translation>No se pudo guardar el emulador en %1</translation>
     </message>

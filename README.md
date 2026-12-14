@@ -109,13 +109,16 @@ Emuji does not use or install RetroArch. Its package *provides*
 `libretro-frontend`, so distribution core packages (`libretro-*`), which
 depend on `retroarch | libretro-frontend`, do not pull RetroArch in.
 
-When a game needs an emulator that is not installed, Emuji downloads the
-system's preferred core from the libretro buildbot
-(`buildbot.libretro.com`), unpacks it into `~/.local/share/emuji/cores` and
-starts the game. This happens only once per system. PPSSPP also needs its
-support files (firmware fonts, compatibility table): they come from the
-libretro asset server (`buildbot.libretro.com/assets/system/PPSSPP.zip`) and
+When a game needs an emulator that is not installed, Emuji downloads it from
+[emuji-cores](https://github.com/giorgiopasq/emuji-cores): emulators built
+by CI from pinned sources, published with their complete source and listed
+with their SHA-256 in `index.json`. Emuji picks the system's preferred one,
+checks the checksum, unpacks it into `~/.local/share/emuji/cores` and starts
+the game. This happens only once per system. No nightly builds: a version
+changes only when it has been tested in Emuji. PPSSPP also needs its support
+files (firmware fonts, compatibility table): they are published with it and
 go into `~/.local/share/emuji/system/psp`, not into your Bios folder.
+`EMUJI_CORES_INDEX` points Emuji at another index (tests, mirrors).
 
 PSP games can be `.iso`, `.cso` (compressed) or an `EBOOT.PBP` (digital
 games, homebrew; the folder name becomes the title), and `.elf`. `.iso` and
@@ -258,7 +261,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.16.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.17.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

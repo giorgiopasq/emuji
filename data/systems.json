@@ -133,7 +133,7 @@
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation Portable",
       "keyboardProfile": "playstation",
-      "assets": "system/PPSSPP.zip",
+      "assets": "PPSSPP.zip",
       "assetsCheck": "PPSSPP/compat.ini",
       "options": {
         "ppsspp_texture_scaling_type": "xbrz",
