@@ -151,9 +151,12 @@ the plain name. Saves made before the clash follow their game to the new name.
 
 ## Multi-disc games
 
-Discs of the same game in the same folder are shown as one game when their
-names differ only by the disc number: `Final Fantasy VII (Europe) (Disc 1).chd`,
-`(Disc 2)`, … ("Disc", "Disk", "CD", "Disco", "Disque"; "Disc 1 of 3" too).
+Discs of the same game are shown as one game when their names differ only
+by the disc number: `Final Fantasy VII (Europe) (Disc 1).chd`, `(Disc 2)`, …
+("Disc", "Disk", "CD", "Disco", "Disque"; "Disc 1 of 3" too; game codes such
+as `[SLES-02965]` are ignored). They can sit in one folder or in a folder
+each (`Final Fantasy IX/Disc 1/…`). PlayStation discs are also matched by
+the game code on the disc, so oddly named files are grouped too.
 Emuji writes a playlist for them in `~/.local/share/emuji/playlists/` and
 starts at disc 1. Change discs from Game → Disc, when the game asks for it.
 The disc in the drive is remembered when you quit, so resuming puts it back.
@@ -163,7 +166,9 @@ PlayStation discs are identified by the game code in SYSTEM.CNF (.cue, .ccd,
 raw .bin, .iso, .pbp). A disc that the Redump database lists as a game of its
 own stays separate even if its file is named "Disc 2": Final Fantasy Origins
 (Europe) is two games, Final Fantasy and Final Fantasy II. The code also gives
-the official title and the right cover. `.chd` files are matched by name only.
+the official title. The code decides which game it is, not which box: a
+region in the file name picks the edition ("Digimon World (Italy)" built
+from a US disc shows the Italian box), otherwise Italy, then Europe, first. `.chd` files are matched by name only.
 
 One memory card (`.srm`) is shared by all discs. If you already played disc 1
 on its own, its memory card is copied to the game's card the first time.
@@ -284,7 +289,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.18.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.18.2_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

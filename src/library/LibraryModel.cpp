@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QJsonDocument>
+#include <QLoggingCategory>
 #include <QJsonObject>
 #include <QSaveFile>
 #include <QDir>
@@ -28,6 +29,8 @@
 #include "core/SystemCatalog.h"
 
 namespace emuji {
+
+Q_LOGGING_CATEGORY(lcLibrary, "emuji.library", QtInfoMsg)
 
 namespace {
 
@@ -284,20 +287,70 @@ void writeIfChanged(const QString &path, const QByteArray &content)
         f.commit();
 }
 
-// A disc that the database lists as a game of its own, though its file is
-// named like part of a set: "Final Fantasy Origins (Disc 2)" is
-// "Final Fantasy Origins - Final Fantasy II (Europe)", a separate game.
-bool isStandaloneDisc(const LibraryModel::Entry &e)
+// "Final Fantasy IX (Europe) (Disc 1) [SLES-02965]" -> "Final Fantasy IX (Europe)":
+// the name shared by every disc of a set.
+QString setName(QString name)
 {
+    if (const QRegularExpressionMatch m = discTag().match(name); m.hasMatch())
+        name.remove(m.capturedStart(), m.capturedLength());
+    // Game codes some collections add to each disc's name.
+    static const QRegularExpression code(QStringLiteral(R"(\s*[\(\[]\s*[A-Z]{4}[-_ ]?\d{3}\.?\d{2}\s*[\)\]])"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    name.remove(code);
+    return name.simplified();
+}
+
+struct DiscInfo {
+    bool standalone = false; // the database lists it as a game of its own
+    int number = 0;          // disc number, 0 if unknown
+    QString setKey;          // what the discs of one set share
+};
+
+// What a disc is, from its file name and, for PlayStation, from the game code
+// on the disc checked against the database (Redump). The database wins:
+// "Final Fantasy Origins (Disc 2)" is "Final Fantasy Origins - Final
+// Fantasy II (Europe)", a separate game, and a disc named "FF9 CD2 [ITA]"
+// is still disc 2 of Final Fantasy IX (Italy).
+DiscInfo discInfo(const LibraryModel::Entry &e)
+{
+    DiscInfo d;
+    if (const QRegularExpressionMatch m = discTag().match(e.title); m.hasMatch()) {
+        d.number = m.captured(1).toInt();
+        d.setKey = setName(e.title).toLower();
+    }
     if (e.systemId != QLatin1String("psx"))
-        return false;
+        return d;
     const QStringList names = CoverFetcher::namesForSerial(e.systemId, disc::ps1Serial(e.path));
     if (names.isEmpty())
-        return false; // unknown: trust the file name
-    for (const QString &n : names)
-        if (discTag().match(n).hasMatch())
-            return false;
-    return true;
+        return d; // unknown: trust the file name
+    int datNumber = -1;
+    QString datSet;
+    for (const QString &n : names) {
+        const QRegularExpressionMatch m = discTag().match(n);
+        if (!m.hasMatch())
+            continue;
+        datSet = setName(n).toLower();
+        const int k = m.captured(1).toInt();
+        datNumber = (datNumber < 0 || datNumber == k) ? k : 0; // US sets share one code
+    }
+    if (datSet.isEmpty()) {
+        d.standalone = true;
+        return d;
+    }
+    d.setKey = datSet;
+    if (d.number == 0 && datNumber > 0)
+        d.number = datNumber;
+    return d;
+}
+
+// The folder a set lives in. Discs kept in a folder each ("Disc 1/",
+// "Final Fantasy IX (Disc 2)/") belong to the folder above.
+QString setFolder(const QString &path)
+{
+    QDir dir = QFileInfo(path).absoluteDir();
+    if (discTag().match(dir.dirName()).hasMatch() && dir.cdUp())
+        return dir.absolutePath();
+    return QFileInfo(path).absolutePath();
 }
 
 // One game per multi-disc set.
@@ -329,20 +382,20 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
                     found.end());
 
     struct Disc { int number; int index; };
-    QHash<QString, QList<Disc>> sets; // system/folder/base -> discs
+    QHash<QString, QList<Disc>> sets; // system/folder/set -> discs
     for (int i = 0; i < found.size(); ++i) {
-        const Entry &e = found.at(i);
+        Entry &e = found[i];
         const SystemDef *sys = SystemCatalog::instance().byId(e.systemId);
         if (!sys || !sys->extensions.contains(QStringLiteral("m3u")))
             continue; // the system's emulators can't take a disc list
-        const QRegularExpressionMatch m = discTag().match(e.title);
-        if (!m.hasMatch() || isStandaloneDisc(e))
+        if (QFileInfo(e.path).suffix().compare(u"m3u", Qt::CaseInsensitive) == 0)
             continue;
-        QString base = e.title;
-        base.remove(m.capturedStart(), m.capturedLength());
-        base = base.simplified();
-        const QString key = e.systemId + u'\n' + QFileInfo(e.path).absolutePath() + u'\n' + base.toLower();
-        sets[key].append({m.captured(1).toInt(), i});
+        const DiscInfo d = discInfo(e);
+        if (d.standalone || d.number <= 0 || d.setKey.isEmpty())
+            continue;
+        const QString key = e.systemId + u'\n' + setFolder(e.path) + u'\n' + d.setKey;
+        sets[key].append({d.number, i});
+        qCInfo(lcLibrary) << "Disco" << d.number << e.path << "->" << d.setKey;
     }
 
     QSet<int> drop;
@@ -355,10 +408,9 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
             continue;
         }
         const Entry &first = found.at(discs.first().index);
-        QString base = first.title;
-        const QRegularExpressionMatch m = discTag().match(base);
-        base.remove(m.capturedStart(), m.capturedLength());
-        base = base.simplified();
+        QString base = setName(first.title);
+        if (base.isEmpty())
+            base = first.title;
 
         Entry g = first;
         g.title = base;

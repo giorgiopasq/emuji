@@ -15,6 +15,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
@@ -33,7 +34,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 3; // 3: PlayStation discs identified by game code
+constexpr int kMatcherVersion = 4; // 3: PlayStation discs by game code; 4: box region by name, links
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -237,7 +238,7 @@ CoverFetcher::CoverFetcher(QObject *parent)
         while (it.hasNext())
             QFile::remove(it.next());
         // PlayStation covers and titles were matched by file name only.
-        if (cached < 3)
+        if (cached < 4)
             QDir(coversDir + QStringLiteral("/psx")).removeRecursively();
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
@@ -394,6 +395,7 @@ void CoverFetcher::identify(Job job)
         const QString file = job.req.lookup.isEmpty() ? job.req.path : job.req.lookup;
         const QFileInfo fi(file);
         QStringList candidates;
+        bool exactMatch = false;
 
         // 1. by hash
         if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes) {
@@ -403,6 +405,7 @@ void CoverFetcher::identify(Job job)
             if (exact.isEmpty() && headerless)
                 exact = index->byCrc.value(headerless);
             if (!exact.isEmpty()) {
+                exactMatch = true; // the dump itself: its own box first
                 candidates << exact;
                 QStringList others = index->byTitle.values(normalizeTitle(exact));
                 others.removeAll(exact);
@@ -415,37 +418,33 @@ void CoverFetcher::identify(Job job)
         if (candidates.isEmpty()) {
             const QString serial = headerSerial(file, job.req.systemId);
             if (!serial.isEmpty()) {
-                QStringList bySerial = index->bySerial.values(serial);
-                std::sort(bySerial.begin(), bySerial.end(),
-                          [](const QString &a, const QString &b) { return preference(a) < preference(b); });
-                bySerial.removeDuplicates();
-                candidates = bySerial;
-                // The archive often lacks one region's box: other editions of
-                // the same title are better than no cover.
-                QStringList others;
-                for (const QString &name : std::as_const(bySerial))
-                    others << index->byTitle.values(normalizeTitle(name));
-                std::sort(others.begin(), others.end(),
-                          [](const QString &a, const QString &b) { return preference(a) < preference(b); });
-                for (const QString &o : std::as_const(others))
-                    if (!candidates.contains(o))
-                        candidates << o;
+                // The code says which game it is; every edition of that game
+                // is a candidate, since the archive often lacks one region's box.
+                QStringList names = index->bySerial.values(serial);
+                for (const QString &name : index->bySerial.values(serial))
+                    names << index->byTitle.values(normalizeTitle(name));
+                names.removeDuplicates();
+                candidates = names;
             }
         }
-        // 3. by name. A region written in the file name ("(USA)") wins over our default order.
-        if (candidates.isEmpty()) {
-            const QString base = fi.completeBaseName();
-            static const QRegularExpression firstTag(QStringLiteral(R"(\([^\)]*\))"));
-            const QString wanted = firstTag.match(base).captured(0);
-            auto score = [&wanted](const QString &name) {
-                return preference(name) - (!wanted.isEmpty() && name.contains(wanted) ? 50 : 0);
-            };
-            QStringList byName = index->byTitle.values(normalizeTitle(base));
-            std::sort(byName.begin(), byName.end(),
-                      [&score](const QString &a, const QString &b) { return score(a) < score(b); });
-            byName.removeDuplicates();
-            candidates = byName;
-        }
+        // 3. by name.
+        if (candidates.isEmpty())
+            candidates = index->byTitle.values(normalizeTitle(fi.completeBaseName()));
+        // Which edition's box: a region written in the file name wins
+        // ("Digimon World (Italy)" made from a US disc keeps the Italian box),
+        // then our default order (Italy, Europe, ...). The disc's own region
+        // only says which game it is.
+        static const QRegularExpression region(QStringLiteral(
+            R"(\((?:[^)]*\b)?(Italy|Europe|USA|Japan|France|Germany|Spain|UK|World)\b[^)]*\))"));
+        const QRegularExpressionMatch r = region.match(fi.completeBaseName());
+        const QString wanted = r.hasMatch() ? u'(' + r.captured(1) : QString();
+        auto score = [&wanted](const QString &name) {
+            return preference(name) - (!wanted.isEmpty() && name.contains(wanted) ? 50 : 0);
+        };
+        if (!exactMatch)
+            std::stable_sort(candidates.begin(), candidates.end(),
+                             [&score](const QString &a, const QString &b) { return score(a) < score(b); });
+        candidates.removeDuplicates();
         job.candidates = candidates;
 
         QMetaObject::invokeMethod(qApp, [self, job, generation] {
@@ -478,6 +477,19 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
         if (generation != m_generation)
             return;
         const QByteArray data = reply->readAll();
+        // The archive keeps some boxes as git links: the file holds the name
+        // of another image ("Final Fantasy VII (Europe).png"). Follow it once.
+        if (reply->error() == QNetworkReply::NoError && !data.startsWith("\x89PNG") && data.size() < 512
+            && data.trimmed().endsWith(".png") && !data.contains('\n') && !job->followed) {
+            QString target = QString::fromUtf8(data.trimmed());
+            target = target.section(u'/', -1);
+            target.chop(4);
+            job->followed = true;
+            job->candidates.insert(job->next, target);
+            fetchNext(job);
+            return;
+        }
+        job->followed = false;
         if (reply->error() == QNetworkReply::NoError && data.startsWith("\x89PNG")) {
             const QString base = coverBase(job->req.systemId, job->req.gameId);
             QDir().mkpath(QFileInfo(base).absolutePath());
@@ -491,8 +503,18 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
             }
         } else if (reply->error() != QNetworkReply::ContentNotFoundError
                    && reply->error() != QNetworkReply::NoError) {
-            // Network trouble: give up for now without remembering a miss.
+            // Network trouble (GitHub limits bursts of downloads): try the
+            // same name again a little later, then give up for now without
+            // remembering a miss.
             qCWarning(lcCovers) << "Copertina non scaricata:" << reply->errorString();
+            if (job->attempts++ < 3) {
+                --job->next;
+                QTimer::singleShot(10000 * job->attempts, this, [this, job, generation] {
+                    if (generation == m_generation)
+                        fetchNext(job);
+                });
+                return;
+            }
             --m_active;
             m_inFlight.remove(job->req.path);
             pump();

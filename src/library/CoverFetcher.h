@@ -75,6 +75,8 @@ private:
         Request req;
         QStringList candidates; // DAT names to try, best first
         int next = 0;
+        int attempts = 0; // network failures so far
+        bool followed = false; // the current name came from a link
     };
 
     void pump();
