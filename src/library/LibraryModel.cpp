@@ -389,8 +389,13 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
                                    [&](const Entry &e) { return listed.contains(QDir::cleanPath(e.path)); }),
                     found.end());
 
-    struct Disc { int number; int index; };
-    QHash<QString, QList<Disc>> sets; // system/folder/set -> discs
+    struct Disc { int number; int index; QString strictKey; };
+    // Discs are matched loosely first: title without region or other tags,
+    // so a disc known to the database ("Final Fantasy VII (Europe)") joins
+    // one that is only known by its file name ("Final Fantasy VII (Disc 1)",
+    // a .chd, a patched disc). Only if that gives two discs with the same
+    // number (two editions in one folder) are they told apart by region.
+    QHash<QString, QList<Disc>> loose; // system/folder/title -> discs
     for (int i = 0; i < found.size(); ++i) {
         Entry &e = found[i];
         const SystemDef *sys = SystemCatalog::instance().byId(e.systemId);
@@ -401,15 +406,32 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
         const DiscInfo d = discInfo(e);
         if (d.standalone || d.number <= 0 || d.setKey.isEmpty())
             continue;
-        const QString key = e.systemId + u'\n' + setFolder(e.path) + u'\n' + d.setKey;
-        sets[key].append({d.number, i});
+        const QString where = e.systemId + u'\n' + setFolder(e.path) + u'\n';
+        QString title = normalizeTitle(d.setKey);
+        if (title.isEmpty())
+            title = d.setKey;
+        loose[where + title].append({d.number, i, where + d.setKey});
         qCInfo(lcLibrary) << "Disco" << d.number << e.path << "->" << d.setKey;
+    }
+    QList<QList<Disc>> sets;
+    for (auto it = loose.cbegin(); it != loose.cend(); ++it) {
+        QSet<int> numbers;
+        for (const Disc &d : it.value())
+            numbers.insert(d.number);
+        if (numbers.size() == it.value().size()) {
+            sets << it.value();
+            continue;
+        }
+        QHash<QString, QList<Disc>> strict;
+        for (const Disc &d : it.value())
+            strict[d.strictKey].append(d);
+        for (auto s = strict.cbegin(); s != strict.cend(); ++s)
+            sets << s.value();
     }
 
     QSet<int> drop;
     QVector<Entry> groups;
-    for (auto it = sets.begin(); it != sets.end(); ++it) {
-        QList<Disc> discs = it.value();
+    for (QList<Disc> &discs : sets) {
         std::sort(discs.begin(), discs.end(), [](const Disc &a, const Disc &b) { return a.number < b.number; });
         if (discs.size() < 2) {
             found[discs.first().index].discNumber = discs.first().number;

@@ -158,6 +158,9 @@ by the disc number: `Final Fantasy VII (Europe) (Disc 1).chd`, `(Disc 2)`, …
 as `[SLES-02965]` are ignored). They can sit in one folder or in a folder
 each (`Final Fantasy IX/Disc 1/…`). PlayStation discs are also matched by
 the game code on the disc, so oddly named files are grouped too.
+Discs are matched by title without region tags, so a disc known by its
+code joins one known only by its name; two editions of the same game in
+one folder (Europe and USA, say) stay apart.
 Emuji writes a playlist for them in `~/.local/share/emuji/playlists/` and
 starts at disc 1. Change discs from Game → Disc, when the game asks for it.
 The disc in the drive is remembered when you quit, so resuming puts it back.
@@ -297,7 +300,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.19.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.19.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
