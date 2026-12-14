@@ -372,6 +372,24 @@ quint32 be32(const QByteArray &b, qsizetype at)
     return qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(b.constData() + at));
 }
 
+// The GameCube / Wii disc header: "gc", "wii" or empty; *id gets the
+// 6-character disc ID when it is readable.
+QString nintendoHeader(const QByteArray &h, QString *id)
+{
+    if (h.size() < 0x20)
+        return {};
+    const QString sys = be32(h, 0x18) == 0x5D1C9EA3u ? QStringLiteral("wii")
+                      : be32(h, 0x1C) == 0xC2339F3Du ? QStringLiteral("gc") : QString();
+    if (!sys.isEmpty() && id) {
+        const QByteArray code = h.left(6);
+        bool ok = true;
+        for (char c : code)
+            ok = ok && QChar::fromLatin1(c).isLetterOrNumber();
+        *id = ok ? QString::fromLatin1(code).toUpper() : QString();
+    }
+    return sys;
+}
+
 // GameCube / Wii discs (Dolphin's formats). Returns "gc", "wii" or empty;
 // *id gets the 6-character disc ID ("GALE01") when the format keeps it
 // readable. The disc header: ID at 0, Wii magic 5D1C9EA3 at 0x18, GameCube
@@ -382,20 +400,7 @@ QString nintendoDisc(const QString &path, QString *id)
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly))
         return {};
-    auto fromHeader = [id](const QByteArray &h) -> QString {
-        if (h.size() < 0x20)
-            return {};
-        const QString sys = be32(h, 0x18) == 0x5D1C9EA3u ? QStringLiteral("wii")
-                          : be32(h, 0x1C) == 0xC2339F3Du ? QStringLiteral("gc") : QString();
-        if (!sys.isEmpty() && id) {
-            const QByteArray code = h.left(6);
-            bool ok = true;
-            for (char c : code)
-                ok = ok && QChar::fromLatin1(c).isLetterOrNumber();
-            *id = ok ? QString::fromLatin1(code).toUpper() : QString();
-        }
-        return sys;
-    };
+    auto fromHeader = [id](const QByteArray &h) { return nintendoHeader(h, id); };
     const QByteArray head = f.read(0x100);
     if (head.startsWith("RVZ\x01") || head.startsWith("WIA\x01")) {
         // Header 2 follows the 0x48-byte header 1: disc type (1 GameCube,
@@ -403,7 +408,7 @@ QString nintendoDisc(const QString &path, QString *id)
         const quint32 type = be32(head, 0x48);
         if (type != 1 && type != 2)
             return {};
-        fromHeader(head.mid(0x58, 0x80));
+        fromHeader(head.mid(0x58, 0x80)); // only for *id: the type says gc or wii
         return type == 2 ? QStringLiteral("wii") : QStringLiteral("gc");
     }
     if (le32(head, 0) == 0xB10BC001u) { // GCZ: sub type 0 GameCube, 1 Wii; data compressed
@@ -453,6 +458,10 @@ QString detectSystem(const QString &path)
     Image img;
     if (track.isEmpty() || !img.open(track))
         return {};
+    // A GameCube or Wii disc packed as .chd: no Nintendo emulator here reads
+    // that format, but it must not be taken for a PlayStation disc either.
+    if (const QString n = nintendoHeader(img.read(0, 0x80), nullptr); !n.isEmpty())
+        return n;
     bool iso = false;
     if (findInRoot(img, "PSP_GAME", &iso).found)
         return QStringLiteral("psp");
