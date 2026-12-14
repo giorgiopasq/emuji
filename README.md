@@ -159,6 +159,12 @@ starts at disc 1. Change discs from Game → Disc, when the game asks for it.
 The disc in the drive is remembered when you quit, so resuming puts it back.
 An `.m3u` playlist of your own also works and hides the files it lists.
 
+PlayStation discs are identified by the game code in SYSTEM.CNF (.cue, .ccd,
+raw .bin, .iso, .pbp). A disc that the Redump database lists as a game of its
+own stays separate even if its file is named "Disc 2": Final Fantasy Origins
+(Europe) is two games, Final Fantasy and Final Fantasy II. The code also gives
+the official title and the right cover. `.chd` files are matched by name only.
+
 One memory card (`.srm`) is shared by all discs. If you already played disc 1
 on its own, its memory card is copied to the game's card the first time.
 Quick saves made on disc 1 alone move to the game; those made on later
@@ -278,7 +284,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.18.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.18.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

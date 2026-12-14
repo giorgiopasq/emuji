@@ -2,7 +2,9 @@
 #include "DiscImage.h"
 
 #include <QFile>
+#include <QDir>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QVector>
 #include <QtEndian>
 
@@ -13,6 +15,7 @@ namespace emuji::disc {
 namespace {
 
 constexpr qint64 kSector = 2048;
+constexpr qint64 kRawSector = 2352;
 
 quint32 le32(const QByteArray &b, qsizetype at)
 {
@@ -56,6 +59,12 @@ public:
             m_index.resize(blocks + 1);
             for (qint64 i = 0; i <= blocks; ++i)
                 m_index[i] = le32(idx, i * 4);
+        } else if (head.left(12) == QByteArray("\0\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\0", 12)) {
+            // Raw CD sectors (.bin): 2352 bytes, user data after a 16-byte
+            // header (mode 1) or 24 (mode 2, PlayStation).
+            m_raw = true;
+            m_rawHeader = head.size() > 15 && head.at(15) == 2 ? 24 : 16;
+            m_total = m_file.size() / kRawSector * kSector;
         } else {
             m_total = m_file.size();
         }
@@ -67,6 +76,22 @@ public:
         if (offset < 0 || length <= 0 || offset >= m_total)
             return {};
         length = qMin(length, m_total - offset);
+        if (m_raw) {
+            QByteArray out;
+            while (length > 0) {
+                const qint64 sector = offset / kSector, inSector = offset % kSector;
+                const qint64 n = qMin(length, kSector - inSector);
+                if (!m_file.seek(sector * kRawSector + m_rawHeader + inSector))
+                    break;
+                const QByteArray part = m_file.read(n);
+                out += part;
+                if (part.size() != n)
+                    break;
+                offset += n;
+                length -= n;
+            }
+            return out;
+        }
         if (!m_cso) {
             m_file.seek(offset);
             return m_file.read(length);
@@ -124,6 +149,8 @@ private:
 
     QFile m_file;
     bool m_cso = false;
+    bool m_raw = false;
+    qint64 m_rawHeader = 0;
     qint64 m_total = 0;
     quint32 m_blockSize = 0;
     int m_version = 0;
@@ -259,6 +286,61 @@ QString pspSerial(const QString &path)
         return withDash(text.left(text.indexOf('|') > 0 ? text.indexOf('|') : 10));
     }
     return {};
+}
+
+namespace {
+
+// The data track of a .cue / .ccd / .m3u, or the file itself.
+QString dataTrack(const QString &path, int depth = 0)
+{
+    const QFileInfo fi(path);
+    const QString ext = fi.suffix().toLower();
+    if (ext == u"ccd")
+        return fi.dir().filePath(fi.completeBaseName() + QStringLiteral(".img"));
+    if (ext != u"cue" && ext != u"m3u")
+        return path;
+    QFile f(path);
+    if (fi.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+"?([^"]+?)"?\s+\S+\s*$)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (ext == u"m3u") {
+            if (line.isEmpty() || line.startsWith(u'#') || depth > 0)
+                continue;
+            return dataTrack(fi.dir().filePath(line), depth + 1);
+        }
+        if (const auto m = fileRe.match(line); m.hasMatch())
+            return fi.dir().filePath(m.captured(1));
+    }
+    return {};
+}
+
+} // namespace
+
+QString ps1Serial(const QString &path)
+{
+    if (QFileInfo(path).suffix().compare(u"pbp", Qt::CaseInsensitive) == 0)
+        return withDash(pbpParam(path, "DISC_ID"));
+
+    const QString track = dataTrack(path);
+    Image img;
+    if (track.isEmpty() || !img.open(track))
+        return {};
+    const Entry cnf = findInRoot(img, "SYSTEM.CNF");
+    if (!cnf.found)
+        return {};
+    // BOOT = cdrom:\SLES_040.34;1
+    const QByteArray text = img.read(qint64(cnf.lba) * kSector, qMin<quint32>(cnf.size, 4096)).toUpper();
+    static const QRegularExpression bootRe(QStringLiteral(R"(BOOT\s*=\s*CDROM:\\?([^;\s]+))"));
+    const auto m = bootRe.match(QString::fromLatin1(text));
+    if (!m.hasMatch())
+        return {};
+    QString exe = m.captured(1).section(u'\\', -1);
+    exe.remove(u'.');
+    exe.replace(u'_', u'-');
+    return withDash(exe.toLatin1());
 }
 
 } // namespace emuji::disc

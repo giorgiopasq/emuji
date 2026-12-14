@@ -24,6 +24,7 @@
 
 #include "CoverFetcher.h"
 #include "GameIdentity.h"
+#include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
 
 namespace emuji {
@@ -283,6 +284,22 @@ void writeIfChanged(const QString &path, const QByteArray &content)
         f.commit();
 }
 
+// A disc that the database lists as a game of its own, though its file is
+// named like part of a set: "Final Fantasy Origins (Disc 2)" is
+// "Final Fantasy Origins - Final Fantasy II (Europe)", a separate game.
+bool isStandaloneDisc(const LibraryModel::Entry &e)
+{
+    if (e.systemId != QLatin1String("psx"))
+        return false;
+    const QStringList names = CoverFetcher::namesForSerial(e.systemId, disc::ps1Serial(e.path));
+    if (names.isEmpty())
+        return false; // unknown: trust the file name
+    for (const QString &n : names)
+        if (discTag().match(n).hasMatch())
+            return false;
+    return true;
+}
+
 // One game per multi-disc set.
 // - A playlist (.m3u) the user keeps in the Games folder is the game; the
 //   discs it lists are hidden.
@@ -319,7 +336,7 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
         if (!sys || !sys->extensions.contains(QStringLiteral("m3u")))
             continue; // the system's emulators can't take a disc list
         const QRegularExpressionMatch m = discTag().match(e.title);
-        if (!m.hasMatch())
+        if (!m.hasMatch() || isStandaloneDisc(e))
             continue;
         QString base = e.title;
         base.remove(m.capturedStart(), m.capturedLength());

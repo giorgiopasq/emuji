@@ -129,8 +129,10 @@ Things that work for now but should be looked at again later. Newest first.
   iNES header).
 - Nintendo DS covers were missing for large or trimmed dumps (fixed in 0.4.0
   via the header game code). Verify on a real library.
-- Disc images (PS1) are matched by name only. Redump identification by
-  serial would be more reliable.
+- PS1 discs are identified by the game code in SYSTEM.CNF (0.18.1), except
+  .chd (needs a CHD reader, e.g. libchdr). A set is split by the database
+  only once psx.dat is cached: on the very first scan it may be grouped
+  by name until the next scan.
 - Multi-disc games (0.18): grouped by name, disc control via libretro's
   disk-control interface. Tested only with a fake core; verify with
   SwanStation and real discs (disc swap mid-game, resume on disc 2+).

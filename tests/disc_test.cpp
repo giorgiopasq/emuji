@@ -14,7 +14,7 @@ int main(int argc, char **argv)
         const QString path = QString::fromLocal8Bit(argv[i]);
         const emuji::SystemDef *s = emuji::SystemCatalog::instance().forFile(path);
         out << path.section(u'/', -2) << " -> disc=" << emuji::disc::detectSystem(path)
-            << " serial=" << emuji::disc::pspSerial(path) << " system=" << (s ? s->id : QStringLiteral("-"))
+            << " serial=" << emuji::disc::pspSerial(path) << " ps1=" << emuji::disc::ps1Serial(path) << " system=" << (s ? s->id : QStringLiteral("-"))
             << Qt::endl;
     }
     return 0;

@@ -49,6 +49,10 @@ public:
     // Official title from a previous identification, or empty.
     static QString cachedTitle(const QString &systemId, const QString &gameId);
 
+    // Database names for a game code, from the cached DAT (empty if the
+    // DAT has not been downloaded yet).
+    static QStringList namesForSerial(const QString &systemId, const QString &serial);
+
     void request(const Request &r);
     // Forgets any cached result for this game and looks it up again.
     void retry(const Request &r);

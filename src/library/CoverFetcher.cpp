@@ -33,7 +33,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 2;
+constexpr int kMatcherVersion = 3; // 3: PlayStation discs identified by game code
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -165,6 +165,8 @@ QString headerSerial(const QString &path, const QString &systemId)
 {
     if (systemId == QLatin1String("psp"))
         return disc::pspSerial(path); // printed on the disc: "ULES-00151"
+    if (systemId == QLatin1String("psx"))
+        return disc::ps1Serial(path); // from SYSTEM.CNF: "SLES-04034"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;
@@ -234,6 +236,9 @@ CoverFetcher::CoverFetcher(QObject *parent)
         QDirIterator it(coversDir, {QStringLiteral("*.none")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext())
             QFile::remove(it.next());
+        // PlayStation covers and titles were matched by file name only.
+        if (cached < 3)
+            QDir(coversDir + QStringLiteral("/psx")).removeRecursively();
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
             versionFile.write(QByteArray::number(kMatcherVersion));
@@ -243,6 +248,27 @@ CoverFetcher::CoverFetcher(QObject *parent)
 }
 
 CoverFetcher::~CoverFetcher() = default;
+
+QStringList CoverFetcher::namesForSerial(const QString &systemId, const QString &serial)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(systemId);
+    if (!sys || serial.isEmpty())
+        return {};
+    struct Cached { QDateTime modified; std::shared_ptr<const Index> index; };
+    static QHash<QString, Cached> cache;
+    const QFileInfo fi(datPath(*sys));
+    if (!fi.exists())
+        return {};
+    Cached &c = cache[systemId];
+    if (!c.index || c.modified != fi.lastModified()) {
+        QFile f(fi.absoluteFilePath());
+        if (!f.open(QIODevice::ReadOnly))
+            return {};
+        c.index = parseDat(f.readAll());
+        c.modified = fi.lastModified();
+    }
+    return c.index->bySerial.values(serial.toUpper());
+}
 
 QString CoverFetcher::cachedCover(const QString &systemId, const QString &gameId)
 {
