@@ -148,8 +148,8 @@ Things that work for now but should be looked at again later. Newest first.
   shape because most libretro scans are US; PAL boxes are fitted inside.
 - System icons are original line drawings; check them against the real
   consoles' feel without copying their designs.
-- Icon: first version (yellow joystick on a white tile). Check how it
-  reads at small sizes in the Plasma panel and task switcher.
+- Icon: a play sign made of cyan pixels with one orange pixel set free
+  (chosen December 2026). Check it in the Plasma panel and task switcher.
 - Saves window: only for the running game. Loading a save from the library
   (before starting the game) would be handy.
 - French, German and Spanish were translated without review by a native

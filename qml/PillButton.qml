@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - rounded button; `highlighted` makes it the yellow main action.
+// Emuji - rounded button; `highlighted` makes it the cyan main action.
 import QtQuick
 import QtQuick.Controls
 

@@ -150,7 +150,7 @@ Rectangle {
                     width: 3
                     height: 18
                     radius: 2
-                    color: Theme.accent
+                    color: Theme.accent2
                 }
 
                 RowLayout {
