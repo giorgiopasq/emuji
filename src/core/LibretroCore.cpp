@@ -120,14 +120,17 @@ bool LibretroCore::load(const QString &corePath, QString *error)
     m_coreInfo.needFullpath = info.need_fullpath;
     m_coreInfo.blockExtract = info.block_extract;
 
+    // Same order as RetroArch: environment, init, then the other callbacks.
+    // The API allows them before init too, but some cores (Mesen) build the
+    // objects those setters use in retro_init and crash otherwise.
     m_api.set_environment(&LibretroCore::envCallback);
+    m_api.init();
     m_api.set_video_refresh(&LibretroCore::videoCallback);
     m_api.set_audio_sample(&LibretroCore::audioSampleCallback);
     m_api.set_audio_sample_batch(&LibretroCore::audioBatchCallback);
     m_api.set_input_poll(&LibretroCore::inputPollCallback);
     m_api.set_input_state(&LibretroCore::inputStateCallback);
 
-    m_api.init();
     m_initialized = true;
     qCInfo(lcCore) << "Core caricato:" << m_coreInfo.libraryName << m_coreInfo.libraryVersion;
     return true;
