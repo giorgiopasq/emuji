@@ -175,8 +175,12 @@ the edition ("Digimon World (Italy)"); otherwise a European disc shows its
 own edition's box, and a US or Japanese disc (often a translated copy)
 shows the Italian, then European, box.
 Where the archive has the wrong picture under a name (all four "Final
-Fantasy IX (Italy)" boxes are the US art), `data/cover-fixes.json` points
-Emuji to another edition's box. `.chd` files are matched by name only.
+Fantasy IX (Italy)" boxes are the US art), a list of fixes points Emuji to
+another edition's box. The list is `covers/fixes.json` in
+[emuji-cores](https://github.com/giorgiopasq/emuji-cores), downloaded at most
+once a day (`EMUJI_COVER_FIXES` to use another); `data/cover-fixes.json` is
+the copy for the first start. When it changes, the boxes of that system are
+downloaded again (custom covers are kept). `.chd` files are matched by name only.
 
 One memory card (`.srm`) is shared by all discs. If you already played disc 1
 on its own, its memory card is copied to the game's card the first time.
@@ -304,7 +308,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.19.3_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.19.4_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

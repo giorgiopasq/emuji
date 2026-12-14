@@ -61,6 +61,9 @@ public:
 Q_SIGNALS:
     // coverPath empty: no cover found. title: official name (may be empty).
     void coverReady(const QString &gamePath, const QString &coverPath, const QString &title);
+    // The list of wrong boxes changed for these systems: their cached covers
+    // were removed and should be requested again.
+    void fixesChanged(const QStringList &systems);
 
 public:
     // Parsed DAT: hash -> name, normalized title -> names.
@@ -80,6 +83,7 @@ private:
     };
 
     void pump();
+    void updateCoverFixes();
     void ensureIndex(const QString &systemId);
     void identify(Job job);
     void fetchNext(std::shared_ptr<Job> job);

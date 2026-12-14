@@ -108,15 +108,38 @@ std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
     return index;
 }
 
-// Known mistakes of the thumbnail archive (data/cover-fixes.json):
+// Known mistakes of the thumbnail archive. The list lives in the emuji-cores
+// repository (covers/fixes.json) so that a fix needs no new release; a copy
+// ships with Emuji (data/cover-fixes.json) for the first start and offline.
+const QString kCoverFixesUrl =
+    QStringLiteral("https://raw.githubusercontent.com/giorgiopasq/emuji-cores/main/covers/fixes.json");
+
+QString coverFixesCache()
+{
+    return cacheRoot() + QStringLiteral("/cover-fixes.json");
+}
+
+QJsonObject readFixes(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(f.readAll()).object();
+}
+
+QJsonObject &coverFixes()
+{
+    static QJsonObject fixes = [] {
+        QJsonObject cached = readFixes(coverFixesCache());
+        return cached.isEmpty() ? readFixes(QStringLiteral(":/emuji/data/cover-fixes.json")) : cached;
+    }();
+    return fixes;
+}
+
 // "Final Fantasy IX (Italy) (Disc 2)" -> "Final Fantasy IX (Europe) (Disc 2)".
 QString fixedBoxName(const QString &systemId, const QString &name)
 {
-    static const QJsonObject fixes = [] {
-        QFile f(QStringLiteral(":/emuji/data/cover-fixes.json"));
-        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-    }();
-    const QJsonObject sys = fixes.value(systemId).toObject();
+    const QJsonObject sys = coverFixes().value(systemId).toObject();
     for (auto it = sys.constBegin(); it != sys.constEnd(); ++it) {
         const QString &bad = it.key();
         if (name == bad || name.startsWith(bad + QStringLiteral(" (")))
@@ -265,6 +288,51 @@ CoverFetcher::CoverFetcher(QObject *parent)
     }
     m_net->setTransferTimeout(20000);
     m_net->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+    updateCoverFixes();
+}
+
+void CoverFetcher::updateCoverFixes()
+{
+    if (fresh(coverFixesCache(), 1))
+        return;
+    const QUrl url(qEnvironmentVariable("EMUJI_COVER_FIXES", kCoverFixesUrl));
+    QNetworkReply *reply = m_net->get(QNetworkRequest(url));
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const QByteArray data = reply->readAll();
+        const QJsonObject fresh = QJsonDocument::fromJson(data).object();
+        if (reply->error() != QNetworkReply::NoError || fresh.isEmpty()) {
+            qCInfo(lcCovers) << "Elenco delle correzioni copertine non aggiornato:" << reply->errorString();
+            return;
+        }
+        // Systems whose fixes changed: their cached boxes may be the wrong
+        // ones, so they are downloaded again (custom covers are elsewhere).
+        QStringList changed;
+        QJsonObject &current = coverFixes();
+        QStringList systems = fresh.keys() + current.keys();
+        systems.removeDuplicates();
+        for (const QString &sys : std::as_const(systems)) {
+            if (sys.startsWith(u'_') || sys == u"version")
+                continue;
+            if (fresh.value(sys) != current.value(sys))
+                changed << sys;
+        }
+        for (const QString &sys : std::as_const(changed)) {
+            QDirIterator it(cacheRoot() + QStringLiteral("/covers/") + sys,
+                            {QStringLiteral("*.png"), QStringLiteral("*.title"), QStringLiteral("*.none")}, QDir::Files);
+            while (it.hasNext())
+                QFile::remove(it.next());
+        }
+        current = fresh;
+        QDir().mkpath(cacheRoot());
+        QSaveFile out(coverFixesCache());
+        if (out.open(QIODevice::WriteOnly) && out.write(data) == data.size())
+            out.commit();
+        if (!changed.isEmpty()) {
+            qCInfo(lcCovers) << "Correzioni copertine aggiornate per" << changed;
+            Q_EMIT fixesChanged(changed);
+        }
+    });
 }
 
 CoverFetcher::~CoverFetcher() = default;

@@ -53,6 +53,16 @@ LibraryModel::LibraryModel(QObject *parent)
     , m_covers(new CoverFetcher(this))
 {
     connect(m_covers, &CoverFetcher::coverReady, this, &LibraryModel::onCoverReady);
+    connect(m_covers, &CoverFetcher::fixesChanged, this, [this](const QStringList &systems) {
+        for (int i = 0; i < m_entries.size(); ++i) {
+            Entry &e = m_entries[i];
+            if (!systems.contains(e.systemId) || e.customCover)
+                continue;
+            e.cover.clear();
+            Q_EMIT dataChanged(index(i), index(i), {CoverRole});
+            m_covers->request({e.path, e.systemId, e.gameId, e.identityPath});
+        }
+    });
 }
 
 // Saves/recent.json: {"<system>/<gameId>": msecs}. Lives with the saves, so
