@@ -189,6 +189,23 @@ Rectangle {
                             onActivated: (i) => page.settings.theme = codes[i]
                         }
                     }
+                    SettingRow {
+                        title: qsTr("When you open a game you left")
+                        description: qsTr("Emuji keeps where you left each game. It is never offered if the game files changed since.")
+                        ComboBox {
+                            width: 220
+                            background: Rectangle {
+                                implicitHeight: 36
+                                radius: Theme.radiusSmall
+                                color: parent.hovered ? Theme.surfaceHover : Theme.background
+                                border.color: parent.visualFocus ? Theme.accent : Theme.border
+                            }
+                            readonly property var codes: ["ask", "always", "never"]
+                            model: [qsTr("Ask"), qsTr("Always resume"), qsTr("Always start over")]
+                            currentIndex: codes.indexOf(page.settings.resumeBehavior)
+                            onActivated: (i) => page.settings.resumeBehavior = codes[i]
+                        }
+                    }
                 }
 
                 // --- Library and folders ---------------------------------

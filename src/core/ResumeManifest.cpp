@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ResumeManifest.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QSet>
+
+namespace emuji::resume {
+
+namespace {
+
+constexpr int kVersion = 1;
+constexpr int kMaxDepth = 4;     // .m3u -> .cue -> .bin is depth 2
+constexpr qint64 kMaxList = 256 * 1024; // larger "playlists" aren't ours to parse
+
+// Files named inside a .m3u / .cue / .ccd, as absolute paths.
+QStringList referenced(const QString &path)
+{
+    const QFileInfo fi(path);
+    const QString ext = fi.suffix().toLower();
+    const QDir dir = fi.absoluteDir();
+    QStringList out;
+    if (ext == u"ccd") {
+        // CloneCD: the image and subchannel data share the base name.
+        for (const char *s : {".img", ".sub"})
+            out << dir.filePath(fi.completeBaseName() + QLatin1String(s));
+        return out;
+    }
+    if (ext != u"m3u" && ext != u"cue")
+        return out;
+    QFile f(path);
+    if (fi.size() > kMaxList || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return out;
+    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+(?:"([^"]+)"|(\S+))\s+\S+\s*$)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (ext == u"m3u") {
+            if (line.isEmpty() || line.startsWith(u'#'))
+                continue;
+            out << QDir::cleanPath(dir.absoluteFilePath(line.section(u'|', 0, 0)));
+        } else if (const auto m = fileRe.match(line); m.hasMatch()) {
+            const QString name = m.captured(1).isEmpty() ? m.captured(2) : m.captured(1);
+            out << QDir::cleanPath(dir.absoluteFilePath(name));
+        }
+    }
+    return out;
+}
+
+void collect(const QString &path, int depth, QStringList &out, QSet<QString> &seen)
+{
+    const QString clean = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    if (seen.contains(clean))
+        return;
+    seen.insert(clean);
+    out << clean;
+    // Subchannel data next to a disc image changes how it plays (LibCrypt).
+    const QFileInfo fi(clean);
+    for (const char *s : {".sbi", ".sub", ".SBI", ".SUB"}) {
+        const QString side = fi.absoluteDir().filePath(fi.completeBaseName() + QLatin1String(s));
+        if (side != clean && QFileInfo::exists(side) && !seen.contains(side)) {
+            seen.insert(side);
+            out << side;
+        }
+    }
+    if (depth >= kMaxDepth)
+        return;
+    for (const QString &r : referenced(clean))
+        collect(r, depth + 1, out, seen);
+}
+
+QJsonArray describe(const QString &launched)
+{
+    const QDir base = QFileInfo(launched).absoluteDir();
+    QJsonArray files;
+    for (const QString &f : gameFiles(launched)) {
+        const QFileInfo fi(f);
+        QJsonObject o;
+        o.insert(QStringLiteral("path"), base.relativeFilePath(f));
+        // A missing file is recorded too: if it appears later, the game changed.
+        o.insert(QStringLiteral("size"), fi.exists() ? double(fi.size()) : -1.0);
+        o.insert(QStringLiteral("mtime"), fi.exists() ? double(fi.lastModified().toMSecsSinceEpoch()) : -1.0);
+        files.append(o);
+    }
+    return files;
+}
+
+} // namespace
+
+QStringList gameFiles(const QString &launched)
+{
+    QStringList out;
+    QSet<QString> seen;
+    collect(launched, 0, out, seen);
+    return out;
+}
+
+QByteArray build(const QString &launched)
+{
+    QJsonObject root;
+    root.insert(QStringLiteral("version"), kVersion);
+    root.insert(QStringLiteral("files"), describe(launched));
+    return QJsonDocument(root).toJson(QJsonDocument::Indented);
+}
+
+Status check(const QString &stateDir, const QString &launched)
+{
+    if (!QFileInfo::exists(statePath(stateDir)))
+        return Status::None;
+    QFile f(manifestPath(stateDir));
+    if (!f.open(QIODevice::ReadOnly))
+        return Status::Changed;
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    if (root.value(QStringLiteral("version")).toInt() != kVersion)
+        return Status::Changed;
+    return root.value(QStringLiteral("files")).toArray() == describe(launched) ? Status::Valid : Status::Changed;
+}
+
+QString statePath(const QString &stateDir)
+{
+    return QDir(stateDir).filePath(QStringLiteral("auto.state"));
+}
+
+QString manifestPath(const QString &stateDir)
+{
+    return QDir(stateDir).filePath(QStringLiteral("auto.manifest"));
+}
+
+} // namespace emuji::resume

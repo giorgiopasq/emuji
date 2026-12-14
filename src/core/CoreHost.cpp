@@ -31,6 +31,7 @@
 
 #include "Ipc.h"
 #include "LibretroCore.h"
+#include "ResumeManifest.h"
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
 #include "input/InputManager.h"
@@ -310,7 +311,7 @@ int Host::run(const QStringList &args)
         return i >= 0 && i + 1 < args.size() ? args.at(i + 1) : QString();
     };
     const QString romPath = arg("--rom");
-    const bool resume = args.contains(QStringLiteral("--resume"));
+    const bool wantResume = args.contains(QStringLiteral("--resume"));
     m_system = SystemCatalog::instance().byId(arg("--system"));
     m_stateDir = arg("--state-dir");
     m_sramPath = arg("--sram");
@@ -365,12 +366,18 @@ int Host::run(const QStringList &args)
     }
     // Multi-disc game resumed: start on the disc that was in the console,
     // or the saved state would wake up with the wrong disc inserted.
-    if (resume)
+    if (wantResume && resume::check(m_stateDir, romPath) == resume::Status::Valid)
         m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
+    const int errorsBefore = m_core.loggedErrors();
     if (!m_core.loadGame(romPath, &error)) {
         sendText(ipc::Msg::Error, error);
         return 1;
     }
+    // The core complained while loading (missing track, bad BIOS...): what
+    // runs may not be the game, so don't keep a resume point of it.
+    const bool loadedWithErrors = m_core.loggedErrors() > errorsBefore;
+    if (loadedWithErrors)
+        qCWarning(lcHost) << "Il core ha segnalato errori durante il caricamento: nessun punto di ripresa alla chiusura";
     sendDiscs();
 
     m_lastSram = readFile(m_sramPath);
@@ -398,8 +405,13 @@ int Host::run(const QStringList &args)
         send(p);
     }
 
-    const QString autoState = QDir(m_stateDir).filePath(QStringLiteral("auto.state"));
-    if (resume && QFileInfo::exists(autoState)) {
+    const QString autoState = resume::statePath(m_stateDir);
+    // The app already checked the manifest; check again here, so that no
+    // caller (tests, a stale command line) can load a state into other files.
+    const resume::Status resumeStatus = wantResume ? resume::check(m_stateDir, romPath) : resume::Status::None;
+    if (resumeStatus == resume::Status::Changed)
+        sendText(ipc::Msg::Text, tr("The game files have changed: starting from the beginning"));
+    if (resumeStatus == resume::Status::Valid) {
         const QByteArray data = readState(autoState);
         bool ok = m_core.unserialize(data);
         if (!ok) {
@@ -510,9 +522,10 @@ int Host::run(const QStringList &args)
     }
 
     // --- shutdown: never lose progress -----------------------------------
-    const QByteArray state = m_core.serialize();
+    const QByteArray state = loadedWithErrors ? QByteArray() : m_core.serialize();
     if (!state.isEmpty()) {
         writeState(autoState, state);
+        writeFileAtomic(resume::manifestPath(m_stateDir), resume::build(romPath));
         if (!m_lastFrame.isNull())
             m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
         if (m_core.discCount() > 1)

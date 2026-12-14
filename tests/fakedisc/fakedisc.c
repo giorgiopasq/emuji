@@ -63,6 +63,13 @@ void retro_cheat_reset(void) {}
 void retro_cheat_set(unsigned i, bool e, const char *c) { (void)i; (void)e; (void)c; }
 bool retro_load_game(const struct retro_game_info *g)
 {
+    /* FAKEDISC_LOAD_ERROR=1: report an error while loading, as a core does
+       for a missing track or a bad BIOS. */
+    if (getenv("FAKEDISC_LOAD_ERROR")) {
+        struct retro_log_callback log;
+        if (env(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
+            log.log(RETRO_LOG_ERROR, "fakedisc: track missing\n");
+    }
     enum retro_pixel_format f = RETRO_PIXEL_FORMAT_XRGB8888;
     env(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &f);
     FILE *fp = fopen(g->path, "r");

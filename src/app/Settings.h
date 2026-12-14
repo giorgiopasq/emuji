@@ -45,6 +45,9 @@ class Settings : public QObject {
     Q_PROPERTY(bool pspSmoothTextures READ pspSmoothTextures WRITE setPspSmoothTextures NOTIFY pspSmoothTexturesChanged)
     // Round the staircases of blocky PSP text and 2D art (shader on the frame).
     Q_PROPERTY(bool pspRoundBlocky READ pspRoundBlocky WRITE setPspRoundBlocky NOTIFY pspRoundBlockyChanged)
+    // Opening a game that has a resume point: "ask" (default), "always"
+    // resume, "never" (start from the beginning).
+    Q_PROPERTY(QString resumeBehavior READ resumeBehavior WRITE setResumeBehavior NOTIFY resumeBehaviorChanged)
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     // "dark", "light" or "system"
     Q_PROPERTY(QString theme READ theme WRITE setTheme NOTIFY themeChanged)
@@ -87,6 +90,8 @@ public:
     int pspSharpen() const;
     bool pspSmoothTextures() const;
     bool pspRoundBlocky() const;
+    QString resumeBehavior() const;
+    void setResumeBehavior(const QString &behavior);
     void setPspRoundBlocky(bool on);
     void setPspSmoothTextures(bool on);
     void setPspSharpen(int level);
@@ -139,6 +144,7 @@ Q_SIGNALS:
     void pspSharpenChanged();
     void pspSmoothTexturesChanged();
     void pspRoundBlockyChanged();
+    void resumeBehaviorChanged();
     void themeChanged();
     void keyBindingsChanged();
 

@@ -92,6 +92,10 @@ public:
 
     bool load(const QString &corePath, QString *error);
     bool loadGame(const QString &romPath, QString *error);
+    // Errors the core logged (RETRO_LOG_ERROR) since load(). The core host
+    // reads it right after loadGame(): a game that loaded with errors does
+    // not get a resume point.
+    int loggedErrors() const { return m_loggedErrors; }
     void unloadGame();
 
     void run();
@@ -184,6 +188,7 @@ private:
     HwRenderer m_hw;
     retro_disk_control_ext_callback m_disk{}; // legacy interface stored in the same struct
     bool m_diskExt = false;
+    int m_loggedErrors = 0;
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
 };

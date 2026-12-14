@@ -691,6 +691,8 @@ bool LibretroCore::rumbleCallback(unsigned port, retro_rumble_effect effect, uin
 
 void LibretroCore::logCallback(retro_log_level level, const char *fmt, ...)
 {
+    if (level == RETRO_LOG_ERROR && s_active)
+        ++s_active->m_loggedErrors;
     if (level < RETRO_LOG_INFO && !qEnvironmentVariableIsSet("EMUJI_CORE_DEBUG"))
         return;
     char buf[2048];

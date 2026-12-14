@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QImage>
 #include <QObject>
+#include <QVariantMap>
 #include <QPointer>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
@@ -59,6 +60,10 @@ public:
     // Starts the game; returns false (and sets errorString) if it cannot even try.
     // gameId names the saves; empty means the file name.
     Q_INVOKABLE bool start(const QString &romPath, bool resume = true, const QString &gameId = QString());
+    // Resume point of a game, before starting it: { status: "none" | "valid"
+    // | "changed", image: url of its picture }. "changed": there is an
+    // auto.state, but its manifest is missing or the game files differ.
+    Q_INVOKABLE QVariantMap resumeInfo(const QString &romPath, const QString &gameId = QString()) const;
     // Asks the game to save and close (asynchronous).
     Q_INVOKABLE void stop();
     // Same, waiting for the core host to finish (application exit).

@@ -528,4 +528,19 @@ void Settings::applyPaths()
     Paths::configure(saveDir(), biosDir());
 }
 
+QString Settings::resumeBehavior() const
+{
+    const QString v = QSettings().value(QStringLiteral("play/resumeBehavior")).toString();
+    return v == u"always" || v == u"never" ? v : QStringLiteral("ask");
+}
+
+void Settings::setResumeBehavior(const QString &behavior)
+{
+    const QString v = behavior == u"always" || behavior == u"never" ? behavior : QStringLiteral("ask");
+    if (v == resumeBehavior())
+        return;
+    QSettings().setValue(QStringLiteral("play/resumeBehavior"), v);
+    Q_EMIT resumeBehaviorChanged();
+}
+
 } // namespace emuji

@@ -5,6 +5,8 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QDateTime>
+#include <QUrl>
 #include <QLoggingCategory>
 #include <QSocketNotifier>
 #include <QTimer>
@@ -20,6 +22,7 @@
 #include <unistd.h>
 
 #include "Ipc.h"
+#include "ResumeManifest.h"
 #include "SystemCatalog.h"
 
 extern char **environ;
@@ -56,6 +59,29 @@ void Emulator::send(const ipc::Packet &p)
     const ssize_t n = ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL | (disposable ? MSG_DONTWAIT : 0));
     if (n < 0 && !disposable)
         qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type) << strerror(errno);
+}
+
+QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requestedGameId) const
+{
+    QVariantMap info{{QStringLiteral("status"), QStringLiteral("none")}};
+    const QFileInfo fi(romPath);
+    const SystemDef *system = fi.exists() ? SystemCatalog::instance().forFile(romPath) : nullptr;
+    if (!system)
+        return info;
+    const QString gameId = requestedGameId.isEmpty() ? fi.completeBaseName() : requestedGameId;
+    const QString dir = Paths::statePath(system->id, gameId);
+    switch (resume::check(dir, fi.absoluteFilePath())) {
+    case resume::Status::None: break;
+    case resume::Status::Valid: info[QStringLiteral("status")] = QStringLiteral("valid"); break;
+    case resume::Status::Changed: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
+    }
+    const QFileInfo png(QDir(dir).filePath(QStringLiteral("auto.png")));
+    if (png.exists()) {
+        QUrl url = QUrl::fromLocalFile(png.absoluteFilePath());
+        url.setQuery(QStringLiteral("t=%1").arg(png.lastModified().toMSecsSinceEpoch())); // not the cached one
+        info[QStringLiteral("image")] = url;
+    }
+    return info;
 }
 
 bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId)

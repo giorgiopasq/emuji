@@ -63,6 +63,8 @@ public:
     // Uses an image chosen by the user as the cover (any format Qt reads).
     // Records that a game was just started (for "Recently played").
     Q_INVOKABLE void markPlayed(const QString &gamePath, const QString &gameId);
+    // Title shown for a game in the library, or empty if it isn't there.
+    Q_INVOKABLE QString titleFor(const QString &gamePath) const;
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);

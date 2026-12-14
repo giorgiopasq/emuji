@@ -173,6 +173,10 @@ Things that work for now but should be looked at again later. Newest first.
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
+- Resume (0.19): auto.manifest invalidates the resume point when game files
+  change. Renaming a game also changes its paths, so a renamed game starts
+  from the beginning once (its saves and memory card are kept). Resume
+  points from before 0.19 have no manifest and are not offered either.
 - Missing cores come from emuji-cores (0.17), checked by SHA-256; the
   buildbot is no longer used. Downloaded cores are never updated yet: each
   install leaves <library>.json with its version, so an update check can

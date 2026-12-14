@@ -126,6 +126,14 @@ void LibraryModel::requestCovers()
             m_covers->request({e.path, e.systemId, e.gameId, e.identityPath});
 }
 
+QString LibraryModel::titleFor(const QString &gamePath) const
+{
+    for (const Entry &e : m_entries)
+        if (e.path == gamePath)
+            return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
+    return {};
+}
+
 void LibraryModel::retryCover(const QString &path)
 {
     for (int i = 0; i < m_entries.size(); ++i) {

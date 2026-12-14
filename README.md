@@ -87,8 +87,9 @@ controllers and saves.
   rumble. The **PS / Xbox / Home** button opens the pause menu.
 - **Saves**: battery saves are written automatically every few seconds. On
   quit (window close, logout, `SIGTERM`), the game is suspended to
-  `auto.state` and resumed on the next launch. Quick saves come with a
-  screenshot.
+  `auto.state`. The next time you open it, Emuji asks whether to resume or
+  start over, with a picture of where you left (Settings → General: ask,
+  always resume, always start over). Quick saves come with a screenshot.
 
 ## Systems
 
@@ -206,7 +207,7 @@ retried after 7 days.
 Emuji/Bios/<emulator>/                  firmware (the core's system directory)
 Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
-Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state + .png (compressed)
+Emuji/Saves/<system>/States/<game>/     auto.state + auto.manifest (resume), slot1.state + .png (compressed)
 Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
 Emuji/Saves/<system>/Covers/<game>.png  covers you chose
 Emuji/Saves/library.json                game fingerprints -> names
@@ -269,7 +270,14 @@ interface; with software rendering they are shown plain.
 Battery saves are automatic. On top of that, **Game → Saves…** (Ctrl+Shift+S)
 opens the save states of the running game, each with a screenshot and a date:
 
-- **Resume point**: written every time you close the game.
+- **Resume point**: written every time you close the game, with
+  `auto.manifest` beside it: size and date of every file of the game (the
+  file opened, the files its .m3u / .cue / .ccd names, any .sbi / .sub of
+  the same name). If any of them changed, or the manifest is missing (resume
+  points from before 0.19), the game starts from the beginning and says so:
+  a state loaded into another dump can crash the emulator or spoil the game.
+  If the emulator reported an error while loading the game, no resume point
+  is written. `emuji --no-resume game.cue` starts from the beginning.
 - **Quick save**: the one Ctrl+S / Ctrl+L use.
 - **Your saves**: as many as you like. Create them with **New save**, then
   right-click one to load it, overwrite it, rename it or delete it.
@@ -289,7 +297,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.18.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.19.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

@@ -125,12 +125,33 @@ ApplicationWindow {
             root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
+        // Resume point: only if made from these very files, then as the
+        // user chose ("ask", "always", "never").
+        if (resume) {
+            const info = root.emulator.resumeInfo(path, gameId)
+            if (info.status === "changed") {
+                if (root.startGame(path, false, gameId))
+                    root.showToast(qsTr("The game files have changed: starting from the beginning"))
+                return
+            }
+            if (info.status !== "valid" || root.settings.resumeBehavior === "never") {
+                resume = false
+            } else if (root.settings.resumeBehavior === "ask") {
+                resumeDialog.ask(path, gameId, root.library.titleFor(path), info.image)
+                return
+            }
+        }
+        root.startGame(path, resume, gameId)
+    }
+
+    function startGame(path, resume, gameId) {
         if (!root.emulator.start(path, resume, gameId)) {
             root.showToast(root.emulator.errorString)
-        } else {
-            root.library.markPlayed(path, gameId)
-            view.forceActiveFocus()
+            return false
         }
+        root.library.markPlayed(path, gameId)
+        view.forceActiveFocus()
+        return true
     }
 
     Connections {
@@ -599,6 +620,15 @@ ApplicationWindow {
             }
             MenuSeparator {}
             MenuItem { text: qsTr("Settings…"); onTriggered: root.openSettingsPage() }
+        }
+    }
+
+    ResumeDialog {
+        id: resumeDialog
+        onChosen: (resume, remember) => {
+            if (remember)
+                root.settings.resumeBehavior = resume ? "always" : "never"
+            root.startGame(path, resume, gameId)
         }
     }
 
