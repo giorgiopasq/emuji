@@ -8,7 +8,7 @@ work, nothing to configure.
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 > Status: **prototype**. Nintendo (GB, GBC, GBA, NES, SNES, DS),
-> PlayStation, PSP and PS2 (0.20) work; PS Vita and PS3 come next.
+> PlayStation, PSP, PS2 (0.20), Nintendo 64, GameCube and Wii (0.21) work; PS Vita and PS3 come later.
 > Only Sony and Nintendo systems are planned, on purpose.
 
 ## First run
@@ -99,7 +99,9 @@ controllers and saves.
 | Game Boy Advance | mgba | ✅ tested |
 | NES | mesen, nestopia, fceumm | ✅ tested |
 | SNES | snes9x, bsnes | ✅ tested |
+| Nintendo 64 | mupen64plus_next (GLideN64) | ⚠️ OpenGL, 1280×960; tested with homebrew test ROMs only |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
+| GameCube, Wii | dolphin | ⚠️ OpenGL, 2× (1280×1056); not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×); video sharpening |
 | PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
@@ -130,6 +132,20 @@ Formats shared by several PlayStation systems (`.iso`, `.cso`, `.chd`,
 has a PSP_GAME folder, a PS2 disc a SYSTEM.CNF with BOOT2, a PS1 disc one
 with BOOT, a PS1 eboot the "ME" category. `.chd` files (CD or DVD) are read
 with libchdr.
+
+Nintendo 64 games can be `.z64`, `.n64` or `.v64` (all three byte orders:
+covers are found either way). GameCube and Wii games can be `.iso`/`.gcm`,
+`.rvz`, `.wia`, `.gcz`, `.ciso` (Wii also `.wbfs` and `.wad`); a GameCube or
+Wii `.iso` is told from a PlayStation one by the disc's magic number, and
+the 4-letter game code on the disc ("GALE", "RMCP") finds the title and box.
+
+**GameCube / Wii** (Dolphin): no BIOS needed. Dolphin's support files
+(game settings, fonts) are downloaded with it into
+`~/.local/share/emuji/system/dolphin`, once for both systems. Its user folder
+is `Saves/gc/User` and `Saves/wii/User` (memory cards, Wii saves), except
+`User/Cache` (shader cache), linked to `~/.cache/emuji/<system>` so it isn't
+synced. An optional GameCube BIOS animation: `Saves/gc/User/GC/<EUR|USA|JAP>/IPL.bin`.
+Wii controllers are a Wii Remote with Nunchuk.
 
 **PS2**: put the BIOS dumped from your console in `Bios/ps2` (any name: a
 4 MB file, e.g. `SCPH-70004_BIOS_V12_EUR_200.BIN`; several are fine, the
@@ -234,6 +250,7 @@ Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the 
 Emuji/Saves/<system>/States/<game>/     auto.state + auto.manifest (resume), slot1.state + .png (compressed)
 Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
 Emuji/Saves/ps2/<game>.ps2               PS2 memory card, one per game
+Emuji/Saves/gc/User, Saves/wii/User      Dolphin's memory cards and Wii saves (User/Cache -> ~/.cache)
 Emuji/Saves/<system>/Covers/<game>.png  covers you chose
 Emuji/Saves/library.json                game fingerprints -> names
 ~/.local/share/emuji/cores/             optional user cores (not synced)
@@ -322,7 +339,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.20.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.21.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

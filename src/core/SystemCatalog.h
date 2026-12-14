@@ -21,6 +21,10 @@ struct SystemDef {
     QStringList cores;     // preferred first, by libretro file stem ("snes9x")
     QHash<QByteArray, QByteArray> options; // curated core option overrides
     bool requiresHwRender = false;
+    bool hwSharedContext = false; // grant RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT (Dolphin)
+    // libretro device for every controller port; 0 = plain joypad. Wii:
+    // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
+    unsigned portDevice = 0;
     QStringList biosAnyOf; // at least one of these must be in the system folder
     QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
@@ -32,6 +36,13 @@ struct SystemDef {
     // BIOS files whose names vary (PS2 dumps): any file of exactly this size
     // in the Bios folder counts, instead of biosAnyOf.
     qint64 biosSize = 0;
+    // Systems served by one emulator (Dolphin: GameCube and Wii) can share
+    // its system folder in the app's data, so support files come once.
+    QString sharedSystemDir;
+    // A folder the core writes inside the save directory that holds only
+    // what can be rebuilt (Dolphin's shader cache, "User/Cache"): linked to
+    // ~/.cache/emuji/<system>, so it isn't synced with the saves.
+    QString cacheLink;
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
     // Support files the core needs (fonts, compatibility tables), downloaded
     // with it into the app's data — never into the user's Bios folder.
@@ -80,6 +91,7 @@ QString systemDir(const SystemDef &system);           // the core's system direc
 QString biosDir(const SystemDef &system);             // the user's Bios/<biosFolder>
 QString assetDir(const SystemDef &system);            // app-managed support files (PPSSPP assets)
 QString saveDir(const QString &systemId);
+QString saveDirFor(const SystemDef &system); // saveDir(), with the cache link in place
 QString stateDir(const QString &systemId, const QString &gameId);
 // Same path, without creating it.
 QString statePath(const QString &systemId, const QString &gameId);

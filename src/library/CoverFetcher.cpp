@@ -69,7 +69,9 @@ bool isDiscImage(const QString &suffix)
 {
     static const QSet<QString> disc = {QStringLiteral("cue"), QStringLiteral("chd"), QStringLiteral("m3u"),
                                        QStringLiteral("pbp"), QStringLiteral("iso"), QStringLiteral("cso"),
-                                       QStringLiteral("ccd")};
+                                       QStringLiteral("ccd"), QStringLiteral("gcm"), QStringLiteral("rvz"),
+                                       QStringLiteral("wia"), QStringLiteral("gcz"), QStringLiteral("ciso"),
+                                       QStringLiteral("wbfs"), QStringLiteral("wad"), QStringLiteral("zso")};
     return disc.contains(suffix.toLower());
 }
 
@@ -102,8 +104,15 @@ std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
             if (m.hasMatch())
                 index->byCrc.insert(m.captured(1).toUInt(nullptr, 16), currentName);
             const auto s = serialRe.match(line);
-            if (s.hasMatch())
-                index->bySerial.insert(s.captured(1).trimmed().toUpper(), currentName);
+            if (s.hasMatch()) {
+                const QString serial = s.captured(1).trimmed().toUpper();
+                index->bySerial.insert(serial, currentName);
+                // GameCube "DL-DOL-GALE-USA", Wii "RVL-RMCP-EUR": the disc
+                // itself holds only the 4-character game code.
+                static const QRegularExpression nintendoRe(QStringLiteral(R"(^(?:DL-DOL|RVL)-([A-Z0-9]{4})(?:-|$))"));
+                if (const auto n = nintendoRe.match(serial); n.hasMatch())
+                    index->bySerial.insert(n.captured(1), currentName);
+            }
         }
     }
     return index;
@@ -177,6 +186,33 @@ int preference(const QString &name)
     return score;
 }
 
+// Nintendo 64 dumps come in three byte orders; the database lists the
+// big-endian one (.z64, starting 80 37 12 40). 1: .v64 (16-bit swapped),
+// 2: .n64 (32-bit little-endian), 0: as is.
+int n64Order(const QByteArray &head)
+{
+    if (head.startsWith(QByteArrayLiteral("\x37\x80\x40\x12")))
+        return 1;
+    if (head.startsWith(QByteArrayLiteral("\x40\x12\x37\x80")))
+        return 2;
+    return 0;
+}
+
+void toBigEndianN64(QByteArray &chunk, int order)
+{
+    char *d = chunk.data();
+    const qsizetype n = chunk.size() & ~qsizetype(3);
+    for (qsizetype i = 0; i < n; i += 4) {
+        if (order == 1) {
+            std::swap(d[i], d[i + 1]);
+            std::swap(d[i + 2], d[i + 3]);
+        } else if (order == 2) {
+            std::swap(d[i], d[i + 3]);
+            std::swap(d[i + 1], d[i + 2]);
+        }
+    }
+}
+
 quint32 crcOf(const QString &path, quint32 *headerless)
 {
     QFile f(path);
@@ -186,9 +222,12 @@ quint32 crcOf(const QString &path, quint32 *headerless)
     uLong crcNoHeader = crc32(0L, Z_NULL, 0);
     const QByteArray head = f.peek(16);
     const bool inesHeader = head.startsWith(QByteArrayLiteral("NES\x1A"));
+    const int n64 = n64Order(head);
     qint64 skip = inesHeader ? 16 : 0;
     while (!f.atEnd()) {
-        const QByteArray chunk = f.read(1 << 20);
+        QByteArray chunk = f.read(1 << 20);
+        if (n64)
+            toBigEndianN64(chunk, n64);
         crc = crc32(crc, reinterpret_cast<const Bytef *>(chunk.constData()), uInt(chunk.size()));
         if (skip >= chunk.size()) {
             skip -= chunk.size();
@@ -211,17 +250,30 @@ QString headerSerial(const QString &path, const QString &systemId)
         return disc::pspSerial(path); // printed on the disc: "ULES-00151"
     if (systemId == QLatin1String("psx") || systemId == QLatin1String("ps2"))
         return disc::gameCode(path); // from SYSTEM.CNF: "SLES-04034"
+    if (systemId == QLatin1String("gc") || systemId == QLatin1String("wii"))
+        return disc::gameCode(path); // disc ID: "GALE01" -> "GALE"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;
     else if (systemId == QLatin1String("gba"))
         offset = 0xAC;
+    else if (systemId == QLatin1String("n64"))
+        offset = 0x3B; // "NSME": media, 2-letter game, region
     if (offset < 0)
         return {};
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly) || !f.seek(offset))
+    if (!f.open(QIODevice::ReadOnly))
         return {};
-    const QByteArray code = f.read(4);
+    const int n64 = systemId == QLatin1String("n64") ? n64Order(f.peek(4)) : 0;
+    QByteArray code;
+    if (n64) { // read the aligned words around it and put them in order
+        f.seek(0x38);
+        QByteArray words = f.read(8);
+        toBigEndianN64(words, n64);
+        code = words.mid(3, 4);
+    } else if (f.seek(offset)) {
+        code = f.read(4);
+    }
     if (code.size() != 4)
         return {};
     for (char ch : code)

@@ -39,6 +39,8 @@ QtObject {
         case "nds": return 1.11    // DS boxes are wider than tall (scans ~1.1)
         case "nes": return 0.72
         case "snes": return 1.38   // most SNES box scans are the wide US boxes
+        case "n64": return 1.38    // N64 boxes are wide, like the SNES ones
+        case "gc": case "wii": return 0.71
         case "psx": return 1.0
         case "psp": return 0.58
         case "ps2": return 0.71

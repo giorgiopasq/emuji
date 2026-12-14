@@ -72,6 +72,26 @@
       "database": "no-intro/Nintendo - Super Nintendo Entertainment System"
     },
     {
+      "id": "n64",
+      "name": "Nintendo 64",
+      "extensions": [
+        "z64",
+        "n64",
+        "v64"
+      ],
+      "cores": [
+        "mupen64plus_next"
+      ],
+      "requiresHwRender": true,
+      "database": "no-intro/Nintendo - Nintendo 64",
+      "keyboardProfile": "nintendo",
+      "options": {
+        "mupen64plus-rdp-plugin": "gliden64",
+        "mupen64plus-rsp-plugin": "hle",
+        "mupen64plus-43screensize": "1280x960"
+      }
+    },
+    {
       "id": "nds",
       "name": "Nintendo DS",
       "extensions": [
@@ -84,6 +104,64 @@
         "desmume"
       ],
       "database": "no-intro/Nintendo - Nintendo DS"
+    },
+    {
+      "id": "gc",
+      "name": "Nintendo GameCube",
+      "extensions": [
+        "iso",
+        "gcm",
+        "rvz",
+        "gcz",
+        "ciso",
+        "dol",
+        "tgc",
+        "m3u"
+      ],
+      "database": "redump/Nintendo - GameCube",
+      "cores": [
+        "dolphin"
+      ],
+      "requiresHwRender": true,
+      "keyboardProfile": "nintendo",
+      "assets": "Dolphin.zip",
+      "assetsCheck": "dolphin-emu/Sys/totaldb.dsy",
+      "sharedSystemDir": "dolphin",
+      "cacheLink": "User/Cache",
+      "options": {
+        "dolphin_renderer": "Hardware",
+        "dolphin_efb_scale": "2"
+      },
+      "hwSharedContext": true
+    },
+    {
+      "id": "wii",
+      "name": "Nintendo Wii",
+      "extensions": [
+        "iso",
+        "wbfs",
+        "rvz",
+        "wia",
+        "gcz",
+        "wad",
+        "m3u"
+      ],
+      "database": "redump/Nintendo - Wii",
+      "cores": [
+        "dolphin"
+      ],
+      "requiresHwRender": true,
+      "keyboardProfile": "nintendo",
+      "assets": "Dolphin.zip",
+      "assetsCheck": "dolphin-emu/Sys/totaldb.dsy",
+      "sharedSystemDir": "dolphin",
+      "cacheLink": "User/Cache",
+      "options": {
+        "dolphin_renderer": "Hardware",
+        "dolphin_efb_scale": "2"
+      },
+      "hwSharedContext": true,
+      "portDevice": 769
     },
     {
       "id": "psx",

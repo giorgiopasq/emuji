@@ -18,10 +18,14 @@ QString detectSystem(const QString &path);
 // Game code in the database's form ("ULES-00151", "NPEH-00020"), or empty.
 QString pspSerial(const QString &path);
 
-// PlayStation / PlayStation 2 game code from SYSTEM.CNF ("SLES-04034",
+// PlayStation / PlayStation 2 game code from SYSTEM.CNF (or, for a GameCube
+// or Wii disc, its 4-character game code) ("SLES-04034",
 // "SLES-52307"), for .cue / .ccd / .m3u (first disc) / raw .bin / .iso /
 // .chd / .pbp; empty if unknown.
 QString gameCode(const QString &path);
 QString ps1Serial(const QString &path); // same as gameCode()
+// GameCube / Wii: the 6-character disc ID ("GALE01"), empty if unknown or
+// compressed (.gcz). gameCode() gives its first 4 characters.
+QString nintendoDiscId(const QString &path);
 
 } // namespace emuji::disc

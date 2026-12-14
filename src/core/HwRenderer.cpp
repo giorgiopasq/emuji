@@ -44,6 +44,8 @@ struct Gl {
     PFNGLCLEARCOLORPROC ClearColor = nullptr;
     PFNGLCLEARPROC Clear = nullptr;
     PFNGLFINISHPROC Finish = nullptr;
+    PFNGLGETINTEGERVPROC GetIntegerv = nullptr;
+    PFNGLBINDBUFFERPROC BindBuffer = nullptr;
     bool loaded = false;
 } gl;
 
@@ -175,6 +177,8 @@ bool loadGl(ProcLoader loader)
     ok &= load(gl.ClearColor, "glClearColor");
     ok &= load(gl.Clear, "glClear");
     ok &= load(gl.Finish, "glFinish");
+    ok &= load(gl.GetIntegerv, "glGetIntegerv");
+    ok &= load(gl.BindBuffer, "glBindBuffer");
     gl.loaded = ok;
     return ok;
 }
@@ -661,11 +665,29 @@ bool HwRenderer::readFrame(unsigned width, unsigned height, QImage *out)
     height = qMin(height, m_fboH);
 
     m_pixels.resize(qsizetype(width) * height * 4);
-    gl.BindFramebuffer(GL_FRAMEBUFFER, m_fbo);
+    // The context is the core's (a shared context, for cores like Dolphin
+    // that keep their GL state between frames): put back what we change.
+    // glGetError also reports errors the core left pending: clear them, so
+    // the check below is about our read only.
+    for (int i = 0; i < 16 && gl.GetError() != GL_NO_ERROR; ++i) {
+    }
+    GLint readFbo = 0, drawFbo = 0, packAlign = 4, packBuffer = 0;
+    gl.GetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
+    gl.GetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
+    gl.GetIntegerv(GL_PACK_ALIGNMENT, &packAlign);
+    gl.GetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+    if (packBuffer)
+        gl.BindBuffer(GL_PIXEL_PACK_BUFFER, 0); // else glReadPixels writes into the core's buffer
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
     gl.PixelStorei(GL_PACK_ALIGNMENT, 4);
     gl.ReadPixels(0, 0, GLsizei(width), GLsizei(height), GL_RGBA, GL_UNSIGNED_BYTE, m_pixels.data());
-    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
-    if (const GLenum err = gl.GetError(); err != GL_NO_ERROR) {
+    const GLenum err = gl.GetError();
+    gl.PixelStorei(GL_PACK_ALIGNMENT, packAlign);
+    if (packBuffer)
+        gl.BindBuffer(GL_PIXEL_PACK_BUFFER, GLuint(packBuffer));
+    gl.BindFramebuffer(GL_READ_FRAMEBUFFER, GLuint(readFbo));
+    gl.BindFramebuffer(GL_DRAW_FRAMEBUFFER, GLuint(drawFbo));
+    if (err != GL_NO_ERROR) {
         m_error = QStringLiteral("glReadPixels failed (0x%1)").arg(err, 0, 16);
         return false;
     }

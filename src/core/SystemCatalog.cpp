@@ -38,10 +38,14 @@ SystemCatalog::SystemCatalog()
         for (auto it = opts.begin(); it != opts.end(); ++it)
             s.options.insert(it.key().toUtf8(), it.value().toString().toUtf8());
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
+        s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
+        s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
         s.biosLink = o.value(QStringLiteral("biosLink")).toString();
         s.biosSize = qint64(o.value(QStringLiteral("biosSize")).toDouble());
+        s.sharedSystemDir = o.value(QStringLiteral("sharedSystemDir")).toString();
+        s.cacheLink = o.value(QStringLiteral("cacheLink")).toString();
         s.assets = o.value(QStringLiteral("assets")).toString();
         s.assetsCheck = o.value(QStringLiteral("assetsCheck")).toString();
         s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
@@ -87,13 +91,18 @@ const SystemDef *SystemCatalog::forFile(const QString &path) const
         }
         return nullptr;
     }
-    // Disc images shared by several Sony systems: look inside.
-    if (ext == u"iso" || ext == u"cso" || ext == u"pbp" || ext == u"cue" || ext == u"ccd" || ext == u"chd") {
+    // Disc images shared by several systems (Sony's, GameCube and Wii): look inside.
+    if (ext == u"iso" || ext == u"cso" || ext == u"pbp" || ext == u"cue" || ext == u"ccd" || ext == u"chd"
+        || ext == u"gcm" || ext == u"rvz" || ext == u"wia" || ext == u"gcz" || ext == u"ciso" || ext == u"wbfs") {
         if (const QString id = disc::detectSystem(path); !id.isEmpty()) {
             const SystemDef *s = byId(id);
             // Recognised, but that system doesn't take this format (yet).
             return s && s->extensions.contains(ext) ? s : nullptr;
         }
+        // An .iso nobody recognises: GameCube and Wii discs always carry
+        // their magic, so it is most likely PSP homebrew, as before.
+        if (ext == u"iso")
+            return byId(QStringLiteral("psp"));
     }
     return byExtension(ext);
 }
@@ -190,7 +199,31 @@ QString dataRoot()
 
 QString assetDir(const SystemDef &system)
 {
-    return ensure(appDataDir() + QStringLiteral("/system/") + system.id);
+    const QString name = system.sharedSystemDir.isEmpty() ? system.id : system.sharedSystemDir;
+    return ensure(appDataDir() + QStringLiteral("/system/") + name);
+}
+
+QString saveDirFor(const SystemDef &system)
+{
+    const QString dir = saveDir(system.id);
+    if (!system.cacheLink.isEmpty()) {
+        // <Saves>/gc/User/Cache -> ~/.cache/emuji/gc
+        const QString link = dir + u'/' + system.cacheLink;
+        const QString target = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
+                               + QStringLiteral("/emuji/") + system.id;
+        QDir().mkpath(target);
+        const QFileInfo fi(link);
+        if (fi.isSymLink()) {
+            if (fi.symLinkTarget() != target) {
+                QFile::remove(link);
+                QFile::link(target, link);
+            }
+        } else if (!fi.exists()) {
+            QDir().mkpath(QFileInfo(link).absolutePath());
+            QFile::link(target, link);
+        } // a real folder there (made before): left as it is
+    }
+    return dir;
 }
 
 QString biosDir(const SystemDef &system)

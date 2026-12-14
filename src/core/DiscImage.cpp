@@ -363,9 +363,85 @@ QString dataTrack(const QString &path, int depth = 0)
 
 } // namespace
 
+namespace {
+
+quint32 be32(const QByteArray &b, qsizetype at)
+{
+    if (at < 0 || at + 4 > b.size())
+        return 0;
+    return qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(b.constData() + at));
+}
+
+// GameCube / Wii discs (Dolphin's formats). Returns "gc", "wii" or empty;
+// *id gets the 6-character disc ID ("GALE01") when the format keeps it
+// readable. The disc header: ID at 0, Wii magic 5D1C9EA3 at 0x18, GameCube
+// magic C2339F3D at 0x1C.
+QString nintendoDisc(const QString &path, QString *id)
+{
+    const QString ext = QFileInfo(path).suffix().toLower();
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    auto fromHeader = [id](const QByteArray &h) -> QString {
+        if (h.size() < 0x20)
+            return {};
+        const QString sys = be32(h, 0x18) == 0x5D1C9EA3u ? QStringLiteral("wii")
+                          : be32(h, 0x1C) == 0xC2339F3Du ? QStringLiteral("gc") : QString();
+        if (!sys.isEmpty() && id) {
+            const QByteArray code = h.left(6);
+            bool ok = true;
+            for (char c : code)
+                ok = ok && QChar::fromLatin1(c).isLetterOrNumber();
+            *id = ok ? QString::fromLatin1(code).toUpper() : QString();
+        }
+        return sys;
+    };
+    const QByteArray head = f.read(0x100);
+    if (head.startsWith("RVZ\x01") || head.startsWith("WIA\x01")) {
+        // Header 2 follows the 0x48-byte header 1: disc type (1 GameCube,
+        // 2 Wii), then a copy of the disc header at 0x58.
+        const quint32 type = be32(head, 0x48);
+        if (type != 1 && type != 2)
+            return {};
+        fromHeader(head.mid(0x58, 0x80));
+        return type == 2 ? QStringLiteral("wii") : QStringLiteral("gc");
+    }
+    if (le32(head, 0) == 0xB10BC001u) { // GCZ: sub type 0 GameCube, 1 Wii; data compressed
+        if (id)
+            id->clear();
+        return le32(head, 4) == 1 ? QStringLiteral("wii") : QStringLiteral("gc");
+    }
+    if (head.startsWith("WBFS")) { // Wii only; the disc header is at 0x200
+        f.seek(0x200);
+        const QString sys = fromHeader(f.read(0x80));
+        return sys.isEmpty() ? QStringLiteral("wii") : sys;
+    }
+    if (ext == u"ciso" && head.startsWith("CISO")) { // Dolphin's CISO: data from 0x8000
+        f.seek(0x8000);
+        return fromHeader(f.read(0x80));
+    }
+    return fromHeader(head);
+}
+
+} // namespace
+
+QString nintendoDiscId(const QString &path)
+{
+    QString id;
+    nintendoDisc(path, &id);
+    return id;
+}
+
 QString detectSystem(const QString &path)
 {
     const QString ext = QFileInfo(path).suffix().toLower();
+    if (ext == u"iso" || ext == u"gcm" || ext == u"rvz" || ext == u"wia" || ext == u"gcz" || ext == u"ciso"
+        || ext == u"wbfs") {
+        if (const QString n = nintendoDisc(path, nullptr); !n.isEmpty())
+            return n;
+        if (ext != u"iso")
+            return {};
+    }
     if (ext == u"pbp") {
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly) || f.read(4) != QByteArray("\0PBP", 4))
@@ -412,6 +488,12 @@ QString pspSerial(const QString &path)
 
 QString gameCode(const QString &path)
 {
+    // GameCube / Wii: the 4-character game code, first part of the disc ID.
+    {
+        QString id;
+        if (!nintendoDisc(path, &id).isEmpty())
+            return id.left(4);
+    }
     if (QFileInfo(path).suffix().compare(u"pbp", Qt::CaseInsensitive) == 0)
         return withDash(pbpParam(path, "DISC_ID"));
 

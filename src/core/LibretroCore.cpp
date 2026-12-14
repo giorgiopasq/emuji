@@ -184,9 +184,10 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
     if (m_hw.active())
         m_hw.contextReset();
 
-    // Plain joypad on every port; analog-capable cores read analog through the same device.
+    // Plain joypad on every port (analog-capable cores read analog through the
+    // same device), unless the system names another (Wii Remote + Nunchuk).
     for (unsigned port = 0; port < 4; ++port)
-        m_api.set_controller_port_device(port, RETRO_DEVICE_JOYPAD);
+        m_api.set_controller_port_device(port, m_portDevice ? m_portDevice : RETRO_DEVICE_JOYPAD);
     return true;
 }
 
@@ -553,6 +554,12 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         const unsigned h = m_avInfo.maxHeight > 0 ? unsigned(m_avInfo.maxHeight) : 1024;
         return m_hw.request(static_cast<retro_hw_render_callback *>(data), w, h);
     }
+
+    case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
+        // Granted only where the system asks for it (Dolphin keeps its GL
+        // state between frames; our readback puts back what it changes).
+        // PPSSPP takes a different, threaded path when granted and stalls.
+        return m_sharedContextAllowed && !qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER");
 
     case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
         if (!data || qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))

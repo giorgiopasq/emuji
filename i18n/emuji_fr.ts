@@ -1097,12 +1097,12 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="153"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="162"/>
         <source>%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3</source>
         <translation>%1 a besoin du BIOS de la console. Copiez le BIOS extrait de votre console (un fichier de %2 Mo) dans le dossier %3</translation>
     </message>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="155"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="164"/>
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 a besoin du BIOS de la console. Copiez l&apos;un de ces fichiers (%2) dans le dossier %3</translation>
     </message>
@@ -1274,17 +1274,17 @@ Copiez vos jeux dans %1 (les sous-dossiers conviennent), ou déposez un jeu sur 
         <translation>Impossible de changer de disque</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="448"/>
+        <location filename="../src/core/CoreHost.cpp" line="450"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Les fichiers du jeu ont changé : il reprend depuis le début</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="457"/>
+        <location filename="../src/core/CoreHost.cpp" line="459"/>
         <source>Resumed where you left off</source>
         <translation>Reprise là où vous vous étiez arrêté</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="463"/>
+        <location filename="../src/core/CoreHost.cpp" line="465"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>La carte graphique n’a pas pu être utilisée (%1) : l’image sera en basse résolution.</translation>
     </message>

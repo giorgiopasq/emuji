@@ -150,7 +150,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         QStringLiteral("--system"), system->id,
         QStringLiteral("--core"), corePath,
         QStringLiteral("--system-dir"), Paths::systemDir(*system),
-        QStringLiteral("--save-dir"), Paths::saveDir(system->id),
+        QStringLiteral("--save-dir"), Paths::saveDirFor(*system),
         QStringLiteral("--sram"), QDir(Paths::saveDir(system->id)).filePath(gameId + QStringLiteral(".srm")),
         QStringLiteral("--state-dir"), Paths::statePath(system->id, gameId),
         QStringLiteral("--language"), m_language,

@@ -69,6 +69,8 @@ public:
     void setHost(Host host) { m_host = std::move(host); }
     void setSystemDirectory(const QString &dir) { m_systemDir = dir.toUtf8(); }
     void setTargetRefreshRate(double hz) { m_targetRefresh = hz; } // the display's, 0 if unknown
+    void setSharedContextAllowed(bool allowed) { m_sharedContextAllowed = allowed; }
+    void setPortDevice(unsigned device) { m_portDevice = device; } // 0: joypad
     void setSaveDirectory(const QString &dir) { m_saveDir = dir.toUtf8(); }
     // Curated option values that override the core's defaults.
     void setOptionOverrides(const QHash<QByteArray, QByteArray> &o) { m_optionOverrides = o; }
@@ -191,6 +193,8 @@ private:
     bool m_diskExt = false;
     int m_loggedErrors = 0;
     double m_targetRefresh = 0;
+    bool m_sharedContextAllowed = false;
+    unsigned m_portDevice = 0;
     QString m_lastLoggedError; // last RETRO_LOG_ERROR line, for the user
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};

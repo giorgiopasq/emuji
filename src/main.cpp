@@ -97,6 +97,8 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng, const
     host.onInputState = [](unsigned, unsigned, unsigned, unsigned) -> int16_t { return 0; };
     core.setHost(host);
     core.setSystemDirectory(Paths::systemDir(*system));
+    core.setSharedContextAllowed(system->hwSharedContext);
+    core.setPortDevice(system->portDevice);
     core.setSaveDirectory(QDir::tempPath());
     QHash<QByteArray, QByteArray> options = system->options;
     for (const QString &kv : extraOptions) // --option key=value, as the app passes them

@@ -336,7 +336,9 @@ DiscInfo discInfo(const LibraryModel::Entry &e)
         d.number = m.captured(1).toInt();
         d.setKey = setName(e.title).toLower();
     }
-    if (e.systemId != QLatin1String("psx") && e.systemId != QLatin1String("ps2"))
+    static const QSet<QString> coded = {QStringLiteral("psx"), QStringLiteral("ps2"), QStringLiteral("gc"),
+                                        QStringLiteral("wii")};
+    if (!coded.contains(e.systemId))
         return d;
     const QStringList names = CoverFetcher::namesForSerial(e.systemId, disc::gameCode(e.path));
     if (names.isEmpty())

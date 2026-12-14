@@ -175,15 +175,47 @@ Things that work for now but should be looked at again later. Newest first.
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
+- Nintendo 64 (0.21): mupen64plus-next, GLideN64 on OpenGL, 1280×960.
+  Tested with PeterLemon's CPU test ROMs (all PASS at 1280×960); not with a
+  game, a controller, Controller/Rumble Pak or save states across sessions
+  (the headless determinism check differs, as mupen64plus states aren't
+  bit-exact). No resolution setting in View yet (systems.json option).
+- GameCube / Wii (0.21): Dolphin libretro (OpenGL, shared GL context, 2×).
+  Not tested with a game: no free GameCube/Wii homebrew at hand in the
+  sandbox. To check on real hardware: a GameCube and a Wii game, memory
+  card and Wii saves under Saves/<system>/User, shader cache link, save
+  states, controllers. Wii: every port is a Wii Remote + Nunchuk; games
+  that want the remote sideways, a Classic Controller or the pointer need a
+  per-game choice (not offered yet), and the pointer is not mapped to the
+  mouse. No resolution setting in View yet. Multi-disc GameCube games are
+  grouped (m3u) like PS1/PS2, untested.
 - **PS Vita and PS3: next, not started.** libretro ports exist (WizzardSK's
   vita3k-libretro and rpcs3-libretro, GPLv2). Decided: no resume point or
   quick saves on these systems (the cores can't save mid-game): hide them and
-  ask "did you save in the game?" when closing. Still to approve: the
-  emulated drive (dev_hdd0, ux0: installed games, caches) in
-  ~/.local/share/emuji/system, with only the savedata folders in
-  Emuji/Saves; Vita games installed on first start (stored twice). Keys
-  (.dkey/.rap, .zrif/work.bin) next to the game, never in the repository.
-  Firmware from Sony's site.
+  ask "did you save in the game?" when closing. Keys (.dkey/.rap,
+  .zrif/work.bin) next to the game, never in the repository. Firmware from
+  Sony's site.
+  Saves and games on one emulated drive: both cores keep installed games,
+  caches, firmware and saves on one virtual drive (PS3 dev_hdd0, Vita ux0).
+  They can still be kept apart, because saves always sit in their own
+  subfolder: PS3 dev_hdd0/home/00000001/savedata/, Vita
+  ux0/user/00/savedata/<title ID>/. Proposal (to approve): the drive lives
+  in ~/.local/share/emuji/system/<system>/ (not synced: games, caches,
+  firmware) and only the savedata folder is a symbolic link to
+  Emuji/Saves/ps3 or Emuji/Saves/vita (synced), the same trick as the PS2
+  BIOS link. Open points:
+  1. If the Emuji folder is not reachable (a sync or drive not mounted), the
+     link points nowhere and the game can't save: check it before starting
+     and refuse to start with a message (a silently lost save is the worst
+     case).
+  2. What counts as a save: trophies (PS3 home/00000001/trophy, Vita
+     ux0/user/00/trophy) — sync them too? Game data some PS3 games install
+     in dev_hdd0/game is not a save (large, can be recreated): stays out.
+  3. A sync tool copying the folder while the emulator writes can take a
+     half-written save; here saves are folders of several files, so the
+     risk is a bit higher than with a single .srm.
+  Vita games are installed on first start (stored twice: the .vpk in Games
+  and the installed copy).
 - Stopping a game waits for the core host on the GUI thread (up to 8 s, then
   SIGKILL), also when switching games. Normal exits take well under a
   second; only a hung host freezes the UI. An asynchronous stop would have
