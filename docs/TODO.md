@@ -129,10 +129,12 @@ Things that work for now but should be looked at again later. Newest first.
   iNES header).
 - Nintendo DS covers were missing for large or trimmed dumps (fixed in 0.4.0
   via the header game code). Verify on a real library.
-- PS1 discs are identified by the game code in SYSTEM.CNF (0.18.1), except
-  .chd (needs a CHD reader, e.g. libchdr). A set is split by the database
-  only once psx.dat is cached: on the very first scan it may be grouped
-  by name until the next scan.
+- PS1 and PS2 discs are identified by the game code in SYSTEM.CNF (PS1
+  0.18.1, PS2 and .chd 0.20). A set is split by the database only once
+  psx.dat is cached: on the very first scan it may be grouped by name until
+  the next scan. Every scan opens shared-format discs (.cue/.chd/.iso/.cso)
+  to tell the system: cache the result by size+mtime if big libraries get
+  slow.
 - Multi-disc games (0.18): grouped by name, disc control via libretro's
   disk-control interface. Tested only with a fake core; verify with
   SwanStation and real discs (disc swap mid-game, resume on disc 2+).
@@ -173,6 +175,12 @@ Things that work for now but should be looked at again later. Newest first.
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
+- PS2 (0.20): paraLLEl PS2 / LRPS2 from emuji-cores, OpenGL renderer, per-game
+  memory cards. Tested only up to "no valid BIOS" (no BIOS or game in the
+  development sandbox): needs a first real test (BIOS, a DVD game, a CD
+  game, .chd, save state, resume, controller with sticks, 2×/4×). Keyboard
+  has no analog sticks: a controller is needed for most PS2 games.
+  Vulkan and paraLLEl-GS renderers are not offered (OpenGL only).
 - Resume (0.19): auto.manifest invalidates the resume point when game files
   change. Renaming a game also changes its paths, so a renamed game starts
   from the beginning once (its saves and memory card are kept). Resume

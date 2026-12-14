@@ -370,6 +370,12 @@ int Host::run(const QStringList &args)
         m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
     const int errorsBefore = m_core.loggedErrors();
     if (!m_core.loadGame(romPath, &error)) {
+        // The core speaks of the folder it sees; the user knows Bios/<system>.
+        if (!m_system->biosLink.isEmpty()) {
+            const QString link = arg("--system-dir") + u'/' + m_system->biosLink;
+            if (const QString target = QFileInfo(link).symLinkTarget(); !target.isEmpty())
+                error.replace(link, target);
+        }
         sendText(ipc::Msg::Error, error);
         return 1;
     }

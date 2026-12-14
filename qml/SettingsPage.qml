@@ -285,6 +285,23 @@ Rectangle {
                         }
                     }
                     SettingRow {
+                        title: qsTr("PS2 resolution")
+                        description: qsTr("How much detail the PS2's 3D is drawn with (the console draws 640×448). Higher needs a stronger graphics card. Applies the next time you start a game.")
+                        ComboBox {
+                            width: 220
+                            background: Rectangle {
+                                implicitHeight: 36
+                                radius: Theme.radiusSmall
+                                color: parent.hovered ? Theme.surfaceHover : Theme.background
+                                border.color: parent.visualFocus ? Theme.accent : Theme.border
+                            }
+                            readonly property var scales: [1, 2, 4, 8]
+                            model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792", "8× · 5120×3584"]
+                            currentIndex: scales.indexOf(page.settings.ps2Scale)
+                            onActivated: (i) => page.settings.ps2Scale = scales[i]
+                        }
+                    }
+                    SettingRow {
                         title: qsTr("PSP text and 2D art")
                         description: qsTr("Menus, text and drawings are small images made for the PSP screen: the resolution above doesn't sharpen them, this does (xBRZ upscaling, uses the processor). Videos are recorded at 480×272 and stay that way.")
                         ComboBox {

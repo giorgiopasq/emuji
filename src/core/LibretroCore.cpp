@@ -157,7 +157,10 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
 
     if (!m_api.load_game(&game)) {
         if (error)
-            *error = QCoreApplication::translate("LibretroCore", "The core refused the game (unsupported format or missing BIOS?)");
+            *error = m_lastLoggedError.isEmpty()
+                ? QCoreApplication::translate("LibretroCore", "The core refused the game (unsupported format or missing BIOS?)")
+                // The core's own reason, as it wrote it (in English).
+                : QCoreApplication::translate("LibretroCore", "The core refused the game: %1").arg(m_lastLoggedError);
         m_romData.clear();
         return false;
     }
@@ -703,6 +706,8 @@ void LibretroCore::logCallback(retro_log_level level, const char *fmt, ...)
     QByteArray line(buf);
     while (line.endsWith('\n'))
         line.chop(1);
+    if (level == RETRO_LOG_ERROR && s_active)
+        s_active->m_lastLoggedError = QString::fromUtf8(line).trimmed();
     switch (level) {
     case RETRO_LOG_ERROR:
         qCWarning(lcCore).noquote() << "[core:error]" << line;

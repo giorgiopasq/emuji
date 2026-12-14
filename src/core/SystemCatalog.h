@@ -24,6 +24,14 @@ struct SystemDef {
     QStringList biosAnyOf; // at least one of these must be in the system folder
     QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
+    // Cores that look for the BIOS in a folder of their own inside the system
+    // directory (LRPS2: "pcsx2/bios") get a system directory in the app's
+    // data, with that folder linked to the user's Bios/<biosFolder>. Whatever
+    // else the core writes there (caches, configs) stays out of the Bios folder.
+    QString biosLink;
+    // BIOS files whose names vary (PS2 dumps): any file of exactly this size
+    // in the Bios folder counts, instead of biosAnyOf.
+    qint64 biosSize = 0;
     QString database;      // libretro-database DAT, e.g. "no-intro/Nintendo - Game Boy"
     // Support files the core needs (fonts, compatibility tables), downloaded
     // with it into the app's data — never into the user's Bios folder.
@@ -68,7 +76,8 @@ namespace Paths {
 void configure(const QString &saveRoot, const QString &biosRoot);
 QString appDataDir();                                 // ~/.local/share/emuji
 QString dataRoot();                                   // <Emuji>/Saves
-QString systemDir(const SystemDef &system);           // BIOS folder for this system
+QString systemDir(const SystemDef &system);           // the core's system directory
+QString biosDir(const SystemDef &system);             // the user's Bios/<biosFolder>
 QString assetDir(const SystemDef &system);            // app-managed support files (PPSSPP assets)
 QString saveDir(const QString &systemId);
 QString stateDir(const QString &systemId, const QString &gameId);

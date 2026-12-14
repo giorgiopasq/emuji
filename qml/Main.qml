@@ -536,6 +536,24 @@ ApplicationWindow {
                 }
             }
             Menu {
+                id: ps2Menu
+                title: qsTr("PS2 resolution")
+                Instantiator {
+                    model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792", "8× · 5120×3584"]
+                    delegate: MenuItem {
+                        required property var modelData
+                        required property int index
+                        readonly property int scale: [1, 2, 4, 8][index]
+                        text: modelData
+                        checkable: true
+                        checked: root.settings.ps2Scale === scale
+                        onTriggered: root.settings.ps2Scale = scale
+                    }
+                    onObjectAdded: (index, object) => ps2Menu.insertItem(index, object)
+                    onObjectRemoved: (index, object) => ps2Menu.removeItem(object)
+                }
+            }
+            Menu {
                 id: pspTexMenu
                 title: qsTr("PSP text and 2D art")
                 Instantiator {

@@ -189,6 +189,7 @@ private:
     retro_disk_control_ext_callback m_disk{}; // legacy interface stored in the same struct
     bool m_diskExt = false;
     int m_loggedErrors = 0;
+    QString m_lastLoggedError; // last RETRO_LOG_ERROR line, for the user
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
 };

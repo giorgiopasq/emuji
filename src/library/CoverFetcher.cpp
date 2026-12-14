@@ -208,8 +208,8 @@ QString headerSerial(const QString &path, const QString &systemId)
 {
     if (systemId == QLatin1String("psp"))
         return disc::pspSerial(path); // printed on the disc: "ULES-00151"
-    if (systemId == QLatin1String("psx"))
-        return disc::ps1Serial(path); // from SYSTEM.CNF: "SLES-04034"
+    if (systemId == QLatin1String("psx") || systemId == QLatin1String("ps2"))
+        return disc::gameCode(path); // from SYSTEM.CNF: "SLES-04034"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;

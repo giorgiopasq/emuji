@@ -2,6 +2,8 @@
 #include "DiscImage.h"
 
 #include <QFile>
+#include <algorithm>
+#include <cstring>
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
@@ -9,6 +11,8 @@
 #include <QtEndian>
 
 #include <zlib.h>
+
+#include <libchdr/chd.h>
 
 namespace emuji::disc {
 
@@ -31,11 +35,20 @@ quint16 le16(const QByteArray &b, qsizetype at)
     return qFromLittleEndian<quint16>(reinterpret_cast<const uchar *>(b.constData() + at));
 }
 
-// Random access to the user data of a plain or CISO-compressed image.
+// Random access to the user data of a plain, raw-sector (.bin),
+// CISO-compressed or CHD image.
 class Image {
 public:
+    ~Image()
+    {
+        if (m_chd)
+            chd_close(m_chd);
+    }
+
     bool open(const QString &path)
     {
+        if (QFileInfo(path).suffix().compare(u"chd", Qt::CaseInsensitive) == 0)
+            return openChd(path);
         m_file.setFileName(path);
         if (!m_file.open(QIODevice::ReadOnly))
             return false;
@@ -76,6 +89,8 @@ public:
         if (offset < 0 || length <= 0 || offset >= m_total)
             return {};
         length = qMin(length, m_total - offset);
+        if (m_chd)
+            return readChd(offset, length);
         if (m_raw) {
             QByteArray out;
             while (length > 0) {
@@ -114,6 +129,73 @@ public:
     }
 
 private:
+    // CHD (MAME's compressed disc format, made by chdman). A CD is stored as
+    // 2448-byte frames (2352 + 96 subcode) whatever the track type; where the
+    // 2048 bytes of user data sit in a frame depends on the type of the
+    // first track. A DVD (PS2, PSP) is stored as plain 2048-byte sectors.
+    bool openChd(const QString &path)
+    {
+        if (chd_open(QFile::encodeName(path).constData(), CHD_OPEN_READ, nullptr, &m_chd) != CHDERR_NONE) {
+            m_chd = nullptr;
+            return false;
+        }
+        const chd_header *h = chd_get_header(m_chd);
+        if (!h || h->hunkbytes == 0 || h->unitbytes == 0 || h->hunkbytes % h->unitbytes != 0)
+            return false;
+        m_hunkBytes = h->hunkbytes;
+        m_unitBytes = h->unitbytes;
+        char meta[256] = {};
+        constexpr quint32 dvdTag = CHD_MAKE_TAG('D', 'V', 'D', ' ');
+        if (chd_get_metadata(m_chd, dvdTag, 0, meta, sizeof(meta), nullptr, nullptr, nullptr) == CHDERR_NONE
+            || m_unitBytes == kSector) {
+            m_chdDataOffset = 0;
+        } else {
+            QByteArray track;
+            for (const quint32 tag : {quint32(CDROM_TRACK_METADATA2_TAG), quint32(CDROM_TRACK_METADATA_TAG)}) {
+                std::memset(meta, 0, sizeof(meta));
+                if (chd_get_metadata(m_chd, tag, 0, meta, sizeof(meta) - 1, nullptr, nullptr, nullptr) == CHDERR_NONE) {
+                    track = QByteArray(meta);
+                    break;
+                }
+            }
+            // "TRACK:1 TYPE:MODE2_RAW SUBTYPE:NONE FRAMES:..."
+            const QByteArray type = track.mid(track.indexOf("TYPE:") + 5).split(' ').value(0);
+            if (track.isEmpty() || type == "AUDIO")
+                return false;
+            if (type == "MODE1_RAW")
+                m_chdDataOffset = 16;
+            else if (type == "MODE2_RAW")
+                m_chdDataOffset = 24;
+            else if (type == "MODE2" || type == "MODE2_FORM_MIX")
+                m_chdDataOffset = 8; // 2336 bytes: subheader, then data
+            else
+                m_chdDataOffset = 0; // MODE1, MODE2_FORM1: 2048 bytes stored as is
+        }
+        m_total = qint64(h->logicalbytes / m_unitBytes) * kSector;
+        m_hunk.resize(m_hunkBytes);
+        return m_total > 0;
+    }
+
+    QByteArray readChd(qint64 offset, qint64 length)
+    {
+        QByteArray out;
+        while (length > 0) {
+            const qint64 sector = offset / kSector, inSector = offset % kSector;
+            const qint64 byte = sector * m_unitBytes + m_chdDataOffset + inSector;
+            const qint64 hunk = byte / m_hunkBytes, inHunk = byte % m_hunkBytes;
+            if (hunk != m_hunkNumber) {
+                if (chd_read(m_chd, quint32(hunk), m_hunk.data()) != CHDERR_NONE)
+                    return out;
+                m_hunkNumber = hunk;
+            }
+            const qint64 n = std::min({length, kSector - inSector, qint64(m_hunkBytes) - inHunk});
+            out.append(m_hunk.constData() + inHunk, n);
+            offset += n;
+            length -= n;
+        }
+        return out;
+    }
+
     QByteArray readBlock(qint64 block)
     {
         if (block + 1 >= m_index.size())
@@ -150,6 +232,12 @@ private:
     QFile m_file;
     bool m_cso = false;
     bool m_raw = false;
+    chd_file *m_chd = nullptr;
+    quint32 m_hunkBytes = 0;
+    quint32 m_unitBytes = 0;
+    qint64 m_chdDataOffset = 0;
+    qint64 m_hunkNumber = -1;
+    QByteArray m_hunk;
     qint64 m_rawHeader = 0;
     qint64 m_total = 0;
     quint32 m_blockSize = 0;
@@ -242,6 +330,37 @@ QString withDash(QByteArray code)
 
 } // namespace
 
+namespace {
+
+// The data track of a .cue / .ccd / .m3u, or the file itself.
+QString dataTrack(const QString &path, int depth = 0)
+{
+    const QFileInfo fi(path);
+    const QString ext = fi.suffix().toLower();
+    if (ext == u"ccd")
+        return fi.dir().filePath(fi.completeBaseName() + QStringLiteral(".img"));
+    if (ext != u"cue" && ext != u"m3u")
+        return path;
+    QFile f(path);
+    if (fi.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+"?([^"]+?)"?\s+\S+\s*$)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (ext == u"m3u") {
+            if (line.isEmpty() || line.startsWith(u'#') || depth > 0)
+                continue;
+            return dataTrack(fi.dir().filePath(line), depth + 1);
+        }
+        if (const auto m = fileRe.match(line); m.hasMatch())
+            return fi.dir().filePath(m.captured(1));
+    }
+    return {};
+}
+
+} // namespace
+
 QString detectSystem(const QString &path)
 {
     const QString ext = QFileInfo(path).suffix().toLower();
@@ -252,8 +371,9 @@ QString detectSystem(const QString &path)
         return pbpParam(path, "CATEGORY") == "ME" ? QStringLiteral("psx") : QStringLiteral("psp");
     }
 
+    const QString track = dataTrack(path);
     Image img;
-    if (!img.open(path))
+    if (track.isEmpty() || !img.open(track))
         return {};
     bool iso = false;
     if (findInRoot(img, "PSP_GAME", &iso).found)
@@ -288,38 +408,7 @@ QString pspSerial(const QString &path)
     return {};
 }
 
-namespace {
-
-// The data track of a .cue / .ccd / .m3u, or the file itself.
-QString dataTrack(const QString &path, int depth = 0)
-{
-    const QFileInfo fi(path);
-    const QString ext = fi.suffix().toLower();
-    if (ext == u"ccd")
-        return fi.dir().filePath(fi.completeBaseName() + QStringLiteral(".img"));
-    if (ext != u"cue" && ext != u"m3u")
-        return path;
-    QFile f(path);
-    if (fi.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly | QIODevice::Text))
-        return {};
-    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+"?([^"]+?)"?\s+\S+\s*$)re"),
-                                           QRegularExpression::CaseInsensitiveOption);
-    while (!f.atEnd()) {
-        const QString line = QString::fromUtf8(f.readLine()).trimmed();
-        if (ext == u"m3u") {
-            if (line.isEmpty() || line.startsWith(u'#') || depth > 0)
-                continue;
-            return dataTrack(fi.dir().filePath(line), depth + 1);
-        }
-        if (const auto m = fileRe.match(line); m.hasMatch())
-            return fi.dir().filePath(m.captured(1));
-    }
-    return {};
-}
-
-} // namespace
-
-QString ps1Serial(const QString &path)
+QString gameCode(const QString &path)
 {
     if (QFileInfo(path).suffix().compare(u"pbp", Qt::CaseInsensitive) == 0)
         return withDash(pbpParam(path, "DISC_ID"));
@@ -331,9 +420,9 @@ QString ps1Serial(const QString &path)
     const Entry cnf = findInRoot(img, "SYSTEM.CNF");
     if (!cnf.found)
         return {};
-    // BOOT = cdrom:\SLES_040.34;1
+    // PS1: BOOT = cdrom:\SLES_040.34;1    PS2: BOOT2 = cdrom0:\SLES_523.07;1
     const QByteArray text = img.read(qint64(cnf.lba) * kSector, qMin<quint32>(cnf.size, 4096)).toUpper();
-    static const QRegularExpression bootRe(QStringLiteral(R"(BOOT\s*=\s*CDROM:\\?([^;\s]+))"));
+    static const QRegularExpression bootRe(QStringLiteral(R"(BOOT2?\s*=\s*CDROM0?:\\?([^;\s]+))"));
     const auto m = bootRe.match(QString::fromLatin1(text));
     if (!m.hasMatch())
         return {};
@@ -341,6 +430,11 @@ QString ps1Serial(const QString &path)
     exe.remove(u'.');
     exe.replace(u'_', u'-');
     return withDash(exe.toLatin1());
+}
+
+QString ps1Serial(const QString &path)
+{
+    return gameCode(path);
 }
 
 } // namespace emuji::disc

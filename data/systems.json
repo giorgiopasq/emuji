@@ -125,7 +125,8 @@
         "iso",
         "cso",
         "pbp",
-        "elf"
+        "elf",
+        "chd"
       ],
       "cores": [
         "ppsspp"
@@ -144,15 +145,26 @@
     {
       "id": "ps2",
       "name": "PlayStation 2",
-      "extensions": [],
+      "extensions": [
+        "iso",
+        "chd",
+        "cso",
+        "zso",
+        "cue"
+      ],
       "cores": [
-        "pcsx2",
-        "pcee2"
+        "pcsx2"
       ],
       "requiresHwRender": true,
       "database": "redump/Sony - PlayStation 2",
       "biosFolder": "ps2",
-      "keyboardProfile": "playstation"
+      "keyboardProfile": "playstation",
+      "biosLink": "pcsx2/bios",
+      "biosSize": 4194304,
+      "options": {
+        "pcsx2_renderer": "OpenGL",
+        "pcsx2_shared_memory_cards": "disabled"
+      }
     },
     {
       "id": "ps3",

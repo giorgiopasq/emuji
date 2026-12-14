@@ -8,7 +8,7 @@ work, nothing to configure.
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 > Status: **prototype**. Nintendo (GB, GBC, GBA, NES, SNES, DS),
-> PlayStation and PSP work; PS2 and PS3 come next.
+> PlayStation, PSP and PS2 (0.20) work; PS Vita and PS3 come next.
 > Only Sony and Nintendo systems are planned, on purpose.
 
 ## First run
@@ -102,7 +102,8 @@ controllers and saves.
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×); video sharpening |
-| PS2, PS3 | pcsx2, rpcs3 | ⏳ next |
+| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×–8× (default 2×); needs BIOS, not yet tested with a game |
+| PS Vita, PS3 | vita3k, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
 
@@ -121,10 +122,22 @@ files (firmware fonts, compatibility table): they are published with it and
 go into `~/.local/share/emuji/system/psp`, not into your Bios folder.
 `EMUJI_CORES_INDEX` points Emuji at another index (tests, mirrors).
 
-PSP games can be `.iso`, `.cso` (compressed) or an `EBOOT.PBP` (digital
-games, homebrew; the folder name becomes the title), and `.elf`. `.iso` and
-`.pbp` are shared with other PlayStation systems: Emuji looks inside the file
-to tell a PSP disc from a PS2 one, and a PSP eboot from a PS1 classic.
+PSP games can be `.iso`, `.cso` (compressed), `.chd` or an `EBOOT.PBP`
+(digital games, homebrew; the folder name becomes the title), and `.elf`.
+PS2 games can be `.iso`, `.chd`, `.cso`, `.zso` or `.cue`/`.bin` (CD games).
+Formats shared by several PlayStation systems (`.iso`, `.cso`, `.chd`,
+`.cue`, `.ccd`, `.pbp`) are told apart by looking inside the file: a PSP disc
+has a PSP_GAME folder, a PS2 disc a SYSTEM.CNF with BOOT2, a PS1 disc one
+with BOOT, a PS1 eboot the "ME" category. `.chd` files (CD or DVD) are read
+with libchdr.
+
+**PS2**: put the BIOS dumped from your console in `Bios/ps2` (any name: a
+4 MB file, e.g. `SCPH-70004_BIOS_V12_EUR_200.BIN`; several are fine, the
+first valid one is used). The emulator's own folder is
+`~/.local/share/emuji/system/ps2/pcsx2` (caches, cheats), with `bios`
+linked to `Bios/ps2`. Each game has its own memory card,
+`Saves/ps2/<game>.ps2`. View ▸ PS2 resolution sets the detail (1×–8×,
+applies at the next start).
 
 Cores are searched in these places, in order:
 
@@ -220,10 +233,11 @@ Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
 Emuji/Saves/<system>/States/<game>/     auto.state + auto.manifest (resume), slot1.state + .png (compressed)
 Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
+Emuji/Saves/ps2/<game>.ps2               PS2 memory card, one per game
 Emuji/Saves/<system>/Covers/<game>.png  covers you chose
 Emuji/Saves/library.json                game fingerprints -> names
 ~/.local/share/emuji/cores/             optional user cores (not synced)
-~/.local/share/emuji/system/<system>/   support files downloaded with a core (PPSSPP)
+~/.local/share/emuji/system/<system>/   support files downloaded with a core (PPSSPP), the PS2 emulator's folder
 ~/.config/emuji/emuji.conf              settings
 ~/.cache/emuji/                         covers and game databases (re-downloadable)
 ```
@@ -302,13 +316,13 @@ On the Nintendo DS, you tap the lower screen with the mouse.
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
 ```sh
-sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-shadertools-dev libegl-dev zlib1g-dev libsoundtouch-dev \
+sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-tools-dev qt6-shadertools-dev libegl-dev zlib1g-dev libsoundtouch-dev libchdr-dev \
   qml6-module-qt5compat-graphicaleffects libqt6svg6 \
   libudev-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libdbus-1-dev
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.19.4_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.20.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -319,7 +333,7 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ```sh
 cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test sharpen_test smooth_test
 # sharpen_test frame.png 1920 1.6 out.png: a 480x272 frame enlarged and sharpened
-# disc_test tells PSP / PS2 / PS1 discs apart and prints PSP game codes: build/disc_test game.iso
+# disc_test tells PSP / PS2 / PS1 discs apart (iso, cue, chd...) and prints game codes: build/disc_test game.chd
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```
 
@@ -364,8 +378,8 @@ Then translate the new entries (Qt Linguist, or edit the XML).
    download.
 3. **OpenEmu polish**: save-state browser, controller remapping, shaders
    (librashader), integer scaling toggle, per-game settings.
-4. **Hardware rendering** (in progress): OpenGL in the core host (0.13, PSP),
-   then PS2 and PS3. Frames are read back to shared memory for now; GPU
+4. **Hardware rendering** (in progress): OpenGL in the core host (0.13, PSP;
+   0.20, PS2), then PS Vita and PS3. Frames are read back to shared memory for now; GPU
    buffer sharing (dmabuf) between the processes would remove the copy.
 
 ## License

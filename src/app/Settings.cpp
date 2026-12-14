@@ -206,6 +206,27 @@ void Settings::setPspScale(int scale)
     Q_EMIT pspScaleChanged();
 }
 
+int Settings::ps2Scale() const
+{
+    const int v = QSettings().value(QStringLiteral("video/ps2Scale"), 2).toInt();
+    return v == 1 || v == 4 || v == 8 ? v : 2;
+}
+
+void Settings::setPs2Scale(int scale)
+{
+    if (scale != 1 && scale != 2 && scale != 4 && scale != 8)
+        scale = 2;
+    if (scale == ps2Scale())
+        return;
+    QSettings().setValue(QStringLiteral("video/ps2Scale"), scale);
+    Q_EMIT ps2ScaleChanged();
+}
+
+QString Settings::ps2ResolutionValue(int scale)
+{
+    return scale == 1 ? QStringLiteral("1x (Native)") : QStringLiteral("%1x").arg(scale);
+}
+
 QString Settings::pspResolutionValue(int scale)
 {
     // PPSSPP's values: 480x272 times the scale, height rounded to 16.

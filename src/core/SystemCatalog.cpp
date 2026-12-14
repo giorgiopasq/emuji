@@ -40,6 +40,8 @@ SystemCatalog::SystemCatalog()
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
+        s.biosLink = o.value(QStringLiteral("biosLink")).toString();
+        s.biosSize = qint64(o.value(QStringLiteral("biosSize")).toDouble());
         s.assets = o.value(QStringLiteral("assets")).toString();
         s.assetsCheck = o.value(QStringLiteral("assetsCheck")).toString();
         s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
@@ -85,7 +87,8 @@ const SystemDef *SystemCatalog::forFile(const QString &path) const
         }
         return nullptr;
     }
-    if (ext == u"iso" || ext == u"pbp") {
+    // Disc images shared by several Sony systems: look inside.
+    if (ext == u"iso" || ext == u"cso" || ext == u"pbp" || ext == u"cue" || ext == u"ccd" || ext == u"chd") {
         if (const QString id = disc::detectSystem(path); !id.isEmpty()) {
             const SystemDef *s = byId(id);
             // Recognised, but that system doesn't take this format (yet).
@@ -134,15 +137,21 @@ QString SystemCatalog::findCore(const SystemDef &system, QString *coreStem)
 
 QString SystemCatalog::biosProblem(const SystemDef &system)
 {
-    if (system.biosAnyOf.isEmpty())
+    if (system.biosAnyOf.isEmpty() && system.biosSize <= 0)
         return {};
-    const QDir dir(Paths::systemDir(system));
-    // Be lenient with case: SCPH5501.BIN works too.
-    const QStringList entries = dir.entryList(QDir::Files);
-    for (const QString &e : entries)
+    const QDir dir(Paths::biosDir(system));
+    const QFileInfoList entries = dir.entryInfoList(QDir::Files);
+    for (const QFileInfo &e : entries) {
+        if (system.biosSize > 0 && e.size() == system.biosSize)
+            return {};
+        // Be lenient with case: SCPH5501.BIN works too.
         for (const QString &name : system.biosAnyOf)
-            if (e.compare(name, Qt::CaseInsensitive) == 0)
+            if (e.fileName().compare(name, Qt::CaseInsensitive) == 0)
                 return {};
+    }
+    if (system.biosAnyOf.isEmpty())
+        return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3")
+            .arg(system.name).arg(system.biosSize / (1024 * 1024)).arg(dir.absolutePath());
     return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS. Copy one of these files (%2) into the folder %3")
         .arg(system.name, system.biosAnyOf.join(QStringLiteral(", ")), dir.absolutePath());
 }
@@ -184,18 +193,40 @@ QString assetDir(const SystemDef &system)
     return ensure(appDataDir() + QStringLiteral("/system/") + system.id);
 }
 
-QString systemDir(const SystemDef &system)
+QString biosDir(const SystemDef &system)
 {
-    // Cores that bring their own support files and need no firmware from the
-    // user (PPSSPP) get a system folder of their own inside the app's data.
-    if (!system.assets.isEmpty() && system.biosFolder.isEmpty())
-        return assetDir(system);
     QString root;
     if (qEnvironmentVariableIsEmpty("EMUJI_DATA_DIR") && !g_biosRoot.isEmpty())
         root = g_biosRoot;
     else
         root = dataRoot() + QStringLiteral("/Bios");
     return ensure(system.biosFolder.isEmpty() ? root : root + u'/' + system.biosFolder);
+}
+
+QString systemDir(const SystemDef &system)
+{
+    if (!system.biosLink.isEmpty()) {
+        // <app data>/system/ps2/pcsx2/bios -> <Emuji>/Bios/ps2
+        const QString dir = assetDir(system);
+        const QString link = dir + u'/' + system.biosLink;
+        const QString target = biosDir(system);
+        const QFileInfo fi(link);
+        if (!fi.isSymLink() || fi.symLinkTarget() != target) {
+            QDir().mkpath(QFileInfo(link).absolutePath());
+            QFile::remove(link); // a stale link; never a real folder (see below)
+            if (fi.exists() && !fi.isSymLink())
+                qWarning("%s is a folder, not a link: the BIOS in Bios/%s won't be seen",
+                         qPrintable(link), qPrintable(system.biosFolder));
+            else
+                QFile::link(target, link);
+        }
+        return dir;
+    }
+    // Cores that bring their own support files and need no firmware from the
+    // user (PPSSPP) get a system folder of their own inside the app's data.
+    if (!system.assets.isEmpty() && system.biosFolder.isEmpty())
+        return assetDir(system);
+    return biosDir(system);
 }
 
 QString saveDir(const QString &systemId) { return ensure(dataRoot() + u'/' + systemId); }

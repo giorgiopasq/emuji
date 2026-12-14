@@ -36,6 +36,8 @@ class Settings : public QObject {
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
     // PSP rendering scale, 1 (480x272, like the console) to 5 (2400x1360); default 4.
     Q_PROPERTY(int pspScale READ pspScale WRITE setPspScale NOTIFY pspScaleChanged)
+    // PS2 internal resolution multiplier: 1, 2 (default), 4 or 8.
+    Q_PROPERTY(int ps2Scale READ ps2Scale WRITE setPs2Scale NOTIFY ps2ScaleChanged)
     // PSP texture upscaling (xBRZ) for text and 2D art: 1 = off, 2..4.
     Q_PROPERTY(int pspTextureScale READ pspTextureScale WRITE setPspTextureScale NOTIFY pspTextureScaleChanged)
     // Sharpening of the final PSP picture (mostly for videos): 0 off .. 3 strong.
@@ -82,6 +84,9 @@ public:
     bool autoCovers() const;
     int coverSize() const;
     int pspScale() const;
+    int ps2Scale() const;
+    void setPs2Scale(int scale);
+    static QString ps2ResolutionValue(int scale); // LRPS2's option value
     void setPspScale(int scale);
     // Core option value for the scale ("1440x816").
     static QString pspResolutionValue(int scale);
@@ -140,6 +145,7 @@ Q_SIGNALS:
     void autoCoversChanged();
     void coverSizeChanged();
     void pspScaleChanged();
+    void ps2ScaleChanged();
     void pspTextureScaleChanged();
     void pspSharpenChanged();
     void pspSmoothTexturesChanged();

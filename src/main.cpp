@@ -254,6 +254,12 @@ int main(int argc, char *argv[])
     };
     applyPspScale();
     QObject::connect(&settings, &Settings::pspScaleChanged, &emulator, applyPspScale);
+    // PS2: read when the game starts (LRPS2 doesn't change it while running).
+    auto applyPs2Scale = [&] {
+        emulator.setOption(QStringLiteral("pcsx2_upscale_multiplier"), Settings::ps2ResolutionValue(settings.ps2Scale()));
+    };
+    applyPs2Scale();
+    QObject::connect(&settings, &Settings::ps2ScaleChanged, &emulator, applyPs2Scale);
     // Text and 2D art are textures drawn for 480x272: raising the resolution
     // doesn't sharpen them, upscaling the textures (xBRZ) does.
     auto applyPspTextures = [&] {
