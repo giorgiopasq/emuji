@@ -36,7 +36,7 @@ QtObject {
     function coverRatio(systemId) {
         switch (systemId) {
         case "gb": case "gbc": case "gba": return 1.0
-        case "nds": return 0.9
+        case "nds": return 1.11    // DS boxes are wider than tall (scans ~1.1)
         case "nes": return 0.72
         case "snes": return 1.38   // most SNES box scans are the wide US boxes
         case "psx": return 1.0

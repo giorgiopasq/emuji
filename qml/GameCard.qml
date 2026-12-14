@@ -48,6 +48,7 @@ Item {
             Item {
                 id: content
                 anchors.fill: parent
+                clip: true
                 visible: !card.effects
                 Rectangle { // behind letterboxed covers and placeholders
                     anchors.fill: parent
@@ -56,18 +57,26 @@ Item {
                 }
                 Image {
                     id: picture
-                    anchors.fill: parent
                     source: card.cover.toString() !== "" ? card.cover : card.resumeImage
                     asynchronous: true
                     cache: card.cover.toString() !== ""
                     smooth: true
                     mipmap: true
                     sourceSize.height: 512
-                    // Within 15% of the frame's shape: fill it (trims a few pixels).
-                    // Otherwise: fit inside, so nothing important is cut.
+                    // A scan close to the frame's shape fills it: half of the
+                    // difference is taken up by resizing the picture very
+                    // slightly (a few % squeeze, not visible), half by trimming
+                    // the edges, so logos near the border survive. Scans far
+                    // from the frame's shape are fitted inside, nothing cut.
                     property real own: card.ratio
                     onStatusChanged: if (status === Image.Ready && implicitHeight > 0) own = implicitWidth / implicitHeight
-                    fillMode: Math.abs(own / card.ratio - 1) < 0.15 ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                    readonly property bool close: Math.abs(own / card.ratio - 1) < 0.25
+                    // Shape shown: between the scan's and the frame's.
+                    readonly property real shown: Math.sqrt(own * card.ratio)
+                    anchors.centerIn: parent
+                    width: !close ? parent.width : (shown > card.ratio ? parent.height * shown : parent.width)
+                    height: !close ? parent.height : (shown > card.ratio ? parent.height : parent.width / shown)
+                    fillMode: close ? Image.Stretch : Image.PreserveAspectFit
                 }
                 ColumnLayout { // no picture yet: the console icon
                     anchors.centerIn: parent
