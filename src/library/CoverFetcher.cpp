@@ -7,6 +7,8 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLoggingCategory>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -34,7 +36,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 5; // 3: PlayStation discs by game code; 4: box region by name, links
+constexpr int kMatcherVersion = 6; // 3: PlayStation discs by game code; 4: box region by name, links
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -104,6 +106,23 @@ std::shared_ptr<const CoverFetcher::Index> parseDat(const QByteArray &data)
         }
     }
     return index;
+}
+
+// Known mistakes of the thumbnail archive (data/cover-fixes.json):
+// "Final Fantasy IX (Italy) (Disc 2)" -> "Final Fantasy IX (Europe) (Disc 2)".
+QString fixedBoxName(const QString &systemId, const QString &name)
+{
+    static const QJsonObject fixes = [] {
+        QFile f(QStringLiteral(":/emuji/data/cover-fixes.json"));
+        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+    }();
+    const QJsonObject sys = fixes.value(systemId).toObject();
+    for (auto it = sys.constBegin(); it != sys.constEnd(); ++it) {
+        const QString &bad = it.key();
+        if (name == bad || name.startsWith(bad + QStringLiteral(" (")))
+            return it.value().toObject().value(QStringLiteral("use")).toString() + name.mid(bad.size());
+    }
+    return name;
 }
 
 // Lower is better.
@@ -238,7 +257,7 @@ CoverFetcher::CoverFetcher(QObject *parent)
         while (it.hasNext())
             QFile::remove(it.next());
         // PlayStation covers and titles were matched by file name only.
-        if (cached < 5)
+        if (cached < 6)
             QDir(coversDir + QStringLiteral("/psx")).removeRecursively();
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
@@ -476,7 +495,7 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
         finish(*job, {}, job->candidates.value(0));
         return;
     }
-    const QString name = job->candidates.at(job->next++);
+    const QString name = fixedBoxName(job->req.systemId, job->candidates.at(job->next++));
     QString repo = databaseName(*sys);
     repo.replace(u' ', u'_');
     QUrl url(kThumbBase);

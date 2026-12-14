@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.19.2 LANGUAGES C CXX)
+project(emuji VERSION 0.19.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -97,7 +97,7 @@ qt_add_translations(emuji
 
 qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
-    FILES data/systems.json data/icons/io.github.emuji.Emuji-256.png
+    FILES data/systems.json data/cover-fixes.json data/icons/io.github.emuji.Emuji-256.png
         data/icons/systems/library.svg data/icons/systems/recent.svg data/icons/systems/gb.svg data/icons/systems/gbc.svg data/icons/systems/gba.svg data/icons/systems/nes.svg data/icons/systems/snes.svg data/icons/systems/nds.svg data/icons/systems/psx.svg data/icons/systems/psp.svg data/icons/systems/ps2.svg data/icons/systems/ps3.svg data/icons/systems/default.svg
         data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg
         data/icons/systems/general.svg data/icons/systems/display.svg data/icons/systems/keyboard.svg data/icons/systems/info.svg

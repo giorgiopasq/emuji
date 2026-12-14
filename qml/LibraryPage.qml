@@ -303,7 +303,7 @@ Rectangle {
         readonly property int columns: Math.max(1, Math.floor(width / (page.settings.coverSize + 28)))
         cellWidth: Math.floor(width / columns)
         // Tall enough for the most upright box shown (all boxes of a system match).
-        cellHeight: Math.round((cellWidth - 28) / page.tallestRatio) + 70
+        cellHeight: Math.round((cellWidth - 28) / page.tallestRatio) + 90 // + two-line titles
         bottomMargin: 24
         ScrollBar.vertical: ScrollBar {}
 

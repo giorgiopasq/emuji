@@ -1,0 +1,9 @@
+{
+    "_comment": "Boxes that libretro-thumbnails has wrong. Per system: database name (without disc number) -> edition whose box to use instead. Checked by hand; remove an entry once fixed upstream.",
+    "psx": {
+        "Final Fantasy IX (Italy)": {
+            "use": "Final Fantasy IX (Europe)",
+            "why": "All four Italy boxes are the US art (checked 2026-12-14)"
+        }
+    }
+}

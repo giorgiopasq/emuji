@@ -34,7 +34,7 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: titleLabel.top
+        anchors.bottom: caption.top
         anchors.bottomMargin: 10
 
         // The frame: same size for every game of the system.
@@ -136,30 +136,45 @@ Item {
         }
     }
 
-    Label {
-        id: titleLabel
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: systemLabel.top
-        horizontalAlignment: Text.AlignHCenter
-        text: card.title
-        elide: Text.ElideRight
-        color: Theme.text
-        font.weight: Font.DemiBold
-    }
-    Label {
-        id: systemLabel
+    // Title on up to two lines, so that long titles stay apart ("Final
+    // Fantasy Origins - Final Fantasy" / "- Final Fantasy II"). Every card
+    // keeps room for two lines, so covers line up across the grid.
+    FontMetrics { id: titleMetrics; font: titleLabel.font }
+    Item {
+        id: caption
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        horizontalAlignment: Text.AlignHCenter
-        // "PlayStation · 4 discs", or "PlayStation · Disc 2" for a lone disc.
-        text: card.discCount > 1 ? card.systemName + " · " + qsTr("%1 discs").arg(card.discCount)
-            : card.discNumber > 0 ? card.systemName + " · " + qsTr("Disc %1").arg(card.discNumber)
-            : card.systemName
-        elide: Text.ElideRight
-        color: Theme.textDim
-        font.pixelSize: 11
+        height: titleMetrics.lineSpacing * 2 + systemLabel.implicitHeight + 2
+
+        Label {
+            id: titleLabel
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            horizontalAlignment: Text.AlignHCenter
+            text: card.title
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            color: Theme.text
+            font.weight: Font.DemiBold
+        }
+        Label {
+            id: systemLabel
+            anchors.top: titleLabel.bottom
+            anchors.topMargin: 2
+            anchors.left: parent.left
+            anchors.right: parent.right
+            horizontalAlignment: Text.AlignHCenter
+            // "PlayStation · 4 discs", or "PlayStation · Disc 2" for a lone disc.
+            text: card.discCount > 1 ? card.systemName + " · " + qsTr("%1 discs").arg(card.discCount)
+                : card.discNumber > 0 ? card.systemName + " · " + qsTr("Disc %1").arg(card.discNumber)
+                : card.systemName
+            elide: Text.ElideRight
+            color: Theme.textDim
+            font.pixelSize: 11
+        }
     }
 
     MouseArea {
