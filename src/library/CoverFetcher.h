@@ -36,6 +36,7 @@ public:
         QString path;     // game file
         QString systemId;
         QString gameId;   // file base name, used as cache key
+        QString lookup;   // file that identifies the game, if not `path` (first disc of a set)
     };
 
     explicit CoverFetcher(QObject *parent = nullptr);

@@ -131,6 +131,10 @@ Things that work for now but should be looked at again later. Newest first.
   via the header game code). Verify on a real library.
 - Disc images (PS1) are matched by name only. Redump identification by
   serial would be more reliable.
+- Multi-disc games (0.18): grouped by name, disc control via libretro's
+  disk-control interface. Tested only with a fake core; verify with
+  SwanStation and real discs (disc swap mid-game, resume on disc 2+).
+  Quick saves made per disc before 0.18 are not merged into the group.
 
 ## UI
 - Appearance: dark (default), light, or follow the system (0.12). "System"

@@ -2,6 +2,7 @@
 #include "LibraryModel.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -10,8 +11,11 @@
 #include <QFile>
 #include <QImage>
 #include <QDirIterator>
+#include <QRegularExpression>
+#include <QTextStream>
 #include <QFileInfo>
 #include <QPointer>
+#include <QSet>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -115,7 +119,7 @@ void LibraryModel::requestCovers()
 {
     for (const Entry &e : std::as_const(m_entries))
         if (e.cover.isEmpty())
-            m_covers->request({e.path, e.systemId, e.gameId});
+            m_covers->request({e.path, e.systemId, e.gameId, e.identityPath});
 }
 
 void LibraryModel::retryCover(const QString &path)
@@ -128,7 +132,7 @@ void LibraryModel::retryCover(const QString &path)
             e.cover.clear();
         e.officialTitle.clear();
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
-        m_covers->retry({e.path, e.systemId, e.gameId});
+        m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
         return;
     }
 }
@@ -168,7 +172,7 @@ void LibraryModel::resetCover(const QString &gamePath)
         e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
         Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
         if (e.cover.isEmpty())
-            m_covers->retry({e.path, e.systemId, e.gameId});
+            m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
         return;
     }
 }
@@ -215,6 +219,8 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case CoverRole: return e.cover;
     case DisplayTitleRole: return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
     case CustomCoverRole: return e.customCover;
+    case DiscCountRole: return e.discCount;
+    case DiscNumberRole: return e.discNumber;
     default: return {};
     }
 }
@@ -232,8 +238,156 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {CustomCoverRole, "customCover"},
         {GameIdRole, "gameId"},
         {LastPlayedRole, "lastPlayed"},
+        {DiscCountRole, "discCount"},
+        {DiscNumberRole, "discNumber"},
     };
 }
+
+namespace {
+
+// "(Disc 2)", "[CD 2]", "Disk 2 of 4", "Disco 2"... in a file name.
+const QRegularExpression &discTag()
+{
+    static const QRegularExpression re(
+        QStringLiteral(R"(\s*[\(\[]?\b(?:disc|disk|cd|disco|disque)\s*(\d{1,2})(?:\s*(?:of|di|de|sur)\s*\d{1,2})?[\)\]]?)"),
+        QRegularExpression::CaseInsensitiveOption);
+    return re;
+}
+
+// Files listed by an .m3u playlist (paths relative to the playlist).
+QStringList readPlaylist(const QString &path)
+{
+    QStringList files;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return files;
+    const QDir dir = QFileInfo(path).absoluteDir();
+    QTextStream in(&f);
+    while (!in.atEnd()) {
+        const QString line = in.readLine().trimmed();
+        if (line.isEmpty() || line.startsWith(u'#'))
+            continue;
+        files << QDir::cleanPath(dir.absoluteFilePath(line.section(u'|', 0, 0)));
+    }
+    return files;
+}
+
+void writeIfChanged(const QString &path, const QByteArray &content)
+{
+    QFile old(path);
+    if (old.open(QIODevice::ReadOnly) && old.readAll() == content)
+        return;
+    old.close();
+    QSaveFile f(path);
+    if (f.open(QIODevice::WriteOnly) && f.write(content) == content.size())
+        f.commit();
+}
+
+// One game per multi-disc set.
+// - A playlist (.m3u) the user keeps in the Games folder is the game; the
+//   discs it lists are hidden.
+// - Otherwise discs named alike ("... (Disc 1)", "... (Disc 2)") in the same
+//   folder become one game, played through a playlist Emuji writes in its
+//   own data (the Games folder is never written to). Its saves use the name
+//   without the disc number, so the memory card is shared by all discs, as
+//   on the console; a card saved before from one disc is carried over.
+void groupDiscs(QVector<LibraryModel::Entry> &found)
+{
+    using Entry = LibraryModel::Entry;
+
+    QSet<QString> listed;
+    for (Entry &e : found) {
+        if (QFileInfo(e.path).suffix().compare(u"m3u", Qt::CaseInsensitive) != 0)
+            continue;
+        const QStringList files = readPlaylist(e.path);
+        for (const QString &f : files)
+            listed.insert(f);
+        e.discCount = qMax(1, int(files.size()));
+        if (!files.isEmpty())
+            e.identityPath = files.first();
+    }
+    if (!listed.isEmpty())
+        found.erase(std::remove_if(found.begin(), found.end(),
+                                   [&](const Entry &e) { return listed.contains(QDir::cleanPath(e.path)); }),
+                    found.end());
+
+    struct Disc { int number; int index; };
+    QHash<QString, QList<Disc>> sets; // system/folder/base -> discs
+    for (int i = 0; i < found.size(); ++i) {
+        const Entry &e = found.at(i);
+        const SystemDef *sys = SystemCatalog::instance().byId(e.systemId);
+        if (!sys || !sys->extensions.contains(QStringLiteral("m3u")))
+            continue; // the system's emulators can't take a disc list
+        const QRegularExpressionMatch m = discTag().match(e.title);
+        if (!m.hasMatch())
+            continue;
+        QString base = e.title;
+        base.remove(m.capturedStart(), m.capturedLength());
+        base = base.simplified();
+        const QString key = e.systemId + u'\n' + QFileInfo(e.path).absolutePath() + u'\n' + base.toLower();
+        sets[key].append({m.captured(1).toInt(), i});
+    }
+
+    QSet<int> drop;
+    QVector<Entry> groups;
+    for (auto it = sets.begin(); it != sets.end(); ++it) {
+        QList<Disc> discs = it.value();
+        std::sort(discs.begin(), discs.end(), [](const Disc &a, const Disc &b) { return a.number < b.number; });
+        if (discs.size() < 2) {
+            found[discs.first().index].discNumber = discs.first().number;
+            continue;
+        }
+        const Entry &first = found.at(discs.first().index);
+        QString base = first.title;
+        const QRegularExpressionMatch m = discTag().match(base);
+        base.remove(m.capturedStart(), m.capturedLength());
+        base = base.simplified();
+
+        Entry g = first;
+        g.title = base;
+        g.gameId = base;
+        g.discCount = int(discs.size());
+        g.discNumber = 0;
+        g.identityPath = first.path;
+        QByteArray list;
+        for (const Disc &d : discs) {
+            list += found.at(d.index).path.toUtf8() + '\n';
+            drop.insert(d.index);
+        }
+        // Named after the folder too: two sets with the same name in
+        // different folders get different lists.
+        const QString key = QString::fromLatin1(
+            QCryptographicHash::hash(QFileInfo(first.path).absolutePath().toUtf8(), QCryptographicHash::Sha1)
+                .toHex().left(8));
+        g.path = QDir(Paths::playlistDir(g.systemId)).filePath(base + u'-' + key + QStringLiteral(".m3u"));
+        writeIfChanged(g.path, list);
+
+        // Memory card: the set shares one; start from the newest a disc had.
+        const QString saveDir = Paths::saveDir(g.systemId);
+        const QString sram = QDir(saveDir).filePath(g.gameId + QStringLiteral(".srm"));
+        if (!QFileInfo::exists(sram)) {
+            QFileInfo newest;
+            for (const Disc &d : discs) {
+                const QFileInfo fi(QDir(saveDir).filePath(found.at(d.index).gameId + QStringLiteral(".srm")));
+                if (fi.exists() && (!newest.exists() || fi.lastModified() > newest.lastModified()))
+                    newest = fi;
+            }
+            if (newest.exists())
+                QFile::copy(newest.absoluteFilePath(), sram);
+        }
+        groups << g;
+    }
+    if (drop.isEmpty())
+        return;
+    QVector<Entry> kept;
+    for (int i = 0; i < found.size(); ++i)
+        if (!drop.contains(i))
+            kept << found.at(i);
+    kept += groups;
+    found = std::move(kept);
+}
+
+} // namespace
 
 void LibraryModel::rescan(const QString &folder, const QStringList &skip)
 {
@@ -274,6 +428,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 found << e;
             }
         }
+        groupDiscs(found);
         // Same file name for different games of a system (two "disc1.chd" in
         // different folders): saves would clash, so those get the folder name
         // in front: "Final Fantasy VII - disc1". A copy at the top of the
@@ -338,7 +493,7 @@ void LibraryModel::identifyGames(int generation)
     // Fingerprints in the background, then the index on this thread.
     QList<std::tuple<QString, QString, QString>> games; // path, system, name
     for (const Entry &e : std::as_const(m_entries))
-        games.append({e.path, e.systemId, e.gameId});
+        games.append({e.identityPath.isEmpty() ? e.path : e.identityPath, e.systemId, e.gameId});
     QPointer<LibraryModel> self(this);
     auto gen = m_generation;
     std::thread([self, gen, generation, games] {

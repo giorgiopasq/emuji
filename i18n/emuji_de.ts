@@ -25,6 +25,19 @@
     </message>
 </context>
 <context>
+    <name>GameCard</name>
+    <message>
+        <location filename="../qml/GameCard.qml" line="157"/>
+        <source>%1 discs</source>
+        <translation>%1 Discs</translation>
+    </message>
+    <message>
+        <location filename="../qml/GameCard.qml" line="158"/>
+        <source>Disc %1</source>
+        <translation>Disc %1</translation>
+    </message>
+</context>
+<context>
     <name>InputManager</name>
     <message>
         <location filename="../src/input/InputManager.cpp" line="105"/>
@@ -66,24 +79,24 @@
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="369"/>
+        <location filename="../qml/LibraryPage.qml" line="373"/>
         <source>No games match &quot;%1&quot;.</source>
         <translation>Keine Spiele passen zu „%1“.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="370"/>
+        <location filename="../qml/LibraryPage.qml" line="374"/>
         <source>Games you play will appear here.</source>
         <translation>Hier erscheinen die Spiele, die du spielst.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="372"/>
+        <location filename="../qml/LibraryPage.qml" line="376"/>
         <source>No games yet.
 Copy your games into %1 (subfolders are fine), or drop a game onto this window.</source>
         <translation>Noch keine Spiele.
 Kopiere deine Spiele nach %1 (Unterordner sind in Ordnung) oder ziehe ein Spiel in dieses Fenster.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="373"/>
+        <location filename="../qml/LibraryPage.qml" line="377"/>
         <source>No games for this system yet.</source>
         <translation>Noch keine Spiele für dieses System.</translation>
     </message>
@@ -183,225 +196,230 @@ Kopiere deine Spiele nach %1 (Unterordner sind in Ordnung) oder ziehe ein Spiel 
     </message>
     <message>
         <location filename="../qml/Main.qml" line="362"/>
-        <location filename="../qml/Main.qml" line="381"/>
-        <location filename="../qml/Main.qml" line="428"/>
+        <location filename="../qml/Main.qml" line="422"/>
+        <location filename="../qml/Main.qml" line="470"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="363"/>
-        <location filename="../qml/Main.qml" line="385"/>
-        <location filename="../qml/Main.qml" line="432"/>
+        <location filename="../qml/Main.qml" line="426"/>
+        <location filename="../qml/Main.qml" line="474"/>
         <source>Quick save</source>
         <translation>Schnellspeichern</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="364"/>
-        <location filename="../qml/Main.qml" line="386"/>
-        <location filename="../qml/Main.qml" line="433"/>
+        <location filename="../qml/Main.qml" line="427"/>
+        <location filename="../qml/Main.qml" line="475"/>
         <source>Load quick save</source>
         <translation>Schnellspeicherstand laden</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="365"/>
-        <location filename="../qml/Main.qml" line="387"/>
-        <location filename="../qml/Main.qml" line="434"/>
+        <location filename="../qml/Main.qml" line="428"/>
+        <location filename="../qml/Main.qml" line="476"/>
         <source>Saves…</source>
         <translation>Spielstände…</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="366"/>
-        <location filename="../qml/Main.qml" line="388"/>
-        <location filename="../qml/Main.qml" line="435"/>
+        <location filename="../qml/Main.qml" line="429"/>
+        <location filename="../qml/Main.qml" line="477"/>
         <source>Restart game</source>
         <translation>Spiel neu starten</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="367"/>
-        <location filename="../qml/Main.qml" line="391"/>
+        <location filename="../qml/Main.qml" line="432"/>
         <source>Exit full screen</source>
         <translation>Vollbild beenden</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="367"/>
-        <location filename="../qml/Main.qml" line="391"/>
-        <location filename="../qml/Main.qml" line="445"/>
+        <location filename="../qml/Main.qml" line="432"/>
+        <location filename="../qml/Main.qml" line="487"/>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="368"/>
-        <location filename="../qml/Main.qml" line="409"/>
-        <location filename="../qml/Main.qml" line="437"/>
+        <location filename="../qml/Main.qml" line="450"/>
+        <location filename="../qml/Main.qml" line="479"/>
         <source>Close game</source>
         <translation>Spiel schließen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="381"/>
-        <location filename="../qml/Main.qml" line="428"/>
+        <location filename="../qml/Main.qml" line="377"/>
+        <source>Disc</source>
+        <translation>Disc</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="422"/>
+        <location filename="../qml/Main.qml" line="470"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="395"/>
-        <location filename="../qml/Main.qml" line="447"/>
+        <location filename="../qml/Main.qml" line="436"/>
+        <location filename="../qml/Main.qml" line="489"/>
         <source>Integer scaling</source>
         <translation>Ganzzahlige Skalierung</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="401"/>
-        <location filename="../qml/Main.qml" line="453"/>
+        <location filename="../qml/Main.qml" line="442"/>
+        <location filename="../qml/Main.qml" line="495"/>
         <source>Smooth pixels</source>
         <translation>Geglättete Pixel</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="407"/>
-        <location filename="../qml/Main.qml" line="535"/>
+        <location filename="../qml/Main.qml" line="448"/>
+        <location filename="../qml/Main.qml" line="577"/>
         <source>Keyboard controls…</source>
         <translation>Tastatursteuerung…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="408"/>
-        <location filename="../qml/Main.qml" line="559"/>
+        <location filename="../qml/Main.qml" line="449"/>
+        <location filename="../qml/Main.qml" line="601"/>
         <source>Settings…</source>
         <translation>Einstellungen…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="422"/>
+        <location filename="../qml/Main.qml" line="464"/>
         <source>&amp;Game</source>
         <translation>&amp;Spiel</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="438"/>
+        <location filename="../qml/Main.qml" line="480"/>
         <source>Quit Emuji</source>
         <translation>Emuji beenden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="441"/>
+        <location filename="../qml/Main.qml" line="483"/>
         <source>&amp;View</source>
         <translation>&amp;Ansicht</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="460"/>
+        <location filename="../qml/Main.qml" line="502"/>
         <source>PSP resolution</source>
         <translation>PSP-Auflösung</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="462"/>
+        <location filename="../qml/Main.qml" line="504"/>
         <source>1× · 480×272 (original)</source>
         <translation>1× · 480×272 (original)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="477"/>
+        <location filename="../qml/Main.qml" line="519"/>
         <source>PSP text and 2D art</source>
         <translation>PSP-Texte und 2D-Grafik</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479"/>
+        <location filename="../qml/Main.qml" line="521"/>
         <source>Original</source>
         <translation>Original</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479"/>
+        <location filename="../qml/Main.qml" line="521"/>
         <source>Sharper (2×)</source>
         <translation>Schärfer (2×)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479"/>
+        <location filename="../qml/Main.qml" line="521"/>
         <source>Sharper (3×)</source>
         <translation>Schärfer (3×)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="479"/>
+        <location filename="../qml/Main.qml" line="521"/>
         <source>Sharpest (4×)</source>
         <translation>Am schärfsten (4×)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="493"/>
+        <location filename="../qml/Main.qml" line="535"/>
         <source>Round blocky PSP text</source>
         <translation>Blockigen PSP-Text abrunden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="499"/>
+        <location filename="../qml/Main.qml" line="541"/>
         <source>Smooth all PSP textures</source>
         <translation>Alle PSP-Texturen glätten</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="506"/>
+        <location filename="../qml/Main.qml" line="548"/>
         <source>PSP video sharpening</source>
         <translation>Schärfe der PSP-Videos</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="508"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>Off</source>
         <comment>sharpening</comment>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="508"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>Light</source>
         <comment>sharpening</comment>
         <translation>Leicht</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="508"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>Medium</source>
         <comment>sharpening</comment>
         <translation>Mittel</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="508"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>Strong</source>
         <comment>sharpening</comment>
         <translation>Stark</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="523"/>
+        <location filename="../qml/Main.qml" line="565"/>
         <source>Appearance</source>
         <translation>Erscheinungsbild</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="524"/>
+        <location filename="../qml/Main.qml" line="566"/>
         <source>Dark</source>
         <translation>Dunkel</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="525"/>
+        <location filename="../qml/Main.qml" line="567"/>
         <source>Light</source>
         <translation>Hell</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="526"/>
+        <location filename="../qml/Main.qml" line="568"/>
         <source>Follow the system</source>
         <translation>System folgen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="531"/>
+        <location filename="../qml/Main.qml" line="573"/>
         <source>&amp;Settings</source>
         <translation>&amp;Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="537"/>
+        <location filename="../qml/Main.qml" line="579"/>
         <source>Download cover art automatically</source>
         <translation>Cover automatisch herunterladen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="544"/>
+        <location filename="../qml/Main.qml" line="586"/>
         <source>Language</source>
         <translation>Sprache</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="606"/>
+        <location filename="../qml/Main.qml" line="648"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Emulator für %1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="619"/>
+        <location filename="../qml/Main.qml" line="661"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Nur beim ersten Mal: Das Spiel startet, sobald alles bereit ist.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="623"/>
+        <location filename="../qml/Main.qml" line="665"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -981,7 +999,7 @@ Kopiere deine Spiele nach %1 (Unterordner sind in Ordnung) oder ziehe ein Spiel 
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="130"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="146"/>
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 benötigt das BIOS der Konsole. Kopiere eine dieser Dateien (%2) in den Ordner %3</translation>
     </message>
@@ -1069,12 +1087,12 @@ Kopiere deine Spiele nach %1 (Unterordner sind in Ordnung) oder ziehe ein Spiel 
         <translation>Kein Emulator für %1 installiert (gesucht: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="258"/>
+        <location filename="../src/core/Emulator.cpp" line="270"/>
         <source>The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>Der Emulator wurde unerwartet beendet (Signal %1). Deine Spielstände bis vor wenigen Sekunden sind sicher.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="261"/>
+        <location filename="../src/core/Emulator.cpp" line="273"/>
         <source>The emulator could not run this game.</source>
         <translation>Der Emulator konnte dieses Spiel nicht starten.</translation>
     </message>
@@ -1082,58 +1100,78 @@ Kopiere deine Spiele nach %1 (Unterordner sind in Ordnung) oder ziehe ein Spiel 
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="223"/>
+        <location filename="../src/core/CoreHost.cpp" line="242"/>
         <source>Game restarted</source>
         <translation>Spiel neu gestartet</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="231"/>
+        <location filename="../src/core/CoreHost.cpp" line="250"/>
         <source>This system does not support quick saves</source>
         <translation>Dieses System unterstützt keine Schnellspeicherstände</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="242"/>
+        <location filename="../src/core/CoreHost.cpp" line="261"/>
         <source>Quick save %1 created</source>
         <translation>Schnellspeicherstand %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="240"/>
-        <location filename="../src/core/CoreHost.cpp" line="242"/>
+        <location filename="../src/core/CoreHost.cpp" line="259"/>
+        <location filename="../src/core/CoreHost.cpp" line="261"/>
         <source>Could not write the quick save</source>
         <translation>Der Schnellspeicherstand konnte nicht geschrieben werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="240"/>
+        <location filename="../src/core/CoreHost.cpp" line="177"/>
+        <source>Disc %1</source>
+        <translation>Disc %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="259"/>
         <source>Save created</source>
         <translation>Spielstand erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="259"/>
+        <location filename="../src/core/CoreHost.cpp" line="278"/>
         <source>Save loaded</source>
         <translation>Spielstand geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="259"/>
+        <location filename="../src/core/CoreHost.cpp" line="278"/>
         <source>This save could not be loaded</source>
         <translation>Dieser Spielstand konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="261"/>
+        <location filename="../src/core/CoreHost.cpp" line="280"/>
         <source>Quick save %1 loaded</source>
         <translation>Schnellspeicherstand %1 geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="261"/>
+        <location filename="../src/core/CoreHost.cpp" line="280"/>
         <source>No quick save in slot %1</source>
         <translation>Kein Schnellspeicherstand in Platz %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="370"/>
+        <location filename="../src/core/CoreHost.cpp" line="290"/>
+        <source>Disc %1 inserted</source>
+        <translation>Disc %1 eingelegt</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="291"/>
+        <source>%1 inserted</source>
+        <translation>%1 eingelegt</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="293"/>
+        <source>Could not change disc</source>
+        <translation>Disc konnte nicht gewechselt werden</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="410"/>
         <source>Resumed where you left off</source>
         <translation>Dort fortgesetzt, wo du aufgehört hast</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="376"/>
+        <location filename="../src/core/CoreHost.cpp" line="416"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Die Grafikkarte konnte nicht verwendet werden (%1): Das Bild hat eine niedrige Auflösung.</translation>
     </message>

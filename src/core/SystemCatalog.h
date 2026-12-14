@@ -77,6 +77,7 @@ QString statePath(const QString &systemId, const QString &gameId);
 // Cover chosen by the user: <Emuji>/Saves/<system>/Covers/<game>.png (not created).
 QString customCoverPath(const QString &systemId, const QString &gameId);
 QString userCoreDir();
+QString playlistDir(const QString &systemId);         // disc lists Emuji writes for multi-disc games
 } // namespace Paths
 
 } // namespace emuji

@@ -160,6 +160,25 @@ private:
     InputManager m_input;
     const SystemDef *m_system = nullptr;
     QString m_stateDir;
+
+    // Which disc of a multi-disc game is inserted, kept with its states.
+    QString discFile() const { return QDir(m_stateDir).filePath(QStringLiteral("disc")); }
+    void sendDiscs()
+    {
+        const int n = m_core.discCount();
+        if (n < 2)
+            return;
+        ipc::Packet p{ipc::Msg::Discs};
+        p.a = n;
+        p.b = m_core.discIndex();
+        QStringList labels = m_core.discLabels();
+        for (int i = 0; i < labels.size(); ++i)
+            if (labels[i].isEmpty())
+                labels[i] = tr("Disc %1").arg(i + 1);
+        const QByteArray text = labels.join(u'\n').toUtf8();
+        p.setText(text.constData(), size_t(text.size()));
+        send(p);
+    }
     QString m_sramPath;
     QByteArray m_lastSram;
     QImage m_lastFrame;
@@ -262,6 +281,18 @@ void Host::handle(const ipc::Packet &p)
         break;
     }
     case ipc::Msg::Stop: m_stop = true; break;
+    case ipc::Msg::SetDisc:
+        if (m_core.setDisc(p.a)) {
+            writeFileAtomic(discFile(), QByteArray::number(m_core.discIndex()));
+            sendDiscs();
+            const QStringList labels = m_core.discLabels();
+            const QString label = labels.value(p.a);
+            sendText(ipc::Msg::Text, label.isEmpty() ? tr("Disc %1 inserted").arg(p.a + 1)
+                                                     : tr("%1 inserted").arg(label));
+        } else {
+            sendText(ipc::Msg::Text, tr("Could not change disc"));
+        }
+        break;
     case ipc::Msg::SetOption: {
         const QByteArray kv(p.text);
         if (const int eq = kv.indexOf('='); eq > 0)
@@ -328,10 +359,19 @@ int Host::run(const QStringList &args)
     m_core.setOptionOverrides(options);
 
     QString error;
-    if (!m_core.load(arg("--core"), &error) || !m_core.loadGame(romPath, &error)) {
+    if (!m_core.load(arg("--core"), &error)) {
         sendText(ipc::Msg::Error, error);
         return 1;
     }
+    // Multi-disc game resumed: start on the disc that was in the console,
+    // or the saved state would wake up with the wrong disc inserted.
+    if (resume)
+        m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
+    if (!m_core.loadGame(romPath, &error)) {
+        sendText(ipc::Msg::Error, error);
+        return 1;
+    }
+    sendDiscs();
 
     m_lastSram = readFile(m_sramPath);
     if (!m_lastSram.isEmpty())
@@ -475,6 +515,8 @@ int Host::run(const QStringList &args)
         writeState(autoState, state);
         if (!m_lastFrame.isNull())
             m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
+        if (m_core.discCount() > 1)
+            writeFileAtomic(discFile(), QByteArray::number(m_core.discIndex()));
     }
     const QByteArray sram = m_core.saveRam();
     if (!sram.isEmpty() && sram != m_lastSram)

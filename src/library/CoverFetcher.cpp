@@ -363,13 +363,16 @@ void CoverFetcher::identify(Job job)
     QPointer<CoverFetcher> self(this);
 
     std::thread([self, job, index, generation]() mutable {
-        const QFileInfo fi(job.req.path);
+        // A multi-disc game is looked up by its first disc (the database
+        // lists discs: "Final Fantasy VII (Europe) (Disc 1)").
+        const QString file = job.req.lookup.isEmpty() ? job.req.path : job.req.lookup;
+        const QFileInfo fi(file);
         QStringList candidates;
 
         // 1. by hash
         if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes) {
             quint32 headerless = 0;
-            const quint32 crc = crcOf(job.req.path, &headerless);
+            const quint32 crc = crcOf(file, &headerless);
             QString exact = index->byCrc.value(crc);
             if (exact.isEmpty() && headerless)
                 exact = index->byCrc.value(headerless);
@@ -384,7 +387,7 @@ void CoverFetcher::identify(Job job)
         }
         // 2. by the game code in the header (GBA, NDS) or on the disc (PSP)
         if (candidates.isEmpty()) {
-            const QString serial = headerSerial(job.req.path, job.req.systemId);
+            const QString serial = headerSerial(file, job.req.systemId);
             if (!serial.isEmpty()) {
                 QStringList bySerial = index->bySerial.values(serial);
                 std::sort(bySerial.begin(), bySerial.end(),

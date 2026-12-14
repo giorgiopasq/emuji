@@ -30,6 +30,7 @@ enum class Msg : uint32_t {
     Stop,            // save everything and exit
     DisplayRate,     // d = refresh rate of the screen showing the game (Hz)
     SetOption,       // text = "key=value": a core option chosen by the user
+    SetDisc,         // a = disc index to insert
 
     // core host -> app
     Started = 100,   // d = core fps, e = aspect ratio
@@ -39,6 +40,7 @@ enum class Msg : uint32_t {
     Hotkey,          // a = 1: toggle pause (guide button)
     Pacing,          // a = 1 when frames follow the display's vsync
     StateSaved,      // text = state name, a = ok
+    Discs,           // a = number of discs, b = current one, text = labels separated by '\n'
 };
 
 struct Packet {

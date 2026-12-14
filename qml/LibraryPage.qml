@@ -321,6 +321,8 @@ Rectangle {
             required property string cover
             required property bool customCover
             required property string gameId
+            required property int discCount
+            required property int discNumber
 
             width: grid.cellWidth
             height: grid.cellHeight
@@ -332,6 +334,8 @@ Rectangle {
                 title: cell.displayTitle
                 systemName: cell.systemName
                 systemId: cell.systemId
+                discCount: cell.discCount
+                discNumber: cell.discNumber
                 cover: cell.cover
                 resumeImage: cell.resumeImage
                 current: cell.GridView.isCurrentItem

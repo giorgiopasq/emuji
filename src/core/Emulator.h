@@ -40,6 +40,11 @@ class Emulator : public QObject {
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
     Q_PROPERTY(QString systemId READ systemId NOTIFY gameChanged)
+    // Multi-disc games: number of discs (0 or 1 = nothing to change), the
+    // inserted one and their names.
+    Q_PROPERTY(int discCount READ discCount NOTIFY discsChanged)
+    Q_PROPERTY(int discIndex READ discIndex NOTIFY discsChanged)
+    Q_PROPERTY(QStringList discLabels READ discLabels NOTIFY discsChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
     Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
@@ -93,6 +98,10 @@ public:
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
     QString systemId() const { return m_systemId; }
+    int discCount() const { return m_discCount; }
+    int discIndex() const { return m_discIndex; }
+    QStringList discLabels() const { return m_discLabels; }
+    Q_INVOKABLE void setDisc(int index);
     QString coreName() const { return m_coreName; }
     QString keyboardProfile() const { return m_keyboardProfile; }
     double aspectRatio() const { return m_aspect; }
@@ -104,6 +113,7 @@ public:
 
 Q_SIGNALS:
     void runningChanged();
+    void discsChanged();
     void pausedChanged();
     void fastForwardChanged();
     void vsyncChanged();
@@ -152,6 +162,9 @@ private:
     QString m_gameTitle;
     QString m_systemName;
     QString m_systemId;
+    int m_discCount = 0;
+    int m_discIndex = 0;
+    QStringList m_discLabels;
     QString m_coreName;
     QString m_keyboardProfile = QStringLiteral("nintendo");
     QString m_error;

@@ -149,6 +149,23 @@ folders (two `disc1.chd`, say), their saves are named after the folder too:
 `Final Fantasy VII - disc1.srm`. A copy at the top of the Games folder keeps
 the plain name. Saves made before the clash follow their game to the new name.
 
+## Multi-disc games
+
+Discs of the same game in the same folder are shown as one game when their
+names differ only by the disc number: `Final Fantasy VII (Europe) (Disc 1).chd`,
+`(Disc 2)`, … ("Disc", "Disk", "CD", "Disco", "Disque"; "Disc 1 of 3" too).
+Emuji writes a playlist for them in `~/.local/share/emuji/playlists/` and
+starts at disc 1. Change discs from Game → Disc, when the game asks for it.
+The disc in the drive is remembered when you quit, so resuming puts it back.
+An `.m3u` playlist of your own also works and hides the files it lists.
+
+One memory card (`.srm`) is shared by all discs. If you already played disc 1
+on its own, its memory card is copied to the game's card the first time.
+Quick saves made on disc 1 alone move to the game; those made on later
+discs alone are kept but not shown.
+
+A single disc with a number in its name shows it ("Disc 2") on its card.
+
 ## Cover art
 
 Each game is identified first by the CRC32 of its file (cartridges; disc
@@ -261,7 +278,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.17.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.18.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

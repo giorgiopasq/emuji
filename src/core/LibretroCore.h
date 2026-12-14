@@ -75,6 +75,15 @@ public:
     void setOption(const QByteArray &key, const QByteArray &value);
     // The core asked for hardware rendering and no context could be made:
     // it fell back to software (PPSSPP: 480x272) or will refuse the game.
+    // Multi-disc games (disc control interface). Empty/0 when not offered.
+    int discCount() const;
+    int discIndex() const;
+    QStringList discLabels() const;
+    // Ejects, inserts disc `index`, closes the tray. False if not possible.
+    bool setDisc(int index);
+    // Before loadGame(): which disc of `contentPath` to start with.
+    bool setInitialDisc(int index, const QString &contentPath);
+
     bool hardwareRenderFailed() const { return m_hwRequested && !m_hw.active(); }
     QString hardwareRenderError() const
     {
@@ -173,6 +182,8 @@ private:
 
     QImage m_frame; // last frame, XRGB8888
     HwRenderer m_hw;
+    retro_disk_control_ext_callback m_disk{}; // legacy interface stored in the same struct
+    bool m_diskExt = false;
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
 };

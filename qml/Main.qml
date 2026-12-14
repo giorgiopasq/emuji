@@ -370,6 +370,47 @@ ApplicationWindow {
         }
     }
 
+    // "Disc" submenus, shown only for multi-disc games (one per parent menu:
+    // a Menu can't live in two places).
+    component DiscMenu: Menu {
+        id: discMenu
+        title: qsTr("Disc")
+        Instantiator {
+            model: root.emulator.discLabels
+            delegate: MenuItem {
+                required property var modelData
+                required property int index
+                text: modelData
+                checkable: true
+                checked: root.emulator.discIndex === index
+                onTriggered: root.emulator.setDisc(index)
+            }
+            onObjectAdded: (index, object) => discMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => discMenu.removeItem(object)
+        }
+    }
+    DiscMenu { id: discMenuInGame }
+    DiscMenu { id: discMenuInBar }
+    property bool discMenusShown: false
+    function updateDiscMenus() {
+        const want = root.emulator.running && root.emulator.discCount > 1
+        if (want === discMenusShown)
+            return
+        if (want) {
+            gameMenu.insertMenu(6, discMenuInGame)       // after "Restart game"
+            gameMenuBar.insertMenu(6, discMenuInBar)
+        } else {
+            gameMenu.removeMenu(discMenuInGame)
+            gameMenuBar.removeMenu(discMenuInBar)
+        }
+        discMenusShown = want
+    }
+    Connections {
+        target: root.emulator
+        function onDiscsChanged() { root.updateDiscMenus() }
+        function onRunningChanged() { root.updateDiscMenus() }
+    }
+
     // Right-click menu in game.
     Menu {
         id: gameMenu
@@ -419,6 +460,7 @@ ApplicationWindow {
         visible: root.settings.onboardingDone && !root.showSettings && root.visibility !== Window.FullScreen
 
         Menu {
+            id: gameMenuBar
             title: qsTr("&Game")
             width: 300
             onAboutToShow: root.menuOpened()

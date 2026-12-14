@@ -14,6 +14,8 @@ Item {
     property string title
     property string systemName
     property string systemId
+    property int discCount: 1
+    property int discNumber: 0
     property url cover
     property url resumeImage
     property bool current: false
@@ -151,7 +153,10 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         horizontalAlignment: Text.AlignHCenter
-        text: card.systemName
+        // "PlayStation · 4 discs", or "PlayStation · Disc 2" for a lone disc.
+        text: card.discCount > 1 ? card.systemName + " · " + qsTr("%1 discs").arg(card.discCount)
+            : card.discNumber > 0 ? card.systemName + " · " + qsTr("Disc %1").arg(card.discNumber)
+            : card.systemName
         elide: Text.ElideRight
         color: Theme.textDim
         font.pixelSize: 11

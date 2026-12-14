@@ -38,7 +38,9 @@ public:
         DisplayTitleRole, // official title when identified, else the file name
         CustomCoverRole,  // true when the user picked the cover
         GameIdRole,       // name of the game's saves
-        LastPlayedRole    // msecs since epoch, 0 = never
+        LastPlayedRole,   // msecs since epoch, 0 = never
+        DiscCountRole,    // > 1: several discs grouped into one game
+        DiscNumberRole    // a lone disc of a multi-disc game ("Disc 2"), else 0
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -85,6 +87,9 @@ public:
         QString officialTitle;
         bool customCover = false;
         qint64 lastPlayed = 0;
+        int discCount = 1;
+        int discNumber = 0;
+        QString identityPath; // file that identifies the game (first disc of a group); empty = path
     };
 
 private:

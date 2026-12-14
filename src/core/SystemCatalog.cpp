@@ -69,6 +69,22 @@ const SystemDef *SystemCatalog::byExtension(const QString &ext) const
 const SystemDef *SystemCatalog::forFile(const QString &path) const
 {
     const QString ext = QFileInfo(path).suffix().toLower();
+    if (ext == u"m3u") {
+        // A disc list belongs to the system of its first disc.
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            while (!f.atEnd()) {
+                const QString line = QString::fromUtf8(f.readLine()).trimmed().section(u'|', 0, 0);
+                if (line.isEmpty() || line.startsWith(u'#'))
+                    continue;
+                const QString first = QDir::cleanPath(QFileInfo(path).absoluteDir().absoluteFilePath(line));
+                const SystemDef *s = QFileInfo(first).suffix().compare(u"m3u", Qt::CaseInsensitive) != 0
+                                         ? forFile(first) : nullptr;
+                return s && s->extensions.contains(ext) ? s : nullptr;
+            }
+        }
+        return nullptr;
+    }
     if (ext == u"iso" || ext == u"pbp") {
         if (const QString id = disc::detectSystem(path); !id.isEmpty()) {
             const SystemDef *s = byId(id);
@@ -193,6 +209,8 @@ QString customCoverPath(const QString &systemId, const QString &gameId)
     return dataRoot() + u'/' + systemId + QStringLiteral("/Covers/") + gameId + QStringLiteral(".png");
 }
 QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
+
+QString playlistDir(const QString &systemId) { return ensure(appDataDir() + QStringLiteral("/playlists/") + systemId); }
 
 } // namespace Paths
 

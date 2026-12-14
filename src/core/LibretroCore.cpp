@@ -197,6 +197,52 @@ void LibretroCore::setOption(const QByteArray &key, const QByteArray &value)
     }
 }
 
+int LibretroCore::discCount() const
+{
+    return m_disk.get_num_images ? int(m_disk.get_num_images()) : 0;
+}
+
+int LibretroCore::discIndex() const
+{
+    return m_disk.get_image_index ? int(m_disk.get_image_index()) : 0;
+}
+
+QStringList LibretroCore::discLabels() const
+{
+    QStringList labels;
+    const int n = discCount();
+    for (int i = 0; i < n; ++i) {
+        char buf[256] = {};
+        QString label;
+        if (m_diskExt && m_disk.get_image_label && m_disk.get_image_label(unsigned(i), buf, sizeof(buf)))
+            label = QString::fromUtf8(buf);
+        labels << label; // empty: the host names it "Disc N"
+    }
+    return labels;
+}
+
+bool LibretroCore::setDisc(int index)
+{
+    if (!m_disk.set_eject_state || !m_disk.set_image_index || index < 0 || index >= discCount())
+        return false;
+    if (index == discIndex())
+        return true;
+    // As on the console: open the tray, swap, close it.
+    if (!m_disk.set_eject_state(true))
+        return false;
+    const bool ok = m_disk.set_image_index(unsigned(index));
+    m_disk.set_eject_state(false);
+    return ok;
+}
+
+bool LibretroCore::setInitialDisc(int index, const QString &contentPath)
+{
+    if (!m_diskExt || !m_disk.set_initial_image || index <= 0)
+        return false;
+    const QByteArray path = contentPath.toUtf8();
+    return m_disk.set_initial_image(unsigned(index), path.constData());
+}
+
 void LibretroCore::run()
 {
     if (m_gameLoaded)
@@ -498,6 +544,24 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         if (!data || qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))
             return false;
         *static_cast<retro_hw_context_type *>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
+        return true;
+
+    // --- multi-disc games -------------------------------------------------
+    case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION:
+        if (data)
+            *static_cast<unsigned *>(data) = 1;
+        return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE:
+        m_disk = {};
+        m_diskExt = false;
+        if (data)
+            std::memcpy(&m_disk, data, sizeof(retro_disk_control_callback));
+        return true;
+    case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE:
+        m_disk = {};
+        m_diskExt = data != nullptr;
+        if (data)
+            m_disk = *static_cast<const retro_disk_control_ext_callback *>(data);
         return true;
 
     case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE:

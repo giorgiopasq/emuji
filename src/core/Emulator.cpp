@@ -171,6 +171,12 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_stateDir = Paths::statePath(system->id, gameId);
     m_systemName = system->name;
     m_systemId = system->id;
+    if (m_discCount) {
+        m_discCount = 0;
+        m_discIndex = 0;
+        m_discLabels.clear();
+        Q_EMIT discsChanged();
+    }
     m_coreName = stem;
     m_keyboardProfile = system->keyboardProfile;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
@@ -222,6 +228,12 @@ void Emulator::readPackets()
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Hotkey: togglePause(); break;
         case ipc::Msg::StateSaved: Q_EMIT stateSaved(QString::fromUtf8(p.text), p.a != 0); break;
+        case ipc::Msg::Discs:
+            m_discCount = p.a;
+            m_discIndex = p.b;
+            m_discLabels = QString::fromUtf8(p.text).split(u'\n');
+            Q_EMIT discsChanged();
+            break;
         case ipc::Msg::Pacing:
             m_vsync = p.a != 0;
             Q_EMIT vsyncChanged();
@@ -430,6 +442,15 @@ void Emulator::pointerEvent(double nx, double ny, bool pressed)
     p.a = toRetro(nx);
     p.b = toRetro(ny);
     p.c = pressed;
+    send(p);
+}
+
+void Emulator::setDisc(int index)
+{
+    if (m_pid <= 0 || index < 0 || index >= m_discCount || index == m_discIndex)
+        return;
+    ipc::Packet p{ipc::Msg::SetDisc};
+    p.a = index;
     send(p);
 }
 
