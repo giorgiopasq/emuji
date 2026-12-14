@@ -49,6 +49,18 @@ Things that work for now but should be looked at again later. Newest first.
   code (that's how the PSP stores them), plus PPSSPP's shader cache and
   NAND folders. Consider moving the cache out of the synced folder.
 
+## Covers: real regional boxes (ScreenScraper)
+- libretro-thumbnails often stores another region's scan under a regional
+  name: "Pokemon - Versione Rosso Fuoco (Italy)" is the US box (ESRB "E"),
+  while "Versione Smeraldo (Italy)" is the real Italian one. Emuji can't
+  tell from the name.
+- Plan: ScreenScraper (screenscraper.fr, France) as first source, with box
+  art by region/language: ask for the UI language's region first (it → eu →
+  others), libretro as fallback. Needs Emuji registered as an application
+  (developer credentials) and a free user account entered in Settings, for
+  usable rate limits. Look up by CRC/serial, which we already compute.
+- Custom cover (right click) already covers single games.
+
 ## Covers (PSP)
 - PSP games are identified by the game code on the disc (UMD_DATA.BIN, or
   DISC_ID in an eboot), then the cover archive is searched. It has box art
