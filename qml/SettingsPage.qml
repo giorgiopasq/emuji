@@ -295,8 +295,8 @@ Rectangle {
                                 color: parent.hovered ? Theme.surfaceHover : Theme.background
                                 border.color: parent.visualFocus ? Theme.accent : Theme.border
                             }
-                            readonly property var scales: [1, 2, 4, 8]
-                            model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792", "8× · 5120×3584"]
+                            readonly property var scales: [1, 2, 4]
+                            model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792"]
                             currentIndex: scales.indexOf(page.settings.ps2Scale)
                             onActivated: (i) => page.settings.ps2Scale = scales[i]
                         }

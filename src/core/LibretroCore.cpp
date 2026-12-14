@@ -150,6 +150,16 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
                 *error = QCoreApplication::translate("LibretroCore", "Could not read %1").arg(romPath);
             return false;
         }
+        // Cores that take the game in memory are cartridge systems (the
+        // largest, DS, tops out at 512 MB): anything far bigger is not a game
+        // for them, and would only exhaust memory.
+        constexpr qint64 kMaxInMemory = qint64(1) << 30;
+        if (f.size() > kMaxInMemory) {
+            if (error)
+                *error = QCoreApplication::translate("LibretroCore", "%1 is too large for this system (%2 MB)")
+                             .arg(QFileInfo(romPath).fileName()).arg(f.size() >> 20);
+            return false;
+        }
         m_romData = f.readAll();
         game.data = m_romData.constData();
         game.size = static_cast<size_t>(m_romData.size());
@@ -404,7 +414,8 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         return true;
 
     case RETRO_ENVIRONMENT_GET_TARGET_REFRESH_RATE:
-        *static_cast<float *>(data) = 60.0f;
+        // The display's real rate when known (a PAL game on a 50 Hz screen).
+        *static_cast<float *>(data) = m_targetRefresh > 0 ? float(m_targetRefresh) : 60.0f;
         return true;
 
     case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION:

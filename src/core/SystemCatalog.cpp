@@ -211,14 +211,18 @@ QString systemDir(const SystemDef &system)
         const QString link = dir + u'/' + system.biosLink;
         const QString target = biosDir(system);
         const QFileInfo fi(link);
-        if (!fi.isSymLink() || fi.symLinkTarget() != target) {
-            QDir().mkpath(QFileInfo(link).absolutePath());
-            QFile::remove(link); // a stale link; never a real folder (see below)
-            if (fi.exists() && !fi.isSymLink())
-                qWarning("%s is a folder, not a link: the BIOS in Bios/%s won't be seen",
-                         qPrintable(link), qPrintable(system.biosFolder));
-            else
+        if (fi.isSymLink()) {
+            if (fi.symLinkTarget() != target) { // the Emuji folder moved: relink
+                QFile::remove(link);
                 QFile::link(target, link);
+            }
+        } else if (fi.exists()) {
+            // A real file or folder there is not ours to delete.
+            qWarning("%s is not a link: the BIOS in Bios/%s won't be seen",
+                     qPrintable(link), qPrintable(system.biosFolder));
+        } else {
+            QDir().mkpath(QFileInfo(link).absolutePath());
+            QFile::link(target, link);
         }
         return dir;
     }

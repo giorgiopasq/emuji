@@ -175,10 +175,26 @@ Things that work for now but should be looked at again later. Newest first.
   optionally use real firmware with melonDS; not offered yet.
 
 ## Emulation
+- **PS Vita and PS3: next, not started.** libretro ports exist (WizzardSK's
+  vita3k-libretro and rpcs3-libretro, GPLv2). Decided: no resume point or
+  quick saves on these systems (the cores can't save mid-game): hide them and
+  ask "did you save in the game?" when closing. Still to approve: the
+  emulated drive (dev_hdd0, ux0: installed games, caches) in
+  ~/.local/share/emuji/system, with only the savedata folders in
+  Emuji/Saves; Vita games installed on first start (stored twice). Keys
+  (.dkey/.rap, .zrif/work.bin) next to the game, never in the repository.
+  Firmware from Sony's site.
+- Stopping a game waits for the core host on the GUI thread (up to 8 s, then
+  SIGKILL), also when switching games. Normal exits take well under a
+  second; only a hung host freezes the UI. An asynchronous stop would have
+  to keep a restarted game from reading auto.state while the old host still
+  writes it.
 - PS2 (0.20): paraLLEl PS2 / LRPS2 from emuji-cores, OpenGL renderer, per-game
   memory cards. Tested only up to "no valid BIOS" (no BIOS or game in the
   development sandbox): needs a first real test (BIOS, a DVD game, a CD
-  game, .chd, save state, resume, controller with sticks, 2×/4×). Keyboard
+  game, .chd, save state, resume, controller with sticks, 2×/4×, a
+  multi-disc game). 8× is not offered: 5120×3584 is past the 4096-pixel
+  shared frame buffers and a 73 MB readback per frame. Keyboard
   has no analog sticks: a controller is needed for most PS2 games.
   Vulkan and paraLLEl-GS renderers are not offered (OpenGL only).
 - Resume (0.19): auto.manifest invalidates the resume point when game files

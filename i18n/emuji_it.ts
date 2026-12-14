@@ -169,12 +169,17 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Impossibile leggere %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="161"/>
+        <location filename="../src/core/LibretroCore.cpp" line="159"/>
+        <source>%1 is too large for this system (%2 MB)</source>
+        <translation>%1 è troppo grande per questo sistema (%2 MB)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/LibretroCore.cpp" line="171"/>
         <source>The core refused the game (unsupported format or missing BIOS?)</source>
         <translation>Il core ha rifiutato il gioco (formato non supportato o BIOS mancante?)</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="163"/>
+        <location filename="../src/core/LibretroCore.cpp" line="173"/>
         <source>The core refused the game: %1</source>
         <translation>Il core ha rifiutato il gioco: %1</translation>
     </message>
@@ -563,12 +568,12 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>SaveStates</name>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="75"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="77"/>
         <source>Resume point</source>
         <translation>Punto di ripresa</translation>
     </message>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="78"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="80"/>
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
@@ -757,17 +762,17 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Accelera (tieni premuto)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="342"/>
+        <location filename="../src/app/Settings.cpp" line="344"/>
         <source>Nintendo, Sega and others</source>
         <translation>Nintendo, Sega e altri</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="344"/>
+        <location filename="../src/app/Settings.cpp" line="346"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="358"/>
+        <location filename="../src/app/Settings.cpp" line="360"/>
         <source>Space</source>
         <translation>Spazio</translation>
     </message>
@@ -1185,12 +1190,12 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Nessun emulatore installato per %1 (cercati: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="296"/>
+        <location filename="../src/core/Emulator.cpp" line="302"/>
         <source>The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>L&apos;emulatore si è chiuso in modo imprevisto (segnale %1). I salvataggi fino a pochi secondi fa sono al sicuro.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="299"/>
+        <location filename="../src/core/Emulator.cpp" line="305"/>
         <source>The emulator could not run this game.</source>
         <translation>L&apos;emulatore non è riuscito ad avviare questo gioco.</translation>
     </message>
@@ -1198,83 +1203,88 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="243"/>
+        <location filename="../src/core/CoreHost.cpp" line="263"/>
         <source>Game restarted</source>
         <translation>Gioco riavviato</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="251"/>
+        <location filename="../src/core/CoreHost.cpp" line="275"/>
         <source>This system does not support quick saves</source>
         <translation>Questo sistema non supporta i salvataggi rapidi</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="262"/>
+        <location filename="../src/core/CoreHost.cpp" line="286"/>
         <source>Quick save %1 created</source>
         <translation>Salvataggio rapido %1 creato</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="260"/>
-        <location filename="../src/core/CoreHost.cpp" line="262"/>
+        <location filename="../src/core/CoreHost.cpp" line="284"/>
+        <location filename="../src/core/CoreHost.cpp" line="286"/>
         <source>Could not write the quick save</source>
         <translation>Impossibile scrivere il salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="178"/>
+        <location filename="../src/core/CoreHost.cpp" line="147"/>
+        <source>The picture is too large (%1×%2): choose a lower resolution</source>
+        <translation>L&apos;immagine è troppo grande (%1×%2): scegli una risoluzione più bassa</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="194"/>
         <source>Disc %1</source>
         <translation>Disco %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="260"/>
+        <location filename="../src/core/CoreHost.cpp" line="284"/>
         <source>Save created</source>
         <translation>Salvataggio creato</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="279"/>
+        <location filename="../src/core/CoreHost.cpp" line="307"/>
         <source>Save loaded</source>
         <translation>Salvataggio caricato</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="279"/>
+        <location filename="../src/core/CoreHost.cpp" line="307"/>
         <source>This save could not be loaded</source>
         <translation>Impossibile caricare questo salvataggio</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="281"/>
+        <location filename="../src/core/CoreHost.cpp" line="309"/>
         <source>Quick save %1 loaded</source>
         <translation>Salvataggio rapido %1 caricato</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="281"/>
+        <location filename="../src/core/CoreHost.cpp" line="309"/>
         <source>No quick save in slot %1</source>
         <translation>Nessun salvataggio rapido nello slot %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="291"/>
+        <location filename="../src/core/CoreHost.cpp" line="319"/>
         <source>Disc %1 inserted</source>
         <translation>Disco %1 inserito</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="292"/>
+        <location filename="../src/core/CoreHost.cpp" line="320"/>
         <source>%1 inserted</source>
         <translation>%1 inserito</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="294"/>
+        <location filename="../src/core/CoreHost.cpp" line="322"/>
         <source>Could not change disc</source>
         <translation>Impossibile cambiare disco</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="419"/>
+        <location filename="../src/core/CoreHost.cpp" line="448"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>I file del gioco sono cambiati: riparte dall&apos;inizio</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="428"/>
+        <location filename="../src/core/CoreHost.cpp" line="457"/>
         <source>Resumed where you left off</source>
         <translation>Ripreso dal punto in cui eri rimasto</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="434"/>
+        <location filename="../src/core/CoreHost.cpp" line="463"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Non è stato possibile usare la scheda video (%1): l’immagine sarà a bassa risoluzione.</translation>
     </message>

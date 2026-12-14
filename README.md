@@ -102,7 +102,7 @@ controllers and saves.
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×); video sharpening |
-| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×–8× (default 2×); needs BIOS, not yet tested with a game |
+| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
 | PS Vita, PS3 | vita3k, rpcs3 | ⏳ next |
 
 The table lives in `data/systems.json`.
@@ -136,7 +136,7 @@ with libchdr.
 first valid one is used). The emulator's own folder is
 `~/.local/share/emuji/system/ps2/pcsx2` (caches, cheats), with `bios`
 linked to `Bios/ps2`. Each game has its own memory card,
-`Saves/ps2/<game>.ps2`. View ▸ PS2 resolution sets the detail (1×–8×,
+`Saves/ps2/<game>.ps2`. View ▸ PS2 resolution sets the detail (1×, 2×, 4×;
 applies at the next start).
 
 Cores are searched in these places, in order:
@@ -322,7 +322,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.20.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.20.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

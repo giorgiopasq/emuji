@@ -184,6 +184,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         return false;
     }
     m_pid = pid;
+    ++m_hostGeneration; // retries for an earlier host (and a reused pid) do nothing
     {
         const timeval timeout{1, 0}; // a stuck core host must not freeze the app
         ::setsockopt(sv[0], SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
@@ -274,21 +275,26 @@ void Emulator::hostExited()
     // Stop reading and ticking now; reap the process without blocking the UI.
     if (m_notifier)
         m_notifier->setEnabled(false);
-    reapHost(0);
+    reapHost(0, m_pid, m_hostGeneration);
 }
 
-void Emulator::reapHost(int attempt)
+void Emulator::reapHost(int attempt, pid_t pid, quint64 generation)
 {
+    // A retry scheduled for a host that stopAndWait() has already reaped, or
+    // for an earlier game, must do nothing: with pid -1, waitpid() would
+    // collect any child and kill() would signal every process of the user.
+    if (pid <= 0 || pid != m_pid || generation != m_hostGeneration)
+        return;
     int status = 0;
-    pid_t r = ::waitpid(m_pid, &status, WNOHANG);
+    pid_t r = ::waitpid(pid, &status, WNOHANG);
     if (r == 0) {
         // The socket closes a moment before the process is fully gone.
         if (attempt < 100) {
-            QTimer::singleShot(10, this, [this, attempt] { reapHost(attempt + 1); });
+            QTimer::singleShot(10, this, [this, attempt, pid, generation] { reapHost(attempt + 1, pid, generation); });
             return;
         }
-        ::kill(m_pid, SIGKILL);
-        ::waitpid(m_pid, &status, 0);
+        ::kill(pid, SIGKILL);
+        ::waitpid(pid, &status, 0);
     }
     const bool crashed = WIFSIGNALED(status) || (WIFEXITED(status) && WEXITSTATUS(status) != 0);
     if (crashed && m_error.isEmpty()) {
@@ -346,6 +352,7 @@ void Emulator::stopAndWait()
 {
     if (m_pid <= 0)
         return;
+    ++m_hostGeneration; // any reapHost() retry still queued is now stale
     if (m_notifier)
         m_notifier->setEnabled(false); // we reap here, not in hostExited()
     stop();

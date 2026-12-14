@@ -135,11 +135,12 @@ private:
     void sendKeys();
     void readPackets();
     void hostExited();
-    void reapHost(int attempt);
+    void reapHost(int attempt, pid_t pid, quint64 generation);
     void cleanup();
     void setError(const QString &e);
 
     pid_t m_pid = -1;
+    quint64 m_hostGeneration = 0; // bumped when a host is reaped synchronously
     // The socket and the shared frames are also used from the render thread
     // (vsync ticks, frames); m_ioMutex keeps them alive while in use there.
     std::mutex m_ioMutex;

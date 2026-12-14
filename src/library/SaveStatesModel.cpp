@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SaveStatesModel.h"
 
+#include "core/ResumeManifest.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -105,7 +107,7 @@ QString SaveStatesModel::newName() const
 
 bool SaveStatesModel::rename(const QString &name, const QString &title)
 {
-    if (m_dir.isEmpty() || name == QLatin1String("auto") || name == QLatin1String("slot1"))
+    if (m_dir.isEmpty() || !resume::isPlainName(name) || name == QLatin1String("auto") || name == QLatin1String("slot1"))
         return false;
     QSaveFile f(QDir(m_dir).filePath(name + QStringLiteral(".json")));
     if (!f.open(QIODevice::WriteOnly))
@@ -118,7 +120,7 @@ bool SaveStatesModel::rename(const QString &name, const QString &title)
 
 bool SaveStatesModel::remove(const QString &name)
 {
-    if (m_dir.isEmpty() || name.isEmpty() || name.contains(u'/'))
+    if (m_dir.isEmpty() || !resume::isPlainName(name))
         return false;
     const QDir dir(m_dir);
     bool ok = QFile::remove(dir.filePath(name + QStringLiteral(".state")));

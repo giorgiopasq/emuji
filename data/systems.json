@@ -150,6 +150,7 @@
         "chd",
         "cso",
         "zso",
+        "m3u",
         "cue"
       ],
       "cores": [

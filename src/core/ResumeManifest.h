@@ -33,6 +33,11 @@ QByteArray build(const QString &launched);
 Status check(const QString &stateDir, const QString &launched);
 
 QString statePath(const QString &stateDir);    // <stateDir>/auto.state
+
+// A state's name is a file name inside the game's state folder: one plain
+// component, no separators, not "." or "..". Checked wherever a name
+// crosses a boundary (IPC, the saves window).
+bool isPlainName(const QString &name);
 QString manifestPath(const QString &stateDir); // <stateDir>/auto.manifest
 
 } // namespace emuji::resume

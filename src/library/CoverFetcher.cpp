@@ -17,6 +17,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QMutex>
 #include <QTimer>
 #include <QUrl>
 
@@ -344,6 +345,8 @@ QStringList CoverFetcher::namesForSerial(const QString &systemId, const QString 
         return {};
     struct Cached { QDateTime modified; std::shared_ptr<const Index> index; };
     static QHash<QString, Cached> cache;
+    static QMutex mutex; // library scans may overlap
+    const QMutexLocker lock(&mutex);
     const QFileInfo fi(datPath(*sys));
     if (!fi.exists())
         return {};
@@ -572,6 +575,14 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
 
     const int generation = m_generation;
     QNetworkReply *reply = m_net->get(QNetworkRequest(url));
+    // A box scan is a few hundred KB; stop anything absurdly large.
+    constexpr qint64 kMaxCover = 16 << 20;
+    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64 total) {
+        if (received > kMaxCover || total > kMaxCover) {
+            reply->setProperty("emujiTooLarge", true);
+            reply->abort();
+        }
+    });
     connect(reply, &QNetworkReply::finished, this, [this, reply, job, name, generation] {
         reply->deleteLater();
         if (generation != m_generation)
@@ -602,6 +613,7 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
                 }
             }
         } else if (reply->error() != QNetworkReply::ContentNotFoundError
+                   && !reply->property("emujiTooLarge").toBool() // too large: next name
                    && reply->error() != QNetworkReply::NoError) {
             // Network trouble (GitHub limits bursts of downloads): try the
             // same name again a little later, then give up for now without

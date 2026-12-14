@@ -122,6 +122,12 @@ Status check(const QString &stateDir, const QString &launched)
     return root.value(QStringLiteral("files")).toArray() == describe(launched) ? Status::Valid : Status::Changed;
 }
 
+bool isPlainName(const QString &name)
+{
+    return !name.isEmpty() && name.size() <= 200 && name != u"." && name != u".."
+           && !name.contains(u'/') && !name.contains(u'\\') && !name.contains(QChar(0));
+}
+
 QString statePath(const QString &stateDir)
 {
     return QDir(stateDir).filePath(QStringLiteral("auto.state"));

@@ -336,9 +336,9 @@ DiscInfo discInfo(const LibraryModel::Entry &e)
         d.number = m.captured(1).toInt();
         d.setKey = setName(e.title).toLower();
     }
-    if (e.systemId != QLatin1String("psx"))
+    if (e.systemId != QLatin1String("psx") && e.systemId != QLatin1String("ps2"))
         return d;
-    const QStringList names = CoverFetcher::namesForSerial(e.systemId, disc::ps1Serial(e.path));
+    const QStringList names = CoverFetcher::namesForSerial(e.systemId, disc::gameCode(e.path));
     if (names.isEmpty())
         return d; // unknown: trust the file name
     int datNumber = -1;

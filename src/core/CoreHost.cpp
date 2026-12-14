@@ -41,6 +41,10 @@ Q_LOGGING_CATEGORY(lcHost, "emuji.corehost", QtInfoMsg)
 namespace emuji {
 
 namespace {
+bool isPlainStateName(const QString &name) { return resume::isPlainName(name); }
+} // namespace
+
+namespace {
 
 using clock = std::chrono::steady_clock;
 
@@ -85,15 +89,17 @@ QByteArray readState(const QString &path)
     if (!file.startsWith(kStateMagic) || file.size() < kStateMagic.size() + 8)
         return file;
     const quint64 size = qFromLittleEndian<quint64>(file.constData() + kStateMagic.size());
+    // Not one of ours after all (a raw state that happens to start with the
+    // magic, or a damaged file): hand it over as it is, the core checks it.
     if (size > quint64(1) << 31)
-        return {};
+        return file;
     QByteArray raw(qsizetype(size), Qt::Uninitialized);
     uLongf len = uLongf(size);
     if (uncompress(reinterpret_cast<Bytef *>(raw.data()), &len,
                    reinterpret_cast<const Bytef *>(file.constData() + kStateMagic.size() + 8),
                    uLong(file.size() - kStateMagic.size() - 8)) != Z_OK
         || len != size)
-        return {};
+        return file;
     return raw;
 }
 
@@ -131,8 +137,18 @@ public:
     // Publishes a frame through the triple buffer.
     void publish(const QImage &frame)
     {
-        if (frame.width() > int(ipc::kMaxWidth) || frame.height() > int(ipc::kMaxHeight))
+        if (frame.width() > int(ipc::kMaxWidth) || frame.height() > int(ipc::kMaxHeight)) {
+            // Bigger than the shared buffers: say so once, instead of a
+            // silent black screen.
+            if (!m_tooBigReported) {
+                m_tooBigReported = true;
+                qCWarning(lcHost) << "Fotogramma troppo grande:" << frame.size() << "massimo"
+                                  << ipc::kMaxWidth << "x" << ipc::kMaxHeight;
+                sendText(ipc::Msg::Text, tr("The picture is too large (%1×%2): choose a lower resolution")
+                                             .arg(frame.width()).arg(frame.height()));
+            }
             return;
+        }
         uint8_t *dst = ipc::bufferAt(m_frames, m_back);
         const int lineBytes = frame.width() * 4;
         for (int y = 0; y < frame.height(); ++y)
@@ -183,6 +199,7 @@ private:
     QString m_sramPath;
     QByteArray m_lastSram;
     QImage m_lastFrame;
+    bool m_tooBigReported = false;
 
     bool m_stop = false;
     bool m_paused = false;
@@ -237,7 +254,10 @@ void Host::handle(const ipc::Packet &p)
     case ipc::Msg::Pointer: m_input.setPointer(p.a, p.b, p.c != 0); break;
     case ipc::Msg::Pause: m_paused = p.a != 0; break;
     case ipc::Msg::FastForward: m_fast = p.a != 0; break;
-    case ipc::Msg::DisplayRate: m_displayHz = p.d; break;
+    case ipc::Msg::DisplayRate:
+        m_displayHz = p.d;
+        m_core.setTargetRefreshRate(m_displayHz);
+        break;
     case ipc::Msg::Reset:
         m_core.reset();
         sendText(ipc::Msg::Text, tr("Game restarted"));
@@ -245,6 +265,10 @@ void Host::handle(const ipc::Packet &p)
     case ipc::Msg::SaveState: {
         const bool named = p.text[0] != 0;
         const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
+        if (!isPlainStateName(name)) {
+            qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
+            break;
+        }
         const QByteArray data = m_core.serialize();
         bool ok = false;
         if (data.isEmpty()) {
@@ -271,6 +295,10 @@ void Host::handle(const ipc::Packet &p)
     case ipc::Msg::LoadState: {
         const bool named = p.text[0] != 0;
         const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
+        if (!isPlainStateName(name)) {
+            qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
+            break;
+        }
         const QByteArray data = readState(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
         if (ok)
@@ -316,6 +344,7 @@ int Host::run(const QStringList &args)
     m_stateDir = arg("--state-dir");
     m_sramPath = arg("--sram");
     m_displayHz = arg("--display-hz").toDouble();
+    m_core.setTargetRefreshRate(m_displayHz);
     if (!m_system) {
         sendText(ipc::Msg::Error, QStringLiteral("Unknown system"));
         return 2;

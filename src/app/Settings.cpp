@@ -209,12 +209,14 @@ void Settings::setPspScale(int scale)
 int Settings::ps2Scale() const
 {
     const int v = QSettings().value(QStringLiteral("video/ps2Scale"), 2).toInt();
-    return v == 1 || v == 4 || v == 8 ? v : 2;
+    // 8x (5120x3584) is beyond the shared frame buffers (4096) and a 73 MB
+    // readback per frame: not offered.
+    return v == 1 || v == 4 ? v : 2;
 }
 
 void Settings::setPs2Scale(int scale)
 {
-    if (scale != 1 && scale != 2 && scale != 4 && scale != 8)
+    if (scale != 1 && scale != 2 && scale != 4)
         scale = 2;
     if (scale == ps2Scale())
         return;

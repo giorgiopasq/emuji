@@ -60,7 +60,9 @@ public:
             m_blockSize = le32(head, 16);
             m_version = uchar(head.at(20));
             m_align = uchar(head.at(21));
-            if (m_blockSize == 0 || m_blockSize > 1 << 20 || m_total <= 0)
+            // Real files use align 0-2; a bigger one would shift offsets past
+            // 64 bits (undefined behaviour) on a damaged or crafted file.
+            if (m_blockSize == 0 || m_blockSize > 1 << 20 || m_total <= 0 || m_align > 20)
                 return false;
             const qint64 blocks = (m_total + m_blockSize - 1) / m_blockSize;
             if (blocks > 8 * 1024 * 1024)

@@ -68,6 +68,7 @@ public:
 
     void setHost(Host host) { m_host = std::move(host); }
     void setSystemDirectory(const QString &dir) { m_systemDir = dir.toUtf8(); }
+    void setTargetRefreshRate(double hz) { m_targetRefresh = hz; } // the display's, 0 if unknown
     void setSaveDirectory(const QString &dir) { m_saveDir = dir.toUtf8(); }
     // Curated option values that override the core's defaults.
     void setOptionOverrides(const QHash<QByteArray, QByteArray> &o) { m_optionOverrides = o; }
@@ -189,6 +190,7 @@ private:
     retro_disk_control_ext_callback m_disk{}; // legacy interface stored in the same struct
     bool m_diskExt = false;
     int m_loggedErrors = 0;
+    double m_targetRefresh = 0;
     QString m_lastLoggedError; // last RETRO_LOG_ERROR line, for the user
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
