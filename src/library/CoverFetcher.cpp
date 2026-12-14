@@ -34,7 +34,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 4; // 3: PlayStation discs by game code; 4: box region by name, links
+constexpr int kMatcherVersion = 5; // 3: PlayStation discs by game code; 4: box region by name, links
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -238,7 +238,7 @@ CoverFetcher::CoverFetcher(QObject *parent)
         while (it.hasNext())
             QFile::remove(it.next());
         // PlayStation covers and titles were matched by file name only.
-        if (cached < 4)
+        if (cached < 5)
             QDir(coversDir + QStringLiteral("/psx")).removeRecursively();
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
@@ -396,6 +396,7 @@ void CoverFetcher::identify(Job job)
         const QFileInfo fi(file);
         QStringList candidates;
         bool exactMatch = false;
+        QStringList discEditions; // database names for the code read from the game
 
         // 1. by hash
         if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes) {
@@ -421,6 +422,7 @@ void CoverFetcher::identify(Job job)
                 // The code says which game it is; every edition of that game
                 // is a candidate, since the archive often lacks one region's box.
                 QStringList names = index->bySerial.values(serial);
+                discEditions = names;
                 for (const QString &name : index->bySerial.values(serial))
                     names << index->byTitle.values(normalizeTitle(name));
                 names.removeDuplicates();
@@ -430,16 +432,27 @@ void CoverFetcher::identify(Job job)
         // 3. by name.
         if (candidates.isEmpty())
             candidates = index->byTitle.values(normalizeTitle(fi.completeBaseName()));
-        // Which edition's box: a region written in the file name wins
-        // ("Digimon World (Italy)" made from a US disc keeps the Italian box),
-        // then our default order (Italy, Europe, ...). The disc's own region
-        // only says which game it is.
+        // Which edition's box:
+        // 1. a region written in the file name ("Digimon World (Italy)");
+        // 2. a European disc: its own edition (the archive's "Italy" box of
+        //    Final Fantasy IX is the US one, so Europe must not lose to it);
+        // 3. otherwise our default order (Italy, Europe, ...): a US or
+        //    Japanese disc in this library is most likely a translated copy,
+        //    and the local box is the one its owner knows.
         static const QRegularExpression region(QStringLiteral(
             R"(\((?:[^)]*\b)?(Italy|Europe|USA|Japan|France|Germany|Spain|UK|World)\b[^)]*\))"));
         const QRegularExpressionMatch r = region.match(fi.completeBaseName());
         const QString wanted = r.hasMatch() ? u'(' + r.captured(1) : QString();
-        auto score = [&wanted](const QString &name) {
-            return preference(name) - (!wanted.isEmpty() && name.contains(wanted) ? 50 : 0);
+        static const QRegularExpression european(QStringLiteral(R"(\((?:[^)]*\b)?(Europe|Italy|France|Germany|Spain|UK)\b)"));
+        bool discIsEuropean = false;
+        for (const QString &n : std::as_const(discEditions))
+            discIsEuropean = discIsEuropean || european.match(n).hasMatch();
+        auto score = [&](const QString &name) {
+            if (!wanted.isEmpty())
+                return preference(name) - (name.contains(wanted) ? 50 : 0);
+            if (discIsEuropean)
+                return preference(name) - (discEditions.contains(name) ? 50 : 0);
+            return preference(name);
         };
         if (!exactMatch)
             std::stable_sort(candidates.begin(), candidates.end(),
