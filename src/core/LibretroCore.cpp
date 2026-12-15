@@ -140,7 +140,13 @@ bool LibretroCore::load(const QString &corePath, QString *error)
 
 bool LibretroCore::loadGame(const QString &romPath, QString *error)
 {
+    // libretro paths are UTF-8 (on Windows too, where the local encoding
+    // isn't and cores convert from UTF-8 themselves).
+#ifdef _WIN32
+    m_romPath = QFileInfo(romPath).absoluteFilePath().toUtf8();
+#else
     m_romPath = QFile::encodeName(QFileInfo(romPath).absoluteFilePath());
+#endif
 
     retro_game_info game{};
     game.path = m_romPath.constData();

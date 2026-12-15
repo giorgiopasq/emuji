@@ -74,11 +74,13 @@ void logToFile(QtMsgType type, const QMessageLogContext &, const QString &msg)
         abort();
 }
 
-void startLog()
+// The app writes emuji.log; the emulator process (one per game) writes
+// emuji-core.log, with what the emulator itself reports.
+void startLog(const char *name = "emuji.log")
 {
     const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/emuji");
     QDir().mkpath(dir);
-    g_logPath = dir + QStringLiteral("/emuji.log");
+    g_logPath = dir + u'/' + QLatin1String(name);
     QFile::remove(g_logPath);
     qInstallMessageHandler(logToFile);
 }
@@ -220,6 +222,9 @@ int main(int argc, char *argv[])
             QCoreApplication host(argc, argv);
             QCoreApplication::setOrganizationName(QStringLiteral("emuji"));
             QCoreApplication::setApplicationName(QStringLiteral("emuji"));
+#ifdef _WIN32
+            startLog("emuji-core.log");
+#endif
             return runCoreHost(QCoreApplication::arguments());
         }
     }

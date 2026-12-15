@@ -1,4 +1,12 @@
-Emuji **0.30.2**, public beta, for Linux and Windows.
+Emuji **0.30.3**, public beta, for Linux and Windows.
+
+### Fixed in 0.30.3
+
+- Windows: the emulator of each game keeps its own log,
+  `%LOCALAPPDATA%\emuji\emuji-core.log`, with what the emulator reports when
+  a game doesn't start.
+- Windows: game paths are handed to the emulators in UTF-8, as they expect
+  (names with accents or other non-English letters).
 
 ### Fixed in 0.30.2
 
@@ -18,9 +26,9 @@ Emuji **0.30.2**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.2_amd64.deb`:
-  `sudo apt install ./emuji_0.30.2_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.2-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.3_amd64.deb`:
+  `sudo apt install ./emuji_0.30.3_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.3-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
