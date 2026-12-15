@@ -14,6 +14,7 @@
 #include <archive.h>
 #include <archive_entry.h>
 
+#include "core/Platform.h"
 #include "core/SystemCatalog.h"
 #include "library/GameImporter.h"
 
@@ -271,6 +272,7 @@ int main(int argc, char **argv)
     write(root + QStringLiteral("/home/PS3_DISC.SFB"), QByteArray(".SFB") + QByteArray(0x200, '\0'));
     write(root + QStringLiteral("/home/PS3_GAME/PARAM.SFO"), sfo("Stray", "BLES00002"));
     qputenv("HOME", QFile::encodeName(root + QStringLiteral("/home")));
+    qputenv("USERPROFILE", QFile::encodeName(QDir::toNativeSeparators(root + QStringLiteral("/home")))); // Windows
     {
         const QVariantMap r = only(GameImporter::importNow({root + QStringLiteral("/home/PS3_DISC.SFB")}, games));
         check(r.value("status") == "unknown" && QFileInfo::exists(root + QStringLiteral("/home/PS3_DISC.SFB"))
@@ -303,12 +305,14 @@ int main(int argc, char **argv)
         check(emuji::SystemCatalog::biosProblem(*vita).contains(QStringLiteral("PSP2UPDAT_PREINST.PUP")),
               "PS Vita: the missing PSP2UPDAT_PREINST.PUP is named");
         const QString sys = emuji::Paths::systemDir(*ps3);
-        const QFileInfo link(sys + QStringLiteral("/PS3UPDAT.PUP"));
-        check(sys == root + QStringLiteral("/Emuji/ps3") && link.isSymLink()
-                  && link.symLinkTarget() == bios + QStringLiteral("/ps3/PS3UPDAT.PUP"),
+        const QString link = sys + QStringLiteral("/PS3UPDAT.PUP");
+        check(sys == root + QStringLiteral("/Emuji/ps3")
+                  && emuji::platform::linkTarget(link) == bios + QStringLiteral("/ps3/PS3UPDAT.PUP")
+                  && read(link) == read(bios + QStringLiteral("/ps3/PS3UPDAT.PUP")),
               "PS3: system folder in the saves, firmware linked from Bios/");
-        const QFileInfo vlink(emuji::Paths::systemDir(*vita) + QStringLiteral("/vita3k/PSP2UPDAT.PUP"));
-        check(vlink.isSymLink() && !QFileInfo::exists(emuji::Paths::systemDir(*vita) + QStringLiteral("/vita3k/PSP2UPDAT_FONT.PUP")),
+        const QString vsys = emuji::Paths::systemDir(*vita);
+        check(!emuji::platform::linkTarget(vsys + QStringLiteral("/vita3k/PSP2UPDAT.PUP")).isEmpty()
+                  && !QFileInfo::exists(vsys + QStringLiteral("/vita3k/PSP2UPDAT_FONT.PUP")),
               "PS Vita: firmware linked into vita3k/, only what is there");
     }
 

@@ -25,6 +25,9 @@
 #include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
 
+// Unit is filled positionally, its newer fields left to their defaults.
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+
 Q_LOGGING_CATEGORY(lcImport, "emuji.import", QtInfoMsg)
 
 namespace emuji {

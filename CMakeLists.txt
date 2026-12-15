@@ -11,12 +11,31 @@ include(GNUInstallDirs)
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
 find_package(ZLIB REQUIRED)
-# Hardware-rendered cores (PSP, PS2, PS3) draw through a headless EGL context.
-find_package(OpenGL REQUIRED COMPONENTS EGL)
+# Hardware-rendered cores (PSP, PS2, PS3) draw through a headless EGL context
+# on Linux, a hidden window's WGL context on Windows.
+if(NOT WIN32)
+    find_package(OpenGL REQUIRED COMPONENTS EGL)
+endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
-pkg_check_modules(CHDR REQUIRED IMPORTED_TARGET libchdr) # .chd discs (identification only)
 pkg_check_modules(ARCHIVE REQUIRED IMPORTED_TARGET libarchive) # Add games: .zip, .7z, .rar
+# .chd discs (identification only). Packaged on Ubuntu; elsewhere (Windows)
+# built from its source, statically.
+pkg_check_modules(CHDR IMPORTED_TARGET libchdr)
+if(CHDR_FOUND)
+    set(EMUJI_CHDR_TARGET PkgConfig::CHDR)
+else()
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF)
+    set(INSTALL_STATIC_LIBS OFF CACHE BOOL "" FORCE)
+    set(WITH_SYSTEM_ZLIB ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(libchdr
+        GIT_REPOSITORY https://github.com/rtissera/libchdr.git
+        GIT_TAG 72db197125ab29f1ef3bec4066884ec0e10851c8
+        GIT_SHALLOW FALSE)
+    FetchContent_MakeAvailable(libchdr)
+    set(EMUJI_CHDR_TARGET chdr-static)
+endif()
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 LinguistTools Network ShaderTools)
 qt_standard_project_setup()
 
@@ -52,7 +71,9 @@ qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
     src/core/HwRenderer.cpp src/core/HwRenderer.h
-    src/core/VkRenderer.cpp src/core/VkRenderer.h third_party/libretro/libretro_vulkan.h
+    src/core/VkRenderer.cpp src/core/VkRenderer.h
+    src/core/Platform.cpp src/core/Platform.h
+    src/core/IpcPlatform.cpp third_party/libretro/libretro_vulkan.h
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
     src/core/DiscImage.cpp src/core/DiscImage.h
@@ -79,7 +100,7 @@ qt_add_shaders(emuji "emuji_shaders"
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
-target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library third_party/libretro)
+target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library third_party/libretro third_party/khronos)
 target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -113,14 +134,23 @@ target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(emuji PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
-    PkgConfig::CHDR
+    ${EMUJI_CHDR_TARGET}
     PkgConfig::ARCHIVE
-    OpenGL::EGL
     PkgConfig::SOUNDTOUCH
     ${EMUJI_SDL_TARGET}
     ${CMAKE_DL_LIBS}
 )
+if(WIN32)
+    # WGL (opengl32: the context; gdi32: the pixel format). A window app: no console.
+    target_link_libraries(emuji PRIVATE opengl32 gdi32)
+    set_target_properties(emuji PROPERTIES WIN32_EXECUTABLE TRUE)
+    target_sources(emuji PRIVATE packaging/windows/emuji.rc)
+    install(TARGETS emuji RUNTIME DESTINATION .)
+else()
+    target_link_libraries(emuji PRIVATE OpenGL::EGL)
+endif()
 
+if(NOT WIN32) # --- Linux: install layout and .deb ------------------------------
 install(TARGETS emuji RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/icons/io.github.emuji.Emuji.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
@@ -145,33 +175,34 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS
 set(CPACK_DEBIAN_PACKAGE_PROVIDES "libretro-frontend")
 set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop, qt6-translations-l10n")
 include(CPack)
+endif()
 
 # --- tests (not installed) ---------------------------------------------------
 add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp src/audio/AudioOutput.cpp)
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
 add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(library_cover_test PRIVATE src)
-target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB PkgConfig::CHDR)
+target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/ResumeManifest.cpp src/input/InputManager.cpp)
+add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/input/InputManager.cpp)
 target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
-target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB PkgConfig::CHDR)
+target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(rename_test PRIVATE src)
-target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB PkgConfig::CHDR)
+target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(collision_test PRIVATE src)
-target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB PkgConfig::CHDR)
+target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(disc_test PRIVATE src)
-target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR)
+target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
 target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
@@ -182,16 +213,16 @@ install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji 
 
 # import_test <games dir> <file...>: the "Add games" work without the window.
 add_executable(import_test EXCLUDE_FROM_ALL tests/import_test.cpp
-    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(import_test PRIVATE src)
-target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR PkgConfig::ARCHIVE)
+target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(import_test "import_test_data" PREFIX /emuji FILES data/systems.json)
 
 # importer_check: automatic checks of "Add games" (ctest, CI).
 add_executable(importer_check EXCLUDE_FROM_ALL tests/importer_check.cpp
-    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(importer_check PRIVATE src)
-target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR PkgConfig::ARCHIVE)
+target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/systems.json)
 
 enable_testing()
@@ -202,4 +233,6 @@ add_test(NAME importer COMMAND importer_check)
 add_library(fakevk MODULE EXCLUDE_FROM_ALL tests/fakevk/fakevk.c)
 target_include_directories(fakevk PRIVATE third_party/libretro)
 set_target_properties(fakevk PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
+if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
+endif()

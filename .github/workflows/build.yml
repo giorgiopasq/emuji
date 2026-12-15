@@ -56,3 +56,67 @@ jobs:
           name: emuji-deb
           path: build/emuji_*_amd64.deb
           if-no-files-found: error
+
+  # Windows: MSYS2 (UCRT64) with its Qt 6; the zip holds emuji.exe, Qt and
+  # every DLL it needs, ready to unpack and run (not signed).
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: git zip
+          pacboy: >-
+            toolchain:p cmake:p ninja:p pkgconf:p
+            qt6-base:p qt6-declarative:p qt6-tools:p qt6-shadertools:p qt6-svg:p qt6-5compat:p
+            sdl3:p soundtouch:p libarchive:p zlib:p vulkan-headers:p python:p
+
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Checks
+        run: |
+          cmake --build build --target importer_check
+          ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: |
+          version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          dist="Emuji-$version-windows-x64"
+          mkdir -p "$dist"
+          cp build/emuji.exe "$dist/"
+          windeployqt6 --release --qmldir qml --no-compiler-runtime "$dist/emuji.exe"
+          # The DLLs of MSYS2 that Emuji and Qt's plugins need, until none is missing.
+          for pass in 1 2 3 4; do
+            find "$dist" -name '*.exe' -o -name '*.dll' | while read -r f; do
+              ldd "$f" | awk '/\/ucrt64\// {print $3}'
+            done | sort -u | while read -r dll; do
+              [ -f "$dist/$(basename "$dll")" ] || cp "$dll" "$dist/"
+            done
+          done
+          cp COPYING "$dist/LICENSE.txt" 2>/dev/null || cp LICENSE "$dist/LICENSE.txt" 2>/dev/null || true
+          cp data/fonts/OFL.txt "$dist/OFL-Outfit.txt"
+          zip -q -r -9 "$dist.zip" "$dist"
+          ls -la "$dist.zip"
+          echo "DIST=$dist" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emuji-windows
+          path: ${{ env.DIST }}.zip
+          if-no-files-found: error

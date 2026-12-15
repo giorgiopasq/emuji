@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LibretroCore.h"
+#include "Platform.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -10,7 +11,6 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
-#include <dlfcn.h>
 
 Q_LOGGING_CATEGORY(lcCore, "emuji.core", QtInfoMsg)
 
@@ -23,7 +23,7 @@ namespace {
 template <typename T>
 bool resolve(void *handle, const char *name, T &out, QString *error)
 {
-    out = reinterpret_cast<T>(dlsym(handle, name));
+    out = reinterpret_cast<T>(platform::librarySymbol(handle, name));
     if (!out && error)
         *error = QCoreApplication::translate("LibretroCore", "The core does not export the symbol %1").arg(QString::fromLatin1(name));
     return out != nullptr;
@@ -62,7 +62,7 @@ LibretroCore::~LibretroCore()
     if (s_active == this)
         s_active = nullptr;
     if (m_handle)
-        dlclose(m_handle);
+        platform::closeLibrary(m_handle);
 }
 
 bool LibretroCore::load(const QString &corePath, QString *error)
@@ -73,10 +73,11 @@ bool LibretroCore::load(const QString &corePath, QString *error)
         return false;
     }
 
-    m_handle = dlopen(QFile::encodeName(corePath).constData(), RTLD_NOW | RTLD_LOCAL);
+    QString why;
+    m_handle = platform::openLibrary(corePath, &why);
     if (!m_handle) {
         if (error)
-            *error = QCoreApplication::translate("LibretroCore", "Could not load the core: %1").arg(QString::fromLocal8Bit(dlerror()));
+            *error = QCoreApplication::translate("LibretroCore", "Could not load the core: %1").arg(why);
         return false;
     }
 

@@ -7,6 +7,8 @@
 // If the core crashes, the app shows an error and keeps running.
 #pragma once
 
+#include "Ipc.h"
+
 #include <QHash>
 #include <QImage>
 #include <QObject>
@@ -18,7 +20,6 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
-#include <sys/types.h>
 
 #include "input/InputManager.h"
 
@@ -138,17 +139,16 @@ private:
     void sendKeys();
     void readPackets();
     void hostExited();
-    void reapHost(int attempt, pid_t pid, quint64 generation);
+    void reapHost(int attempt, quint64 generation);
     void cleanup();
     void setError(const QString &e);
 
-    pid_t m_pid = -1;
+    ipc::HostProcess m_process;
     quint64 m_hostGeneration = 0; // bumped when a host is reaped synchronously
     // The socket and the shared frames are also used from the render thread
     // (vsync ticks, frames); m_ioMutex keeps them alive while in use there.
     std::mutex m_ioMutex;
-    int m_sock = -1;
-    int m_framesFd = -1;
+    ipc::Channel m_channel;
     void *m_frames = nullptr;
     uint32_t m_front = 2;
     QImage m_frame;

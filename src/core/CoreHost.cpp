@@ -22,16 +22,12 @@
 #include <cerrno>
 #include <cmath>
 #include <cstring>
-#include <poll.h>
-#include <sys/mman.h>
-#include <sys/socket.h>
-#include <sys/time.h>
 #include <thread>
-#include <unistd.h>
 #include <zlib.h>
 
 #include "Ipc.h"
 #include "LibretroCore.h"
+#include "Platform.h"
 #include "ResumeManifest.h"
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
@@ -117,16 +113,16 @@ QString tr(const char *s)
 
 class Host {
 public:
-    Host(int sock, void *frames)
-        : m_sock(sock)
+    Host(ipc::Channel &channel, void *frames)
+        : m_channel(channel)
         , m_frames(frames)
         , m_header(static_cast<ipc::FramesHeader *>(frames))
     {
     }
 
-    // Waits for room at most SO_SNDTIMEO (set in runCoreHost): if the app
-    // stops reading, the game keeps running and still saves on exit.
-    void send(ipc::Packet p) { ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL); }
+    // Waits for room only briefly: if the app stops reading, the game keeps
+    // running and still saves on exit.
+    void send(ipc::Packet p) { m_channel.send(p); }
     void sendText(ipc::Msg type, const QString &text)
     {
         ipc::Packet p{type};
@@ -167,7 +163,7 @@ private:
     void handle(const ipc::Packet &p);
     double measuredTickHz() const;
 
-    int m_sock;
+    ipc::Channel &m_channel;
     void *m_frames;
     ipc::FramesHeader *m_header;
     uint32_t m_back = 0;
@@ -213,21 +209,17 @@ private:
 
 void Host::pump(int timeoutMs)
 {
-    pollfd pfd{m_sock, POLLIN, 0};
     int wait = timeoutMs;
-    while (::poll(&pfd, 1, wait) > 0) {
-        if (pfd.revents & (POLLHUP | POLLERR)) {
-            m_stop = true; // the app went away: save and leave
-            return;
-        }
+    for (;;) {
         ipc::Packet p{};
-        const ssize_t n = ::recv(m_sock, &p, sizeof p, MSG_DONTWAIT);
-        if (n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
-            m_stop = true; // the app is gone or the socket broke: save and leave
+        const int r = m_channel.receive(&p, wait);
+        if (r < 0) {
+            m_stop = true; // the app went away or the link broke: save and leave
             return;
         }
-        if (n == ssize_t(sizeof p))
-            handle(p);
+        if (r == 0)
+            return;
+        handle(p);
         wait = 0; // drain the rest without waiting
     }
 }
@@ -416,7 +408,7 @@ int Host::run(const QStringList &args)
         // The core speaks of the folder it sees; the user knows Bios/<system>.
         if (!m_system->biosLink.isEmpty()) {
             const QString link = arg("--system-dir") + u'/' + m_system->biosLink;
-            if (const QString target = QFileInfo(link).symLinkTarget(); !target.isEmpty())
+            if (const QString target = platform::linkTarget(link); !target.isEmpty())
                 error.replace(link, target);
         }
         sendText(ipc::Msg::Error, error);
@@ -631,15 +623,13 @@ int runCoreHost(const QStringList &args)
         && translator.load(QStringLiteral(":/i18n/emuji_%1.qm").arg(args.at(li + 1))))
         QCoreApplication::installTranslator(&translator);
 
-    void *frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, ipc::kFramesFd, 0);
-    if (frames == MAP_FAILED)
+    ipc::Channel channel;
+    void *frames = nullptr;
+    if (!ipc::openHostSide(args, &channel, &frames))
         return 3;
-    const timeval timeout{0, 200 * 1000};
-    ::setsockopt(ipc::kSocketFd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
-    Host host(ipc::kSocketFd, frames);
+    Host host(channel, frames);
     const int rc = host.run(args);
-    ::munmap(frames, ipc::kFramesBytes);
-    ::close(ipc::kSocketFd);
+    ipc::closeHostSide(&channel, frames);
     return rc;
 }
 

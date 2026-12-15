@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SystemCatalog.h"
 #include "DiscImage.h"
+#include "Platform.h"
 
 #include <QDir>
 #include <QFile>
@@ -216,7 +217,7 @@ QString SystemCatalog::findCore(const SystemDef &system, QString *coreStem)
     const QStringList dirs = coreSearchPaths();
     for (const QString &stem : system.cores) {
         for (const QString &dir : dirs) {
-            const QString candidate = QDir(dir).filePath(stem + QStringLiteral("_libretro.so"));
+            const QString candidate = QDir(dir).filePath(stem + platform::coreSuffix());
             if (QFileInfo::exists(candidate)) {
                 if (coreStem)
                     *coreStem = stem;
@@ -314,16 +315,7 @@ QString saveDirFor(const SystemDef &system)
         const QString target = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                                + QStringLiteral("/emuji/") + system.id;
         QDir().mkpath(target);
-        const QFileInfo fi(link);
-        if (fi.isSymLink()) {
-            if (fi.symLinkTarget() != target) {
-                QFile::remove(link);
-                QFile::link(target, link);
-            }
-        } else if (!fi.exists()) {
-            QDir().mkpath(QFileInfo(link).absolutePath());
-            QFile::link(target, link);
-        } // a real folder there (made before): left as it is
+        platform::ensureLink(target, link, true); // a real folder there (made before): left as it is
     }
     return dir;
 }
@@ -348,25 +340,14 @@ QString systemDir(const SystemDef &system)
         const QString dir = saveDir(system.id);
         const QString bios = biosDir(system);
         for (const QString &rel : system.firmwareLinks) {
-            const QString link = dir + u'/' + rel;
-            const QFileInfo fi(link);
-            // The file in Bios/, whatever the case of its name.
+            // The file in Bios/, whatever the case of its name; none: a stale
+            // link of ours goes, a real file there (the user's) stays.
             QString target;
             const QString want = QFileInfo(rel).fileName();
             for (const QFileInfo &e : QDir(bios).entryInfoList(QDir::Files))
                 if (e.fileName().compare(want, Qt::CaseInsensitive) == 0)
                     target = e.absoluteFilePath();
-            if (fi.isSymLink()) {
-                if (fi.symLinkTarget() == target && !target.isEmpty())
-                    continue;
-                QFile::remove(link); // stale: the file moved or is gone
-            } else if (fi.exists()) {
-                continue; // a real file there: the user's, left alone
-            }
-            if (!target.isEmpty()) {
-                QDir().mkpath(fi.absolutePath());
-                QFile::link(target, link);
-            }
+            platform::ensureLink(target, dir + u'/' + rel, false);
         }
         return dir;
     }
@@ -374,21 +355,11 @@ QString systemDir(const SystemDef &system)
         // <app data>/system/ps2/pcsx2/bios -> <Emuji>/Bios/ps2
         const QString dir = assetDir(system);
         const QString link = dir + u'/' + system.biosLink;
-        const QString target = biosDir(system);
-        const QFileInfo fi(link);
-        if (fi.isSymLink()) {
-            if (fi.symLinkTarget() != target) { // the Emuji folder moved: relink
-                QFile::remove(link);
-                QFile::link(target, link);
-            }
-        } else if (fi.exists()) {
-            // A real file or folder there is not ours to delete.
+        // The Emuji folder moved: relinked. A real file or folder there is
+        // not ours to delete.
+        if (!platform::ensureLink(biosDir(system), link, true))
             qWarning("%s is not a link: the BIOS in Bios/%s won't be seen",
                      qPrintable(link), qPrintable(system.biosFolder));
-        } else {
-            QDir().mkpath(QFileInfo(link).absolutePath());
-            QFile::link(target, link);
-        }
         return dir;
     }
     // Cores that bring their own support files and need no firmware from the

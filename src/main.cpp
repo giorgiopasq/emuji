@@ -25,8 +25,10 @@
 
 #include <csignal>
 #include <cstdio>
+#ifndef _WIN32
 #include <sys/socket.h>
 #include <unistd.h>
+#endif
 
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
@@ -42,8 +44,10 @@ using namespace emuji;
 
 namespace {
 
+#ifndef _WIN32
 // SIGTERM / SIGINT (logout, shutdown, Ctrl+C) quit cleanly, so the game is
-// saved exactly like when the window is closed.
+// saved exactly like when the window is closed. (Windows: logging off closes
+// the window, which saves the same way.)
 int g_signalFd[2] = {-1, -1};
 
 void onSignal(int)
@@ -71,6 +75,9 @@ void installQuitOnSignal(QCoreApplication &app)
     sigaction(SIGINT, &sa, nullptr);
     sigaction(SIGHUP, &sa, nullptr);
 }
+#else
+void installQuitOnSignal(QCoreApplication &) {}
+#endif
 
 int runSelfTest(const QString &romPath, int frames, const QString &outPng, const QStringList &extraOptions)
 {

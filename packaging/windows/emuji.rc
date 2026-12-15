@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Windows resources: the program icon.
+IDI_ICON1 ICON "emuji.ico"

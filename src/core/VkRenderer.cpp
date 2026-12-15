@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "VkRenderer.h"
+#include "Platform.h"
 
 #include <QLoggingCategory>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <dlfcn.h>
 
 // Vulkan structs are written {sType} and filled field by field.
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
@@ -62,8 +62,12 @@ namespace {
 
 void *openLoader()
 {
+#ifdef _WIN32
+    for (const char *name : {"vulkan-1.dll"}) {
+#else
     for (const char *name : {"libvulkan.so.1", "libvulkan.so"}) {
-        if (void *lib = dlopen(name, RTLD_NOW | RTLD_LOCAL))
+#endif
+        if (void *lib = platform::openLibrary(QString::fromLatin1(name)))
             return lib;
     }
     return nullptr;
@@ -117,7 +121,7 @@ bool VkRenderer::available()
     void *lib = openLoader();
     if (!lib)
         return false;
-    auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(lib, "vkGetInstanceProcAddr"));
+    auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(platform::librarySymbol(lib, "vkGetInstanceProcAddr"));
     auto create = gipa ? reinterpret_cast<PFN_vkCreateInstance>(gipa(VK_NULL_HANDLE, "vkCreateInstance")) : nullptr;
     if (create) {
         VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
@@ -132,7 +136,7 @@ bool VkRenderer::available()
                 destroy(inst, nullptr);
         }
     }
-    dlclose(lib);
+    platform::closeLibrary(lib);
     return cached == 1;
 }
 
@@ -181,10 +185,10 @@ bool VkRenderer::createInstance()
 {
     m_lib = openLoader();
     if (!m_lib) {
-        m_error = QStringLiteral("Vulkan loader (libvulkan.so.1) not found");
+        m_error = QStringLiteral("Vulkan loader not found");
         return false;
     }
-    m_gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(m_lib, "vkGetInstanceProcAddr"));
+    m_gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(platform::librarySymbol(m_lib, "vkGetInstanceProcAddr"));
     if (!m_gipa) {
         m_error = QStringLiteral("vkGetInstanceProcAddr missing");
         return false;
@@ -474,7 +478,7 @@ void VkRenderer::shutdown()
     delete m_fn;
     m_fn = nullptr;
     if (m_lib) {
-        dlclose(m_lib);
+        platform::closeLibrary(m_lib);
         m_lib = nullptr;
     }
     m_coreMadeDevice = false;

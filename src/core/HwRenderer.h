@@ -23,6 +23,7 @@ namespace emuji {
 // - EGL without any window system: for Wayland sessions without XWayland.
 //   A real GPU is preferred over Mesa's software rasteriser.
 // EMUJI_GL=egl|glx forces one; EMUJI_EGL_DEVICE=<n> picks the EGL device.
+// - Windows: WGL on a hidden 1x1 window.
 class HwRenderer {
 public:
     HwRenderer() = default;
@@ -57,6 +58,7 @@ private:
     bool initDisplay();
     bool createContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
     bool createGlxContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
+    bool createWglContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
     bool finishContext(retro_hw_context_type type);
     bool makeCurrent();
     bool createFramebuffer(unsigned w, unsigned h);
@@ -69,7 +71,8 @@ private:
     retro_hw_render_callback m_cb{};
     bool m_glx = false;
     void *m_display = nullptr;  // EGLDisplay or X11 Display*
-    void *m_context = nullptr;  // EGLContext or GLXContext
+    void *m_context = nullptr;  // EGLContext, GLXContext or HGLRC
+    void *m_window = nullptr;   // Windows: the hidden window (m_display is its HDC)
     unsigned long m_pbuffer = 0; // GLXPbuffer
     bool m_gles = false;
     bool m_contextAlive = false;

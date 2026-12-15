@@ -9,17 +9,12 @@
 #include <QUrl>
 #include <QLoggingCategory>
 #include <QSocketNotifier>
+#include <QPointer>
 #include <QTimer>
 
 #include <algorithm>
-#include <csignal>
 #include <cstring>
-#include <spawn.h>
-#include <sys/mman.h>
-#include <sys/socket.h>
-#include <sys/wait.h>
 #include <thread>
-#include <unistd.h>
 
 #include "Ipc.h"
 #include "ResumeManifest.h"
@@ -51,14 +46,13 @@ void Emulator::setError(const QString &e)
 void Emulator::send(const ipc::Packet &p)
 {
     std::lock_guard lock(m_ioMutex);
-    if (m_sock < 0)
+    if (!m_channel.valid())
         return;
     // Ticks are disposable: never wait for them. Commands (pause, save,
-    // stop...) must arrive: they wait for room, at most SO_SNDTIMEO.
+    // stop...) must arrive: they wait for room a little.
     const bool disposable = p.type == ipc::Msg::Tick;
-    const ssize_t n = ::send(m_sock, &p, sizeof p, MSG_NOSIGNAL | (disposable ? MSG_DONTWAIT : 0));
-    if (n < 0 && !disposable)
-        qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type) << strerror(errno);
+    if (!m_channel.send(p, disposable) && !disposable)
+        qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type);
 }
 
 QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requestedGameId) const
@@ -86,7 +80,7 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
 
 bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId)
 {
-    if (m_pid > 0)
+    if (m_process.running())
         stopAndWait();
 
     const QFileInfo fi(romPath);
@@ -111,32 +105,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         return false;
     }
 
-    // --- shared memory + socket ----------------------------------------
-    int sv[2];
-    if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv) != 0) {
-        setError(QStringLiteral("socketpair: %1").arg(QString::fromLocal8Bit(strerror(errno))));
-        return false;
-    }
-    m_framesFd = ::memfd_create("emuji-frames", MFD_CLOEXEC);
-    if (m_framesFd < 0 || ::ftruncate(m_framesFd, off_t(ipc::kFramesBytes)) != 0) {
-        setError(QStringLiteral("memfd: %1").arg(QString::fromLocal8Bit(strerror(errno))));
-        ::close(sv[0]);
-        ::close(sv[1]);
-        cleanup();
-        return false;
-    }
-    void *frames = ::mmap(nullptr, ipc::kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, m_framesFd, 0);
-    if (frames == MAP_FAILED) {
-        setError(QStringLiteral("mmap: %1").arg(QString::fromLocal8Bit(strerror(errno))));
-        ::close(sv[0]);
-        ::close(sv[1]);
-        cleanup();
-        return false;
-    }
-    m_frames = frames;
-    auto *header = static_cast<ipc::FramesHeader *>(m_frames);
-    header->middle.store(1); // producer starts with 0, consumer with 2
-    m_front = 2;
+    m_front = 2; // the producer starts with 0, the middle is 1 (HostProcess::start)
     m_frame = QImage();
 
     // --- start the core host -------------------------------------------
@@ -144,7 +113,6 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     // The core host is this same program; tests can point elsewhere.
     const QString hostBinary = qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
     QStringList args = {
-        hostBinary,
         QStringLiteral("--core-host"),
         QStringLiteral("--rom"), fi.absoluteFilePath(),
         QStringLiteral("--system"), system->id,
@@ -161,38 +129,33 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     for (auto it = m_userOptions.cbegin(); it != m_userOptions.cend(); ++it)
         args << QStringLiteral("--option") << it.key() + u'=' + it.value();
 
-    std::vector<QByteArray> argBytes;
-    for (const QString &a : std::as_const(args))
-        argBytes.push_back(QFile::encodeName(a));
-    std::vector<char *> argv;
-    for (auto &b : argBytes)
-        argv.push_back(b.data());
-    argv.push_back(nullptr);
-
-    posix_spawn_file_actions_t actions;
-    posix_spawn_file_actions_init(&actions);
-    posix_spawn_file_actions_adddup2(&actions, sv[1], ipc::kSocketFd);
-    posix_spawn_file_actions_adddup2(&actions, m_framesFd, ipc::kFramesFd);
-    pid_t pid = -1;
-    const int rc = posix_spawn(&pid, argv[0], &actions, nullptr, argv.data(), environ);
-    posix_spawn_file_actions_destroy(&actions);
-    ::close(sv[1]);
-    if (rc != 0) {
-        ::close(sv[0]);
-        cleanup();
-        setError(QStringLiteral("posix_spawn: %1").arg(QString::fromLocal8Bit(strerror(rc))));
-        return false;
-    }
-    m_pid = pid;
-    ++m_hostGeneration; // retries for an earlier host (and a reused pid) do nothing
+    void *frames = nullptr;
+    QString startError;
     {
-        const timeval timeout{1, 0}; // a stuck core host must not freeze the app
-        ::setsockopt(sv[0], SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
         std::lock_guard lock(m_ioMutex);
-        m_sock = sv[0];
+        if (!m_process.start(hostBinary, args, &m_channel, &frames, &startError)) {
+            cleanup();
+            setError(startError);
+            return false;
+        }
+        m_frames = frames;
     }
-    m_notifier = new QSocketNotifier(sv[0], QSocketNotifier::Read, this);
-    connect(m_notifier, &QSocketNotifier::activated, this, &Emulator::readPackets);
+    ++m_hostGeneration; // retries for an earlier host do nothing
+    if (const intptr_t fd = m_channel.watchHandle(); fd >= 0) {
+        m_notifier = new QSocketNotifier(qintptr(fd), QSocketNotifier::Read, this);
+        connect(m_notifier, &QSocketNotifier::activated, this, &Emulator::readPackets);
+    } else {
+        // Windows: the channel's reader thread says when packets arrive.
+        QPointer<Emulator> self(this);
+        const quint64 generation = m_hostGeneration;
+        m_channel.setOnArrival([self, generation] {
+            QMetaObject::invokeMethod(self, [self, generation] {
+                if (self && self->m_hostGeneration == generation)
+                    self->readPackets();
+            }, Qt::QueuedConnection);
+        });
+        QTimer::singleShot(0, this, &Emulator::readPackets); // any that came before
+    }
 
     m_gameTitle = gameId;
     m_stateDir = Paths::statePath(system->id, gameId);
@@ -226,20 +189,17 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
 
 void Emulator::readPackets()
 {
-    const int fd = m_sock; // only this (GUI) thread changes it
-    if (fd < 0)
+    if (!m_channel.valid() || !m_process.running())
         return;
     for (;;) {
         ipc::Packet p{};
-        const ssize_t n = ::recv(fd, &p, sizeof p, MSG_DONTWAIT);
-        if (n == 0) { // the core host closed the socket: it exited
+        const int r = m_channel.receive(&p, 0);
+        if (r < 0) { // the core host closed the link: it exited
             hostExited();
             return;
         }
-        if (n < 0)
-            return; // EAGAIN: nothing more for now
-        if (n != ssize_t(sizeof p))
-            continue;
+        if (r == 0)
+            return; // nothing more for now
         switch (p.type) {
         case ipc::Msg::Started:
             m_started = true;
@@ -276,39 +236,38 @@ void Emulator::hostExited()
     // Stop reading and ticking now; reap the process without blocking the UI.
     if (m_notifier)
         m_notifier->setEnabled(false);
-    reapHost(0, m_pid, m_hostGeneration);
+    reapHost(0, m_hostGeneration);
 }
 
-void Emulator::reapHost(int attempt, pid_t pid, quint64 generation)
+void Emulator::reapHost(int attempt, quint64 generation)
 {
     // A retry scheduled for a host that stopAndWait() has already reaped, or
-    // for an earlier game, must do nothing: with pid -1, waitpid() would
-    // collect any child and kill() would signal every process of the user.
-    if (pid <= 0 || pid != m_pid || generation != m_hostGeneration)
+    // for an earlier game, does nothing.
+    if (!m_process.running() || generation != m_hostGeneration)
         return;
-    int status = 0;
-    pid_t r = ::waitpid(pid, &status, WNOHANG);
-    if (r == 0) {
-        // The socket closes a moment before the process is fully gone.
+    bool crashed = false;
+    QString why;
+    if (!m_process.reap(&crashed, &why)) {
+        // The link closes a moment before the process is fully gone.
         if (attempt < 100) {
-            QTimer::singleShot(10, this, [this, attempt, pid, generation] { reapHost(attempt + 1, pid, generation); });
+            QTimer::singleShot(10, this, [this, attempt, generation] { reapHost(attempt + 1, generation); });
             return;
         }
-        ::kill(pid, SIGKILL);
-        ::waitpid(pid, &status, 0);
+        m_process.kill();
+        crashed = true;
+        why = QStringLiteral("killed");
     }
-    const bool crashed = WIFSIGNALED(status) || (WIFEXITED(status) && WEXITSTATUS(status) != 0);
+    const bool signalled = why.startsWith(u"signal") || why.startsWith(u"exception");
     if (crashed && m_error.isEmpty()) {
-        if (WIFSIGNALED(status))
-            setError(tr("The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.")
-                         .arg(WTERMSIG(status)));
+        if (signalled)
+            setError(tr("The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.")
+                         .arg(why));
         else
             setError(tr("The emulator could not run this game."));
     }
     if (crashed)
         Q_EMIT message(m_error);
-    qCInfo(lcEmu) << "Core host terminato, stato" << status;
-    m_pid = -1;
+    qCInfo(lcEmu) << "Core host terminato:" << why;
     cleanup();
     m_running = false;
     m_vsync = false;
@@ -327,23 +286,15 @@ void Emulator::cleanup()
     }
     m_started = false;
     std::lock_guard lock(m_ioMutex); // waits for a tick or frame read in progress
-    if (m_sock >= 0) {
-        ::close(m_sock);
-        m_sock = -1;
-    }
-    if (m_frames) {
-        ::munmap(m_frames, ipc::kFramesBytes);
-        m_frames = nullptr;
-    }
-    if (m_framesFd >= 0) {
-        ::close(m_framesFd);
-        m_framesFd = -1;
-    }
+    m_channel.close();
+    m_frames = nullptr;
+    if (!m_process.running())
+        m_process.release(); // the frames' memory and what goes with it
 }
 
 void Emulator::stop()
 {
-    if (m_pid <= 0 || m_stopSent)
+    if (!m_process.running() || m_stopSent)
         return;
     m_stopSent = true;
     send({ipc::Msg::Stop});
@@ -351,7 +302,7 @@ void Emulator::stop()
 
 void Emulator::stopAndWait()
 {
-    if (m_pid <= 0)
+    if (!m_process.running())
         return;
     ++m_hostGeneration; // any reapHost() retry still queued is now stale
     if (m_notifier)
@@ -360,16 +311,15 @@ void Emulator::stopAndWait()
     // The host saves and exits; give it time, then insist.
     QElapsedTimer t;
     t.start();
-    int status = 0;
-    while (::waitpid(m_pid, &status, WNOHANG) == 0) {
+    bool crashed = false;
+    QString why;
+    while (!m_process.reap(&crashed, &why)) {
         if (t.elapsed() > 8000) {
-            ::kill(m_pid, SIGKILL);
-            ::waitpid(m_pid, &status, 0);
+            m_process.kill();
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    m_pid = -1;
     cleanup();
     m_running = false;
     Q_EMIT runningChanged();
@@ -481,7 +431,7 @@ void Emulator::pointerEvent(double nx, double ny, bool pressed)
 
 void Emulator::setDisc(int index)
 {
-    if (m_pid <= 0 || index < 0 || index >= m_discCount || index == m_discIndex)
+    if (!m_process.running() || index < 0 || index >= m_discCount || index == m_discIndex)
         return;
     ipc::Packet p{ipc::Msg::SetDisc};
     p.a = index;
@@ -493,7 +443,7 @@ void Emulator::setOption(const QString &key, const QString &value)
     if (m_userOptions.value(key) == value)
         return;
     m_userOptions.insert(key, value);
-    if (m_pid > 0) {
+    if (m_process.running()) {
         ipc::Packet p{ipc::Msg::SetOption};
         const QByteArray kv = (key + u'=' + value).toUtf8();
         p.setText(kv.constData(), size_t(kv.size()));

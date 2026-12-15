@@ -22,6 +22,32 @@
 
 Q_LOGGING_CATEGORY(lcCoreDl, "emuji.coredownload", QtInfoMsg)
 
+namespace {
+
+// An index entry for this platform. Linux builds are the entry itself (the
+// index's original form, which older Emujis read); other platforms' builds
+// are under "platforms": {"windows-x64": {library, version, tag, core,
+// assets}}, over the shared fields (name, systems, license...). Empty when
+// the core isn't built for this platform.
+QJsonObject forThisPlatform(const QJsonObject &entry)
+{
+#ifdef _WIN32
+    const QJsonObject p = entry.value(u"platforms").toObject().value(u"windows-x64").toObject();
+    if (p.isEmpty())
+        return {};
+    QJsonObject merged = entry;
+    merged.remove(QStringLiteral("platforms"));
+    merged.remove(QStringLiteral("assets")); // the Linux ones; the platform's own come next
+    for (auto it = p.begin(); it != p.end(); ++it)
+        merged.insert(it.key(), it.value());
+    return merged;
+#else
+    return entry;
+#endif
+}
+
+} // namespace
+
 namespace emuji {
 
 namespace {
@@ -83,7 +109,7 @@ void CoreDownloader::checkUpdates()
             return; // offline: the cores we have are fine
         const QJsonObject cores = QJsonDocument::fromJson(reply->readAll()).object().value(u"cores").toObject();
         for (auto it = cores.begin(); it != cores.end(); ++it) {
-            const QJsonObject entry = it.value().toObject();
+            const QJsonObject entry = forThisPlatform(it.value().toObject());
             const QString library = entry.value(u"library").toString();
             if (library.isEmpty() || library.contains(u'/'))
                 continue;
@@ -135,7 +161,7 @@ void CoreDownloader::fetchIndex()
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
         // The system's preferred emulator among those published.
         for (const QString &id : sys->cores) {
-            const QJsonObject entry = cores.value(id).toObject();
+            const QJsonObject entry = forThisPlatform(cores.value(id).toObject());
             if (!entry.isEmpty() && entry.value(u"systems").toVariant().toStringList().contains(m_systemId)) {
                 m_entry = entry;
                 break;

@@ -3,19 +3,24 @@
 //
 // The emulator core runs in a child process ("emuji --core-host"), so a core
 // that crashes cannot take the app down. The two processes share:
-//  - a SOCK_SEQPACKET socket (fd 3 in the child) carrying fixed-size packets;
-//  - a memfd (fd 4 in the child) with a lock-free triple buffer of frames.
+//  - a link carrying fixed-size packets (Linux: a SOCK_SEQPACKET socket, fd 3
+//    in the child; Windows: two anonymous pipes);
+//  - shared memory with a lock-free triple buffer of frames (Linux: a memfd,
+//    fd 4 in the child; Windows: a file mapping).
+// Channel, HostProcess and openHostSide() below hide the difference.
 #pragma once
+
+#include <QString>
+#include <QStringList>
 
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
+#include <memory>
 
 namespace emuji::ipc {
-
-constexpr int kSocketFd = 3;
-constexpr int kFramesFd = 4;
 
 enum class Msg : uint32_t {
     // app -> core host
@@ -91,5 +96,64 @@ inline uint8_t *bufferAt(void *base, uint32_t index)
 {
     return static_cast<uint8_t *>(base) + kHeaderBytes + size_t(index) * kBufferBytes;
 }
+
+// --- the packet link ---------------------------------------------------------
+
+class Channel {
+public:
+    Channel();
+    ~Channel();
+    Channel(const Channel &) = delete;
+    Channel &operator=(const Channel &) = delete;
+
+    bool valid() const;
+    // Sends one packet. A disposable one (vsync tick) never waits; others
+    // wait for room for a short while (the other side may be busy), then
+    // are dropped. False if not delivered.
+    bool send(const Packet &p, bool disposable = false);
+    // One packet: 1 = got one, 0 = none within timeoutMs (0: don't wait),
+    // -1 = the other side is gone.
+    int receive(Packet *p, int timeoutMs);
+    // Packets may be waiting. Linux: a descriptor to watch (QSocketNotifier).
+    // Windows: -1, and onArrival (set before the first packet comes) is
+    // called from a reader thread instead.
+    intptr_t watchHandle() const;
+    void setOnArrival(std::function<void()> callback);
+    void close();
+
+    struct Impl;
+    std::unique_ptr<Impl> d;
+};
+
+// --- the core host process, seen from the app ------------------------------
+
+class HostProcess {
+public:
+    HostProcess();
+    ~HostProcess();
+    HostProcess(const HostProcess &) = delete;
+    HostProcess &operator=(const HostProcess &) = delete;
+
+    // Creates the link and the shared frames, starts `program` with `args`
+    // (plus what the child needs to find them). *frames maps the frames.
+    bool start(const QString &program, const QStringList &args, Channel *channel, void **frames, QString *error);
+    bool running() const;
+    // Collects the process if it has exited (never waits): true then, with
+    // *crashed and a short *why (signal or exception).
+    bool reap(bool *crashed, QString *why);
+    // Ends it now and collects it.
+    void kill();
+    // Unmaps the frames and closes what start() opened (after reap/kill).
+    void release();
+
+    struct Impl;
+    std::unique_ptr<Impl> d;
+};
+
+// --- the app, seen from the core host ---------------------------------------
+
+// In the core host: opens what the app passed (args: its command line).
+bool openHostSide(const QStringList &args, Channel *channel, void **frames);
+void closeHostSide(Channel *channel, void *frames);
 
 } // namespace emuji::ipc
