@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTranslator>
+#include <QUrl>
 #include <QHash>
 #include <QVariantList>
 #include <QVariantMap>
