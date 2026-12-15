@@ -14,6 +14,7 @@ ApplicationWindow {
     required property Settings settings
     required property LibraryModel library
     required property CoreDownloader coreDownloader
+    required property SbiFetcher sbiFetcher
     required property var importer  // GameImporter: "Add games"
 
     property bool showSettings: false
@@ -144,6 +145,11 @@ ApplicationWindow {
             root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
+        // PAL PlayStation discs with LibCrypt: their .sbi from Redump first.
+        if (root.sbiFetcher.needsLookup(path)) {
+            root.sbiFetcher.lookup(path, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
+            return
+        }
         // Resume point: only if made from these very files, then as the
         // user chose ("ask", "always", "never").
         if (resume) {
@@ -187,6 +193,14 @@ ApplicationWindow {
                 root.showToast(error)
                 return
             }
+            const c = JSON.parse(context)
+            root.play(c.path, c.resume, c.gameId)
+        }
+    }
+
+    Connections {
+        target: root.sbiFetcher
+        function onFinished(context) {
             const c = JSON.parse(context)
             root.play(c.path, c.resume, c.gameId)
         }

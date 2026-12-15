@@ -1,4 +1,12 @@
-Emuji **0.30.3**, public beta, for Linux and Windows.
+Emuji **0.30.4**, public beta, for Linux and Windows.
+
+### New in 0.30.4
+
+- **PlayStation, LibCrypt**: some European discs (Hogs of War, Spyro 2 and 3,
+  Ape Escape, Final Fantasy IX...) need a small `.sbi` file that a .bin/.cue
+  copy doesn't have. Emuji now fetches it from Redump's database before the
+  game starts and puts it next to the disc: nothing to do. Added by hand,
+  a `.sbi` also goes next to its game.
 
 ### Fixed in 0.30.3
 
@@ -26,9 +34,9 @@ Emuji **0.30.3**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.3_amd64.deb`:
-  `sudo apt install ./emuji_0.30.3_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.3-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.4_amd64.deb`:
+  `sudo apt install ./emuji_0.30.4_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.4-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 

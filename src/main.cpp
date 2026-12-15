@@ -49,6 +49,7 @@
 #include "core/LibretroCore.h"
 #include "core/SystemCatalog.h"
 #include "library/LibraryModel.h"
+#include "library/SbiFetcher.h"
 
 using namespace emuji;
 
@@ -299,7 +300,12 @@ int main(int argc, char *argv[])
     QCommandLineOption fetchCore(QStringLiteral("fetch-core"), QStringLiteral("Download and load a system's emulator (check)"),
                                  QStringLiteral("system"));
     fetchCore.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore});
+    // Packaging check (CI): look a PlayStation disc's name up in Redump's
+    // LibCrypt pack; exit 0 if its .sbi was found.
+    QCommandLineOption fetchSbi(QStringLiteral("fetch-sbi"), QStringLiteral("Look up a PlayStation disc's LibCrypt data (check)"),
+                                QStringLiteral("disc"));
+    fetchSbi.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore, fetchSbi});
     parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
 
@@ -309,6 +315,17 @@ int main(int argc, char *argv[])
         if (args.isEmpty())
             parser.showHelp(2);
         return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output), parser.values(coreOption));
+    }
+
+    if (parser.isSet(fetchSbi)) {
+        const QString disc = parser.value(fetchSbi);
+        SbiFetcher fetcher;
+        QObject::connect(&fetcher, &SbiFetcher::finished, &app, [] { QCoreApplication::quit(); });
+        fetcher.lookup(disc, QString());
+        app.exec();
+        const bool ok = QFileInfo::exists(SbiFetcher::sbiPathFor(disc));
+        qInfo("%s: %s", qPrintable(SbiFetcher::sbiPathFor(disc)), ok ? "written" : "not found");
+        return ok ? 0 : 1;
     }
 
     if (parser.isSet(fetchCore)) {
@@ -403,6 +420,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
+    SbiFetcher sbiFetcher;
     GameImporter importer;
     coreDownloader.checkUpdates();
     library.setCoverFetching(settings.autoCovers());
@@ -416,6 +434,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("library"), QVariant::fromValue(&library)},
         {QStringLiteral("importer"), QVariant::fromValue(&importer)},
         {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
+        {QStringLiteral("sbiFetcher"), QVariant::fromValue(&sbiFetcher)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

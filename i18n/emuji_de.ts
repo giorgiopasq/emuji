@@ -203,27 +203,32 @@
         <translation>Nicht unterstützte Version der libretro-API</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="152"/>
+        <location filename="../src/core/LibretroCore.cpp" line="158"/>
         <source>Could not read %1</source>
         <translation>%1 konnte nicht gelesen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="161"/>
+        <location filename="../src/core/LibretroCore.cpp" line="167"/>
         <source>%1 is too large for this system (%2 MB)</source>
         <translation>%1 ist für dieses System zu groß (%2 MB)</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="173"/>
+        <location filename="../src/core/LibretroCore.cpp" line="179"/>
+        <source>This game has LibCrypt copy protection and needs its .sbi file, named like the disc: add it with Add games and Emuji puts it next to the game</source>
+        <translation>Dieses Spiel hat den LibCrypt-Kopierschutz und braucht seine .sbi-Datei mit dem Namen der Disc: füge sie mit Spiele hinzufügen hinzu, Emuji legt sie neben das Spiel</translation>
+    </message>
+    <message>
+        <location filename="../src/core/LibretroCore.cpp" line="181"/>
         <source>The core refused the game (unsupported format or missing BIOS?)</source>
         <translation>Der Core hat das Spiel abgelehnt (nicht unterstütztes Format oder fehlendes BIOS?)</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="175"/>
+        <location filename="../src/core/LibretroCore.cpp" line="183"/>
         <source>The core refused the game: %1</source>
         <translation>Der Core hat das Spiel abgelehnt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="192"/>
+        <location filename="../src/core/LibretroCore.cpp" line="200"/>
         <source>Vulkan could not be started: %1</source>
         <translation>Vulkan konnte nicht gestartet werden: %1</translation>
     </message>
@@ -231,17 +236,17 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="110"/>
+        <location filename="../qml/Main.qml" line="111"/>
         <source>Hold Esc for 2 seconds to leave full screen</source>
         <translation>Halte Esc 2 Sekunden lang gedrückt, um den Vollbildmodus zu verlassen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="153"/>
+        <location filename="../qml/Main.qml" line="159"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Die Spieldateien haben sich geändert: Es beginnt von vorne</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="179"/>
+        <location filename="../qml/Main.qml" line="185"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n umbenanntes Spiel erkannt: Spielstände aktualisiert</numerusform>
@@ -249,127 +254,127 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="245"/>
+        <location filename="../qml/Main.qml" line="259"/>
         <source>This image cannot be used as a cover</source>
         <translation>Dieses Bild kann nicht als Cover verwendet werden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="389"/>
+        <location filename="../qml/Main.qml" line="403"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="391"/>
+        <location filename="../qml/Main.qml" line="405"/>
         <source>Quick save</source>
         <translation>Schnellspeichern</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="392"/>
+        <location filename="../qml/Main.qml" line="406"/>
         <source>Load quick save</source>
         <translation>Schnellspeicherstand laden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="393"/>
+        <location filename="../qml/Main.qml" line="407"/>
         <source>Saves…</source>
         <translation>Spielstände…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="398"/>
+        <location filename="../qml/Main.qml" line="412"/>
         <source>Change disc</source>
         <translation>Disc wechseln</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="402"/>
+        <location filename="../qml/Main.qml" line="416"/>
         <source>Restart game</source>
         <translation>Spiel neu starten</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="403"/>
+        <location filename="../qml/Main.qml" line="417"/>
         <source>Exit full screen</source>
         <translation>Vollbild beenden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="403"/>
+        <location filename="../qml/Main.qml" line="417"/>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="404"/>
+        <location filename="../qml/Main.qml" line="418"/>
         <source>Close game</source>
         <translation>Spiel schließen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="413"/>
+        <location filename="../qml/Main.qml" line="427"/>
         <source>Disc</source>
         <translation>Disc</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="492"/>
+        <location filename="../qml/Main.qml" line="506"/>
         <source>Add games</source>
         <translation>Spiele hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="526"/>
+        <location filename="../qml/Main.qml" line="540"/>
         <source>Adding your games…</source>
         <translation>Deine Spiele werden hinzugefügt…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="548"/>
+        <location filename="../qml/Main.qml" line="562"/>
         <source>Added: %1</source>
         <translation>Hinzugefügt: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="548"/>
+        <location filename="../qml/Main.qml" line="562"/>
         <source>Nothing added</source>
         <translation>Nichts hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="557"/>
+        <location filename="../qml/Main.qml" line="571"/>
         <source>Nothing to add in what you picked.</source>
         <translation>In deiner Auswahl ist nichts hinzuzufügen.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="583"/>
+        <location filename="../qml/Main.qml" line="597"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · in Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="584"/>
+        <location filename="../qml/Main.qml" line="598"/>
         <source>%1 BIOS · in %2</source>
         <translation>%1-BIOS · in %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="585"/>
+        <location filename="../qml/Main.qml" line="599"/>
         <source>This BIOS is already there</source>
         <translation>Dieses BIOS ist schon da</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="586"/>
+        <location filename="../qml/Main.qml" line="600"/>
         <source>Already in your library</source>
         <translation>Schon in deiner Bibliothek</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="587"/>
+        <location filename="../qml/Main.qml" line="601"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>Kein Spiel, das Emuji kennt: bleibt, wo es war</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="588"/>
+        <location filename="../qml/Main.qml" line="602"/>
         <source>Could not be added: %1</source>
         <translation>Konnte nicht hinzugefügt werden: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="614"/>
+        <location filename="../qml/Main.qml" line="628"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Emulator für %1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="627"/>
+        <location filename="../qml/Main.qml" line="641"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Nur beim ersten Mal: Das Spiel startet, sobald alles bereit ist.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="631"/>
+        <location filename="../qml/Main.qml" line="645"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -1185,23 +1190,23 @@
 <context>
     <name>emuji::GameImporter</name>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="712"/>
+        <location filename="../src/library/GameImporter.cpp" line="763"/>
         <source>Games and archives (%1)</source>
         <translation>Spiele und Archive (%1)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="712"/>
+        <location filename="../src/library/GameImporter.cpp" line="763"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="726"/>
+        <location filename="../src/library/GameImporter.cpp" line="777"/>
         <source>Unpacking %1…</source>
         <translation>%1 wird entpackt…</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="758"/>
-        <location filename="../src/library/GameImporter.cpp" line="812"/>
+        <location filename="../src/library/GameImporter.cpp" line="815"/>
+        <location filename="../src/library/GameImporter.cpp" line="873"/>
         <source>Adding %1…</source>
         <translation>%1 wird hinzugefügt…</translation>
     </message>

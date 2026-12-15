@@ -407,6 +407,31 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
             taken.insert(x);
         units << u;
     }
+    // LibCrypt data (.sbi, PAL PlayStation discs) travels with its disc:
+    // same folder, same name as the cue, chd, pbp or ccd.
+    for (const QString &f : files) {
+        if (taken.contains(f) || lower(f) != u"sbi")
+            continue;
+        const QFileInfo sbi(f);
+        for (Unit &u : units) {
+            QStringList names = u.files;
+            names << u.main;
+            bool match = false;
+            for (const QString &n : std::as_const(names)) {
+                const QFileInfo d(n);
+                match = match || (d.absolutePath() == sbi.absolutePath()
+                                  && d.completeBaseName().compare(sbi.completeBaseName(), Qt::CaseInsensitive) == 0
+                                  && d.suffix().compare(u"sbi", Qt::CaseInsensitive) != 0);
+            }
+            if (!u.cueName.isEmpty())
+                match = match || QFileInfo(u.cueName).completeBaseName().compare(sbi.completeBaseName(), Qt::CaseInsensitive) == 0;
+            if (match) {
+                u.files << f;
+                taken.insert(f);
+                break;
+            }
+        }
+    }
     // Everything else, one file a game.
     for (const QString &f : files)
         if (!taken.contains(f))
@@ -664,6 +689,32 @@ Bios biosOf(const QString &path)
 }
 
 
+// A .sbi on its own, for a PlayStation game already in the library: put
+// beside the disc of the same name.
+QVariantMap placeSbi(const QString &path, const QString &gamesDir)
+{
+    const QFileInfo sbi(path);
+    const SystemDef *psx = SystemCatalog::instance().byId(QStringLiteral("psx"));
+    if (!psx)
+        return result(sbi.fileName(), {}, QStringLiteral("unknown"));
+    const QString root = QDir(gamesDir).filePath(safeName(psx->name));
+    QDirIterator it(root, {QStringLiteral("*.cue"), QStringLiteral("*.chd"), QStringLiteral("*.pbp"), QStringLiteral("*.ccd")},
+                    QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        const QFileInfo disc(it.next());
+        if (disc.completeBaseName().compare(sbi.completeBaseName(), Qt::CaseInsensitive) != 0)
+            continue;
+        const QString target = disc.absoluteDir().filePath(disc.completeBaseName() + QStringLiteral(".sbi"));
+        const QString shown = QDir(gamesDir).relativeFilePath(disc.absolutePath());
+        if (QFileInfo::exists(target))
+            return result(disc.completeBaseName(), psx->name, QStringLiteral("exists"), shown);
+        if (!moveFile(path, target))
+            return result(disc.completeBaseName(), psx->name, QStringLiteral("error"), shown);
+        return result(disc.completeBaseName(), psx->name, QStringLiteral("added"), shown);
+    }
+    return result(sbi.fileName(), {}, QStringLiteral("unknown"));
+}
+
 QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDir)
 {
     const SystemDef *sys = SystemCatalog::instance().byId(b.systemId);
@@ -749,6 +800,12 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             }
             for (const Unit &u : unitsOf(inside, true)) {
                 const SystemDef *sys = systemOf(u);
+                if (!sys && QFileInfo(u.main).suffix().compare(u"sbi", Qt::CaseInsensitive) == 0) {
+                    const QVariantMap r = placeSbi(u.main, gamesDir);
+                    added += r.value(QStringLiteral("status")) == QStringLiteral("added");
+                    results << r;
+                    continue;
+                }
                 if (!sys) {
                     if (!isClutter(u.main))
                         unknown << result(QFileInfo(u.main.isEmpty() ? u.files.value(0) : u.main).fileName(), {}, QStringLiteral("unknown"));
@@ -804,6 +861,10 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
         }
         for (const Unit &u : unitsOf(set, false)) {
             const SystemDef *sys = systemOf(u);
+            if (!sys && QFileInfo(u.main).suffix().compare(u"sbi", Qt::CaseInsensitive) == 0) {
+                results << placeSbi(u.main, gamesDir);
+                continue;
+            }
             if (!sys) {
                 results << result(QFileInfo(u.main.isEmpty() ? u.files.value(0) : u.main).fileName(), {}, QStringLiteral("unknown"));
                 continue;

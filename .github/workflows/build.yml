@@ -162,6 +162,14 @@ jobs:
           $known | Where-Object { $failed -contains $_ } | ForEach-Object { "::warning::$_ does not load on Windows yet" }
           $failed = $failed | Where-Object { $known -notcontains $_ }
           if ($failed.Count) { throw "emulators that don't work: $($failed -join ', ')" }
+          # LibCrypt: Redump's .sbi pack is reachable and read (a known PAL disc).
+          $disc = Join-Path $env:RUNNER_TEMP "sbi\Hogs of War (Europe).cue"
+          New-Item -ItemType Directory -Force -Path (Split-Path $disc) | Out-Null
+          Set-Content -Path $disc -Value 'FILE "Hogs of War (Europe).bin" BINARY'
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "--fetch-sbi","`"$disc`"" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "SBI lookup did not finish" }
+          Get-Content $log | Select-String -Pattern "SBI|sbi"
+          if ($p.ExitCode -ne 0) { throw "the .sbi of a LibCrypt disc was not found" }
 
       - uses: actions/upload-artifact@v4
         with:

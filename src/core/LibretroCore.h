@@ -202,6 +202,7 @@ private:
     bool m_sharedContextAllowed = false;
     unsigned m_portDevice = 0;
     QString m_lastLoggedError; // last RETRO_LOG_ERROR line, for the user
+    bool m_missingSbi = false; // the core asked for a LibCrypt .sbi file
     bool m_hwRequested = false;
     uint16_t m_rumble[8][2] = {};
 };

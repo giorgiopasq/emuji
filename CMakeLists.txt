@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.30.3 LANGUAGES C CXX)
+project(emuji VERSION 0.30.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -87,6 +87,7 @@ qt_add_executable(emuji
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
+    src/library/SbiFetcher.cpp src/library/SbiFetcher.h
     src/library/GameImporter.cpp src/library/GameImporter.h
     src/library/GameIdentity.cpp src/library/GameIdentity.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
