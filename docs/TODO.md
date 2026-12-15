@@ -149,8 +149,10 @@ Things that work for now but should be looked at again later. Newest first.
 - System icons are original line drawings; check them against the real
   consoles' feel without copying their designs.
 - PS2 software renderer for videos (pcsx2_fmv_software, our LRPS2 patch):
-  on for Final Fantasy X-2 only. Once the user confirms it works and is
-  stable, extend it to PCSX2's SoftwareRendererFMVHack list (194 entries).
+  tested by the user on Final Fantasy X-2 ("nearly perfect"), then turned on
+  for PCSX2's SoftwareRendererFMVHack list too (194 codes, 206 with X-2's
+  editions). Only X-2 was tried: a game that also uses the IPU outside
+  videos would switch to software then; take it off the list if one does.
 - (History) PS2 videos that flicker with hardware rendering: PCSX2 switches to the
   software renderer during videos only (GameDB fix SoftwareRendererFMVHack,
   194 entries); LRPS2 dropped it. Software for the whole game was tried on

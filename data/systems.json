@@ -252,6 +252,36 @@
           "why": "Final Fantasy X-2: the videos flicker with hardware rendering at every resolution and deinterlacing mode; software rendering shows them right but is too heavy for the game itself. pcsx2_fmv_software (our LRPS2 build) switches to software during videos only.",
           "games": ["SCAJ-20068", "SCAJ-25012", "SLAJ-25012", "SLES-51815", "SLES-51816", "SLES-51817", "SLES-51818", "SLES-51819", "SLKA-25144", "SLPM-65478", "SLPM-66125", "SLPM-66678", "SLPS-25250", "SLUS-20672", "SLED-51921"],
           "options": { "pcsx2_fmv_software": "enabled" }
+        },
+        {
+          "why": "PCSX2's SoftwareRendererFMVHack list (its game database): games whose videos need the software renderer. Same switch, videos only.",
+          "games": [
+            "GUST-00003", "GUST-00009", "PAPX-90020", "PAPX-90211", "PAPX-90330", "PCPX-96324", "PCPX-96657", "PDPX-99109",
+            "SCAJ-20072", "SCAJ-20104", "SCAJ-20136", "SCAJ-20138", "SCAJ-20144", "SCAJ-20145", "SCAJ-20159", "SCAJ-20168",
+            "SCAJ-20173", "SCAJ-20195", "SCCS-40001", "SCCS-40015", "SCED-50642", "SCED-51366", "SCED-53081", "SCED-53115",
+            "SCES-50240", "SCES-50410", "SCES-50490", "SCES-50491", "SCES-50492", "SCES-50493", "SCES-50494", "SCES-50885",
+            "SCES-51102", "SCES-51103", "SCES-51104", "SCES-51105", "SCES-52424", "SCES-53642", "SCES-54041", "SCKA-20027",
+            "SCKA-20042", "SCKA-20062", "SCKA-20070", "SCKA-20082", "SCKA-20099", "SCKA-20133", "SCPS-15011", "SCPS-15013",
+            "SCPS-15022", "SCPS-15025", "SCPS-15064", "SCPS-15093", "SCPS-15096", "SCPS-19152", "SCPS-19202", "SCPS-19206",
+            "SCPS-19308", "SCPS-19311", "SCPS-19327", "SCPS-55001", "SCPS-55011", "SCPS-55012", "SCPS-55035", "SCPS-55045",
+            "SCUS-97112", "SCUS-97160", "SCUS-97501", "SCUS-97548", "SLED-50359", "SLED-53330", "SLED-53673", "SLED-54022",
+            "SLES-50113", "SLES-50247", "SLES-50358", "SLES-50362", "SLES-50498", "SLES-50619", "SLES-50620", "SLES-50713",
+            "SLES-51523", "SLES-51619", "SLES-51820", "SLES-51862", "SLES-53020", "SLES-53125", "SLES-53553", "SLES-53758",
+            "SLES-53764", "SLES-53908", "SLES-54218", "SLES-54385", "SLES-55018", "SLES-55237", "SLES-55443", "SLES-55481",
+            "SLES-55482", "SLES-55605", "SLKA-25051", "SLPM-55269", "SLPM-60101", "SLPM-60122", "SLPM-60140", "SLPM-60149",
+            "SLPM-61110", "SLPM-61135", "SLPM-61155", "SLPM-61157", "SLPM-62013", "SLPM-62027", "SLPM-62091", "SLPM-62150",
+            "SLPM-62263", "SLPM-65002", "SLPM-65003", "SLPM-65010", "SLPM-65116", "SLPM-65221", "SLPM-65311", "SLPM-65594",
+            "SLPM-65683", "SLPM-65948", "SLPM-66000", "SLPM-66081", "SLPM-66124", "SLPM-66257", "SLPM-66322", "SLPM-66445",
+            "SLPM-66501", "SLPM-66537", "SLPM-66558", "SLPM-66748", "SLPM-66994", "SLPM-67507", "SLPM-68019", "SLPM-68519",
+            "SLPM-74206", "SLPM-74232", "SLPM-74416", "SLPS-25045", "SLPS-25050", "SLPS-25052", "SLPS-25418", "SLPS-25589",
+            "SLPS-25629", "SLPS-25768", "SLPS-25837", "SLPS-25945", "SLPS-72501", "SLPS-73205", "SLPS-73218", "SLPS-73250",
+            "SLPS-73251", "SLPS-73254", "SLPS-73410", "SLUS-20018", "SLUS-20035", "SLUS-20145", "SLUS-20152", "SLUS-20194",
+            "SLUS-20229", "SLUS-20284", "SLUS-20312", "SLUS-20428", "SLUS-20475", "SLUS-20633", "SLUS-20675", "SLUS-20685",
+            "SLUS-20689", "SLUS-20851", "SLUS-20967", "SLUS-21006", "SLUS-21100", "SLUS-21113", "SLUS-21203", "SLUS-21231",
+            "SLUS-21282", "SLUS-21327", "SLUS-21346", "SLUS-21448", "SLUS-21569", "SLUS-21727", "SLUS-21735", "SLUS-21862",
+            "SLUS-28013", "SLUS-28063", "SLUS-28067", "SLUS-29033", "SLUS-29123", "SLUS-29135", "SLUS-29168"
+          ],
+          "options": { "pcsx2_fmv_software": "enabled" }
         }
       ]
     },
