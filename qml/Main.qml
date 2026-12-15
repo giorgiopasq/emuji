@@ -65,8 +65,11 @@ ApplicationWindow {
         if (menuPauseDepth > 0 && --menuPauseDepth === 0) {
             if (!pausedBeforeMenu)
                 emulator.setPaused(false)
+            // After the menu has finished closing: a menu bar item that kept
+            // the focus would take Space (fast forward) as a click. Not if
+            // another menu opened meanwhile (arrow keys along the bar).
             if (inGame)
-                view.forceActiveFocus()
+                Qt.callLater(() => { if (root.inGame && root.menuPauseDepth === 0) view.forceActiveFocus() })
         }
     }
     // Alt alone: open the first menu (Game), as KDE apps do.
