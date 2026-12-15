@@ -172,3 +172,6 @@ qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.jso
 add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
 target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
 qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smooth.frag)
+
+# The interface font is built into the binary: its licence goes with it.
+install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME OFL-Outfit.txt)
