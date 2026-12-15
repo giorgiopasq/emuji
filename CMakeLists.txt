@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.25.0 LANGUAGES C CXX)
+project(emuji VERSION 0.26.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +16,7 @@ find_package(OpenGL REQUIRED COMPONENTS EGL)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
 pkg_check_modules(CHDR REQUIRED IMPORTED_TARGET libchdr) # .chd discs (identification only)
+pkg_check_modules(ARCHIVE REQUIRED IMPORTED_TARGET libarchive) # Add games: .zip, .7z, .rar
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network ShaderTools)
 qt_standard_project_setup()
 
@@ -64,6 +65,7 @@ qt_add_executable(emuji
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
+    src/library/GameImporter.cpp src/library/GameImporter.h
     src/library/GameIdentity.cpp src/library/GameIdentity.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
     src/library/LibraryFilter.cpp src/library/LibraryFilter.h
@@ -111,6 +113,7 @@ target_link_libraries(emuji PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
     PkgConfig::CHDR
+    PkgConfig::ARCHIVE
     OpenGL::EGL
     PkgConfig::SOUNDTOUCH
     ${EMUJI_SDL_TARGET}
@@ -175,3 +178,10 @@ qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smo
 
 # The interface font is built into the binary: its licence goes with it.
 install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME OFL-Outfit.txt)
+
+# import_test <games dir> <file...>: the "Add games" work without the window.
+add_executable(import_test EXCLUDE_FROM_ALL tests/import_test.cpp
+    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+target_include_directories(import_test PRIVATE src)
+target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR PkgConfig::ARCHIVE)
+qt_add_resources(import_test "import_test_data" PREFIX /emuji FILES data/systems.json)

@@ -114,6 +114,12 @@ const SystemDef *SystemCatalog::forFile(const QString &path) const
         if (ext == u"iso")
             return byId(QStringLiteral("psp"));
     }
+    // .exe: only a PlayStation program ("PS-X EXE" at the start), not any
+    // Windows program that happens to be in the folder.
+    if (ext == u"exe") {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) && f.read(8) == QByteArrayLiteral("PS-X EXE") ? byExtension(ext) : nullptr;
+    }
     return byExtension(ext);
 }
 

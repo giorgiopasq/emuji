@@ -1,0 +1,587 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "GameImporter.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QHash>
+#include <QMap>
+#include <QLoggingCategory>
+#include <QPointer>
+#include <QRegularExpression>
+#include <QSet>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QVariantMap>
+
+#include <archive.h>
+#include <archive_entry.h>
+
+#include <thread>
+
+#include "core/SystemCatalog.h"
+
+Q_LOGGING_CATEGORY(lcImport, "emuji.import", QtInfoMsg)
+
+namespace emuji {
+
+namespace {
+
+constexpr qint64 kMaxUnpacked = qint64(64) << 30; // nothing a game needs is larger
+
+bool isArchive(const QString &path)
+{
+    const QString ext = QFileInfo(path).suffix().toLower();
+    return ext == u"zip" || ext == u"7z" || ext == u"rar";
+}
+
+// Unpacks `archive` below `dir`. Paths that would leave `dir`, links and
+// devices are skipped.
+bool unpack(const QString &archivePath, const QString &dir, QString *error)
+{
+    struct archive *a = archive_read_new();
+    archive_read_support_filter_all(a);
+    archive_read_support_format_all(a);
+    if (archive_read_open_filename(a, QFile::encodeName(archivePath).constData(), 1 << 16) != ARCHIVE_OK) {
+        *error = QString::fromUtf8(archive_error_string(a));
+        archive_read_free(a);
+        return false;
+    }
+    const QString root = QDir::cleanPath(QDir(dir).absolutePath()) + u'/';
+    qint64 total = 0;
+    bool ok = true;
+    struct archive_entry *entry = nullptr;
+    QByteArray buffer(1 << 20, Qt::Uninitialized);
+    while (ok) {
+        const int r = archive_read_next_header(a, &entry);
+        if (r == ARCHIVE_EOF)
+            break;
+        if (r < ARCHIVE_WARN) {
+            *error = QString::fromUtf8(archive_error_string(a));
+            ok = false;
+            break;
+        }
+        const QString name = QString::fromUtf8(archive_entry_pathname_utf8(entry) ? archive_entry_pathname_utf8(entry)
+                                                                                    : archive_entry_pathname(entry));
+        const QString target = QDir::cleanPath(QDir(dir).absoluteFilePath(name));
+        if (name.isEmpty() || QDir::isAbsolutePath(name) || !(target + u'/').startsWith(root)
+            || archive_entry_filetype(entry) != AE_IFREG) {
+            archive_read_data_skip(a);
+            continue;
+        }
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        QFile out(target);
+        if (!out.open(QIODevice::WriteOnly)) {
+            *error = out.errorString();
+            ok = false;
+            break;
+        }
+        for (;;) {
+            const la_ssize_t n = archive_read_data(a, buffer.data(), size_t(buffer.size()));
+            if (n == 0)
+                break;
+            if (n < 0) {
+                *error = QString::fromUtf8(archive_error_string(a));
+                ok = false;
+                break;
+            }
+            total += n;
+            if (total > kMaxUnpacked) {
+                *error = QStringLiteral("archive too large");
+                ok = false;
+                break;
+            }
+            if (out.write(buffer.constData(), n) != n) {
+                *error = out.errorString();
+                ok = false;
+                break;
+            }
+        }
+    }
+    archive_read_free(a);
+    return ok;
+}
+
+QStringList filesBelow(const QString &dir)
+{
+    QStringList out;
+    QDirIterator it(dir, QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+    while (it.hasNext())
+        out << QDir::cleanPath(it.next());
+    out.sort();
+    return out;
+}
+
+// A file named in a .cue / .m3u, found case-insensitively beside it (cue
+// sheets written on Windows often differ in case from the files).
+QString besides(const QString &listFile, const QString &name)
+{
+    const QDir dir = QFileInfo(listFile).absoluteDir();
+    const QString direct = QDir::cleanPath(dir.absoluteFilePath(name));
+    if (QFileInfo::exists(direct))
+        return direct;
+    const QString wanted = QFileInfo(name).fileName();
+    for (const QString &f : dir.entryList(QDir::Files))
+        if (f.compare(wanted, Qt::CaseInsensitive) == 0)
+            return dir.absoluteFilePath(f);
+    return {};
+}
+
+QStringList cueFiles(const QString &cue)
+{
+    QFile f(cue);
+    QStringList out;
+    if (!f.open(QIODevice::ReadOnly) || f.size() > (1 << 20))
+        return out;
+    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+"?([^"]+?)"?\s+\S+\s*$)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    for (const QByteArray &line : f.readAll().split('\n')) {
+        const auto m = fileRe.match(QString::fromUtf8(line).trimmed());
+        if (m.hasMatch())
+            if (const QString p = besides(cue, m.captured(1)); !p.isEmpty())
+                out << p;
+    }
+    return out;
+}
+
+QStringList m3uEntries(const QString &m3u)
+{
+    QFile f(m3u);
+    QStringList out;
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text) || f.size() > (1 << 20))
+        return out;
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed().section(u'|', 0, 0);
+        if (!line.isEmpty() && !line.startsWith(u'#'))
+            if (const QString p = besides(m3u, line); !p.isEmpty())
+                out << p;
+    }
+    return out;
+}
+
+// A raw CD image: 2352-byte sectors starting with the sync pattern. Returns
+// the cue track type ("MODE2/2352"), or empty if it isn't one; a .bin of
+// 2048-byte sectors is a plain data image ("MODE1/2048").
+QString binTrackType(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray head = f.read(16);
+    static const QByteArray sync = QByteArray::fromHex("00FFFFFFFFFFFFFFFFFFFF00");
+    if (head.size() == 16 && head.startsWith(sync) && f.size() % 2352 == 0)
+        return head.at(15) == 1 ? QStringLiteral("MODE1/2352") : QStringLiteral("MODE2/2352");
+    if (f.size() > 0 && f.size() % 2048 == 0)
+        return QStringLiteral("MODE1/2048");
+    return {};
+}
+
+// "Game (Disc 1) (Track 02)" -> "Game (Disc 1)"; track number in *track.
+QString withoutTrack(const QString &base, int *track)
+{
+    static const QRegularExpression re(QStringLiteral(R"(^(.*?)\s*\(Track\s*(\d+)\)$)"),
+                                       QRegularExpression::CaseInsensitiveOption);
+    const auto m = re.match(base);
+    if (!m.hasMatch()) {
+        *track = 0;
+        return base;
+    }
+    *track = m.captured(2).toInt();
+    return m.captured(1);
+}
+
+QString gameTitle(const QString &base)
+{
+    static const QRegularExpression disc(QStringLiteral(R"(\s*\((?:Disc|Disco|CD)\s*\d+\)\s*)"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    QString t = base;
+    t.remove(disc);
+    int track = 0;
+    t = withoutTrack(t, &track).trimmed();
+    return t.isEmpty() ? base : t;
+}
+
+QString safeName(QString name)
+{
+    static const QRegularExpression bad(QStringLiteral(R"([/\\:*?"<>|])"));
+    name.replace(bad, QStringLiteral(" "));
+    name = name.simplified();
+    return name.isEmpty() ? QStringLiteral("Game") : name;
+}
+
+// One game to place: its main file (what the library opens) and every file
+// it needs. `cue` holds a cue sheet Emuji writes for .bin files that came
+// without one.
+struct Unit {
+    QString main;
+    QStringList files;
+    QString cueName;   // generated cue: its file name
+    QString cueText;   // ... and contents (FILE names relative)
+    QString title;
+    bool fromArchive = false;
+};
+
+QString cueFor(const QStringList &bins, QString *firstType)
+{
+    QString text;
+    for (int i = 0; i < bins.size(); ++i) {
+        const QString name = QFileInfo(bins[i]).fileName();
+        text += QStringLiteral("FILE \"%1\" BINARY\n").arg(name);
+        if (i == 0) {
+            text += QStringLiteral("  TRACK 01 %1\n    INDEX 01 00:00:00\n").arg(*firstType);
+        } else {
+            // Redump's layout: two seconds of pregap at the start of each audio file.
+            text += QStringLiteral("  TRACK %1 AUDIO\n    INDEX 00 00:00:00\n    INDEX 01 00:02:00\n")
+                        .arg(i + 1, 2, 10, QLatin1Char('0'));
+        }
+    }
+    return text;
+}
+
+QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
+{
+    QList<Unit> units;
+    QSet<QString> taken;
+    auto lower = [](const QString &p) { return QFileInfo(p).suffix().toLower(); };
+
+    // Lists first: what they name belongs to them.
+    for (const QString &f : files)
+        if (lower(f) == u"m3u") {
+            Unit u{f, {f}, {}, {}, gameTitle(QFileInfo(f).completeBaseName()), fromArchive};
+            for (const QString &e : m3uEntries(f)) {
+                u.files << e;
+                if (QFileInfo(e).suffix().compare(u"cue", Qt::CaseInsensitive) == 0)
+                    u.files << cueFiles(e);
+            }
+            u.files.removeDuplicates();
+            for (const QString &x : std::as_const(u.files))
+                taken.insert(x);
+            units << u;
+        }
+    for (const QString &f : files) {
+        if (taken.contains(f))
+            continue;
+        const QString ext = lower(f);
+        if (ext == u"cue") {
+            Unit u{f, {f}, {}, {}, gameTitle(QFileInfo(f).completeBaseName()), fromArchive};
+            u.files << cueFiles(f);
+            for (const QString &x : std::as_const(u.files))
+                taken.insert(x);
+            units << u;
+        } else if (ext == u"ccd") {
+            Unit u{f, {f}, {}, {}, gameTitle(QFileInfo(f).completeBaseName()), fromArchive};
+            const QString base = QFileInfo(f).absolutePath() + u'/' + QFileInfo(f).completeBaseName();
+            for (const char *x : {".img", ".sub"})
+                if (QFileInfo::exists(base + QLatin1String(x)))
+                    u.files << base + QLatin1String(x);
+            for (const QString &x : std::as_const(u.files))
+                taken.insert(x);
+            units << u;
+        }
+    }
+    // PSP games in a folder: EBOOT.PBP and what sits beside it.
+    for (const QString &f : files) {
+        if (taken.contains(f) || QFileInfo(f).fileName().compare(u"EBOOT.PBP", Qt::CaseInsensitive) != 0)
+            continue;
+        const QDir dir = QFileInfo(f).absoluteDir();
+        Unit u{f, {}, {}, {}, dir.dirName(), fromArchive};
+        for (const QString &x : dir.entryList(QDir::Files))
+            u.files << dir.absoluteFilePath(x);
+        for (const QString &x : std::as_const(u.files))
+            taken.insert(x);
+        units << u;
+    }
+    // .bin without a cue: grouped by disc ("(Track 02)" goes with its disc),
+    // and a cue written for them.
+    QMap<QString, QMap<int, QString>> discs;
+    for (const QString &f : files) {
+        if (taken.contains(f) || lower(f) != u"bin")
+            continue;
+        int track = 0;
+        const QString key = QFileInfo(f).absolutePath() + u'/' + withoutTrack(QFileInfo(f).completeBaseName(), &track);
+        discs[key][track] = f;
+    }
+    for (auto it = discs.begin(); it != discs.end(); ++it) {
+        QStringList bins;
+        for (const QString &b : it.value())
+            bins << b;
+        QString type = binTrackType(bins.first());
+        if (type.isEmpty())
+            continue; // not a disc image: left to the rest
+        Unit u;
+        u.files = bins;
+        u.cueName = QFileInfo(it.key()).fileName() + QStringLiteral(".cue");
+        u.cueText = cueFor(bins, &type);
+        u.title = gameTitle(QFileInfo(it.key()).fileName());
+        u.fromArchive = fromArchive;
+        for (const QString &x : std::as_const(bins))
+            taken.insert(x);
+        units << u;
+    }
+    // Everything else, one file a game.
+    for (const QString &f : files)
+        if (!taken.contains(f))
+            units << Unit{f, {f}, {}, {}, gameTitle(QFileInfo(f).completeBaseName()), fromArchive};
+    return units;
+}
+
+// The system of a unit, from its content. A generated cue is written in a
+// temporary folder, naming the files where they are, to be looked at.
+const SystemDef *systemOf(const Unit &u)
+{
+    if (u.cueText.isEmpty())
+        return SystemCatalog::instance().forFile(u.main);
+    QTemporaryDir tmp;
+    if (!tmp.isValid())
+        return nullptr;
+    QString text = u.cueText;
+    for (const QString &b : u.files)
+        text.replace(u'"' + QFileInfo(b).fileName() + u'"', u'"' + b + u'"');
+    const QString cue = tmp.filePath(u.cueName);
+    QFile f(cue);
+    if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0)
+        return nullptr;
+    f.close();
+    return SystemCatalog::instance().forFile(cue);
+}
+
+bool moveFile(const QString &from, const QString &to)
+{
+    if (QFile::rename(from, to))
+        return true;
+    // Another file system: copy, then remove.
+    if (!QFile::copy(from, to))
+        return false;
+    QFile::remove(from);
+    return true;
+}
+
+QVariantMap result(const QString &name, const QString &system, const QString &status, const QString &detail = {})
+{
+    return {{QStringLiteral("name"), name},
+            {QStringLiteral("system"), system},
+            {QStringLiteral("status"), status},
+            {QStringLiteral("detail"), detail}};
+}
+
+// Places one recognised unit; "added" or "exists" or "error".
+QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
+{
+    const QString systemDir = QDir(gamesDir).filePath(safeName(sys.name));
+    const bool ownFolder = u.files.size() > 1 || !u.cueText.isEmpty();
+    // A PSP folder game keeps its folder name, or the emulator can't tell
+    // two EBOOT.PBP apart.
+    const QString destDir = ownFolder ? QDir(systemDir).filePath(safeName(u.title)) : systemDir;
+    const QString shown = QDir(gamesDir).relativeFilePath(destDir);
+
+    QStringList targets;
+    for (const QString &f : u.files)
+        targets << QDir(destDir).filePath(QFileInfo(f).fileName());
+    if (!u.cueText.isEmpty())
+        targets << QDir(destDir).filePath(u.cueName);
+    for (const QString &t : std::as_const(targets))
+        if (QFileInfo::exists(t))
+            return result(u.title, sys.name, QStringLiteral("exists"), shown);
+
+    if (!QDir().mkpath(destDir))
+        return result(u.title, sys.name, QStringLiteral("error"), shown);
+    for (const QString &f : u.files) {
+        if (!moveFile(f, QDir(destDir).filePath(QFileInfo(f).fileName()))) {
+            qCWarning(lcImport) << "Non riesco a spostare" << f << "in" << destDir;
+            return result(u.title, sys.name, QStringLiteral("error"), shown);
+        }
+    }
+    // A cue sheet written on Windows may name its files in another case
+    // ("TEKKEN.BIN" for Tekken.bin): rewritten with the real names, or the
+    // emulator wouldn't find them here.
+    if (u.cueText.isEmpty() && QFileInfo(u.main).suffix().compare(u"cue", Qt::CaseInsensitive) == 0) {
+        const QString cuePath = QDir(destDir).filePath(QFileInfo(u.main).fileName());
+        QFile cue(cuePath);
+        if (cue.open(QIODevice::ReadOnly)) {
+            QString text = QString::fromUtf8(cue.readAll());
+            cue.close();
+            bool changed = false;
+            static const QRegularExpression fileRe(QStringLiteral(R"re((FILE\s+"?)([^"\r\n]+?)("?\s+\S+\s*)$)re"),
+                                                   QRegularExpression::CaseInsensitiveOption
+                                                       | QRegularExpression::MultilineOption);
+            QString fixed;
+            qsizetype last = 0;
+            auto it = fileRe.globalMatch(text);
+            while (it.hasNext()) {
+                const auto m = it.next();
+                QString name = m.captured(2);
+                for (const QString &f : u.files)
+                    if (QFileInfo(f).fileName().compare(QFileInfo(name).fileName(), Qt::CaseInsensitive) == 0
+                        && QFileInfo(f).fileName() != name) {
+                        name = QFileInfo(f).fileName();
+                        changed = true;
+                    }
+                fixed += text.mid(last, m.capturedStart() - last) + m.captured(1) + name + m.captured(3);
+                last = m.capturedEnd();
+            }
+            fixed += text.mid(last);
+            if (changed && cue.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                cue.write(fixed.toUtf8());
+        }
+    }
+    if (!u.cueText.isEmpty()) {
+        QFile cue(QDir(destDir).filePath(u.cueName));
+        if (!cue.open(QIODevice::WriteOnly) || cue.write(u.cueText.toUtf8()) < 0)
+            return result(u.title, sys.name, QStringLiteral("error"), shown);
+    }
+    qCInfo(lcImport) << "Aggiunto" << u.title << "(" << sys.id << ") in" << destDir;
+    return result(u.title, sys.name, QStringLiteral("added"), shown);
+}
+
+// Files beside a game that nobody needs reported ("readme.txt" in an archive).
+bool isClutter(const QString &path)
+{
+    static const QStringList clutter = {QStringLiteral("txt"), QStringLiteral("nfo"), QStringLiteral("url"), QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("png"),
+                                        QStringLiteral("htm"), QStringLiteral("html"), QStringLiteral("pdf"), QStringLiteral("md"), QStringLiteral("sfv"), QStringLiteral("md5"),
+                                        QStringLiteral("dat"), QStringLiteral("ini"), QStringLiteral("db")};
+    return clutter.contains(QFileInfo(path).suffix().toLower());
+}
+
+} // namespace
+
+GameImporter::GameImporter(QObject *parent)
+    : QObject(parent)
+{
+}
+
+GameImporter::~GameImporter() = default;
+
+QUrl GameImporter::downloadsFolder() const
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    return QUrl::fromLocalFile(QFileInfo::exists(dir) ? dir : QDir::homePath());
+}
+
+QStringList GameImporter::nameFilters() const
+{
+    QStringList exts{QStringLiteral("*.zip"), QStringLiteral("*.7z"), QStringLiteral("*.rar"), QStringLiteral("*.bin"),
+                     QStringLiteral("*.img")};
+    for (const SystemDef &s : SystemCatalog::instance().systems())
+        for (const QString &e : s.extensions)
+            exts << QStringLiteral("*.") + e;
+    exts.removeDuplicates();
+    return {tr("Games and archives (%1)").arg(exts.join(u' ')), tr("All files (*)")};
+}
+
+QVariantList GameImporter::importNow(const QStringList &paths, const QString &gamesDir,
+                                     const std::function<void(const QString &)> &progress)
+{
+    QVariantList results;
+    QDir().mkpath(gamesDir);
+    for (const QString &input : paths) {
+        const QFileInfo fi(input);
+        if (!fi.exists())
+            continue;
+        if (isArchive(input)) {
+            if (progress)
+                progress(tr("Unpacking %1…").arg(fi.fileName()));
+            // Beside the Games folder: the same disk (moving is instant) and
+            // out of the library's sight.
+            QTemporaryDir tmp(QDir(gamesDir).absoluteFilePath(QStringLiteral("../.emuji-import-XXXXXX")));
+            QString error;
+            if (!tmp.isValid() || !unpack(input, tmp.path(), &error)) {
+                qCWarning(lcImport) << "Archivio non estratto:" << input << error;
+                results << result(fi.fileName(), {}, QStringLiteral("error"), error);
+                continue;
+            }
+            int added = 0;
+            QVariantList unknown;
+            for (const Unit &u : unitsOf(filesBelow(tmp.path()), true)) {
+                const SystemDef *sys = systemOf(u);
+                if (!sys) {
+                    if (!isClutter(u.main))
+                        unknown << result(QFileInfo(u.main).fileName(), {}, QStringLiteral("unknown"));
+                    continue;
+                }
+                if (progress)
+                    progress(tr("Adding %1…").arg(u.title));
+                const QVariantMap r = place(u, *sys, gamesDir);
+                added += r.value(QStringLiteral("status")) == QStringLiteral("added");
+                results << r;
+            }
+            if (added > 0) {
+                // The game is in the library now; the archive goes to the
+                // trash, where it can still be taken back.
+                if (!QFile::moveToTrash(input))
+                    qCInfo(lcImport) << "Archivio lasciato dov'era:" << input;
+            } else if (results.isEmpty() || unknown.size()) {
+                results << result(fi.fileName(), {}, QStringLiteral("unknown"));
+            }
+            continue;
+        }
+        const QStringList files = fi.isDir() ? filesBelow(input) : QStringList{QDir::cleanPath(fi.absoluteFilePath())};
+        // A .cue picked alone takes its .bin files along; a .bin picked alone
+        // finds its cue (or the other tracks) beside it.
+        QStringList set = files;
+        if (!fi.isDir()) {
+            const QString ext = fi.suffix().toLower();
+            if (ext == u"bin" || ext == u"img") {
+                int track = 0;
+                const QString disc = withoutTrack(fi.completeBaseName(), &track);
+                for (const QString &f : fi.absoluteDir().entryList(QDir::Files)) {
+                    const QFileInfo o(fi.absoluteDir().filePath(f));
+                    int t = 0;
+                    const QString suf = o.suffix().toLower();
+                    if ((suf == u"cue" || suf == u"ccd") && cueFiles(o.absoluteFilePath()).contains(fi.absoluteFilePath()))
+                        set << o.absoluteFilePath();
+                    else if (suf == u"bin" && withoutTrack(o.completeBaseName(), &t) == disc)
+                        set << o.absoluteFilePath();
+                }
+                set.removeDuplicates();
+            }
+        }
+        for (const Unit &u : unitsOf(set, false)) {
+            const SystemDef *sys = systemOf(u);
+            if (!sys) {
+                results << result(QFileInfo(u.main).fileName(), {}, QStringLiteral("unknown"));
+                continue;
+            }
+            if (progress)
+                progress(tr("Adding %1…").arg(u.title));
+            results << place(u, *sys, gamesDir);
+        }
+    }
+    return results;
+}
+
+void GameImporter::importFiles(const QList<QUrl> &urls, const QString &gamesDir)
+{
+    if (m_busy || urls.isEmpty())
+        return;
+    QStringList paths;
+    for (const QUrl &u : urls)
+        if (u.isLocalFile())
+            paths << u.toLocalFile();
+    m_busy = true;
+    Q_EMIT busyChanged();
+    QPointer<GameImporter> self(this);
+    std::thread([self, paths, gamesDir] {
+        auto progress = [self](const QString &text) {
+            QMetaObject::invokeMethod(qApp, [self, text] {
+                if (self) {
+                    self->m_status = text;
+                    Q_EMIT self->statusChanged();
+                }
+            }, Qt::QueuedConnection);
+        };
+        const QVariantList results = importNow(paths, gamesDir, progress);
+        QMetaObject::invokeMethod(qApp, [self, results] {
+            if (!self)
+                return;
+            self->m_busy = false;
+            self->m_status.clear();
+            Q_EMIT self->statusChanged();
+            Q_EMIT self->busyChanged();
+            Q_EMIT self->finished(results);
+        }, Qt::QueuedConnection);
+    }).detach();
+}
+
+} // namespace emuji

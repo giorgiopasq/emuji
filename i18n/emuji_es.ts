@@ -53,105 +53,114 @@
 <context>
     <name>LibraryPage</name>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="23"/>
-        <location filename="../qml/LibraryPage.qml" line="130"/>
+        <location filename="../qml/LibraryPage.qml" line="24"/>
+        <location filename="../qml/LibraryPage.qml" line="131"/>
         <source>Library</source>
         <translation>Biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="131"/>
+        <location filename="../qml/LibraryPage.qml" line="132"/>
         <source>Recently played</source>
         <translation>Jugados recientemente</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="134"/>
+        <location filename="../qml/LibraryPage.qml" line="135"/>
         <source>Quit</source>
         <translation>Salir</translation>
     </message>
     <message>
+        <location filename="../qml/LibraryPage.qml" line="289"/>
+        <location filename="../qml/LibraryPage.qml" line="418"/>
+        <source>+ Add games</source>
+        <translation>+ Añadir juegos</translation>
+    </message>
+    <message>
         <location filename="../qml/LibraryPage.qml" line="292"/>
+        <source>Games you downloaded: they are put in the right place (Ctrl+O)</source>
+        <translation>Los juegos que descargaste: se colocan en su sitio (Ctrl+O)</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="300"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="300"/>
+        <location filename="../qml/LibraryPage.qml" line="308"/>
         <source>Open folder</source>
         <translation>Abrir carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="309"/>
+        <location filename="../qml/LibraryPage.qml" line="317"/>
         <source>Light mode</source>
         <translation>Modo claro</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="309"/>
+        <location filename="../qml/LibraryPage.qml" line="317"/>
         <source>Dark mode</source>
         <translation>Modo oscuro</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="133"/>
+        <location filename="../qml/LibraryPage.qml" line="411"/>
+        <source>No games yet. Add the games you downloaded: Emuji recognises them and puts them in the right place.</source>
+        <translation>Aún no hay juegos. Añade los juegos que descargaste: Emuji los reconoce y los coloca en su sitio.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="134"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="400"/>
+        <location filename="../qml/LibraryPage.qml" line="408"/>
         <source>No games match &quot;%1&quot;.</source>
         <translation>Ningún juego coincide con «%1».</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="401"/>
+        <location filename="../qml/LibraryPage.qml" line="409"/>
         <source>Games you play will appear here.</source>
         <translation>Aquí aparecerán los juegos a los que juegues.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="403"/>
-        <source>No games yet.
-Copy your games into %1 (subfolders are fine), or drop a game onto this window.</source>
-        <translation>Todavía no hay juegos.
-Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventana.</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryPage.qml" line="404"/>
+        <location filename="../qml/LibraryPage.qml" line="412"/>
         <source>No games for this system yet.</source>
         <translation>Todavía no hay juegos para este sistema.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="55"/>
+        <location filename="../qml/LibraryPage.qml" line="56"/>
         <source>Choose a cover</source>
         <translation>Elegir una carátula</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="56"/>
+        <location filename="../qml/LibraryPage.qml" line="57"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.bmp)</source>
         <translation>Imágenes (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="69"/>
+        <location filename="../qml/LibraryPage.qml" line="70"/>
         <source>Play</source>
         <translation>Jugar</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="70"/>
+        <location filename="../qml/LibraryPage.qml" line="71"/>
         <source>Play from the start</source>
         <translation>Jugar desde el principio</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="73"/>
+        <location filename="../qml/LibraryPage.qml" line="74"/>
         <source>Choose cover…</source>
         <translation>Elegir carátula…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="82"/>
+        <location filename="../qml/LibraryPage.qml" line="83"/>
         <source>Use the automatic cover</source>
         <translation>Usar la carátula automática</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="88"/>
+        <location filename="../qml/LibraryPage.qml" line="89"/>
         <source>Look for the cover again</source>
         <translation>Buscar de nuevo la carátula</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="92"/>
+        <location filename="../qml/LibraryPage.qml" line="93"/>
         <source>Show in folder</source>
         <translation>Mostrar en la carpeta</translation>
     </message>
@@ -202,17 +211,17 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="97"/>
+        <location filename="../qml/Main.qml" line="99"/>
         <source>Hold Esc for 2 seconds to leave full screen</source>
         <translation>Mantén pulsado Esc durante 2 segundos para salir de la pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="140"/>
+        <location filename="../qml/Main.qml" line="142"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Los archivos del juego han cambiado: empieza desde el principio</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="166"/>
+        <location filename="../qml/Main.qml" line="168"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n juego renombrado reconocido: partidas actualizadas</numerusform>
@@ -220,72 +229,117 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="231"/>
+        <location filename="../qml/Main.qml" line="234"/>
         <source>This image cannot be used as a cover</source>
         <translation>Esta imagen no se puede usar como carátula</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="373"/>
+        <location filename="../qml/Main.qml" line="376"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="374"/>
+        <location filename="../qml/Main.qml" line="377"/>
         <source>Quick save</source>
         <translation>Guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="375"/>
+        <location filename="../qml/Main.qml" line="378"/>
         <source>Load quick save</source>
         <translation>Cargar guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="376"/>
+        <location filename="../qml/Main.qml" line="379"/>
         <source>Saves…</source>
         <translation>Partidas guardadas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="381"/>
+        <location filename="../qml/Main.qml" line="384"/>
         <source>Change disc</source>
         <translation>Cambiar disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="385"/>
+        <location filename="../qml/Main.qml" line="388"/>
         <source>Restart game</source>
         <translation>Reiniciar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="386"/>
+        <location filename="../qml/Main.qml" line="389"/>
         <source>Exit full screen</source>
         <translation>Salir de pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="386"/>
+        <location filename="../qml/Main.qml" line="389"/>
         <source>Full screen</source>
         <translation>Pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="387"/>
+        <location filename="../qml/Main.qml" line="390"/>
         <source>Close game</source>
         <translation>Cerrar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="396"/>
+        <location filename="../qml/Main.qml" line="399"/>
         <source>Disc</source>
         <translation>Disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="485"/>
+        <location filename="../qml/Main.qml" line="478"/>
+        <source>Add games</source>
+        <translation>Añadir juegos</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="512"/>
+        <source>Adding your games…</source>
+        <translation>Añadiendo tus juegos…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="534"/>
+        <source>Games added: %1</source>
+        <translation>Juegos añadidos: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="534"/>
+        <source>No games added</source>
+        <translation>No se añadió ningún juego</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="543"/>
+        <source>Nothing to add in what you picked.</source>
+        <translation>No hay nada que añadir en lo que elegiste.</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="568"/>
+        <source>%1 · in Games/%2</source>
+        <translation>%1 · en Games/%2</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="569"/>
+        <source>Already in your library</source>
+        <translation>Ya está en tu biblioteca</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="570"/>
+        <source>Not a game Emuji knows: left where it was</source>
+        <translation>No es un juego que Emuji conozca: se dejó donde estaba</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="571"/>
+        <source>Could not be added: %1</source>
+        <translation>No se pudo añadir: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="597"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Descargando el emulador de %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="498"/>
+        <location filename="../qml/Main.qml" line="610"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la primera vez: el juego empieza en cuanto esté listo.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="502"/>
+        <location filename="../qml/Main.qml" line="614"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -950,12 +1004,12 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="172"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="178"/>
         <source>%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3</source>
         <translation>%1 necesita la BIOS de la consola. Copia la BIOS extraída de tu consola (un archivo de %2 MB) en la carpeta %3</translation>
     </message>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="174"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="180"/>
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 necesita la BIOS de la consola. Copia uno de estos archivos (%2) en la carpeta %3</translation>
     </message>
@@ -1051,6 +1105,30 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
         <location filename="../src/core/Emulator.cpp" line="305"/>
         <source>The emulator could not run this game.</source>
         <translation>El emulador no ha podido ejecutar este juego.</translation>
+    </message>
+</context>
+<context>
+    <name>emuji::GameImporter</name>
+    <message>
+        <location filename="../src/library/GameImporter.cpp" line="470"/>
+        <source>Games and archives (%1)</source>
+        <translation>Juegos y archivos comprimidos (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/library/GameImporter.cpp" line="470"/>
+        <source>All files (*)</source>
+        <translation>Todos los archivos (*)</translation>
+    </message>
+    <message>
+        <location filename="../src/library/GameImporter.cpp" line="484"/>
+        <source>Unpacking %1…</source>
+        <translation>Extrayendo %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/library/GameImporter.cpp" line="504"/>
+        <location filename="../src/library/GameImporter.cpp" line="547"/>
+        <source>Adding %1…</source>
+        <translation>Añadiendo %1…</translation>
     </message>
 </context>
 <context>

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import QtQuick.Window
 import Emuji
 
@@ -13,6 +14,7 @@ ApplicationWindow {
     required property Settings settings
     required property LibraryModel library
     required property CoreDownloader coreDownloader
+    required property var importer  // GameImporter: "Add games"
 
     property bool showSettings: false
 
@@ -228,6 +230,7 @@ ApplicationWindow {
         settings: root.settings
         onPlay: (path, resume, gameId) => root.play(path, resume, gameId)
         onOpenSettings: root.openSettingsPage()
+        onAddGames: root.addGames()
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }
 
@@ -458,9 +461,118 @@ ApplicationWindow {
     DropArea {
         anchors.fill: parent
         enabled: root.settings.onboardingDone && !root.showSettings
+        // Files dropped on the library are added to it, as "Add games" does.
         onDropped: (drop) => {
-            if (drop.hasUrls)
-                root.play(root.settings.urlToPath(drop.urls[0]), true)
+            if (drop.hasUrls && !root.emulator.running)
+                root.importer.importFiles(drop.urls, root.settings.gamesDir)
+        }
+    }
+
+    // --- Add games ------------------------------------------------------------
+    function addGames() {
+        if (!root.importer.busy)
+            addGamesDialog.open()
+    }
+    FileDialog {
+        id: addGamesDialog
+        title: qsTr("Add games")
+        fileMode: FileDialog.OpenFiles
+        currentFolder: root.importer.downloadsFolder()
+        nameFilters: root.importer.nameFilters()
+        onAccepted: root.importer.importFiles(selectedFiles, root.settings.gamesDir)
+    }
+    Shortcut {
+        sequences: [StandardKey.Open]
+        enabled: root.settings.onboardingDone && !root.emulator.running && !root.showSettings
+        onActivated: root.addGames()
+    }
+    Connections {
+        target: root.importer
+        function onFinished(results) {
+            root.library.rescan(root.settings.gamesDir)
+            importResults.results = results
+            importResults.open()
+        }
+    }
+    // While it works: unpacking a big archive takes a while.
+    Rectangle {
+        anchors.fill: parent
+        z: 15
+        color: "#c0000000"
+        visible: root.importer.busy
+        MouseArea { anchors.fill: parent }
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 420)
+            spacing: 14
+            BusyIndicator { Layout.alignment: Qt.AlignHCenter; running: parent.visible }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Adding your games…")
+                color: "white"
+                font.pixelSize: Theme.px(18)
+                font.weight: Font.DemiBold
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideMiddle
+                text: root.importer.status
+                color: "#d0d0d0"
+            }
+        }
+    }
+    Dialog {
+        id: importResults
+        property var results: []
+        readonly property var added: results.filter(r => r.status === "added")
+        readonly property var others: results.filter(r => r.status !== "added")
+        anchors.centerIn: parent
+        width: Math.min(root.width - 80, 560)
+        modal: true
+        title: added.length > 0 ? qsTr("Games added: %1").arg(added.length) : qsTr("No games added")
+        standardButtons: Dialog.Ok
+        background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.border }
+        contentItem: ColumnLayout {
+            spacing: 6
+            Label {
+                Layout.fillWidth: true
+                visible: importResults.results.length === 0
+                wrapMode: Text.WordWrap
+                text: qsTr("Nothing to add in what you picked.")
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, root.height * 0.5)
+                clip: true
+                model: importResults.added.concat(importResults.others)
+                delegate: RowLayout {
+                    required property var modelData
+                    width: ListView.view.width
+                    spacing: 10
+                    Label {
+                        text: modelData.status === "added" ? "✓" : modelData.status === "exists" ? "=" : "✕"
+                        color: modelData.status === "added" ? Theme.accent : Theme.textDim
+                        font.weight: Font.Bold
+                        Layout.preferredWidth: 16
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Label { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.weight: Font.DemiBold }
+                        Label {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            color: Theme.textDim
+                            text: modelData.status === "added" ? qsTr("%1 · in Games/%2").arg(modelData.system).arg(modelData.detail)
+                                : modelData.status === "exists" ? qsTr("Already in your library")
+                                : modelData.status === "unknown" ? qsTr("Not a game Emuji knows: left where it was")
+                                : qsTr("Could not be added: %1").arg(modelData.detail)
+                        }
+                    }
+                }
+            }
         }
     }
 

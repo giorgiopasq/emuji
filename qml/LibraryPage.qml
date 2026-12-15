@@ -14,6 +14,7 @@ Rectangle {
 
     signal play(string path, bool resume, string gameId)
     signal openSettings()
+    signal addGames()
     signal coverError()
 
     color: Theme.background
@@ -283,6 +284,13 @@ Rectangle {
                 Rectangle { width: 12; height: 16; radius: 3; color: "transparent"; border.color: Theme.textDim; border.width: 1.4 }
             }
 
+            PillButton {
+                highlighted: true
+                text: qsTr("+ Add games")
+                onClicked: page.addGames()
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Games you downloaded: they are put in the right place (Ctrl+O)")
+            }
             ToolButton {
                 icon.source: Theme.icon("refresh")
                 icon.width: 20
@@ -400,8 +408,15 @@ Rectangle {
             text: search.text !== "" ? qsTr("No games match \"%1\".").arg(search.text)
                 : page.selectedSystem === "@recent" ? qsTr("Games you play will appear here.")
                 : page.library.count === 0
-                  ? qsTr("No games yet.\nCopy your games into %1 (subfolders are fine), or drop a game onto this window.").arg(page.settings.gamesDir)
+                  ? qsTr("No games yet. Add the games you downloaded: Emuji recognises them and puts them in the right place.")
                   : qsTr("No games for this system yet.")
+        }
+        PillButton {
+            Layout.alignment: Qt.AlignHCenter
+            visible: search.text === "" && page.library.count === 0
+            highlighted: true
+            text: qsTr("+ Add games")
+            onClicked: page.addGames()
         }
     }
 }

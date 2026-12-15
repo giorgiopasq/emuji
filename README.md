@@ -301,6 +301,26 @@ There is no menu bar. The pause menu (Esc, or the PS / Xbox / Home button)
 shows every action of the running game with its shortcut, and changes disc
 in multi-disc games.
 
+## Adding games
+
+**+ Add games** (top of the library, Ctrl+O, or drop files on the window)
+opens your Downloads folder. Pick what you downloaded — games or archives —
+and Emuji does the rest:
+
+- `.zip`, `.7z` and `.rar` are unpacked (libarchive); once a game in them is
+  in the library, the archive goes to the trash, where it can be taken back.
+- The system is recognised from the content, as in the library scan, and
+  each game goes to `Games/<system name>/`; a game of several files (a `.cue`
+  and its `.bin`, several discs, a PSP folder) gets a folder of its own.
+- A `.bin` without its `.cue` gets one: one data track, or a data track and
+  audio tracks for `(Track 01)`, `(Track 02)`... files, laid out as Redump's.
+  A `.cue` written on Windows with names in another case is corrected.
+- Loose files are moved, not copied: no second copy left in Downloads.
+- What isn't a game Emuji knows stays where it was; a game already in the
+  library is left alone. A summary lists what happened.
+
+`import_test <games dir> <file...>` runs the same work without the window.
+
 ## Library
 
 Cover-first design, dark by default; the sun / moon button at the top of
@@ -349,7 +369,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.25.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.26.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

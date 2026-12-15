@@ -29,6 +29,7 @@
 
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
+#include "library/GameImporter.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
 #include "core/Emulator.h"
@@ -293,6 +294,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
+    GameImporter importer;
     coreDownloader.checkUpdates();
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
@@ -303,6 +305,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("emulator"), QVariant::fromValue(&emulator)},
         {QStringLiteral("settings"), QVariant::fromValue(&settings)},
         {QStringLiteral("library"), QVariant::fromValue(&library)},
+        {QStringLiteral("importer"), QVariant::fromValue(&importer)},
         {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
