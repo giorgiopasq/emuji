@@ -33,7 +33,11 @@
 #include <QFile>
 #include <QMutex>
 #include <QStandardPaths>
+// Lean: windows.h's COM headers define "interface", a name Emuji uses.
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
+#undef interface
 #endif
 
 #include "app/AltTapFilter.h"
