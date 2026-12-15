@@ -1,4 +1,13 @@
-Emuji **0.30.4**, public beta, for Linux and Windows.
+Emuji **0.30.5**, public beta, for Linux and Windows.
+
+### New in 0.30.5
+
+- **PS3 and PS Vita**: the console's system software is downloaded by Emuji
+  from Sony's official update servers the first time a game starts (a few
+  hundred MB). Nothing to find or add by hand.
+- **PlayStation and PlayStation 2**: a game whose BIOS is missing asks for it
+  in a window that explains why Emuji can't provide it, with an Add BIOS
+  button: once added, the game starts.
 
 ### New in 0.30.4
 
@@ -36,9 +45,9 @@ Emuji **0.30.4**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.4_amd64.deb`:
-  `sudo apt install ./emuji_0.30.4_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.4-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.5_amd64.deb`:
+  `sudo apt install ./emuji_0.30.5_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.5-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
@@ -48,9 +57,8 @@ The emulators are downloaded by Emuji the first time a system is used, from
 ### New
 
 - **Windows** build: same app, same folders, same automatic setup.
-- **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: they need the
-  console's system software, downloaded from the PlayStation website and added
-  with *Add games*. No quick saves on these two systems (the games' own saves work).
+- **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
+  software comes from Sony's servers (see 0.30.5). No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta

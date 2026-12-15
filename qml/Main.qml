@@ -145,6 +145,18 @@ ApplicationWindow {
             root.coreDownloader.download(missing, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
+        // PS3, PS Vita: the system software, from Sony's servers.
+        const firmware = root.coreDownloader.missingFirmwareFor(path)
+        if (firmware !== "") {
+            root.coreDownloader.downloadFirmware(firmware, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
+            return
+        }
+        // PlayStation, PlayStation 2: a BIOS only the user can add.
+        const biosFor = root.coreDownloader.biosNeededFor(path)
+        if (biosFor !== "") {
+            biosDialog.ask(biosFor, path, resume, gameId)
+            return
+        }
         // PAL PlayStation discs with LibCrypt: their .sbi from Redump first.
         if (root.sbiFetcher.needsLookup(path)) {
             root.sbiFetcher.lookup(path, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
@@ -471,6 +483,12 @@ ApplicationWindow {
         }
     }
 
+    BiosDialog {
+        id: biosDialog
+        property bool waiting: false // the BIOS dialog's game starts after an import
+        onAddBios: { waiting = true; root.addBios() }
+    }
+
     SaveStatesDialog {
         id: saveStatesDialog
         emulator: root.emulator
@@ -523,6 +541,7 @@ ApplicationWindow {
         currentFolder: root.importer.downloadsFolder()
         nameFilters: root.importer.biosNameFilters()
         onAccepted: root.importer.importFiles(selectedFiles, root.settings.gamesDir)
+        onRejected: biosDialog.waiting = false
     }
     Shortcut {
         sequences: [StandardKey.Open]
@@ -533,6 +552,14 @@ ApplicationWindow {
         target: root.importer
         function onFinished(results) {
             root.library.rescan(root.settings.gamesDir)
+            // The BIOS a game was waiting for: the game starts.
+            if (biosDialog.waiting) {
+                biosDialog.waiting = false
+                if (root.coreDownloader.biosNeededFor(biosDialog.path) === "") {
+                    root.play(biosDialog.path, biosDialog.resume, biosDialog.gameId)
+                    return
+                }
+            }
             importResults.results = results
             importResults.open()
         }
@@ -640,7 +667,9 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 color: "white"
                 font.pixelSize: Theme.px(18)
-                text: qsTr("Downloading the %1 emulator…").arg(root.coreDownloader.systemName)
+                text: root.coreDownloader.firmware
+                      ? qsTr("Downloading the %1 system software from PlayStation's servers…").arg(root.coreDownloader.systemName)
+                      : qsTr("Downloading the %1 emulator…").arg(root.coreDownloader.systemName)
             }
             ProgressBar {
                 Layout.fillWidth: true
@@ -653,7 +682,9 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: "#bdbdbd"
-                text: qsTr("Only the first time: the game starts as soon as it is ready.")
+                text: root.coreDownloader.firmware
+                      ? qsTr("Sony's official files, a few hundred MB, only the first time: the game starts as soon as they are ready.")
+                      : qsTr("Only the first time: the game starts as soon as it is ready.")
             }
             Button {
                 Layout.alignment: Qt.AlignHCenter

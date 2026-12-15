@@ -300,6 +300,12 @@
       "biosAnyOf": ["PS3UPDAT.PUP"],
       "firmwareLinks": ["PS3UPDAT.PUP"],
       "firmwareInstalled": "rpcs3/dev_flash/sys/external/liblv2.sprx",
+      "firmwareDownload": {
+        "list": "http://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt",
+        "files": [
+          {"name": "PS3UPDAT.PUP", "pattern": "CDN=(http[^;]+/PS3UPDAT\\.PUP)"}
+        ]
+      },
       "keyboardProfile": "playstation",
       "options": {
         "rpcs3_renderer": "vulkan",
@@ -322,6 +328,14 @@
       "biosAnyOf": ["PSP2UPDAT.PUP", "PSP2UPDAT_PREINST.PUP"],
       "firmwareLinks": ["vita3k/PSP2UPDAT.PUP", "vita3k/PSP2UPDAT_PREINST.PUP", "vita3k/PSP2UPDAT_FONT.PUP"],
       "firmwareInstalled": "vita3k/vs0/sys/external",
+      "firmwareDownload": {
+        "list": "http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml",
+        "files": [
+          {"name": "PSP2UPDAT.PUP", "pattern": "update_type=\"full\">\\s*<image[^>]*>([^<]+)<"},
+          {"name": "PSP2UPDAT_PREINST.PUP", "pattern": "spkg_type=\"preinst\">\\s*<image[^>]*>([^<]+)<"},
+          {"name": "PSP2UPDAT_FONT.PUP", "pattern": "spkg_type=\"systemdata\">\\s*<image[^>]*>([^<]+)<"}
+        ]
+      },
       "keyboardProfile": "playstation",
       "options": {
         "vita3k_backend_renderer": "Vulkan",

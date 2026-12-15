@@ -57,6 +57,13 @@ SystemCatalog::SystemCatalog()
         for (const auto &f : o.value(QStringLiteral("firmwareLinks")).toArray())
             s.firmwareLinks << f.toString();
         s.firmwareInstalled = o.value(QStringLiteral("firmwareInstalled")).toString();
+        {
+            const QJsonObject dl = o.value(QStringLiteral("firmwareDownload")).toObject();
+            s.firmwareList = dl.value(QStringLiteral("list")).toString();
+            for (const auto &f : dl.value(QStringLiteral("files")).toArray())
+                s.firmwareFiles.append({f.toObject().value(QStringLiteral("name")).toString(),
+                                        f.toObject().value(QStringLiteral("pattern")).toString()});
+        }
         s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();

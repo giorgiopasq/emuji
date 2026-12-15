@@ -13,7 +13,9 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
 #include <QSaveFile>
+#include <QUrl>
 #include <QtEndian>
 
 #include <zlib.h>
@@ -126,11 +128,156 @@ void CoreDownloader::checkUpdates()
     });
 }
 
+QString CoreDownloader::missingFirmwareFor(const QString &gamePath) const
+{
+    const SystemDef *sys = SystemCatalog::instance().forFile(gamePath);
+    if (!sys || sys->firmwareList.isEmpty() || SystemCatalog::biosProblem(*sys).isEmpty())
+        return {};
+    return sys->id;
+}
+
+QString CoreDownloader::biosNeededFor(const QString &gamePath) const
+{
+    const SystemDef *sys = SystemCatalog::instance().forFile(gamePath);
+    if (!sys || !sys->firmwareList.isEmpty())
+        return {};
+    return SystemCatalog::biosProblem(*sys).isEmpty() ? QString() : sys->name;
+}
+
+void CoreDownloader::downloadFirmware(const QString &systemId, const QString &context)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(systemId);
+    if (!sys || sys->firmwareList.isEmpty() || m_busy)
+        return;
+    m_context = context;
+    m_systemName = sys->name;
+    m_systemId = sys->id;
+    m_firmware = true;
+    m_busy = true;
+    m_progress = -1;
+    m_firmwareQueue.clear();
+    m_firmwareTotal = m_firmwareDone = 0;
+    Q_EMIT busyChanged();
+    Q_EMIT progressChanged();
+
+    // Sony's update list names the current files and their sizes.
+    qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << sys->firmwareList;
+    QNetworkRequest request{QUrl(sys->firmwareList)};
+    request.setTransferTimeout(60000);
+    m_reply = m_net->get(request);
+    connect(m_reply, &QNetworkReply::finished, this, [this, sys] {
+        QNetworkReply *reply = m_reply;
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::OperationCanceledError) {
+            done(false, tr("Download cancelled"));
+            return;
+        }
+        const QString list = QString::fromUtf8(reply->readAll());
+        if (reply->error() != QNetworkReply::NoError) {
+            done(false, tr("Could not reach PlayStation's servers: %1").arg(reply->errorString()));
+            return;
+        }
+        const QDir bios(Paths::biosDir(*sys));
+        for (const auto &[name, pattern] : sys->firmwareFiles) {
+            // Already there (added by hand, or fetched before): kept.
+            bool have = false;
+            for (const QFileInfo &e : bios.entryInfoList(QDir::Files))
+                have |= e.fileName().compare(name, Qt::CaseInsensitive) == 0;
+            if (have)
+                continue;
+            const auto m = QRegularExpression(pattern).match(list);
+            const QUrl url(m.captured(1).trimmed());
+            if (!m.hasMatch() || !url.isValid() || !url.host().endsWith(u".playstation.net")) {
+                done(false, tr("PlayStation's servers no longer list %1: add it with Add BIOS").arg(name));
+                return;
+            }
+            m_firmwareQueue.append({name, url});
+            // Sizes as the list gives them (Vita), for the progress bar.
+            const qsizetype at = m.capturedStart(1);
+            const QRegularExpression sizeRe(QStringLiteral("size=\"(\\d+)\"[^>]*>\\s*$"));
+            if (const auto s = sizeRe.match(list.left(at)); s.hasMatch())
+                m_firmwareTotal += s.captured(1).toLongLong();
+        }
+        if (m_firmwareQueue.isEmpty()) {
+            done(true, {});
+            return;
+        }
+        fetchFirmwareFile(0);
+    });
+}
+
+void CoreDownloader::fetchFirmwareFile(int index)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+    if (!sys)
+        return done(false, {});
+    if (index >= m_firmwareQueue.size()) {
+        qCInfo(lcCoreDl) << "Software di sistema pronto per" << m_systemName;
+        done(true, {});
+        return;
+    }
+    const auto [name, url] = m_firmwareQueue.at(index);
+    QDir().mkpath(Paths::biosDir(*sys));
+    const QString target = QDir(Paths::biosDir(*sys)).filePath(name);
+    auto *file = new QFile(target + QStringLiteral(".part"), this);
+    if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        delete file;
+        done(false, tr("Could not save the system software in %1").arg(Paths::biosDir(*sys)));
+        return;
+    }
+    qCInfo(lcCoreDl) << "Scarico" << name << "da" << url.toString();
+    QNetworkRequest request(url);
+    request.setTransferTimeout(120000);
+    m_reply = m_net->get(request);
+    const qint64 before = m_firmwareDone;
+    connect(m_reply, &QNetworkReply::readyRead, file, [this, file] {
+        file->write(m_reply->readAll());
+    });
+    connect(m_reply, &QNetworkReply::downloadProgress, this, [this, before](qint64 got, qint64 total) {
+        m_firmwareDone = before + got;
+        const qint64 all = m_firmwareTotal > 0 ? m_firmwareTotal : total;
+        m_progress = all > 0 ? qMin(1.0, double(m_firmwareDone) / double(all)) : -1;
+        Q_EMIT progressChanged();
+    });
+    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, name, index] {
+        QNetworkReply *reply = m_reply;
+        reply->deleteLater();
+        file->write(reply->readAll());
+        file->close();
+        const QString part = file->fileName();
+        file->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            QFile::remove(part);
+            done(false, reply->error() == QNetworkReply::OperationCanceledError
+                            ? tr("Download cancelled")
+                            : tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
+            return;
+        }
+        // A PlayStation update package starts with "SCEUF".
+        QFile check(part);
+        if (!check.open(QIODevice::ReadOnly) || !check.read(5).startsWith("SCEUF")) {
+            check.close();
+            QFile::remove(part);
+            done(false, tr("The system software downloaded is damaged: %1").arg(name));
+            return;
+        }
+        check.close();
+        QFile::remove(target);
+        if (!QFile::rename(part, target)) {
+            QFile::remove(part);
+            done(false, tr("Could not save the system software in %1").arg(QFileInfo(target).absolutePath()));
+            return;
+        }
+        fetchFirmwareFile(index + 1);
+    });
+}
+
 void CoreDownloader::download(const QString &systemId, const QString &context)
 {
     const SystemDef *sys = SystemCatalog::instance().byId(systemId);
     if (!sys || m_busy)
         return;
+    m_firmware = false;
     m_context = context;
     m_systemName = sys->name;
     m_systemId = sys->id;

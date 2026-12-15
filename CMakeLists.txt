@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.30.4 LANGUAGES C CXX)
+project(emuji VERSION 0.30.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -109,7 +109,7 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml qml/BiosDialog.qml
     RESOURCE_PREFIX /
 )
 

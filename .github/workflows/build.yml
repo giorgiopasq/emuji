@@ -27,18 +27,6 @@ jobs:
           git checkout -q FETCH_HEAD
           git log -1 --oneline
 
-      # Temporary: what Sony's update servers answer (firmware download).
-      - name: Sony update lists
-        continue-on-error: true
-        run: |
-          for u in http://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt \
-                   http://fus01.ps3.update.playstation.net/update/ps3/list/us/ps3-updatelist.txt \
-                   http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml \
-                   http://fus01.psp2.update.playstation.net/update/psp2/list/us/psp2-updatelist.xml; do
-            echo "=== $u"; curl -sS -m 60 -A "Emuji" "$u" | head -c 4000; echo
-          done
-          f=http://dus01.psp2.update.playstation.net/update/psp2/image/2022_0209/sd_59dcf059d3328fb67be7e51f8aa33418/PSP2UPDAT.PUP
-          echo "=== font"; curl -sS -m 60 -I "$f" | head -8
       - name: Dependencies
         run: |
           # The runner image's Microsoft repository is not needed, and its outages
@@ -64,6 +52,15 @@ jobs:
         run: |
           cmake --build build --target importer_check fakevk
           ctest --test-dir build --output-on-failure
+
+      # PS3 and PS Vita system software, from Sony's update servers, as the
+      # first game of each would fetch it.
+      - name: Sony system software
+        run: |
+          for sys in ps3 psvita; do
+            QT_QPA_PLATFORM=offscreen timeout 900 build/emuji --fetch-firmware $sys
+          done
+          find ~ -name '*.PUP' -size +1M -exec ls -l {} +
 
       - name: Package
         run: cd build && cpack -G DEB

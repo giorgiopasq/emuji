@@ -34,7 +34,12 @@ struct SystemDef {
     // Bios/<biosFolder> are linked into it under these names.
     bool consoleStorage = false;
     QStringList firmwareLinks;    // paths inside the system folder, e.g. "vita3k/PSP2UPDAT.PUP"
-    QString firmwareInstalled;    // path inside the system folder once the core installed it    // "renderer": "vulkan": answer GET_PREFERRED_HW_RENDER with Vulkan
+    QString firmwareInstalled;    // path inside the system folder once the core installed it
+    // Sony's own update list for the console, and the files Emuji fetches
+    // from it into Bios/<biosFolder>: name -> regular expression whose first
+    // group is the file's address in the list.
+    QString firmwareList;
+    QList<QPair<QString, QString>> firmwareFiles;
     // libretro device for every controller port; 0 = plain joypad. Wii:
     // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
     unsigned portDevice = 0;

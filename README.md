@@ -120,8 +120,8 @@ controllers and saves.
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
 | PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
-| PS3 | rpcs3 (experimental libretro port) | 🧪 Vulkan, 150%; firmware PS3UPDAT.PUP from PlayStation's site; no save states (games save themselves); not yet tested with a game |
-| PS Vita | vita3k (experimental libretro port) | 🧪 Vulkan, 2×; firmware PSP2UPDAT.PUP and PSP2UPDAT_PREINST.PUP; no save states; not yet tested with a game |
+| PS3 | rpcs3 (experimental libretro port) | 🧪 Vulkan, 150%; firmware PS3UPDAT.PUP fetched by Emuji from Sony's update servers; no save states (games save themselves); not yet tested with a game |
+| PS Vita | vita3k (experimental libretro port) | 🧪 Vulkan, 2×; firmware (PSP2UPDAT, PREINST, FONT) fetched by Emuji from Sony's update servers; no save states; not yet tested with a game |
 
 The table lives in `data/systems.json`.
 
@@ -396,7 +396,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.30.4_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.30.5_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

@@ -305,7 +305,11 @@ int main(int argc, char *argv[])
     QCommandLineOption fetchSbi(QStringLiteral("fetch-sbi"), QStringLiteral("Look up a PlayStation disc's LibCrypt data (check)"),
                                 QStringLiteral("disc"));
     fetchSbi.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore, fetchSbi});
+    // Packaging check (CI): fetch a console's system software from Sony.
+    QCommandLineOption fetchFirmware(QStringLiteral("fetch-firmware"), QStringLiteral("Download a console's system software (check)"),
+                                     QStringLiteral("system"));
+    fetchFirmware.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore, fetchSbi, fetchFirmware});
     parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
 
@@ -326,6 +330,29 @@ int main(int argc, char *argv[])
         const bool ok = QFileInfo::exists(SbiFetcher::sbiPathFor(disc));
         qInfo("%s: %s", qPrintable(SbiFetcher::sbiPathFor(disc)), ok ? "written" : "not found");
         return ok ? 0 : 1;
+    }
+
+    if (parser.isSet(fetchFirmware)) {
+        const SystemDef *system = SystemCatalog::instance().byId(parser.value(fetchFirmware));
+        if (!system)
+            return 2;
+        CoreDownloader downloader;
+        int result = 1;
+        QObject::connect(&downloader, &CoreDownloader::finished, &app, [&](bool ok, const QString &error, const QString &) {
+            const QString problem = SystemCatalog::biosProblem(*system);
+            if (!ok)
+                qCritical("firmware download failed: %s", qPrintable(error));
+            else if (!problem.isEmpty())
+                qCritical("still missing: %s", qPrintable(problem));
+            else {
+                qInfo("%s: system software in %s", qPrintable(system->id), qPrintable(Paths::biosDir(*system)));
+                result = 0;
+            }
+            QCoreApplication::quit();
+        });
+        downloader.downloadFirmware(system->id, QString());
+        app.exec();
+        return result;
     }
 
     if (parser.isSet(fetchCore)) {
