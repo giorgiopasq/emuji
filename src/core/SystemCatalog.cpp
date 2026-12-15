@@ -37,6 +37,16 @@ SystemCatalog::SystemCatalog()
         const auto opts = o.value(QStringLiteral("options")).toObject();
         for (auto it = opts.begin(); it != opts.end(); ++it)
             s.options.insert(it.key().toUtf8(), it.value().toString().toUtf8());
+        // "gameOptions": [{"games": ["SLES-51818", ...], "options": {...}, "why": "..."}]
+        for (const auto &g : o.value(QStringLiteral("gameOptions")).toArray()) {
+            const QJsonObject group = g.toObject();
+            QHash<QByteArray, QByteArray> gopts;
+            const auto go = group.value(QStringLiteral("options")).toObject();
+            for (auto it = go.begin(); it != go.end(); ++it)
+                gopts.insert(it.key().toUtf8(), it.value().toString().toUtf8());
+            for (const auto &code : group.value(QStringLiteral("games")).toArray())
+                s.gameOptions.insert(code.toString().toUpper(), gopts);
+        }
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
         s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());

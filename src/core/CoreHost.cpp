@@ -6,6 +6,7 @@
 // socket and reads frames from shared memory. If the core crashes, only this
 // process dies.
 #include "CoreHost.h"
+#include "DiscImage.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -379,8 +380,18 @@ int Host::run(const QStringList &args)
     m_core.setSharedContextAllowed(m_system->hwSharedContext);
     m_core.setPortDevice(m_system->portDevice);
     m_core.setSaveDirectory(arg("--save-dir"));
-    // Curated options from systems.json, then the user's choices on top.
+    // Curated options from systems.json, then those for this very game (by
+    // the code on its disc), then the user's choices on top.
     QHash<QByteArray, QByteArray> options = m_system->options;
+    if (!m_system->gameOptions.isEmpty()) {
+        const QString code = disc::gameCode(arg("--rom")).toUpper();
+        const auto game = m_system->gameOptions.constFind(code);
+        if (!code.isEmpty() && game != m_system->gameOptions.constEnd()) {
+            for (auto it = game->begin(); it != game->end(); ++it)
+                options.insert(it.key(), it.value());
+            qCInfo(lcHost) << "Opzioni per questo gioco" << code << *game;
+        }
+    }
     for (int i = 0; i + 1 < args.size(); ++i) {
         if (args.at(i) == u"--option") {
             const QByteArray kv = args.at(i + 1).toUtf8();

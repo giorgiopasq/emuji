@@ -20,6 +20,9 @@ struct SystemDef {
     QStringList extensions;
     QStringList cores;     // preferred first, by libretro file stem ("snes9x")
     QHash<QByteArray, QByteArray> options; // curated core option overrides
+    // Options for single games, by game code ("SLES-51818"): fixes the
+    // emulator needs for that game only. Applied over `options`.
+    QHash<QString, QHash<QByteArray, QByteArray>> gameOptions;
     bool requiresHwRender = false;
     bool hwSharedContext = false; // grant RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT (Dolphin)
     // libretro device for every controller port; 0 = plain joypad. Wii:

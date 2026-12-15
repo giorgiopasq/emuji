@@ -148,6 +148,13 @@ Things that work for now but should be looked at again later. Newest first.
   shape because most libretro scans are US; PAL boxes are fitted inside.
 - System icons are original line drawings; check them against the real
   consoles' feel without copying their designs.
+- PS2 videos that flicker with hardware rendering: PCSX2 switches to the
+  software renderer during videos only (GameDB fix SoftwareRendererFMVHack,
+  194 entries); LRPS2 dropped it. Today Emuji runs Final Fantasy X-2 in
+  software for the whole game (systems.json gameOptions, tested by the
+  user). Restoring the switch in our LRPS2 build would cover the whole list
+  at no cost outside videos. The list doesn't map 1:1 to LRPS2: Final
+  Fantasy X is on it and works in hardware, the PAL X-2 isn't and flickers.
 - GameCube / Wii discs packed as .chd are recognised and left out of the
   library, since Dolphin can't read that format. Tell the user to convert
   them to .rvz (dolphin-tool) instead of skipping them silently.
