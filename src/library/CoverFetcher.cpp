@@ -526,6 +526,11 @@ void CoverFetcher::ensureIndex(const QString &systemId)
 
     QDir().mkpath(QFileInfo(file).absolutePath());
     QNetworkReply *reply = m_net->get(QNetworkRequest(QUrl(kDatBase + sys->database + QStringLiteral(".dat"))));
+    // The largest DAT (Nintendo DS) is about 10 MB: 64 MB is plenty.
+    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
+        if (got > 64 * 1024 * 1024)
+            reply->abort();
+    });
     connect(reply, &QNetworkReply::finished, this, [reply, file, parseInBackground] {
         reply->deleteLater();
         if (reply->error() == QNetworkReply::NoError) {

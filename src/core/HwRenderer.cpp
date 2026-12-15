@@ -249,6 +249,7 @@ bool HwRenderer::initDisplay()
         EGLDeviceEXT devices[16];
         EGLint count = 0;
         if (queryDevices && queryDevices(16, devices, &count) && count > 0) {
+            count = std::min<EGLint>(count, 16); // the spec caps it at 16; a driver might not
             std::vector<EGLint> order;
             bool forcedOk = false;
             const int forced = qEnvironmentVariableIntValue("EMUJI_EGL_DEVICE", &forcedOk);

@@ -126,7 +126,7 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng, const
         out << "FAIL: il core non ha prodotto immagini" << Qt::endl;
         return 1;
     }
-    const double expectedAudio = av.sampleRate * frames / av.fps;
+    const double expectedAudio = av.fps > 0 ? av.sampleRate * frames / av.fps : 0;
     out << "frames=" << frames << " last=" << last.width() << 'x' << last.height() << " audio="
         << audioFrames << " (atteso ~" << qRound(expectedAudio) << ')' << Qt::endl;
     if (!outPng.isEmpty())
@@ -183,7 +183,6 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
-    QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
     // The interface font, shipped with Emuji: Outfit (SIL OFL 1.1, see
     // data/fonts/OFL.txt), as in Heroic 3. One file per weight, medium for

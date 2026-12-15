@@ -113,7 +113,7 @@ QVariantList LibraryModel::systems() const
     QVariantList list;
     for (const SystemDef &s : SystemCatalog::instance().systems()) {
         if (s.extensions.isEmpty())
-            continue; // not playable yet (PS2, PS3)
+            continue; // no emulator yet (PS3, PS Vita)
         list << QVariantMap{{QStringLiteral("id"), s.id}, {QStringLiteral("name"), s.name},
                             {QStringLiteral("count"), counts.value(s.id)}};
     }
@@ -651,7 +651,8 @@ void LibraryModel::applyRenames(int count)
     const QJsonObject recent = readRecent();
     for (Entry &e : m_entries)
         e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
-    Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
+    if (!m_entries.isEmpty())
+        Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
     Q_EMIT gamesRenamed(count);
 }
 

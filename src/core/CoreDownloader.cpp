@@ -238,7 +238,7 @@ void CoreDownloader::fetchCore()
     const QJsonObject core = m_entry.value(u"core").toObject();
     const QString library = m_entry.value(u"library").toString();
     const QUrl url(core.value(u"url").toString());
-    if (library.isEmpty() || !url.isValid()) {
+    if (library.isEmpty() || library.contains(u'/') || library.contains(u'\\') || library.startsWith(u'.') || !url.isValid()) {
         done(false, tr("No downloadable emulator for %1").arg(m_systemName));
         return;
     }
@@ -357,6 +357,10 @@ bool CoreDownloader::unzipEach(const QByteArray &zip,
         if (method == 0) {
             out = zip.mid(dataOffset, compSize);
         } else if (method == 8) {
+            // The archive is checked by SHA-256 first; still, no 4 GB allocation
+            // on the word of a header.
+            if (size > 1024u * 1024 * 1024)
+                return fail(QStringLiteral("entry too large: %1").arg(name));
             out.resize(size);
             z_stream zs{};
             if (inflateInit2(&zs, -MAX_WBITS) != Z_OK)

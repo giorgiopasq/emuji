@@ -305,7 +305,8 @@ QByteArray pbpParam(const QString &path, const QByteArray &key)
         const qsizetype keyAt = keys + le16(sfo, e);
         if (keyAt >= sfo.size())
             break;
-        if (QByteArray(sfo.constData() + keyAt) != key)
+        // The key name, NUL-terminated, inside the table.
+        if (sfo.mid(keyAt, key.size() + 1) != key + '\0')
             continue;
         const quint32 len = le32(sfo, e + 4);
         QByteArray value = sfo.mid(data + le32(sfo, e + 12), qMin<quint32>(len, 256));
