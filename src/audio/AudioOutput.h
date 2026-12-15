@@ -42,6 +42,8 @@ public:
 
     // Target latency the pacing aims for.
     static constexpr double kTargetMs = 64.0;
+    // Times the queue was found empty since the last call (for the log).
+    int takeUnderruns() { const int n = m_underruns; m_underruns = 0; return n; }
 
 private:
     SDL_AudioStream *m_stream = nullptr;
@@ -50,6 +52,7 @@ private:
     double m_speed = 1.0;
     double m_rateCorrection = 1.0;
     std::unique_ptr<soundtouch::SoundTouch> m_stretch;
+    int m_underruns = 0;
     std::vector<float> m_floatIn;
     std::vector<float> m_floatOut;
     std::vector<int16_t> m_pcmOut;

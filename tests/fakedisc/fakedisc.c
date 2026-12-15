@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "libretro.h"
 
 static retro_environment_t env;
@@ -55,6 +56,17 @@ void retro_run(void)
     for (int i = 0; i < 64 * 64; ++i) pixels[i] = c;
     video(pixels, 64, 64, 64 * 4);
     audio(silence, 800);
+    /* FAKEDISC_FRAME_MS=25: each frame takes that long, like a heavy game
+     * (25 ms: at most 40 fps, so fast forward can't reach 4x). */
+    {
+        static int frame_ms = -1;
+        if (frame_ms < 0)
+            frame_ms = getenv("FAKEDISC_FRAME_MS") ? atoi(getenv("FAKEDISC_FRAME_MS")) : 0;
+        if (frame_ms > 0) {
+            struct timespec ts = { frame_ms / 1000, (frame_ms % 1000) * 1000000L };
+            nanosleep(&ts, NULL);
+        }
+    }
 }
 size_t retro_serialize_size(void) { return 4; }
 bool retro_serialize(void *d, size_t s) { (void)s; memcpy(d, &index_, 4); return true; }

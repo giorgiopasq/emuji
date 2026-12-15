@@ -73,8 +73,10 @@ void AudioOutput::setSpeed(double speed)
         m_stretch->setChannels(2);
         // Cheaper search; at 4x nobody hears the difference.
         m_stretch->setSetting(SETTING_USE_QUICKSEEK, 1);
+        m_stretch->clear();
     }
-    m_stretch->clear();
+    // Changed on the fly while fast-forwarding, to follow the speed the
+    // emulator really reaches: no clear, or every change would click.
     m_stretch->setTempo(m_speed);
 }
 
@@ -82,6 +84,8 @@ void AudioOutput::push(const int16_t *samples, size_t frames)
 {
     if (!m_stream || frames == 0)
         return;
+    if (SDL_GetAudioStreamQueued(m_stream) == 0)
+        ++m_underruns;
 
     if (m_stretch) {
         // Time-stretch: fewer samples out, same pitch.

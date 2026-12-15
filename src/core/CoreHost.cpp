@@ -484,6 +484,12 @@ int Host::run(const QStringList &args)
     bool wasFast = false;
     bool wasVsync = false;
     int frameCounter = 0;
+    // Fast forward: the audio is squeezed by the speed the emulator really
+    // reaches, up to kFastForwardSpeed. Squeezed by 4 while the game only
+    // manages 1.5x, it runs out every second (sound comes and goes).
+    double ffTempo = kFastForwardSpeed;
+    int ffFrames = 0;
+    auto ffSince = clock::now();
 
     while (!m_stop) {
         pump(0);
@@ -509,7 +515,10 @@ int Host::run(const QStringList &args)
 
         if (m_fast != wasFast) {
             m_core.setFastForwarding(m_fast);
-            m_audio.setSpeed(m_fast ? kFastForwardSpeed : 1.0);
+            ffTempo = kFastForwardSpeed;
+            ffFrames = 0;
+            ffSince = clock::now();
+            m_audio.setSpeed(m_fast ? ffTempo : 1.0);
             if (!m_fast)
                 m_audio.clear();
             nextFrame = clock::now();
@@ -545,6 +554,28 @@ int Host::run(const QStringList &args)
 
         m_input.poll();
         m_core.run();
+
+        if (m_fast && audioOk) {
+            ++ffFrames;
+            const double elapsed = std::chrono::duration<double>(clock::now() - ffSince).count();
+            if (elapsed >= 0.25) {
+                const double reached = ffFrames / (elapsed * fps);
+                const double target = AudioOutput::kTargetMs;
+                const double queued = m_audio.queuedMs();
+                if (queued < target * 0.5)
+                    // Running dry: squeeze clearly less than what we reach,
+                    // so the queue fills up again.
+                    ffTempo = std::clamp(reached * 0.9, 1.0, double(kFastForwardSpeed));
+                else if (queued > target * 1.5)
+                    // Plenty queued: the emulator is held back, try a bit faster.
+                    ffTempo = std::min(double(kFastForwardSpeed), ffTempo * 1.05);
+                m_audio.setSpeed(ffTempo);
+                qCDebug(lcHost) << "Avanti veloce:" << reached << "x raggiunto, audio" << ffTempo << "x, in coda"
+                                << queued << "ms, vuoti" << m_audio.takeUnderruns();
+                ffFrames = 0;
+                ffSince = clock::now();
+            }
+        }
 
         if (++frameCounter % 300 == 0) {
             const QByteArray sram = m_core.saveRam();
