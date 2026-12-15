@@ -160,6 +160,15 @@ jobs:
           $failed = $failed | Where-Object { $known -notcontains $_ }
           if ($failed.Count) { throw "emulators that don't work: $($failed -join ', ')" }
 
+      # Where a known-failing emulator crashes (temporary, for fixing it).
+      - name: Backtrace of N64
+        continue-on-error: true
+        run: |
+          pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-gdb >/dev/null
+          exe=$(cygpath -u "$RUNNER_TEMP")/unpacked/$DIST/emuji.exe
+          gdb -batch -ex "set pagination off" -ex run -ex bt -ex "info sharedlibrary" -ex "x/6i \$pc" \
+            --args "$exe" --fetch-core n64 2>&1 | grep -v "^\[New Thread\|^\[Thread" | tail -80
+
       - uses: actions/upload-artifact@v4
         with:
           name: emuji-windows
