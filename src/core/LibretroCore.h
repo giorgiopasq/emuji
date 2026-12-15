@@ -19,6 +19,7 @@
 
 #include "libretro.h"
 #include "HwRenderer.h"
+#include "VkRenderer.h"
 
 namespace emuji {
 
@@ -70,6 +71,8 @@ public:
     void setSystemDirectory(const QString &dir) { m_systemDir = dir.toUtf8(); }
     void setTargetRefreshRate(double hz) { m_targetRefresh = hz; } // the display's, 0 if unknown
     void setSharedContextAllowed(bool allowed) { m_sharedContextAllowed = allowed; }
+    // The API answered to GET_PREFERRED_HW_RENDER (systems.json "renderer").
+    void setPreferVulkan(bool vulkan) { m_preferVulkan = vulkan; }
     void setPortDevice(unsigned device) { m_portDevice = device; } // 0: joypad
     void setSaveDirectory(const QString &dir) { m_saveDir = dir.toUtf8(); }
     // Curated option values that override the core's defaults.
@@ -87,10 +90,11 @@ public:
     // Before loadGame(): which disc of `contentPath` to start with.
     bool setInitialDisc(int index, const QString &contentPath);
 
-    bool hardwareRenderFailed() const { return m_hwRequested && !m_hw.active(); }
+    bool hardwareRenderFailed() const { return m_hwRequested && !m_hw.active() && !m_vk.active(); }
     QString hardwareRenderError() const
     {
-        return m_hw.lastError().isEmpty() ? QStringLiteral("EMUJI_NO_HW_RENDER") : m_hw.lastError();
+        const QString e = m_vk.requested() ? m_vk.lastError() : m_hw.lastError();
+        return e.isEmpty() ? QStringLiteral("EMUJI_NO_HW_RENDER") : e;
     }
 
     bool load(const QString &corePath, QString *error);
@@ -109,8 +113,8 @@ public:
     AvInfo avInfo() const { return m_avInfo; }
     bool gameLoaded() const { return m_gameLoaded; }
     // True when the core draws with OpenGL (PSP, PS2...).
-    bool hardwareRendered() const { return m_hw.active(); }
-    QString rendererName() const { return m_hw.rendererName(); }
+    bool hardwareRendered() const { return m_hw.active() || m_vk.active(); }
+    QString rendererName() const { return m_vk.active() ? m_vk.rendererName() : m_hw.rendererName(); }
 
     // Save states.
     QByteArray serialize();
@@ -189,6 +193,8 @@ private:
 
     QImage m_frame; // last frame, XRGB8888
     HwRenderer m_hw;
+    VkRenderer m_vk;
+    bool m_preferVulkan = false;
     retro_disk_control_ext_callback m_disk{}; // legacy interface stored in the same struct
     bool m_diskExt = false;
     int m_loggedErrors = 0;

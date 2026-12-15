@@ -49,6 +49,7 @@ SystemCatalog::SystemCatalog()
         }
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
+        s.preferVulkan = o.value(QStringLiteral("renderer")).toString() == u"vulkan";
         s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();

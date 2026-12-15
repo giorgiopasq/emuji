@@ -378,6 +378,7 @@ int Host::run(const QStringList &args)
     m_core.setHost(host);
     m_core.setSystemDirectory(arg("--system-dir"));
     m_core.setSharedContextAllowed(m_system->hwSharedContext);
+    m_core.setPreferVulkan(m_system->preferVulkan);
     m_core.setPortDevice(m_system->portDevice);
     m_core.setSaveDirectory(arg("--save-dir"));
     // Curated options from systems.json, then those for this very game (by

@@ -58,6 +58,7 @@ LibretroCore::~LibretroCore()
     if (m_initialized && m_api.deinit)
         m_api.deinit();
     m_hw.shutdown();
+    m_vk.shutdown();
     if (s_active == this)
         s_active = nullptr;
     if (m_handle)
@@ -183,6 +184,14 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
     // Hardware-rendered cores create their GL objects now, with the context current.
     if (m_hw.active())
         m_hw.contextReset();
+    // Vulkan: the instance and device are made now, after the core had its
+    // chance to set a negotiation interface during retro_load_game.
+    if (m_vk.requested() && !m_vk.contextReset()) {
+        if (error)
+            *error = QCoreApplication::translate("LibretroCore", "Vulkan could not be started: %1").arg(m_vk.lastError());
+        unloadGame();
+        return false;
+    }
 
     // Plain joypad on every port (analog-capable cores read analog through the
     // same device), unless the system names another (Wii Remote + Nunchuk).
@@ -193,8 +202,10 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
 
 void LibretroCore::unloadGame()
 {
-    if (m_gameLoaded)
+    if (m_gameLoaded) {
         m_hw.contextDestroy();
+        m_vk.contextDestroy();
+    }
     if (m_gameLoaded && m_api.unload_game)
         m_api.unload_game();
     m_gameLoaded = false;
@@ -550,10 +561,23 @@ bool LibretroCore::environment(unsigned cmd, void *data)
             return false;
         // Called from inside retro_load_game: the real size isn't known yet,
         // the framebuffer grows once the core reports its geometry.
+        auto *cb = static_cast<retro_hw_render_callback *>(data);
+        if (cb && cb->context_type == RETRO_HW_CONTEXT_VULKAN)
+            return m_vk.request(cb);
         const unsigned w = m_avInfo.maxWidth > 0 ? unsigned(m_avInfo.maxWidth) : 1024;
         const unsigned h = m_avInfo.maxHeight > 0 ? unsigned(m_avInfo.maxHeight) : 1024;
-        return m_hw.request(static_cast<retro_hw_render_callback *>(data), w, h);
+        return m_hw.request(cb, w, h);
     }
+
+    case RETRO_ENVIRONMENT_GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT: {
+        auto *n = static_cast<retro_hw_render_context_negotiation_interface *>(data);
+        if (!n || n->interface_type != RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN)
+            return false;
+        n->interface_version = RETRO_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_VULKAN_VERSION;
+        return true;
+    }
+    case RETRO_ENVIRONMENT_SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE:
+        return m_vk.setNegotiation(data);
 
     case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT:
         // Granted only where the system asks for it (Dolphin keeps its GL
@@ -564,7 +588,8 @@ bool LibretroCore::environment(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER:
         if (!data || qEnvironmentVariableIsSet("EMUJI_NO_HW_RENDER"))
             return false;
-        *static_cast<retro_hw_context_type *>(data) = RETRO_HW_CONTEXT_OPENGL_CORE;
+        *static_cast<retro_hw_context_type *>(data) =
+            m_preferVulkan && VkRenderer::available() ? RETRO_HW_CONTEXT_VULKAN : RETRO_HW_CONTEXT_OPENGL_CORE;
         return true;
 
     // --- multi-disc games -------------------------------------------------
@@ -586,7 +611,12 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         return true;
 
     case RETRO_ENVIRONMENT_GET_HW_RENDER_INTERFACE:
-        return false; // OpenGL needs no interface struct
+        // Vulkan only (OpenGL needs no interface struct).
+        if (!data || !m_vk.interface())
+            return false;
+        *static_cast<const retro_hw_render_interface **>(data) =
+            reinterpret_cast<const retro_hw_render_interface *>(m_vk.interface());
+        return true;
 
     // --- not supported yet: cores fall back or refuse cleanly ---------------
 
@@ -607,6 +637,21 @@ void LibretroCore::videoCallback(const void *data, unsigned width, unsigned heig
 
 void LibretroCore::video(const void *data, unsigned width, unsigned height, size_t pitch)
 {
+    if (data == RETRO_HW_FRAME_BUFFER_VALID && m_vk.active()) {
+        if (width == 0 || height == 0) {
+            m_vk.dupedFrame();
+            return;
+        }
+        if (m_vk.readFrame(width, height, &m_frame)) {
+            if (m_host.onFrame)
+                m_host.onFrame(m_frame);
+        } else {
+            qCWarning(lcCore).noquote() << m_vk.lastError();
+        }
+        return;
+    }
+    if (!data && m_vk.active())
+        m_vk.dupedFrame(); // command buffers and semaphore still go
     if (data == RETRO_HW_FRAME_BUFFER_VALID && m_hw.active()) {
         if (width == 0 || height == 0)
             return;

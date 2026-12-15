@@ -52,6 +52,7 @@ qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
     src/core/HwRenderer.cpp src/core/HwRenderer.h
+    src/core/VkRenderer.cpp src/core/VkRenderer.h third_party/libretro/libretro_vulkan.h
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
     src/core/DiscImage.cpp src/core/DiscImage.h
@@ -195,3 +196,10 @@ qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/s
 
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
+
+# fakevk: a libretro core drawing with Vulkan, and the check that runs it
+# through the Vulkan frontend (needs a Vulkan driver: lavapipe in the CI).
+add_library(fakevk MODULE EXCLUDE_FROM_ALL tests/fakevk/fakevk.c)
+target_include_directories(fakevk PRIVATE third_party/libretro)
+set_target_properties(fakevk PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
+add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)

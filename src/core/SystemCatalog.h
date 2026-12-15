@@ -25,6 +25,7 @@ struct SystemDef {
     QHash<QString, QHash<QByteArray, QByteArray>> gameOptions;
     bool requiresHwRender = false;
     bool hwSharedContext = false; // grant RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT (Dolphin)
+    bool preferVulkan = false;    // "renderer": "vulkan": answer GET_PREFERRED_HW_RENDER with Vulkan
     // libretro device for every controller port; 0 = plain joypad. Wii:
     // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
     unsigned portDevice = 0;
