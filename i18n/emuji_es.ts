@@ -74,29 +74,39 @@
         <translation>Abrir carpeta</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="282"/>
+        <location filename="../qml/LibraryPage.qml" line="283"/>
+        <source>Light mode</source>
+        <translation>Modo claro</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="283"/>
+        <source>Dark mode</source>
+        <translation>Modo oscuro</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="291"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="373"/>
+        <location filename="../qml/LibraryPage.qml" line="382"/>
         <source>No games match &quot;%1&quot;.</source>
         <translation>Ningún juego coincide con «%1».</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="374"/>
+        <location filename="../qml/LibraryPage.qml" line="383"/>
         <source>Games you play will appear here.</source>
         <translation>Aquí aparecerán los juegos a los que juegues.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="376"/>
+        <location filename="../qml/LibraryPage.qml" line="385"/>
         <source>No games yet.
 Copy your games into %1 (subfolders are fine), or drop a game onto this window.</source>
         <translation>Todavía no hay juegos.
 Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventana.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="377"/>
+        <location filename="../qml/LibraryPage.qml" line="386"/>
         <source>No games for this system yet.</source>
         <translation>Todavía no hay juegos para este sistema.</translation>
     </message>
@@ -875,12 +885,12 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="162"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="172"/>
         <source>%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3</source>
         <translation>%1 necesita la BIOS de la consola. Copia la BIOS extraída de tu consola (un archivo de %2 MB) en la carpeta %3</translation>
     </message>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="164"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="174"/>
         <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
         <translation>%1 necesita la BIOS de la consola. Copia uno de estos archivos (%2) en la carpeta %3</translation>
     </message>
@@ -888,64 +898,64 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>emuji::CoreDownloader</name>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="110"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="207"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="145"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="242"/>
         <source>No downloadable emulator for %1</source>
         <translation>No hay ningún emulador descargable para %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="92"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="151"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="222"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="127"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="186"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="257"/>
         <source>Download cancelled</source>
         <translation>Descarga cancelada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="96"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="131"/>
         <source>Could not reach the list of emulators: %1</source>
         <translation>No se pudo acceder a la lista de emuladores: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="133"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="155"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="168"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="190"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>No se pudieron descargar los archivos que necesita %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="133"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="168"/>
         <source>not published</source>
         <translation>no publicados</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="160"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="182"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="195"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="217"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Los archivos que necesita %1 están dañados: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="160"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="231"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="195"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="266"/>
         <source>checksum mismatch</source>
         <translation>la suma de comprobación no coincide</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="187"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="222"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>No se pudieron guardar los archivos que necesita %1 en %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="226"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="261"/>
         <source>Could not download the emulator: %1</source>
         <translation>No se pudo descargar el emulador: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="231"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="237"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="266"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="272"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>El emulador descargado está dañado: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="243"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="278"/>
         <source>Could not save the emulator in %1</source>
         <translation>No se pudo guardar el emulador en %1</translation>
     </message>
@@ -981,88 +991,88 @@ Copia tus juegos en %1 (valen las subcarpetas) o arrastra un juego a esta ventan
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="263"/>
+        <location filename="../src/core/CoreHost.cpp" line="264"/>
         <source>Game restarted</source>
         <translation>Juego reiniciado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="275"/>
+        <location filename="../src/core/CoreHost.cpp" line="276"/>
         <source>This system does not support quick saves</source>
         <translation>Este sistema no admite guardados rápidos</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="286"/>
+        <location filename="../src/core/CoreHost.cpp" line="287"/>
         <source>Quick save %1 created</source>
         <translation>Guardado rápido %1 creado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="284"/>
-        <location filename="../src/core/CoreHost.cpp" line="286"/>
+        <location filename="../src/core/CoreHost.cpp" line="285"/>
+        <location filename="../src/core/CoreHost.cpp" line="287"/>
         <source>Could not write the quick save</source>
         <translation>No se pudo escribir el guardado rápido</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="147"/>
+        <location filename="../src/core/CoreHost.cpp" line="148"/>
         <source>The picture is too large (%1×%2): choose a lower resolution</source>
         <translation>La imagen es demasiado grande (%1×%2): elige una resolución más baja</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="194"/>
+        <location filename="../src/core/CoreHost.cpp" line="195"/>
         <source>Disc %1</source>
         <translation>Disco %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="284"/>
+        <location filename="../src/core/CoreHost.cpp" line="285"/>
         <source>Save created</source>
         <translation>Partida guardada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="307"/>
+        <location filename="../src/core/CoreHost.cpp" line="308"/>
         <source>Save loaded</source>
         <translation>Partida cargada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="307"/>
+        <location filename="../src/core/CoreHost.cpp" line="308"/>
         <source>This save could not be loaded</source>
         <translation>No se pudo cargar esta partida</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="309"/>
+        <location filename="../src/core/CoreHost.cpp" line="310"/>
         <source>Quick save %1 loaded</source>
         <translation>Guardado rápido %1 cargado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="309"/>
+        <location filename="../src/core/CoreHost.cpp" line="310"/>
         <source>No quick save in slot %1</source>
         <translation>No hay guardado rápido en la ranura %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="319"/>
+        <location filename="../src/core/CoreHost.cpp" line="320"/>
         <source>Disc %1 inserted</source>
         <translation>Disco %1 insertado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="320"/>
+        <location filename="../src/core/CoreHost.cpp" line="321"/>
         <source>%1 inserted</source>
         <translation>%1 insertado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="322"/>
+        <location filename="../src/core/CoreHost.cpp" line="323"/>
         <source>Could not change disc</source>
         <translation>No se pudo cambiar el disco</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="450"/>
+        <location filename="../src/core/CoreHost.cpp" line="461"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Los archivos del juego han cambiado: empieza desde el principio</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="459"/>
+        <location filename="../src/core/CoreHost.cpp" line="470"/>
         <source>Resumed where you left off</source>
         <translation>Reanudado donde lo dejaste</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="465"/>
+        <location filename="../src/core/CoreHost.cpp" line="476"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>No se pudo usar la tarjeta gráfica (%1): la imagen tendrá baja resolución.</translation>
     </message>

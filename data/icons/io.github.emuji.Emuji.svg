@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256">
-  <!-- Emuji: a play sign made of pixels, with one pixel set free. GPL-3.0-or-later -->
-  <rect x="2" y="2" width="96" height="96" rx="26" fill="#111827"/>
-  <g fill="#22D3EE">
-    <rect x="30" y="22" width="13" height="13" rx="3"/>
-    <rect x="30" y="37" width="13" height="13" rx="3"/>
-    <rect x="30" y="52" width="13" height="13" rx="3"/>
-    <rect x="30" y="67" width="13" height="13" rx="3"/>
-    <rect x="45" y="37" width="13" height="13" rx="3"/>
-    <rect x="45" y="52" width="13" height="13" rx="3"/>
-  </g>
-  <rect x="60" y="44.5" width="13" height="13" rx="3" fill="#FB923C"/>
+  <!-- Emuji: a chip with four pixels inside, the engine that runs the games. GPL-3.0-or-later -->
+  <rect x="2" y="2" width="96" height="96" rx="26" fill="#064E3B"/>
+  <path d="M38 18 H62 L82 38 V62 L62 82 H38 L18 62 V38 Z" fill="none" stroke="#6EE7B7" stroke-width="5.5" stroke-linejoin="round"/>
+  <rect x="38" y="38" width="10" height="10" rx="2" fill="#ECFDF5"/>
+  <rect x="52" y="38" width="10" height="10" rx="2" fill="#6EE7B7"/>
+  <rect x="38" y="52" width="10" height="10" rx="2" fill="#6EE7B7"/>
+  <rect x="52" y="52" width="10" height="10" rx="2" fill="#ECFDF5"/>
 </svg>

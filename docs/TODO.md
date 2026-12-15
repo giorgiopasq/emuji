@@ -166,8 +166,8 @@ Things that work for now but should be looked at again later. Newest first.
 - GameCube / Wii discs packed as .chd are recognised and left out of the
   library, since Dolphin can't read that format. Tell the user to convert
   them to .rvz (dolphin-tool) instead of skipping them silently.
-- Icon: a play sign made of cyan pixels with one orange pixel set free
-  (chosen December 2026). Check it in the Plasma panel and task switcher.
+- Icon: an octagonal chip with four pixels inside, in the greens of the
+  interface (chosen December 2026, after a play sign in cyan and orange). Check it in the Plasma panel and task switcher.
 - Saves window: only for the running game. Loading a save from the library
   (before starting the game) would be handy.
 - French, German and Spanish were translated without review by a native

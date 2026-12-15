@@ -274,6 +274,15 @@ Rectangle {
                 ToolTip.text: qsTr("Open folder")
             }
             ToolButton {
+                // Light / dark in one click; the settings page also has "follow the system".
+                icon.source: Theme.icon(Theme.dark ? "sun" : "moon")
+                icon.width: 20
+                icon.height: 20
+                onClicked: page.settings.theme = Theme.dark ? "light" : "dark"
+                ToolTip.visible: hovered
+                ToolTip.text: Theme.dark ? qsTr("Light mode") : qsTr("Dark mode")
+            }
+            ToolButton {
                 icon.source: Theme.icon("settings")
                 icon.width: 20
                 icon.height: 20

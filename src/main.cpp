@@ -10,6 +10,8 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QFont>
+#include <QFontDatabase>
 #include <QPalette>
 #include <QQmlApplicationEngine>
 #include <QNetworkProxyFactory>
@@ -178,6 +180,33 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
+    // The interface font, shipped with Emuji: Outfit (SIL OFL 1.1, see
+    // data/fonts/OFL.txt), as in Heroic 3. One file per weight, medium for
+    // text, so the interface reads bolder than the desktop's.
+    // EMUJI_FONT=a.ttf:b.ttf tries others.
+    {
+        QStringList files;
+        const QString env = qEnvironmentVariable("EMUJI_FONT");
+        if (!env.isEmpty())
+            files = env.split(u':', Qt::SkipEmptyParts);
+        else
+            for (const QString &f : QDir(QStringLiteral(":/emuji/data/fonts")).entryList({QStringLiteral("*.ttf")}))
+                files << QStringLiteral(":/emuji/data/fonts/") + f;
+        QString family;
+        for (const QString &f : std::as_const(files)) {
+            const int id = QFontDatabase::addApplicationFont(f);
+            if (id >= 0 && family.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty())
+                family = QFontDatabase::applicationFontFamilies(id).first();
+        }
+        if (!family.isEmpty()) {
+            QFont font(family);
+            // Outfit has a small x-height: a tenth larger than the desktop's
+            // font reads the same size.
+            font.setPointSizeF(QGuiApplication::font().pointSizeF() * 1.1);
+            font.setWeight(QFont::Medium);
+            QGuiApplication::setFont(font);
+        }
+    }
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.emuji.Emuji"),
                                                     QIcon(QStringLiteral(":/emuji/data/icons/io.github.emuji.Emuji-256.png"))));
 

@@ -14,13 +14,13 @@ QtObject {
     readonly property color border: dark ? "#2f333b" : "#d6d9df"
     readonly property color text: dark ? "#eceff4" : "#1d2026"
     readonly property color textDim: dark ? "#9aa1ad" : "#5f6673"
-    // The colours of the icon: cyan for most things, orange as a small
-    // second accent (the detached pixel of the logo).
-    readonly property color accent: dark ? "#22d3ee" : "#0891b2"
-    readonly property color accentText: dark ? "#0b1220" : "#ffffff"
-    readonly property color accent2: dark ? "#fb923c" : "#ea580c"
-    readonly property color selection: dark ? Qt.rgba(34 / 255, 211 / 255, 238 / 255, 0.16)
-                                            : Qt.rgba(8 / 255, 145 / 255, 178 / 255, 0.16)
+    // The colours of the icon (the chip): mint green for the main actions,
+    // a paler mint as a small second accent (the selected entry's bar).
+    readonly property color accent: dark ? "#6ee7b7" : "#047857"
+    readonly property color accentText: dark ? "#053b2d" : "#ffffff"
+    readonly property color accent2: dark ? "#d1fae5" : "#065f46"
+    readonly property color selection: dark ? Qt.rgba(110 / 255, 231 / 255, 183 / 255, 0.14)
+                                            : Qt.rgba(4 / 255, 120 / 255, 87 / 255, 0.13)
     readonly property color shadow: dark ? "#a0000000" : "#40000000"
     readonly property color light: dark ? "#3a3f48" : "#ffffff"
     readonly property color midlight: dark ? "#30343c" : "#eceef2"

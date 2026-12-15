@@ -301,8 +301,11 @@ in multi-disc games.
 
 ## Library
 
-Cover-first design, dark by default; **Settings → General → Appearance**
-switches to light or follows the desktop. Every cover of a system is shown in a frame of the
+Cover-first design, dark by default; the sun / moon button at the top of
+the library switches between dark and light, and **Settings → General →
+Appearance** can also follow the desktop. The interface uses Outfit (SIL Open
+Font License 1.1, `data/fonts/OFL.txt`), shipped with Emuji, and the greens of
+the icon. Every cover of a system is shown in a frame of the
 same shape and size (square for Game Boy and PlayStation, wide for SNES,
 upright for NES...): slightly different scans are trimmed to fit, covers of
 a different shape are fitted inside. The sidebar lists **Library** (every game),
@@ -344,7 +347,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.23.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.24.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
