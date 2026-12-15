@@ -19,7 +19,18 @@ constexpr int kVersion = 1;
 constexpr int kMaxDepth = 4;     // .m3u -> .cue -> .bin is depth 2
 constexpr qint64 kMaxList = 256 * 1024; // larger "playlists" aren't ours to parse
 
-// Files named inside a .m3u / .cue / .ccd, as absolute paths.
+// A file a list names counts only inside the list's own folder (or below
+// it): an absolute path or "../" elsewhere is not part of the game.
+bool within(const QDir &dir, const QString &path)
+{
+    const QString root = QDir::cleanPath(dir.absolutePath());
+    const QString rel = QDir(root).relativeFilePath(path);
+    return !rel.isEmpty() && !QDir::isAbsolutePath(rel) && rel != u".."
+        && !rel.startsWith(QLatin1String("../"));
+}
+
+// Files named inside a .m3u / .cue / .ccd, as absolute paths, confined to
+// the list's folder.
 QStringList referenced(const QString &path)
 {
     const QFileInfo fi(path);
@@ -44,10 +55,14 @@ QStringList referenced(const QString &path)
         if (ext == u"m3u") {
             if (line.isEmpty() || line.startsWith(u'#'))
                 continue;
-            out << QDir::cleanPath(dir.absoluteFilePath(line.section(u'|', 0, 0)));
+            const QString file = QDir::cleanPath(dir.absoluteFilePath(line.section(u'|', 0, 0)));
+            if (within(dir, file))
+                out << file;
         } else if (const auto m = fileRe.match(line); m.hasMatch()) {
             const QString name = m.captured(1).isEmpty() ? m.captured(2) : m.captured(1);
-            out << QDir::cleanPath(dir.absoluteFilePath(name));
+            const QString file = QDir::cleanPath(dir.absoluteFilePath(name));
+            if (within(dir, file))
+                out << file;
         }
     }
     return out;

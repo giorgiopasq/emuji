@@ -149,10 +149,18 @@ jobs:
           git -C src checkout -q FETCH_HEAD -- CMakeLists.txt packaging/RELEASE_NOTES.md
           version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' src/CMakeLists.txt)
           [ -n "$version" ] || { echo "no version in CMakeLists.txt" >&2; exit 1; }
-          if gh release view "v$version" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "v$version is already released"; exit 0
-          fi
           ls -l dist
-          gh release create "v$version" dist/* --repo "${{ github.repository }}" --prerelease \
+          [ -n "$(ls dist)" ] || { echo "nothing to publish" >&2; exit 1; }
+          repo="${{ github.repository }}"
+          # A version is released once: later pushes with the same version
+          # leave it alone, unless it has no files (an upload that failed),
+          # which they then complete.
+          if gh api "repos/$repo/releases/tags/v$version" >/dev/null 2>&1; then
+            files=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets | length')
+            [ "$files" -gt 0 ] && { echo "v$version is already released"; exit 0; }
+            gh release upload "v$version" dist/* --repo "$repo" --clobber
+            exit 0
+          fi
+          gh release create "v$version" dist/* --repo "$repo" --prerelease \
             --target "${{ github.sha }}" --title "Emuji $version (beta)" \
             --notes-file src/packaging/RELEASE_NOTES.md
