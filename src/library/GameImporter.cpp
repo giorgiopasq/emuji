@@ -117,12 +117,17 @@ QStringList filesBelow(const QString &dir)
 }
 
 // A file named in a .cue / .m3u, found case-insensitively beside it (cue
-// sheets written on Windows often differ in case from the files).
+// sheets written on Windows often differ in case from the files). Only in
+// its folder or below: a downloaded cue naming "../../x" or "/home/..."
+// would otherwise have that file moved into the library.
 QString besides(const QString &listFile, const QString &name)
 {
     const QDir dir = QFileInfo(listFile).absoluteDir();
+    const QString root = QDir::cleanPath(dir.absolutePath()) + u'/';
     const QString direct = QDir::cleanPath(dir.absoluteFilePath(name));
-    if (QFileInfo::exists(direct))
+    if (QDir::isAbsolutePath(name) || !direct.startsWith(root))
+        return {};
+    if (QFileInfo(direct).isFile())
         return direct;
     const QString wanted = QFileInfo(name).fileName();
     for (const QString &f : dir.entryList(QDir::Files))
@@ -312,6 +317,9 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
         QString type = binTrackType(bins.first());
         if (type.isEmpty())
             continue; // not a disc image: left to the rest
+        // A cue sheet can't name a file with a double quote in it.
+        if (std::any_of(bins.begin(), bins.end(), [](const QString &b) { return QFileInfo(b).fileName().contains(u'"'); }))
+            continue;
         Unit u;
         u.files = bins;
         u.cueName = QFileInfo(it.key()).fileName() + QStringLiteral(".cue");
@@ -333,6 +341,10 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
 // temporary folder, naming the files where they are, to be looked at.
 const SystemDef *systemOf(const Unit &u)
 {
+    // A cue sheet or playlist whose files aren't there is no game.
+    const QString ext = QFileInfo(u.main).suffix().toLower();
+    if ((ext == u"cue" || ext == u"m3u") && u.files.size() < 2)
+        return nullptr;
     if (u.cueText.isEmpty())
         return SystemCatalog::instance().forFile(u.main);
     QTemporaryDir tmp;
@@ -371,9 +383,14 @@ bool moveFile(const QString &from, const QString &to)
 {
     if (QFile::rename(from, to))
         return true;
-    // Another file system: copy, then remove.
-    if (!QFile::copy(from, to))
+    // Another file system: copy, then remove. A copy cut short (disk full)
+    // must not stay behind, or the game would look already added next time.
+    const bool existed = QFileInfo::exists(to);
+    if (!QFile::copy(from, to)) {
+        if (!existed)
+            QFile::remove(to);
         return false;
+    }
     QFile::remove(from);
     return true;
 }
@@ -493,15 +510,20 @@ Bios biosOf(const QString &path)
         if (ps1Name)
             return {QStringLiteral("psx"), fi.fileName().toLower(), {}};
         // "System ROM Version 4.1 12/16/97 E": A America, E Europe, J Japan.
+        // Every PS1 BIOS has it; a disc image that merely mentions Sony doesn't.
         static const QRegularExpression version(QStringLiteral(R"(System ROM Version [0-9.]+ [0-9/]+ ([AEJ]))"));
         const auto m = version.match(QString::fromLatin1(data));
-        const QChar region = m.hasMatch() ? m.captured(1).at(0) : QChar(u'A');
+        if (!m.hasMatch())
+            return {};
+        const QChar region = m.captured(1).at(0);
         const QString name = region == u'E' ? QStringLiteral("scph5502.bin")
                            : region == u'J' ? QStringLiteral("scph5500.bin") : QStringLiteral("scph5501.bin");
         return {QStringLiteral("psx"), name, {}};
     }
-    // PS2: 4 MB, the module table ("RESET", "ROMDIR") near the start.
-    if (size == 4 * 1024 * 1024 && data.left(0x10000).contains("RESET") && data.left(0x10000).contains("ROMDIR")) {
+    // PS2: 4 MB, the module table near the start: 16-byte entries, the first
+    // "RESET", the next "ROMDIR".
+    const qsizetype reset = size == 4 * 1024 * 1024 ? data.left(0x10000).indexOf(QByteArray("RESET\0", 6)) : -1;
+    if (reset >= 0 && data.mid(reset + 16, 7) == QByteArray("ROMDIR\0", 7)) {
         Bios b{QStringLiteral("ps2"), fi.fileName(), {}};
         const QString base = fi.absolutePath() + u'/' + fi.completeBaseName();
         for (const char *ext : {".nvm", ".mec", ".rom1", ".rom2", ".erom", ".NVM", ".MEC", ".ROM1", ".ROM2", ".EROM"})
