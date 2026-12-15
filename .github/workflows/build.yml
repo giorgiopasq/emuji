@@ -29,6 +29,9 @@ jobs:
 
       - name: Dependencies
         run: |
+          # The runner image's Microsoft repository is not needed, and its outages
+          # would stop the build.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build g++ pkg-config \
