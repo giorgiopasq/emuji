@@ -115,7 +115,8 @@ QVariantList LibraryModel::systems() const
         if (s.extensions.isEmpty())
             continue; // no emulator yet (PS3, PS Vita)
         list << QVariantMap{{QStringLiteral("id"), s.id}, {QStringLiteral("name"), s.name},
-                            {QStringLiteral("count"), counts.value(s.id)}};
+                            {QStringLiteral("count"), counts.value(s.id)},
+                            {QStringLiteral("experimental"), s.experimental}};
     }
     return list;
 }
@@ -530,8 +531,24 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 Entry e;
                 e.title = fi.completeBaseName();
                 // PSP digital games are folders holding an EBOOT.PBP: the folder names the game.
-                if (e.title.compare(u"EBOOT", Qt::CaseInsensitive) == 0)
+                if (e.title.compare(u"EBOOT", Qt::CaseInsensitive) == 0 && sys->id != u"psvita")
                     e.title = fi.dir().dirName();
+                // PS3 and PS Vita games are folders: the title from their PARAM.SFO,
+                // else the folder's name (PS3_GAME/PARAM.SFO: the folder above).
+                if (sys->id == u"ps3" || sys->id == u"psvita") {
+                    const QString ext = fi.suffix().toLower();
+                    const QString sfo = sys->id == u"ps3" ? disc::ps3Sfo(path) : disc::vitaSfo(path);
+                    QString t = sfo.isEmpty() ? QString() : disc::sfoText(sfo, "TITLE");
+                    if (t.isEmpty() && (ext == u"sfb" || ext == u"bin"))
+                        t = fi.dir().dirName();
+                    if (t.isEmpty() && ext == u"sfo") {
+                        QDir up = fi.absoluteDir();
+                        up.cdUp();
+                        t = up.dirName();
+                    }
+                    if (!t.isEmpty())
+                        e.title = t.remove(u'/');
+                }
                 e.path = fi.absoluteFilePath();
                 e.systemId = sys->id;
                 e.systemName = sys->name;

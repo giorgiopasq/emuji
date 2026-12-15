@@ -41,6 +41,8 @@ class Emulator : public QObject {
     Q_PROPERTY(QString gameTitle READ gameTitle NOTIFY gameChanged)
     Q_PROPERTY(QString systemName READ systemName NOTIFY gameChanged)
     Q_PROPERTY(QString systemId READ systemId NOTIFY gameChanged)
+    // False where the emulator can't save states (PS3, PS Vita).
+    Q_PROPERTY(bool saveStates READ saveStates NOTIFY gameChanged)
     // Multi-disc games: number of discs (0 or 1 = nothing to change), the
     // inserted one and their names.
     Q_PROPERTY(int discCount READ discCount NOTIFY discsChanged)
@@ -103,6 +105,7 @@ public:
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
     QString systemId() const { return m_systemId; }
+    bool saveStates() const { return m_saveStates; }
     int discCount() const { return m_discCount; }
     int discIndex() const { return m_discIndex; }
     QStringList discLabels() const { return m_discLabels; }
@@ -168,6 +171,7 @@ private:
     QString m_gameTitle;
     QString m_systemName;
     QString m_systemId;
+    bool m_saveStates = true;
     int m_discCount = 0;
     int m_discIndex = 0;
     QStringList m_discLabels;

@@ -50,6 +50,12 @@ SystemCatalog::SystemCatalog()
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
         s.preferVulkan = o.value(QStringLiteral("renderer")).toString() == u"vulkan";
+        s.saveStates = o.value(QStringLiteral("saveStates")).toBool(true);
+        s.experimental = o.value(QStringLiteral("experimental")).toBool();
+        s.consoleStorage = o.value(QStringLiteral("consoleStorage")).toBool();
+        for (const auto &f : o.value(QStringLiteral("firmwareLinks")).toArray())
+            s.firmwareLinks << f.toString();
+        s.firmwareInstalled = o.value(QStringLiteral("firmwareInstalled")).toString();
         s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());
         s.database = o.value(QStringLiteral("database")).toString();
         s.biosFolder = o.value(QStringLiteral("biosFolder")).toString();
@@ -83,9 +89,69 @@ const SystemDef *SystemCatalog::byExtension(const QString &ext) const
     return nullptr;
 }
 
+namespace {
+
+// A file inside a PS Vita game folder (eboot.bin, sce_sys/, sce_module/...):
+// the folder, up to a few levels above, holds sce_sys/param.sfo.
+bool insideVitaGame(const QFileInfo &fi)
+{
+    QDir dir = fi.absoluteDir();
+    for (int i = 0; i < 4; ++i) {
+        if (QFileInfo::exists(dir.filePath(QStringLiteral("sce_sys/param.sfo"))))
+            return true;
+        if (!dir.cdUp())
+            break;
+    }
+    return false;
+}
+
+// A file inside a PS3 game folder: a PS3_GAME (or PS3_UPDATE...) folder on the way.
+bool insidePs3Game(const QString &path)
+{
+    const QStringList parts = QDir::fromNativeSeparators(path).split(u'/');
+    for (int i = 0; i + 1 < parts.size(); ++i)
+        for (const char *d : {"PS3_GAME", "PS3_UPDATE", "PS3_EXTRA", "PS3_VPRM"})
+            if (parts[i].compare(QLatin1String(d), Qt::CaseInsensitive) == 0)
+                return true;
+    return false;
+}
+
+} // namespace
+
 const SystemDef *SystemCatalog::forFile(const QString &path) const
 {
-    const QString ext = QFileInfo(path).suffix().toLower();
+    const QFileInfo info(path);
+    const QString ext = info.suffix().toLower();
+    // PS3 and PS Vita games are folders: one file stands for the game.
+    auto takes = [this, &ext](const char *id) -> const SystemDef * {
+        const SystemDef *s = byId(QLatin1String(id));
+        return s && s->extensions.contains(ext) ? s : nullptr;
+    };
+    if (ext == u"sfb")
+        return info.fileName().compare(u"PS3_DISC.SFB", Qt::CaseInsensitive) == 0 ? takes("ps3") : nullptr;
+    if (ext == u"sfo") {
+        // PS3_GAME/PARAM.SFO of a folder without PS3_DISC.SFB (digital or
+        // trimmed dumps); with one, the .sfb stands for the game.
+        if (info.fileName().compare(u"PARAM.SFO", Qt::CaseInsensitive) != 0
+            || info.dir().dirName().compare(u"PS3_GAME", Qt::CaseInsensitive) != 0)
+            return nullptr;
+        QDir game = info.absoluteDir();
+        game.cdUp();
+        for (const QFileInfo &e : game.entryInfoList(QDir::Files))
+            if (e.fileName().compare(u"PS3_DISC.SFB", Qt::CaseInsensitive) == 0)
+                return nullptr;
+        return takes("ps3");
+    }
+    if (ext == u"pkg") {
+        const QString id = disc::pkgSystem(path);
+        return id.isEmpty() ? nullptr : takes(id.toLatin1().constData());
+    }
+    if (ext == u"vpk")
+        return takes("psvita");
+    if (info.fileName().compare(u"eboot.bin", Qt::CaseInsensitive) == 0 && !disc::vitaSfo(path).isEmpty())
+        return byId(QStringLiteral("psvita"));
+    if (insidePs3Game(path) || insideVitaGame(info))
+        return nullptr; // the rest of such a folder belongs to its game
     if (ext == u"m3u") {
         // A disc list belongs to the system of its first disc.
         QFile f(path);
@@ -165,6 +231,25 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
 {
     if (system.biosAnyOf.isEmpty() && system.biosSize <= 0)
         return {};
+    // Firmware the core installed once is enough (the update file may be gone).
+    if (system.consoleStorage && !system.firmwareInstalled.isEmpty()
+        && QFileInfo::exists(Paths::saveDir(system.id) + u'/' + system.firmwareInstalled))
+        return {};
+    if (system.consoleStorage) {
+        const QDir dir(Paths::biosDir(system));
+        QStringList missing;
+        for (const QString &name : system.biosAnyOf) {
+            bool found = false;
+            for (const QFileInfo &e : dir.entryInfoList(QDir::Files))
+                found |= e.fileName().compare(name, Qt::CaseInsensitive) == 0;
+            if (!found)
+                missing << name;
+        }
+        if (missing.isEmpty())
+            return {};
+        return QCoreApplication::translate("SystemCatalog", "%1 needs the console's system software (%2): download it from the PlayStation website, then add it with Add games")
+            .arg(system.name, missing.join(QStringLiteral(", ")));
+    }
     const QDir dir(Paths::biosDir(system));
     const QFileInfoList entries = dir.entryInfoList(QDir::Files);
     for (const QFileInfo &e : entries) {
@@ -255,6 +340,36 @@ QString biosDir(const SystemDef &system)
 
 QString systemDir(const SystemDef &system)
 {
+    if (system.consoleStorage) {
+        // PS3, PS Vita: the core installs the firmware and keeps the
+        // console's storage (saves, installed games) in its system folder,
+        // so that folder is the system's save folder; the firmware the user
+        // added to Bios/<system> is linked in where the core looks for it.
+        const QString dir = saveDir(system.id);
+        const QString bios = biosDir(system);
+        for (const QString &rel : system.firmwareLinks) {
+            const QString link = dir + u'/' + rel;
+            const QFileInfo fi(link);
+            // The file in Bios/, whatever the case of its name.
+            QString target;
+            const QString want = QFileInfo(rel).fileName();
+            for (const QFileInfo &e : QDir(bios).entryInfoList(QDir::Files))
+                if (e.fileName().compare(want, Qt::CaseInsensitive) == 0)
+                    target = e.absoluteFilePath();
+            if (fi.isSymLink()) {
+                if (fi.symLinkTarget() == target && !target.isEmpty())
+                    continue;
+                QFile::remove(link); // stale: the file moved or is gone
+            } else if (fi.exists()) {
+                continue; // a real file there: the user's, left alone
+            }
+            if (!target.isEmpty()) {
+                QDir().mkpath(fi.absolutePath());
+                QFile::link(target, link);
+            }
+        }
+        return dir;
+    }
     if (!system.biosLink.isEmpty()) {
         // <app data>/system/ps2/pcsx2/bios -> <Emuji>/Bios/ps2
         const QString dir = assetDir(system);

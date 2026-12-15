@@ -14,9 +14,11 @@
 #include <archive.h>
 #include <archive_entry.h>
 
+#include "core/SystemCatalog.h"
 #include "library/GameImporter.h"
 
 using emuji::GameImporter;
+using emuji::SystemCatalog;
 
 namespace {
 
@@ -212,6 +214,103 @@ int main(int argc, char **argv)
           "PS2 BIOS: to Bios/ps2");
     check(only(GameImporter::importNow({dl + QStringLiteral("/ps2-fake.bin")}, games)).value("status") == "unknown",
           "PS2 look-alike (no module table): not a BIOS");
+
+    // 8. PS3 and PS Vita: games are folders, moved whole; firmware to Bios/.
+    auto sfo = [](const QByteArray &title, const QByteArray &id) {
+        // A PARAM.SFO with TITLE and TITLE_ID (utf8 strings).
+        QList<QPair<QByteArray, QByteArray>> entries{{"TITLE", title}, {"TITLE_ID", id}};
+        QByteArray keys, data, table;
+        for (const auto &[k, v] : entries) {
+            const QByteArray val = v + '\0';
+            auto put16 = [&table](quint16 x) { table.append(char(x & 0xff)).append(char(x >> 8)); };
+            auto put32 = [&table](quint32 x) { for (int i = 0; i < 4; ++i) table.append(char((x >> (8 * i)) & 0xff)); };
+            put16(quint16(keys.size()));
+            put16(0x0204);
+            put32(quint32(val.size()));
+            put32(quint32(val.size()));
+            put32(quint32(data.size()));
+            keys += k + '\0';
+            data += val;
+        }
+        const quint32 keyOff = 20 + quint32(table.size()), dataOff = keyOff + quint32(keys.size());
+        QByteArray head("\0PSF", 4);
+        for (quint32 x : {0x101u, keyOff, dataOff, quint32(entries.size())})
+            for (int i = 0; i < 4; ++i)
+                head.append(char((x >> (8 * i)) & 0xff));
+        return head + table + keys + data;
+    };
+    const QString ps3dir = dl + QStringLiteral("/Demo PS3 dump");
+    write(ps3dir + QStringLiteral("/PS3_DISC.SFB"), QByteArray(".SFB") + QByteArray(0x200, '\0'));
+    write(ps3dir + QStringLiteral("/PS3_GAME/PARAM.SFO"), sfo("Demo Game", "BLES00001"));
+    write(ps3dir + QStringLiteral("/PS3_GAME/USRDIR/EBOOT.BIN"), QByteArray("SCE\0") + QByteArray(2048 * 10, 'e'));
+    write(ps3dir + QStringLiteral("/PS3_GAME/USRDIR/data/track.bin"), QByteArray(2352 * 10, 'd'));
+    check(SystemCatalog::instance().forFile(ps3dir + QStringLiteral("/PS3_DISC.SFB")) == SystemCatalog::instance().byId(QStringLiteral("ps3")),
+          "PS3: PS3_DISC.SFB stands for the game");
+    check(!SystemCatalog::instance().forFile(ps3dir + QStringLiteral("/PS3_GAME/USRDIR/data/track.bin"))
+              && !SystemCatalog::instance().forFile(ps3dir + QStringLiteral("/PS3_GAME/PARAM.SFO")),
+          "PS3: files inside the game folder are not games of their own");
+    {
+        const QVariantMap r = only(GameImporter::importNow({ps3dir}, games));
+        const QString dest = games + QStringLiteral("/PlayStation 3/Demo Game");
+        check(r.value("status") == "added" && QFileInfo::exists(dest + QStringLiteral("/PS3_GAME/USRDIR/data/track.bin"))
+                  && QFileInfo::exists(dest + QStringLiteral("/PS3_DISC.SFB")),
+              "PS3 folder: moved whole, named by its PARAM.SFO");
+        check(!QFileInfo::exists(ps3dir), "PS3 folder: gone from Downloads");
+    }
+    const QString vitadir = dl + QStringLiteral("/PCSE00001");
+    write(vitadir + QStringLiteral("/eboot.bin"), QByteArray("SCE\0") + QByteArray(4096, 'v'));
+    write(vitadir + QStringLiteral("/sce_sys/param.sfo"), sfo("Vita Demo", "PCSE00001"));
+    write(vitadir + QStringLiteral("/sce_module/libc.suprx"), QByteArray(1024, 'm'));
+    {
+        const QVariantMap r = only(GameImporter::importNow({vitadir + QStringLiteral("/eboot.bin")}, games));
+        check(r.value("status") == "added" && r.value("system") == "PlayStation Vita"
+                  && QFileInfo::exists(games + QStringLiteral("/PlayStation Vita/Vita Demo/sce_module/libc.suprx")),
+              "Vita folder (eboot.bin picked): moved whole, named by its param.sfo");
+    }
+    // A game file right in the home folder: the home folder is never moved.
+    write(root + QStringLiteral("/home/PS3_DISC.SFB"), QByteArray(".SFB") + QByteArray(0x200, '\0'));
+    write(root + QStringLiteral("/home/PS3_GAME/PARAM.SFO"), sfo("Stray", "BLES00002"));
+    qputenv("HOME", QFile::encodeName(root + QStringLiteral("/home")));
+    {
+        const QVariantMap r = only(GameImporter::importNow({root + QStringLiteral("/home/PS3_DISC.SFB")}, games));
+        check(r.value("status") == "unknown" && QFileInfo::exists(root + QStringLiteral("/home/PS3_DISC.SFB"))
+                  && QFileInfo::exists(root + QStringLiteral("/home/secret.txt")),
+              "PS3 game file in the home folder: nothing moved");
+    }
+    // .pkg: the PS3 / PSP-Vita type in its header.
+    write(dl + QStringLiteral("/game.pkg"), QByteArray("\x7FPKG\x00\x01\x00\x01", 8) + QByteArray(4096, 'p'));
+    check(only(GameImporter::importNow({dl + QStringLiteral("/game.pkg")}, games)).value("system") == "PlayStation 3",
+          "PS3 .pkg: added to PlayStation 3");
+    // Firmware as Sony serves it.
+    write(dl + QStringLiteral("/PS3UPDAT.PUP"), QByteArray("SCEUF\0\0\0") + QByteArray(4096, 'f'));
+    write(dl + QStringLiteral("/PSP2UPDAT.PUP"), QByteArray("SCEUF\0\0\0") + QByteArray(4096, 'g'));
+    write(dl + QStringLiteral("/PS3UPDAT (1).PUP"), QByteArray("SCEUF\0\0\0") + QByteArray(64, 'h'));
+    check(only(GameImporter::importNow({dl + QStringLiteral("/PS3UPDAT.PUP")}, games)).value("status") == "bios"
+              && QFileInfo::exists(bios + QStringLiteral("/ps3/PS3UPDAT.PUP")),
+          "PS3 firmware: to Bios/ps3");
+    check(only(GameImporter::importNow({dl + QStringLiteral("/PSP2UPDAT.PUP")}, games)).value("status") == "bios"
+              && QFileInfo::exists(bios + QStringLiteral("/psvita/PSP2UPDAT.PUP")),
+          "PS Vita firmware: to Bios/psvita");
+    check(only(GameImporter::importNow({dl + QStringLiteral("/PS3UPDAT (1).PUP")}, games)).value("status") == "biosExists",
+          "PS3UPDAT (1).PUP: recognised, the one in Bios/ kept");
+    {
+        // The core finds the firmware in its system folder (the console's
+        // storage, in the user's save folder), linked to Bios/.
+        qputenv("EMUJI_DATA_DIR", QFile::encodeName(root + QStringLiteral("/Emuji")));
+        const emuji::SystemDef *ps3 = SystemCatalog::instance().byId(QStringLiteral("ps3"));
+        const emuji::SystemDef *vita = SystemCatalog::instance().byId(QStringLiteral("psvita"));
+        check(emuji::SystemCatalog::biosProblem(*ps3).isEmpty(), "PS3: firmware present, no warning");
+        check(emuji::SystemCatalog::biosProblem(*vita).contains(QStringLiteral("PSP2UPDAT_PREINST.PUP")),
+              "PS Vita: the missing PSP2UPDAT_PREINST.PUP is named");
+        const QString sys = emuji::Paths::systemDir(*ps3);
+        const QFileInfo link(sys + QStringLiteral("/PS3UPDAT.PUP"));
+        check(sys == root + QStringLiteral("/Emuji/ps3") && link.isSymLink()
+                  && link.symLinkTarget() == bios + QStringLiteral("/ps3/PS3UPDAT.PUP"),
+              "PS3: system folder in the saves, firmware linked from Bios/");
+        const QFileInfo vlink(emuji::Paths::systemDir(*vita) + QStringLiteral("/vita3k/PSP2UPDAT.PUP"));
+        check(vlink.isSymLink() && !QFileInfo::exists(emuji::Paths::systemDir(*vita) + QStringLiteral("/vita3k/PSP2UPDAT_FONT.PUP")),
+              "PS Vita: firmware linked into vita3k/, only what is there");
+    }
 
     out << (failures ? QStringLiteral("%1 check(s) failed\n").arg(failures) : QStringLiteral("all checks passed\n"));
     return failures ? 1 : 0;

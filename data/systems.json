@@ -288,14 +288,45 @@
     {
       "id": "ps3",
       "name": "PlayStation 3",
-      "extensions": [],
-      "cores": [
-        "rpcs3"
-      ],
+      "experimental": true,
+      "extensions": ["sfb", "sfo", "iso", "pkg"],
+      "cores": ["rpcs3"],
       "requiresHwRender": true,
+      "renderer": "vulkan",
+      "saveStates": false,
+      "consoleStorage": true,
       "database": "redump/Sony - PlayStation 3",
       "biosFolder": "ps3",
-      "keyboardProfile": "playstation"
+      "biosAnyOf": ["PS3UPDAT.PUP"],
+      "firmwareLinks": ["PS3UPDAT.PUP"],
+      "firmwareInstalled": "rpcs3/dev_flash/sys/external/liblv2.sprx",
+      "keyboardProfile": "playstation",
+      "options": {
+        "rpcs3_renderer": "vulkan",
+        "rpcs3_resolution_scale": "150",
+        "rpcs3_shader_mode": "async_interpreter"
+      }
+    },
+    {
+      "id": "psvita",
+      "name": "PlayStation Vita",
+      "experimental": true,
+      "extensions": ["vpk", "pkg"],
+      "cores": ["vita3k"],
+      "requiresHwRender": true,
+      "renderer": "vulkan",
+      "saveStates": false,
+      "consoleStorage": true,
+      "database": "no-intro/Sony - PlayStation Vita",
+      "biosFolder": "psvita",
+      "biosAnyOf": ["PSP2UPDAT.PUP", "PSP2UPDAT_PREINST.PUP"],
+      "firmwareLinks": ["vita3k/PSP2UPDAT.PUP", "vita3k/PSP2UPDAT_PREINST.PUP", "vita3k/PSP2UPDAT_FONT.PUP"],
+      "firmwareInstalled": "vita3k/vs0/sys/external",
+      "keyboardProfile": "playstation",
+      "options": {
+        "vita3k_backend_renderer": "Vulkan",
+        "vita3k_resolution_multiplier": "2"
+      }
     }
   ]
 }

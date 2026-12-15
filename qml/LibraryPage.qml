@@ -22,6 +22,7 @@ Rectangle {
     // Sidebar selection: "" = every game, "@recent" = recently played, else a system id.
     property string selectedSystem: ""
     property string selectedName: qsTr("Library")
+    property bool selectedExperimental: false
 
     // Smallest width/height ratio among the systems on screen.
     readonly property real tallestRatio: {
@@ -154,7 +155,7 @@ Rectangle {
                 { id: "@settings", name: qsTr("Settings"), count: -1, icon: "settings" },
                 { id: "@quit", name: qsTr("Quit"), count: -1, icon: "quit" },
                 { id: "-", name: "", count: -1, icon: "" }
-            ].concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id })))
+            ].concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id, experimental: s.experimental })))
 
             delegate: Item {
                 id: row
@@ -210,6 +211,13 @@ Rectangle {
                         color: row.modelData.count === 0 ? Theme.textDim : Theme.text
                         font.weight: row.selected ? Font.DemiBold : Font.Normal
                     }
+                    Label { // PS3, PS Vita: emulation still experimental
+                        visible: row.modelData.experimental === true
+                        text: qsTr("exp.")
+                        color: Theme.textDim
+                        font.pixelSize: Theme.px(10)
+                        font.italic: true
+                    }
                     Rectangle { // count pill
                         visible: row.modelData.count > 0
                         radius: Theme.radiusPill
@@ -244,6 +252,7 @@ Rectangle {
                         systemList.currentIndex = row.index
                         page.selectedSystem = row.modelData.id
                         page.selectedName = row.modelData.name
+                        page.selectedExperimental = row.modelData.experimental === true
                         grid.currentIndex = -1
                     }
                 }
@@ -276,6 +285,15 @@ Rectangle {
                 color: Theme.textDim
                 font.pixelSize: Theme.px(15)
                 Layout.alignment: Qt.AlignBaseline
+            }
+            Label { // PS3, PS Vita
+                visible: page.selectedExperimental
+                text: qsTr("Experimental: many games don't work yet, and a powerful computer is needed")
+                color: Theme.textDim
+                font.pixelSize: Theme.px(12)
+                Layout.alignment: Qt.AlignBaseline
+                elide: Text.ElideRight
+                Layout.maximumWidth: 380
             }
             BusyIndicator {
                 visible: page.library.scanning

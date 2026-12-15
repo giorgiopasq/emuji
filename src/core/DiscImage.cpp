@@ -284,6 +284,8 @@ Entry findInRoot(Image &img, const QByteArray &wanted, bool *isIso = nullptr)
     return {};
 }
 
+QByteArray sfoValue(const QByteArray &sfo, const QByteArray &key);
+
 // PARAM.SFO value for a key, from the eboot of a .pbp.
 QByteArray pbpParam(const QString &path, const QByteArray &key)
 {
@@ -296,7 +298,12 @@ QByteArray pbpParam(const QString &path, const QByteArray &key)
     const quint32 sfoAt = le32(head, 8), sfoEnd = le32(head, 12);
     if (sfoEnd <= sfoAt || sfoEnd - sfoAt > 64 * 1024 || !f.seek(sfoAt))
         return {};
-    const QByteArray sfo = f.read(sfoEnd - sfoAt);
+    return sfoValue(f.read(sfoEnd - sfoAt), key);
+}
+
+// A value of a PARAM.SFO (PSP, PS3, PS Vita), from its bytes.
+QByteArray sfoValue(const QByteArray &sfo, const QByteArray &key)
+{
     if (sfo.left(4) != QByteArray("\0PSF", 4))
         return {};
     const quint32 keys = le32(sfo, 8), data = le32(sfo, 12), count = le32(sfo, 16);
@@ -466,6 +473,8 @@ QString detectSystem(const QString &path)
     bool iso = false;
     if (findInRoot(img, "PSP_GAME", &iso).found)
         return QStringLiteral("psp");
+    if (iso && (findInRoot(img, "PS3_DISC.SFB").found || findInRoot(img, "PS3_GAME").found))
+        return QStringLiteral("ps3");
     if (!iso)
         return {};
     if (findInRoot(img, "UMD_DATA.BIN").found)
@@ -529,6 +538,57 @@ QString gameCode(const QString &path)
 QString ps1Serial(const QString &path)
 {
     return gameCode(path);
+}
+
+QString sfoText(const QString &sfoPath, const char *key)
+{
+    QFile f(sfoPath);
+    if (f.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly))
+        return {};
+    return QString::fromUtf8(sfoValue(f.readAll(), key)).simplified();
+}
+
+QString ps3Sfo(const QString &path)
+{
+    const QFileInfo fi(path);
+    if (fi.fileName().compare(u"PARAM.SFO", Qt::CaseInsensitive) == 0)
+        return path;
+    if (fi.fileName().compare(u"PS3_DISC.SFB", Qt::CaseInsensitive) == 0) {
+        // PS3_GAME/PARAM.SFO beside it, whatever the case of the names.
+        for (const QFileInfo &d : fi.dir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (d.fileName().compare(u"PS3_GAME", Qt::CaseInsensitive) == 0)
+                for (const QFileInfo &e : QDir(d.absoluteFilePath()).entryInfoList(QDir::Files))
+                    if (e.fileName().compare(u"PARAM.SFO", Qt::CaseInsensitive) == 0)
+                        return e.absoluteFilePath();
+    }
+    return {};
+}
+
+QString vitaSfo(const QString &path)
+{
+    const QFileInfo fi(path);
+    if (fi.fileName().compare(u"eboot.bin", Qt::CaseInsensitive) != 0)
+        return {};
+    for (const QFileInfo &d : fi.dir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+        if (d.fileName().compare(u"sce_sys", Qt::CaseInsensitive) == 0)
+            for (const QFileInfo &e : QDir(d.absoluteFilePath()).entryInfoList(QDir::Files))
+                if (e.fileName().compare(u"param.sfo", Qt::CaseInsensitive) == 0)
+                    return e.absoluteFilePath();
+    return {};
+}
+
+QString pkgSystem(const QString &path)
+{
+    // PKG header: magic 7F 'P' 'K' 'G', revision (2 bytes), type (2 bytes,
+    // big-endian): 1 PS3, 2 PSP / PS Vita.
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray h = f.read(8);
+    if (h.size() < 8 || !h.startsWith("\x7FPKG"))
+        return {};
+    const int type = (uchar(h[6]) << 8) | uchar(h[7]);
+    return type == 1 ? QStringLiteral("ps3") : type == 2 ? QStringLiteral("psvita") : QString();
 }
 
 } // namespace emuji::disc

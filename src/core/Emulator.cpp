@@ -198,6 +198,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_stateDir = Paths::statePath(system->id, gameId);
     m_systemName = system->name;
     m_systemId = system->id;
+    m_saveStates = system->saveStates;
     if (m_discCount) {
         m_discCount = 0;
         m_discIndex = 0;

@@ -28,4 +28,15 @@ QString ps1Serial(const QString &path); // same as gameCode()
 // compressed (.gcz). gameCode() gives its first 4 characters.
 QString nintendoDiscId(const QString &path);
 
+// PS3 and PS Vita games, whose files sit in folders.
+// The PARAM.SFO of a PS3 game: the file itself, or PS3_GAME/PARAM.SFO next
+// to a PS3_DISC.SFB. Empty if there is none.
+QString ps3Sfo(const QString &path);
+// The sce_sys/param.sfo next to a PS Vita eboot.bin, or empty.
+QString vitaSfo(const QString &path);
+// A text value (TITLE, TITLE_ID) of a PARAM.SFO file, or empty.
+QString sfoText(const QString &sfoPath, const char *key);
+// "ps3", "psvita" or empty for a .pkg.
+QString pkgSystem(const QString &path);
+
 } // namespace emuji::disc

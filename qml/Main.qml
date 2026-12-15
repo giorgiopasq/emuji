@@ -299,10 +299,12 @@ ApplicationWindow {
                 } else if (event.key === Qt.Key_P && ctrl) {
                     root.emulator.togglePause()
                 } else if (event.key === Qt.Key_S && ctrl && (event.modifiers & Qt.ShiftModifier)) {
-                    saveStatesDialog.open()
+                    if (root.emulator.saveStates)
+                        saveStatesDialog.open()
                 } else if (event.key === Qt.Key_S && ctrl) {
-                    root.emulator.saveState(1)
-                } else if (event.key === Qt.Key_L && ctrl) {
+                    if (root.emulator.saveStates)
+                        root.emulator.saveState(1)
+                } else if (event.key === Qt.Key_L && ctrl && root.emulator.saveStates) {
                     root.emulator.loadState(1)
                 } else if (event.key === Qt.Key_R && ctrl) {
                     root.emulator.reset()
@@ -385,9 +387,10 @@ ApplicationWindow {
                 }
                 Item { Layout.preferredHeight: 8 }
                 PillButton { Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
-                PillButton { Layout.fillWidth: true; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
-                PillButton { Layout.fillWidth: true; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }
-                PillButton { Layout.fillWidth: true; text: qsTr("Saves…"); shortcut: "Ctrl+Shift+S"; onClicked: saveStatesDialog.open() }
+                // PS3 and PS Vita: the game saves itself, the emulator can't.
+                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
+                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }
+                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Saves…"); shortcut: "Ctrl+Shift+S"; onClicked: saveStatesDialog.open() }
                 PillButton {
                     id: discButton
                     Layout.fillWidth: true

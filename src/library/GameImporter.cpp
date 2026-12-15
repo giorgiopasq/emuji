@@ -228,7 +228,56 @@ struct Unit {
     QString cueText;   // ... and contents (FILE names relative)
     QString title;
     bool fromArchive = false;
+    QString folder;    // PS3 / PS Vita: the game's folder, moved whole
+    bool refused = false; // a game folder we won't move (the home folder...)
 };
+
+// Folders an import must never move whole, even if a game file sits
+// directly in them: the user's home and its standard folders, and anything
+// above them.
+bool protectedFolder(const QString &dir)
+{
+    const QString clean = QDir::cleanPath(QFileInfo(dir).absoluteFilePath());
+    if (clean.count(u'/') < 3) // "/", "/home", "/home/user"
+        return true;
+    for (auto loc : {QStandardPaths::HomeLocation, QStandardPaths::DownloadLocation, QStandardPaths::DesktopLocation,
+                     QStandardPaths::DocumentsLocation, QStandardPaths::MusicLocation, QStandardPaths::MoviesLocation,
+                     QStandardPaths::PicturesLocation})
+        for (const QString &p : QStandardPaths::standardLocations(loc))
+            if (QDir::cleanPath(p) == clean || QDir::cleanPath(p).startsWith(clean + u'/'))
+                return true;
+    return false;
+}
+
+// The folder of a PS3 or PS Vita game a file stands for, or empty:
+// PS3_DISC.SFB (its folder), PS3_GAME/PARAM.SFO (the folder above), a Vita
+// eboot.bin with sce_sys/param.sfo (its folder).
+QString folderGameRoot(const QString &f, QString *title)
+{
+    const QFileInfo fi(f);
+    QString root, sfo;
+    if (fi.fileName().compare(u"PS3_DISC.SFB", Qt::CaseInsensitive) == 0) {
+        root = fi.absolutePath();
+        sfo = disc::ps3Sfo(f);
+    } else if (fi.fileName().compare(u"PARAM.SFO", Qt::CaseInsensitive) == 0
+               && fi.dir().dirName().compare(u"PS3_GAME", Qt::CaseInsensitive) == 0) {
+        QDir up = fi.absoluteDir();
+        up.cdUp();
+        root = up.absolutePath();
+        sfo = f;
+    } else if (fi.fileName().compare(u"eboot.bin", Qt::CaseInsensitive) == 0 && !disc::vitaSfo(f).isEmpty()) {
+        root = fi.absolutePath();
+        sfo = disc::vitaSfo(f);
+    }
+    if (root.isEmpty())
+        return {};
+    if (title) {
+        *title = sfo.isEmpty() ? QString() : disc::sfoText(sfo, "TITLE");
+        if (title->isEmpty())
+            *title = QDir(root).dirName();
+    }
+    return QDir::cleanPath(root);
+}
 
 QString cueFor(const QStringList &bins, QString *firstType)
 {
@@ -253,9 +302,34 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
     QSet<QString> taken;
     auto lower = [](const QString &p) { return QFileInfo(p).suffix().toLower(); };
 
+    // PS3 and PS Vita games: whole folders. The file that stands for the
+    // game (PS3_DISC.SFB first, as it is above PS3_GAME/PARAM.SFO).
+    QStringList ordered = files;
+    std::sort(ordered.begin(), ordered.end(), [](const QString &a, const QString &b) { return a.count(u'/') < b.count(u'/'); });
+    QStringList roots;
+    for (const QString &f : std::as_const(ordered)) {
+        QString title;
+        const QString root = folderGameRoot(f, &title);
+        if (root.isEmpty()
+            || std::any_of(roots.begin(), roots.end(), [&](const QString &r) { return root == r || root.startsWith(r + u'/'); }))
+            continue;
+        if (protectedFolder(root)) {
+            // Not moved, and not taken apart either: reported, left alone.
+            Unit u{f, {f}, {}, {}, title, fromArchive};
+            u.refused = true;
+            taken.insert(f);
+            units << u;
+            continue;
+        }
+        roots << root;
+        Unit u{f, filesBelow(root), {}, {}, title, fromArchive, root};
+        for (const QString &x : std::as_const(u.files))
+            taken.insert(x);
+        units << u;
+    }
     // Lists first: what they name belongs to them.
     for (const QString &f : files)
-        if (lower(f) == u"m3u") {
+        if (lower(f) == u"m3u" && !taken.contains(f)) {
             Unit u{f, {f}, {}, {}, gameTitle(QFileInfo(f).completeBaseName()), fromArchive};
             for (const QString &e : m3uEntries(f)) {
                 u.files << e;
@@ -341,6 +415,8 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
 // temporary folder, naming the files where they are, to be looked at.
 const SystemDef *systemOf(const Unit &u)
 {
+    if (u.refused)
+        return nullptr;
     // A cue sheet or playlist whose files aren't there is no game.
     const QString ext = QFileInfo(u.main).suffix().toLower();
     if ((ext == u"cue" || ext == u"m3u") && u.files.size() < 2)
@@ -404,9 +480,43 @@ QVariantMap result(const QString &name, const QString &system, const QString &st
 }
 
 // Places one recognised unit; "added" or "exists" or "error".
+// Moves a folder: a rename on the same disk, else a copy that is removed
+// again if it can't be finished; the original goes only once all is copied.
+bool moveFolder(const QString &from, const QString &to)
+{
+    if (QDir().rename(from, to))
+        return true;
+    const QDir src(from);
+    QStringList copied;
+    bool ok = QDir().mkpath(to);
+    QDirIterator it(from, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (ok && it.hasNext()) {
+        const QString f = it.next();
+        const QString t = QDir(to).filePath(src.relativeFilePath(f));
+        ok = QDir().mkpath(QFileInfo(t).absolutePath()) && QFile::copy(f, t);
+    }
+    if (!ok) {
+        QDir(to).removeRecursively();
+        return false;
+    }
+    QDir(from).removeRecursively();
+    return true;
+}
+
 QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
 {
     const QString systemDir = QDir(gamesDir).filePath(safeName(sys.name));
+    if (!u.folder.isEmpty()) {
+        const QString dest = QDir(systemDir).filePath(safeName(u.title));
+        const QString shown = QDir(gamesDir).relativeFilePath(dest);
+        if (QFileInfo::exists(dest))
+            return result(u.title, sys.name, QStringLiteral("exists"), shown);
+        if (!QDir().mkpath(systemDir) || !moveFolder(u.folder, dest)) {
+            qCWarning(lcImport) << "Non riesco a spostare la cartella" << u.folder << "in" << dest;
+            return result(u.title, sys.name, QStringLiteral("error"), shown);
+        }
+        return result(u.title, sys.name, QStringLiteral("added"), shown);
+    }
     const bool ownFolder = u.files.size() > 1 || !u.cueText.isEmpty();
     // A PSP folder game keeps its folder name, or the emulator can't tell
     // two EBOOT.PBP apart.
@@ -495,6 +605,22 @@ Bios biosOf(const QString &path)
 {
     const QFileInfo fi(path);
     const qint64 size = fi.size();
+    // PS3 and PS Vita system software, as Sony serves it: PS3UPDAT.PUP,
+    // PSP2UPDAT.PUP, PSP2UPDAT_PREINST.PUP, PSP2UPDAT_FONT.PUP. A PUP file
+    // starts with "SCEUF".
+    const QString upper = fi.fileName().toUpper();
+    if (upper.endsWith(u".PUP")) {
+        QFile f(path);
+        if (!f.open(QIODevice::ReadOnly) || !f.read(8).startsWith("SCEUF"))
+            return {};
+        // "PS3UPDAT (1).PUP": a browser's name for a second download.
+        static const QRegularExpression name(QStringLiteral(R"(^(PS3UPDAT|PSP2UPDAT_PREINST|PSP2UPDAT_FONT|PSP2UPDAT)( ?\(\d+\))?\.PUP$)"));
+        const auto m = name.match(upper);
+        if (!m.hasMatch())
+            return {};
+        const QString base = m.captured(1) + QStringLiteral(".PUP");
+        return {base == u"PS3UPDAT.PUP" ? QStringLiteral("ps3") : QStringLiteral("psvita"), base, {}};
+    }
     if (size != 512 * 1024 && size != 4 * 1024 * 1024)
         return {};
     QFile f(path);
@@ -575,7 +701,7 @@ QUrl GameImporter::downloadsFolder() const
 QStringList GameImporter::nameFilters() const
 {
     QStringList exts{QStringLiteral("*.zip"), QStringLiteral("*.7z"), QStringLiteral("*.rar"), QStringLiteral("*.bin"),
-                     QStringLiteral("*.img")};
+                     QStringLiteral("*.img"), QStringLiteral("*.pup")};
     for (const SystemDef &s : SystemCatalog::instance().systems())
         for (const QString &e : s.extensions)
             exts << QStringLiteral("*.") + e;

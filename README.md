@@ -8,7 +8,7 @@ work, nothing to configure.
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 > Status: **public beta**. Nintendo (GB, GBC, GBA, NES, SNES, DS),
-> PlayStation, PSP, PS2, Nintendo 64, GameCube and Wii work; PS Vita and PS3 come later.
+> PlayStation, PSP, PS2, Nintendo 64, GameCube and Wii work; PS3 and PS Vita are experimental.
 > Only Sony and Nintendo systems are planned, on purpose.
 >
 > Tested so far on few computers: [reports from yours](https://github.com/giorgiopasq/emuji/issues/new/choose)
@@ -107,7 +107,8 @@ controllers and saves.
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
 | PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
-| PS Vita, PS3 | vita3k, rpcs3 | ⏳ next |
+| PS3 | rpcs3 (experimental libretro port) | 🧪 Vulkan, 150%; firmware PS3UPDAT.PUP from PlayStation's site; no save states (games save themselves); not yet tested with a game |
+| PS Vita | vita3k (experimental libretro port) | 🧪 Vulkan, 2×; firmware PSP2UPDAT.PUP and PSP2UPDAT_PREINST.PUP; no save states; not yet tested with a game |
 
 The table lives in `data/systems.json`.
 
@@ -382,7 +383,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.28.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.29.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
