@@ -251,32 +251,12 @@ int main(int argc, char *argv[])
     applyKeyMaps();
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
     emulator.setLanguage(settings.language());
-    auto applyPspScale = [&] {
-        emulator.setOption(QStringLiteral("ppsspp_internal_resolution"), Settings::pspResolutionValue(settings.pspScale()));
-    };
-    applyPspScale();
-    QObject::connect(&settings, &Settings::pspScaleChanged, &emulator, applyPspScale);
     // PS2: read when the game starts (LRPS2 doesn't change it while running).
     auto applyPs2Scale = [&] {
         emulator.setOption(QStringLiteral("pcsx2_upscale_multiplier"), Settings::ps2ResolutionValue(settings.ps2Scale()));
     };
     applyPs2Scale();
     QObject::connect(&settings, &Settings::ps2ScaleChanged, &emulator, applyPs2Scale);
-    // Text and 2D art are textures drawn for 480x272: raising the resolution
-    // doesn't sharpen them, upscaling the textures (xBRZ) does.
-    auto applyPspTextures = [&] {
-        const int s = settings.pspTextureScale();
-        emulator.setOption(QStringLiteral("ppsspp_texture_scaling_level"),
-                           s <= 1 ? QStringLiteral("disabled") : QStringLiteral("%1x").arg(s));
-    };
-    applyPspTextures();
-    QObject::connect(&settings, &Settings::pspTextureScaleChanged, &emulator, applyPspTextures);
-    auto applyPspFiltering = [&] {
-        emulator.setOption(QStringLiteral("ppsspp_texture_filtering"),
-                           settings.pspSmoothTextures() ? QStringLiteral("Linear") : QStringLiteral("Auto max quality"));
-    };
-    applyPspFiltering();
-    QObject::connect(&settings, &Settings::pspSmoothTexturesChanged, &emulator, applyPspFiltering);
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;

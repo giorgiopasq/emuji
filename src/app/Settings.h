@@ -34,19 +34,8 @@ class Settings : public QObject {
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
-    // PSP rendering scale, 1 (480x272, like the console) to 5 (2400x1360); default 4.
-    Q_PROPERTY(int pspScale READ pspScale WRITE setPspScale NOTIFY pspScaleChanged)
     // PS2 internal resolution multiplier: 1, 2 (default) or 4.
     Q_PROPERTY(int ps2Scale READ ps2Scale WRITE setPs2Scale NOTIFY ps2ScaleChanged)
-    // PSP texture upscaling (xBRZ) for text and 2D art: 1 = off, 2..4.
-    Q_PROPERTY(int pspTextureScale READ pspTextureScale WRITE setPspTextureScale NOTIFY pspTextureScaleChanged)
-    // Sharpening of the final PSP picture (mostly for videos): 0 off .. 3 strong.
-    Q_PROPERTY(int pspSharpen READ pspSharpen WRITE setPspSharpen NOTIFY pspSharpenChanged)
-    // Force smooth (linear) texture filtering in PSP games, also where a game
-    // asks for blocky pixels (menus whose text xBRZ can't reach).
-    Q_PROPERTY(bool pspSmoothTextures READ pspSmoothTextures WRITE setPspSmoothTextures NOTIFY pspSmoothTexturesChanged)
-    // Round the staircases of blocky PSP text and 2D art (shader on the frame).
-    Q_PROPERTY(bool pspRoundBlocky READ pspRoundBlocky WRITE setPspRoundBlocky NOTIFY pspRoundBlockyChanged)
     // Opening a game that has a resume point: "ask" (default), "always"
     // resume, "never" (start from the beginning).
     Q_PROPERTY(QString resumeBehavior READ resumeBehavior WRITE setResumeBehavior NOTIFY resumeBehaviorChanged)
@@ -83,24 +72,12 @@ public:
     void setIntegerScaling(bool on);
     bool autoCovers() const;
     int coverSize() const;
-    int pspScale() const;
     int ps2Scale() const;
     void setPs2Scale(int scale);
     static QString ps2ResolutionValue(int scale); // LRPS2's option value
-    void setPspScale(int scale);
-    // Core option value for the scale ("1440x816").
-    static QString pspResolutionValue(int scale);
     QString appVersion() const;
-    int pspTextureScale() const;
-    int pspSharpen() const;
-    bool pspSmoothTextures() const;
-    bool pspRoundBlocky() const;
     QString resumeBehavior() const;
     void setResumeBehavior(const QString &behavior);
-    void setPspRoundBlocky(bool on);
-    void setPspSmoothTextures(bool on);
-    void setPspSharpen(int level);
-    void setPspTextureScale(int scale);
     QString theme() const;
     void setTheme(const QString &theme);
     bool systemPrefersDark() const { return m_systemDark; }
@@ -144,12 +121,7 @@ Q_SIGNALS:
     void videoChanged();
     void autoCoversChanged();
     void coverSizeChanged();
-    void pspScaleChanged();
     void ps2ScaleChanged();
-    void pspTextureScaleChanged();
-    void pspSharpenChanged();
-    void pspSmoothTexturesChanged();
-    void pspRoundBlockyChanged();
     void resumeBehaviorChanged();
     void themeChanged();
     void keyBindingsChanged();

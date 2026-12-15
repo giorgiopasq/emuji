@@ -195,17 +195,6 @@ QVariantList Settings::languages() const
     return list;
 }
 
-int Settings::pspScale() const { return qBound(1, QSettings().value(QStringLiteral("video/pspScale"), 4).toInt(), 5); }
-
-void Settings::setPspScale(int scale)
-{
-    scale = qBound(1, scale, 5);
-    if (scale == pspScale())
-        return;
-    QSettings().setValue(QStringLiteral("video/pspScale"), scale);
-    Q_EMIT pspScaleChanged();
-}
-
 int Settings::ps2Scale() const
 {
     const int v = QSettings().value(QStringLiteral("video/ps2Scale"), 2).toInt();
@@ -227,61 +216,6 @@ void Settings::setPs2Scale(int scale)
 QString Settings::ps2ResolutionValue(int scale)
 {
     return scale == 1 ? QStringLiteral("1x (Native)") : QStringLiteral("%1x").arg(scale);
-}
-
-QString Settings::pspResolutionValue(int scale)
-{
-    // PPSSPP's values: 480x272 times the scale, height rounded to 16.
-    static const char *values[] = {"480x272", "960x544", "1440x816", "1920x1088", "2400x1360"};
-    return QString::fromLatin1(values[qBound(1, scale, 5) - 1]);
-}
-
-int Settings::pspTextureScale() const
-{
-    return qBound(1, QSettings().value(QStringLiteral("video/pspTextureScale"), 3).toInt(), 4);
-}
-
-void Settings::setPspTextureScale(int scale)
-{
-    scale = qBound(1, scale, 4);
-    if (scale == pspTextureScale())
-        return;
-    QSettings().setValue(QStringLiteral("video/pspTextureScale"), scale);
-    Q_EMIT pspTextureScaleChanged();
-}
-
-int Settings::pspSharpen() const
-{
-    return qBound(0, QSettings().value(QStringLiteral("video/pspSharpen"), 0).toInt(), 3);
-}
-
-void Settings::setPspSharpen(int level)
-{
-    level = qBound(0, level, 3);
-    if (level == pspSharpen())
-        return;
-    QSettings().setValue(QStringLiteral("video/pspSharpen"), level);
-    Q_EMIT pspSharpenChanged();
-}
-
-bool Settings::pspSmoothTextures() const { return QSettings().value(QStringLiteral("video/pspSmoothTextures"), false).toBool(); }
-
-void Settings::setPspSmoothTextures(bool on)
-{
-    if (on == pspSmoothTextures())
-        return;
-    QSettings().setValue(QStringLiteral("video/pspSmoothTextures"), on);
-    Q_EMIT pspSmoothTexturesChanged();
-}
-
-bool Settings::pspRoundBlocky() const { return QSettings().value(QStringLiteral("video/pspRoundBlocky"), true).toBool(); }
-
-void Settings::setPspRoundBlocky(bool on)
-{
-    if (on == pspRoundBlocky())
-        return;
-    QSettings().setValue(QStringLiteral("video/pspRoundBlocky"), on);
-    Q_EMIT pspRoundBlockyChanged();
 }
 
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }

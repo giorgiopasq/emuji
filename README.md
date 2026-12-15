@@ -61,13 +61,7 @@ controllers and saves.
   `EMUJI_GL=glx|egl` forces one. If no context can be made, the core falls
   back to its own software renderer (PPSSPP: 480×272) and Emuji says so on
   screen, with the reason.
-- **Picture filter**: PSP videos are 480×272 recordings, enlarged with a
-  blur. A shader (`shaders/sharpen.frag`) sharpens the finished picture at
-  the scale of that blur (about half a PSP pixel), clamped to the
-  neighbouring colours so it adds no halos. Settings ▸ Video ▸ PSP video
-  sharpening (off by default: strong amounts turn the blur into blocks);
-  `sharpen_test` renders a frame with it.
-- **Blocky text rounding** (PSP, on by default): text a game draws with
+- **Blocky text rounding** (PSP, always on): text a game draws with
   blocky pixels reaches the frame as exact k×k squares (k = rendering
   scale); 3D never does. `shaders/smooth.frag` finds those squares, rebuilds
   the console-resolution neighbours and applies the Scale2x/EPX corner rule
@@ -76,8 +70,7 @@ controllers and saves.
   `smooth_test` runs it on an image; on a real 4× PPSSPP 3D frame it changes
   48 pixels out of 2 million.
 - **Settings**: a settings page (gear in the library, or Settings ▸
-  Settings…) with General, Library and folders, Video (including the PSP
-  resolution, which applies during a game too), Controls and About. The
+  Settings…) with General, Library and folders, Video, Controls and About. The
   first-run setup appears only the first time.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
@@ -103,7 +96,7 @@ controllers and saves.
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
 | GameCube, Wii | dolphin | ⚠️ OpenGL, 2× (1280×1056); not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
-| PSP | ppsspp | ✅ OpenGL, 1×–5× (default 4×); text and 2D art upscaled with xBRZ (default 3×); video sharpening |
+| PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
 | PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
 | PS Vita, PS3 | vita3k, rpcs3 | ⏳ next |
 
@@ -339,7 +332,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.21.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.21.3_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -348,8 +341,7 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test sharpen_test smooth_test
-# sharpen_test frame.png 1920 1.6 out.png: a 480x272 frame enlarged and sharpened
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test smooth_test
 # disc_test tells PSP / PS2 / PS1 discs apart (iso, cue, chd...) and prints game codes: build/disc_test game.chd
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```

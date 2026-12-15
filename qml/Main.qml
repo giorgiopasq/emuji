@@ -235,31 +235,13 @@ ApplicationWindow {
         id: gamePicture
         anchors.fill: parent
 
-        // PSP sharpening (mostly for videos, which are 480x272 enlarged):
-        // a pass over the finished picture, on the graphics card.
-        // Kept gentle: stronger amounts turn the blur into steps (blocky video).
-        readonly property real sharpenAmount: [0, 0.3, 0.5, 0.8][root.settings.pspSharpen]
         readonly property bool shadersAvailable: GraphicsInfo.api !== GraphicsInfo.Software
-        layer.enabled: sharpenAmount > 0 && root.emulator.running && root.emulator.systemId === "psp" && shadersAvailable
-        layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio),
-                                   Math.round(height * Screen.devicePixelRatio))
-        layer.smooth: true
-        layer.effect: ShaderEffect {
-            readonly property real dpr: Screen.devicePixelRatio
-            // Width of the picture inside the view (black bars excluded).
-            readonly property real pictureWidth: Math.min(width, height * Math.max(0.1, root.emulator.aspectRatio)) * dpr
-            property vector2d texel: Qt.vector2d(1 / Math.max(1, width * dpr), 1 / Math.max(1, height * dpr))
-            // Half a PSP pixel, in screen pixels: the width of the video's blur.
-            property real radius: Math.max(1, pictureWidth / 480 * 0.5)
-            property real amount: gamePicture.sharpenAmount
-            fragmentShader: "qrc:/emuji/shaders/sharpen.frag.qsb"
-        }
 
         // Blocky PSP text and 2D art, rounded on the frame itself (before
         // scaling to the screen): see shaders/smooth.frag. 3D is left alone.
         ShaderEffect {
             id: blockyRounding
-            readonly property bool active: root.settings.pspRoundBlocky && root.emulator.running
+            readonly property bool active: root.emulator.running
                                            && root.emulator.systemId === "psp" && gamePicture.shadersAvailable
                                            && view.frameSize.width > 0
             visible: active
@@ -519,23 +501,6 @@ ApplicationWindow {
                 onTriggered: root.settings.smoothPixels = checked
             }
             Menu {
-                id: pspMenu
-                title: qsTr("PSP resolution")
-                Instantiator {
-                    model: [qsTr("1× · 480×272 (original)"), "2× · 960×544", "3× · 1440×816", "4× · 1920×1088", "5× · 2400×1360"]
-                    delegate: MenuItem {
-                        required property var modelData
-                        required property int index
-                        text: modelData
-                        checkable: true
-                        checked: root.settings.pspScale === index + 1
-                        onTriggered: root.settings.pspScale = index + 1
-                    }
-                    onObjectAdded: (index, object) => pspMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => pspMenu.removeItem(object)
-                }
-            }
-            Menu {
                 id: ps2Menu
                 title: qsTr("PS2 resolution")
                 Instantiator {
@@ -551,52 +516,6 @@ ApplicationWindow {
                     }
                     onObjectAdded: (index, object) => ps2Menu.insertItem(index, object)
                     onObjectRemoved: (index, object) => ps2Menu.removeItem(object)
-                }
-            }
-            Menu {
-                id: pspTexMenu
-                title: qsTr("PSP text and 2D art")
-                Instantiator {
-                    model: [qsTr("Original"), qsTr("Sharper (2×)"), qsTr("Sharper (3×)"), qsTr("Sharpest (4×)")]
-                    delegate: MenuItem {
-                        required property var modelData
-                        required property int index
-                        text: modelData
-                        checkable: true
-                        checked: root.settings.pspTextureScale === index + 1
-                        onTriggered: root.settings.pspTextureScale = index + 1
-                    }
-                    onObjectAdded: (index, object) => pspTexMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => pspTexMenu.removeItem(object)
-                }
-            }
-            MenuItem {
-                text: qsTr("Round blocky PSP text")
-                checkable: true
-                checked: root.settings.pspRoundBlocky
-                onTriggered: root.settings.pspRoundBlocky = checked
-            }
-            MenuItem {
-                text: qsTr("Smooth all PSP textures")
-                checkable: true
-                checked: root.settings.pspSmoothTextures
-                onTriggered: root.settings.pspSmoothTextures = checked
-            }
-            Menu {
-                id: pspSharpMenu
-                title: qsTr("PSP video sharpening")
-                Instantiator {
-                    model: [qsTr("Off", "sharpening"), qsTr("Light", "sharpening"), qsTr("Medium", "sharpening"), qsTr("Strong", "sharpening")]
-                    delegate: MenuItem {
-                        required property var modelData
-                        required property int index
-                        text: modelData
-                        checkable: true
-                        checked: root.settings.pspSharpen === index
-                        onTriggered: root.settings.pspSharpen = index
-                    }
-                    onObjectAdded: (index, object) => pspSharpMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => pspSharpMenu.removeItem(object)
                 }
             }
             MenuSeparator {}

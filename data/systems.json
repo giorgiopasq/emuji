@@ -215,6 +215,8 @@
       "assets": "PPSSPP.zip",
       "assetsCheck": "PPSSPP/compat.ini",
       "options": {
+        "ppsspp_internal_resolution": "1920x1088",
+        "ppsspp_texture_scaling_level": "3x",
         "ppsspp_texture_scaling_type": "xbrz",
         "ppsspp_texture_deposterize": "enabled",
         "ppsspp_texture_filtering": "Auto max quality"

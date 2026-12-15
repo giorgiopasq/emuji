@@ -268,23 +268,6 @@ Rectangle {
                         }
                     }
                     SettingRow {
-                        title: qsTr("PSP resolution")
-                        description: qsTr("The PSP draws its 3D with the graphics card, so it can render more detail than the console's 480×272. Higher needs a stronger card. Applies at once, also during a game.")
-                        ComboBox {
-                            width: 220
-                            background: Rectangle {
-                                implicitHeight: 36
-                                radius: Theme.radiusSmall
-                                color: parent.hovered ? Theme.surfaceHover : Theme.background
-                                border.color: parent.visualFocus ? Theme.accent : Theme.border
-                            }
-                            model: [qsTr("1× · 480×272 (original)"), "2× · 960×544", "3× · 1440×816",
-                                    "4× · 1920×1088", "5× · 2400×1360"]
-                            currentIndex: page.settings.pspScale - 1
-                            onActivated: (i) => page.settings.pspScale = i + 1
-                        }
-                    }
-                    SettingRow {
                         title: qsTr("PS2 resolution")
                         description: qsTr("How much detail the PS2's 3D is drawn with (the console draws 640×448). Higher needs a stronger graphics card. Applies the next time you start a game.")
                         ComboBox {
@@ -299,54 +282,6 @@ Rectangle {
                             model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792"]
                             currentIndex: scales.indexOf(page.settings.ps2Scale)
                             onActivated: (i) => page.settings.ps2Scale = scales[i]
-                        }
-                    }
-                    SettingRow {
-                        title: qsTr("PSP text and 2D art")
-                        description: qsTr("Menus, text and drawings are small images made for the PSP screen: the resolution above doesn't sharpen them, this does (xBRZ upscaling, uses the processor). Videos are recorded at 480×272 and stay that way.")
-                        ComboBox {
-                            width: 220
-                            background: Rectangle {
-                                implicitHeight: 36
-                                radius: Theme.radiusSmall
-                                color: parent.hovered ? Theme.surfaceHover : Theme.background
-                                border.color: parent.visualFocus ? Theme.accent : Theme.border
-                            }
-                            model: [qsTr("Original"), qsTr("Sharper (2×)"), qsTr("Sharper (3×)"), qsTr("Sharpest (4×)")]
-                            currentIndex: page.settings.pspTextureScale - 1
-                            onActivated: (i) => page.settings.pspTextureScale = i + 1
-                        }
-                    }
-                    SettingRow {
-                        title: qsTr("Round blocky PSP text")
-                        description: qsTr("Where a game draws text or 2D art with blocky pixels, Emuji rounds the staircases into diagonals. It only touches those blocky areas, never 3D or videos, and nothing can bleed in from other letters.")
-                        Switch {
-                            checked: page.settings.pspRoundBlocky
-                            onToggled: page.settings.pspRoundBlocky = checked
-                        }
-                    }
-                    SettingRow {
-                        title: qsTr("Smooth all PSP textures")
-                        description: qsTr("Some menus draw their text in blocks that the option above can't reach (it changes every frame). This smooths them; in games with pixel art it can make the graphics softer.")
-                        Switch {
-                            checked: page.settings.pspSmoothTextures
-                            onToggled: page.settings.pspSmoothTextures = checked
-                        }
-                    }
-                    SettingRow {
-                        title: qsTr("PSP video sharpening")
-                        description: qsTr("PSP videos are recorded at 480×272 and look blurry when enlarged. This filter makes their edges a little crisper without adding halos; it also touches the rest of the picture. Keep it light: strong settings make video blocky.")
-                        ComboBox {
-                            width: 220
-                            background: Rectangle {
-                                implicitHeight: 36
-                                radius: Theme.radiusSmall
-                                color: parent.hovered ? Theme.surfaceHover : Theme.background
-                                border.color: parent.visualFocus ? Theme.accent : Theme.border
-                            }
-                            model: [qsTr("Off", "sharpening"), qsTr("Light", "sharpening"), qsTr("Medium", "sharpening"), qsTr("Strong", "sharpening")]
-                            currentIndex: page.settings.pspSharpen
-                            onActivated: (i) => page.settings.pspSharpen = i
                         }
                     }
                 }
