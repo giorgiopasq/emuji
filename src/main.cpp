@@ -8,6 +8,7 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
+#include <QApplication>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QFont>
@@ -174,7 +175,10 @@ int main(int argc, char *argv[])
         }
     }
 
-    QGuiApplication app(argc, argv);
+    // QApplication, not QGuiApplication: with it the desktop's own dialogs
+    // (KDE's file dialog, through the Plasma integration) replace Qt Quick's
+    // fallback ones, with the desktop's look and multiple selection.
+    QApplication app(argc, argv);
     QGuiApplication::setOrganizationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationName(QStringLiteral("emuji"));
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));

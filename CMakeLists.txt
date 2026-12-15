@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.27.0 LANGUAGES C CXX)
+project(emuji VERSION 0.27.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
 pkg_check_modules(CHDR REQUIRED IMPORTED_TARGET libchdr) # .chd discs (identification only)
 pkg_check_modules(ARCHIVE REQUIRED IMPORTED_TARGET libarchive) # Add games: .zip, .7z, .rar
-find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 LinguistTools Network ShaderTools)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 LinguistTools Network ShaderTools)
 qt_standard_project_setup()
 
 # SDL3 is not packaged on Ubuntu 24.04: by default it is fetched and linked
@@ -110,7 +110,7 @@ qt_add_resources(emuji "emuji_data"
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(emuji PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
+    Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
     PkgConfig::CHDR
     PkgConfig::ARCHIVE

@@ -95,6 +95,11 @@ public:
     QString appVersion() const;
     QString resumeBehavior() const;
     void setResumeBehavior(const QString &behavior);
+    // The application's palette from the theme's colours (Main.qml calls it
+    // whenever they change): every window takes it, dialogs in windows of
+    // their own included, so no text ends up in the desktop's colours on
+    // Emuji's background.
+    Q_INVOKABLE void applyPalette(const QVariantMap &colors);
     QString theme() const;
     void setTheme(const QString &theme);
     bool systemPrefersDark() const { return m_systemDark; }

@@ -164,8 +164,11 @@ Things that work for now but should be looked at again later. Newest first.
   at no cost outside videos. The list doesn't map 1:1 to LRPS2: Final
   Fantasy X is on it and works in hardware, the PAL X-2 isn't and flickers.
 - Add games recognises PS1 and PS2 BIOS files (0.27). PS3 / Vita firmware
-  when those systems come. Outside KDE the Qt 6.4 fallback file dialog
-  picks one file at a time (dropping several files works).
+  when those systems come. Emuji is a QApplication (0.27.1), so on
+  KDE the file dialog is Plasma's own (multiple selection); elsewhere Qt
+  Quick's fallback picks one file at a time (dropping several works). The
+  theme's palette is set for the whole application, so windows of their own
+  never mix Emuji's background with the desktop's text colour.
 - GameCube / Wii discs packed as .chd are recognised and left out of the
   library, since Dolphin can't read that format. Tell the user to convert
   them to .rvz (dolphin-tool) instead of skipping them silently.

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Settings.h"
+#include <QGuiApplication>
+#include <QColor>
+#include <QPalette>
 
 #include <QCoreApplication>
 
@@ -505,6 +508,45 @@ void Settings::setResumeBehavior(const QString &behavior)
         return;
     QSettings().setValue(QStringLiteral("play/resumeBehavior"), v);
     Q_EMIT resumeBehaviorChanged();
+}
+
+} // namespace emuji
+
+namespace emuji {
+
+void Settings::applyPalette(const QVariantMap &c)
+{
+    auto col = [&c](const char *key) { return c.value(QLatin1String(key)).value<QColor>(); };
+    QPalette p;
+    for (const QPalette::ColorGroup g : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        const bool off = g == QPalette::Disabled;
+        auto text = [off](QColor t) {
+            if (off)
+                t.setAlphaF(0.45);
+            return t;
+        };
+        p.setColor(g, QPalette::Window, col("window"));
+        p.setColor(g, QPalette::WindowText, text(col("text")));
+        p.setColor(g, QPalette::Base, col("base"));
+        p.setColor(g, QPalette::AlternateBase, col("alternateBase"));
+        p.setColor(g, QPalette::Text, text(col("text")));
+        p.setColor(g, QPalette::Button, col("base"));
+        p.setColor(g, QPalette::ButtonText, text(col("text")));
+        p.setColor(g, QPalette::BrightText, text(col("text")));
+        p.setColor(g, QPalette::Highlight, col("accent"));
+        p.setColor(g, QPalette::HighlightedText, col("accentText"));
+        p.setColor(g, QPalette::PlaceholderText, col("textDim"));
+        p.setColor(g, QPalette::ToolTipBase, col("base"));
+        p.setColor(g, QPalette::ToolTipText, col("text"));
+        p.setColor(g, QPalette::Light, col("light"));
+        p.setColor(g, QPalette::Midlight, col("midlight"));
+        p.setColor(g, QPalette::Mid, col("border"));
+        p.setColor(g, QPalette::Dark, col("dark"));
+        p.setColor(g, QPalette::Shadow, Qt::black);
+        p.setColor(g, QPalette::Link, col("accent"));
+        p.setColor(g, QPalette::LinkVisited, col("accent"));
+    }
+    QGuiApplication::setPalette(p);
 }
 
 } // namespace emuji

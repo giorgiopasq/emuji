@@ -42,6 +42,17 @@ ApplicationWindow {
     font.weight: baseFont.weight
     font.pointSize: baseFont.pointSize * Theme.textScale
 
+    // The same colours for the whole application, so that windows of their
+    // own (file dialogs and the like) never mix Emuji's background with the
+    // desktop's text colour.
+    readonly property var appColors: ({
+        window: Theme.sidebar, text: Theme.text, textDim: Theme.textDim, base: Theme.surface,
+        alternateBase: Theme.background, accent: Theme.accent, accentText: Theme.accentText,
+        light: Theme.light, midlight: Theme.midlight, border: Theme.border, dark: Theme.darkShade
+    })
+    onAppColorsChanged: root.settings.applyPalette(appColors)
+    Component.onCompleted: root.settings.applyPalette(appColors)
+
     // Palette for every control (menus, dialogs, buttons), from the theme.
     palette.window: Theme.sidebar
     palette.windowText: Theme.text
