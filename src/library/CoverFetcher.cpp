@@ -37,7 +37,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 6; // 3: PlayStation discs by game code; 4: box region by name, links
+constexpr int kMatcherVersion = 7; // 3: PlayStation discs by game code; 4: box region by name, links; 7: USA+Europe dumps get the European box
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -184,6 +184,32 @@ int preference(const QString &name)
     if (name.contains(QLatin1String("(Rev")))
         score += 1; // the first release usually has the art
     return score;
+}
+
+// The regions and languages in a No-Intro name:
+// "Atlantis (USA, Europe)" -> USA, Europe; "(En,Fr,De,Es,It)" -> En, ...
+QStringList nameRegions(const QString &name)
+{
+    static const QRegularExpression re(QStringLiteral(
+        R"(\(([^)]*\b(?:USA|Europe|Italy|Japan|World|France|Germany|Spain|UK|Australia|Korea)\b[^)]*)\))"));
+    const auto m = re.match(name);
+    QStringList out;
+    if (m.hasMatch())
+        for (const QString &r : m.captured(1).split(u','))
+            out << r.trimmed();
+    return out;
+}
+
+QStringList nameLanguages(const QString &name)
+{
+    static const QRegularExpression re(QStringLiteral(R"(\(((?:[A-Z][a-z](?:-[A-Z][a-z])?,)+[A-Z][a-z](?:-[A-Z][a-z])?)\))"));
+    const auto m = re.match(name);
+    return m.hasMatch() ? m.captured(1).split(u',') : QStringList();
+}
+
+bool isOddRelease(const QString &name)
+{
+    return preference(name) >= 100;
 }
 
 // Nintendo 64 dumps come in three byte orders; the database lists the
@@ -335,6 +361,11 @@ CoverFetcher::CoverFetcher(QObject *parent)
         // PlayStation covers and titles were matched by file name only.
         if (cached < 6)
             QDir(coversDir + QStringLiteral("/psx")).removeRecursively();
+        // Cartridges sold as one dump in the USA and Europe now get the
+        // European box: match them again (covers picked by hand live elsewhere).
+        if (cached < 7)
+            for (const char *sys : {"gb", "gbc", "gba", "nes", "snes", "n64", "nds"})
+                QDir(coversDir + u'/' + QLatin1String(sys)).removeRecursively();
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
             versionFile.write(QByteArray::number(kMatcherVersion));
@@ -555,6 +586,27 @@ void CoverFetcher::identify(Job job)
                 std::sort(others.begin(), others.end(),
                           [](const QString &a, const QString &b) { return preference(a) < preference(b); });
                 candidates << others;
+                // One dump sold in the USA and in Europe ("(USA, Europe)"), or a
+                // US dump that speaks Italian: the archive's box under its name
+                // is the American one. Follow the language of the game instead:
+                // an Italian box first, then a European one, then its own.
+                const QStringList regions = nameRegions(exact);
+                if (regions.contains(QStringLiteral("USA"))
+                    && (regions.contains(QStringLiteral("Europe")) || regions.contains(QStringLiteral("Italy"))
+                        || nameLanguages(exact).contains(QStringLiteral("It")))) {
+                    auto rank = [&exact](const QString &name) {
+                        if (name == exact)
+                            return 2;
+                        const QStringList r = nameRegions(name);
+                        if (!isOddRelease(name) && r.contains(QStringLiteral("Italy")))
+                            return 0;
+                        if (!isOddRelease(name) && r.contains(QStringLiteral("Europe")) && !r.contains(QStringLiteral("USA")))
+                            return 1;
+                        return 3;
+                    };
+                    std::stable_sort(candidates.begin(), candidates.end(),
+                                     [&rank](const QString &a, const QString &b) { return rank(a) < rank(b); });
+                }
             }
         }
         // 2. by the game code in the header (GBA, NDS) or on the disc (PSP)
