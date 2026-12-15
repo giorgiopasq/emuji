@@ -15,6 +15,7 @@ Rectangle {
     signal play(string path, bool resume, string gameId)
     signal openSettings()
     signal addGames()
+    signal addBios()
     signal coverError()
 
     color: Theme.background
@@ -322,6 +323,12 @@ Rectangle {
                 Rectangle { width: 12; height: 16; radius: 3; color: "transparent"; border.color: Theme.textDim; border.width: 1.4 }
             }
 
+            PillButton {
+                text: qsTr("+ Add BIOS")
+                onClicked: page.addBios()
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("The console BIOS or system software files you have: Emuji recognises them and puts them where the emulators look")
+            }
             PillButton {
                 highlighted: true
                 text: qsTr("+ Add games")

@@ -15,6 +15,8 @@
 #include <QSet>
 #include <QString>
 
+#include <functional>
+
 class QNetworkAccessManager;
 
 namespace emuji {
@@ -45,6 +47,7 @@ Q_SIGNALS:
 
 private:
     void place(const QString &gamePath, const QByteArray &pack);
+    void download(int attempt, const std::function<void()> &then);
 
     QNetworkAccessManager *m_net = nullptr;
     QSet<QString> m_looked; // games already looked up this session

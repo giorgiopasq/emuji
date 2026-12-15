@@ -7,6 +7,8 @@ Emuji **0.30.4**, public beta, for Linux and Windows.
   copy doesn't have. Emuji now fetches it from Redump's database before the
   game starts and puts it next to the disc: nothing to do. Added by hand,
   a `.sbi` also goes next to its game.
+- **Add BIOS** button in the library, next to Add games: the BIOS or system
+  software files you have go where the emulators look for them.
 
 ### Fixed in 0.30.3
 

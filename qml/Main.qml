@@ -256,6 +256,7 @@ ApplicationWindow {
         onPlay: (path, resume, gameId) => root.play(path, resume, gameId)
         onOpenSettings: root.openSettingsPage()
         onAddGames: root.addGames()
+        onAddBios: root.addBios()
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }
 
@@ -507,6 +508,20 @@ ApplicationWindow {
         fileMode: FileDialog.OpenFiles
         currentFolder: root.importer.downloadsFolder()
         nameFilters: root.importer.nameFilters()
+        onAccepted: root.importer.importFiles(selectedFiles, root.settings.gamesDir)
+    }
+    // BIOS and system software: the same import (it recognises them), with
+    // its own button so nobody has to know that.
+    function addBios() {
+        if (!root.importer.busy)
+            addBiosDialog.open()
+    }
+    FileDialog {
+        id: addBiosDialog
+        title: qsTr("Add BIOS")
+        fileMode: FileDialog.OpenFiles
+        currentFolder: root.importer.downloadsFolder()
+        nameFilters: root.importer.biosNameFilters()
         onAccepted: root.importer.importFiles(selectedFiles, root.settings.gamesDir)
     }
     Shortcut {

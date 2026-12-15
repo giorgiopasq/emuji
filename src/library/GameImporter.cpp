@@ -755,12 +755,17 @@ QUrl GameImporter::downloadsFolder() const
 QStringList GameImporter::nameFilters() const
 {
     QStringList exts{QStringLiteral("*.zip"), QStringLiteral("*.7z"), QStringLiteral("*.rar"), QStringLiteral("*.bin"),
-                     QStringLiteral("*.img"), QStringLiteral("*.pup")};
+                     QStringLiteral("*.img"), QStringLiteral("*.pup"), QStringLiteral("*.sbi")};
     for (const SystemDef &s : SystemCatalog::instance().systems())
         for (const QString &e : s.extensions)
             exts << QStringLiteral("*.") + e;
     exts.removeDuplicates();
     return {tr("Games and archives (%1)").arg(exts.join(u' ')), tr("All files (*)")};
+}
+
+QStringList GameImporter::biosNameFilters() const
+{
+    return {tr("BIOS and system software (%1)").arg(QStringLiteral("*.bin *.rom *.pup *.zip *.7z")), tr("All files (*)")};
 }
 
 QVariantList GameImporter::importNow(const QStringList &paths, const QString &gamesDir,

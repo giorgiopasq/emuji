@@ -248,7 +248,7 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
         }
         if (missing.isEmpty())
             return {};
-        return QCoreApplication::translate("SystemCatalog", "%1 needs the console's system software (%2): download it from the PlayStation website, then add it with Add games")
+        return QCoreApplication::translate("SystemCatalog", "%1 needs the console's system software (%2): download it from the PlayStation website, then add it with Add BIOS")
             .arg(system.name, missing.join(QStringLiteral(", ")));
     }
     const QDir dir(Paths::biosDir(system));
@@ -262,9 +262,9 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
                 return {};
     }
     if (system.biosAnyOf.isEmpty())
-        return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console (%2 MB) with Add games, or copy it into the folder %3")
+        return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console (%2 MB) with Add BIOS, or copy it into the folder %3")
             .arg(system.name).arg(system.biosSize / (1024 * 1024)).arg(dir.absolutePath());
-    return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console with Add games (Emuji recognises it), or copy one of these files (%2) into the folder %3")
+    return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console with Add BIOS (Emuji recognises it), or copy one of these files (%2) into the folder %3")
         .arg(system.name, system.biosAnyOf.join(QStringLiteral(", ")), dir.absolutePath());
 }
 

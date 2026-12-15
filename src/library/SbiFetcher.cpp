@@ -22,8 +22,10 @@ namespace emuji {
 
 namespace {
 
-// Redump's pack of every PlayStation .sbi (a zip).
-const char *kPackUrl = "http://redump.org/sbi/psx/";
+// Redump's pack of every PlayStation .sbi (a zip); Redump is slow at
+// times, so a generous timeout, and plain http if https fails.
+const char *const kPackUrls[] = {"https://redump.org/sbi/psx/", "http://redump.org/sbi/psx/"};
+constexpr int kTimeoutMs = 120000;
 constexpr qint64 kMaxPack = 32 * 1024 * 1024;
 constexpr int kRefreshDays = 30; // new LibCrypt dumps are rare
 
@@ -151,14 +153,20 @@ void SbiFetcher::lookup(const QString &gamePath, const QString &context)
         fromCache();
         return;
     }
-    QNetworkRequest request{QUrl(QString::fromLatin1(kPackUrl))};
-    request.setTransferTimeout(30000);
+    download(0, fromCache);
+}
+
+void SbiFetcher::download(int attempt, const std::function<void()> &then)
+{
+    QNetworkRequest request{QUrl(QString::fromLatin1(kPackUrls[attempt]))};
+    request.setTransferTimeout(kTimeoutMs);
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Emuji/" EMUJI_VERSION));
     QNetworkReply *reply = m_net->get(request);
     connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
         if (got > kMaxPack)
             reply->abort();
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, fromCache] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, attempt, then] {
         reply->deleteLater();
         const QByteArray pack = reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
         if (pack.startsWith("PK")) {
@@ -166,11 +174,19 @@ void SbiFetcher::lookup(const QString &gamePath, const QString &context)
             QSaveFile out(packPath());
             if (out.open(QIODevice::WriteOnly) && out.write(pack) == pack.size())
                 out.commit();
+            qCInfo(lcSbi) << "Pacchetto SBI scaricato da" << reply->url().toString() << pack.size() << "byte";
         } else {
+            qCWarning(lcSbi) << "Pacchetto SBI non scaricato da" << reply->url().toString() << ":"
+                             << reply->errorString() << "HTTP"
+                             << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                             << pack.left(60);
+            if (attempt + 1 < int(std::size(kPackUrls))) {
+                download(attempt + 1, then);
+                return;
+            }
             // Offline, or Redump unreachable: an older pack still serves.
-            qCWarning(lcSbi) << "Pacchetto SBI non scaricato:" << reply->errorString();
         }
-        fromCache();
+        then();
     });
 }
 

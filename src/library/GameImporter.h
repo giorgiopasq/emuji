@@ -32,6 +32,7 @@ public:
     Q_INVOKABLE QUrl downloadsFolder() const;
     // The name filters for the file dialog: games and archives.
     Q_INVOKABLE QStringList nameFilters() const;
+    Q_INVOKABLE QStringList biosNameFilters() const;
     // Imports the files (and folders) into gamesDir, in the background; ends
     // with finished(results): one entry per game or file left out, with
     // "name", "system", "status" (added, exists, unknown, error) and "detail".
