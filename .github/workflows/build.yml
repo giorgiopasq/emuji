@@ -155,21 +155,10 @@ jobs:
           }
           # Known not to load on Windows yet (being fixed in emuji-cores): reported,
           # not blocking the others.
-          $known = @("n64")
+          $known = @()
           $known | Where-Object { $failed -contains $_ } | ForEach-Object { "::warning::$_ does not load on Windows yet" }
           $failed = $failed | Where-Object { $known -notcontains $_ }
           if ($failed.Count) { throw "emulators that don't work: $($failed -join ', ')" }
-
-      # Where a known-failing emulator crashes (temporary, for fixing it).
-      - name: Backtrace of N64
-        continue-on-error: true
-        run: |
-          pacman -S --noconfirm --needed mingw-w64-ucrt-x86_64-gdb >/dev/null
-          exe=$(cygpath -u "$RUNNER_TEMP")/unpacked/$DIST/emuji.exe
-          gdb -batch -ex "set pagination off" -ex run -ex "bt 25" -ex "info registers rdx rcx r8" \
-            --args "$exe" --fetch-core n64 2>&1 | grep -v "^\[New Thread\|^\[Thread\|exited with code" | tail -45
-          echo "mupen64plus_next_libretro.dll is loaded at:"
-          gdb -batch -ex run -ex "info sharedlibrary mupen" --args "$exe" --fetch-core n64 2>&1 | grep -i mupen
 
       - uses: actions/upload-artifact@v4
         with:

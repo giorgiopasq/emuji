@@ -5,8 +5,6 @@ Emuji **0.30.2**, public beta, for Linux and Windows.
 - **Windows**: every emulator was refused as "damaged" after downloading
   (the check expected a Linux library). Each emulator is now downloaded and
   loaded on Windows by the automatic checks before a release.
-- Known issue: **Nintendo 64 doesn't start on Windows yet**; a fix is coming
-  as an emulator update, with no new Emuji needed.
 
 ### Fixed in 0.30.1
 
