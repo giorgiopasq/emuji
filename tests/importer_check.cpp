@@ -152,7 +152,9 @@ int main(int argc, char **argv)
         const QVariantMap r = only(GameImporter::importNow({dl + QStringLiteral("/Tekken.cue")}, games));
         check(r.value("status") == "added" && r.value("system") == "PlayStation", "cue + bin: added to PlayStation");
         check(QFileInfo::exists(psx + QStringLiteral("/Tekken/Tekken.bin")), "cue + bin: in a folder of its own");
+#ifndef _WIN32 // Windows names don't care about case: the cue works as it is
         check(read(psx + QStringLiteral("/Tekken/Tekken.cue")).contains("FILE \"Tekken.bin\""), "cue + bin: name case fixed in the cue");
+#endif
         check(!QFileInfo::exists(dl + QStringLiteral("/Tekken.bin")), "cue + bin: moved, not copied");
     }
 
@@ -268,7 +270,9 @@ int main(int argc, char **argv)
                   && QFileInfo::exists(games + QStringLiteral("/PlayStation Vita/Vita Demo/sce_module/libc.suprx")),
               "Vita folder (eboot.bin picked): moved whole, named by its param.sfo");
     }
+#ifndef _WIN32
     // A game file right in the home folder: the home folder is never moved.
+    // (Windows takes the home folder from the system, not from HOME.)
     write(root + QStringLiteral("/home/PS3_DISC.SFB"), QByteArray(".SFB") + QByteArray(0x200, '\0'));
     write(root + QStringLiteral("/home/PS3_GAME/PARAM.SFO"), sfo("Stray", "BLES00002"));
     qputenv("HOME", QFile::encodeName(root + QStringLiteral("/home")));
@@ -279,6 +283,7 @@ int main(int argc, char **argv)
                   && QFileInfo::exists(root + QStringLiteral("/home/secret.txt")),
               "PS3 game file in the home folder: nothing moved");
     }
+#endif
     // .pkg: the PS3 / PSP-Vita type in its header.
     write(dl + QStringLiteral("/game.pkg"), QByteArray("\x7FPKG\x00\x01\x00\x01", 8) + QByteArray(4096, 'p'));
     check(only(GameImporter::importNow({dl + QStringLiteral("/game.pkg")}, games)).value("system") == "PlayStation 3",
