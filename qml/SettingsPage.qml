@@ -369,7 +369,7 @@ Rectangle {
                 ColumnLayout {
                     spacing: 10
                     SettingRow {
-                        title: "Emuji " + page.settings.appVersion
+                        title: "Emuji " + page.settings.appVersion + " " + qsTr("beta")
                         description: qsTr("Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.")
                         PillButton {
                             text: qsTr("Source code")
@@ -377,8 +377,24 @@ Rectangle {
                         }
                     }
                     SettingRow {
+                        title: qsTr("Report a problem")
+                        description: qsTr("Emuji is in beta: telling us about a game that won't start, a crash or a wrong picture on your computer helps make it better for everyone.")
+                        PillButton {
+                            text: qsTr("Report")
+                            onClicked: Qt.openUrlExternally("https://github.com/giorgiopasq/emuji/issues/new/choose")
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Support Emuji")
+                        description: qsTr("Emuji is free, with no ads and no tracking. If you'd like to support its development, you can donate through Liberapay.")
+                        PillButton {
+                            text: qsTr("Donate")
+                            onClicked: Qt.openUrlExternally("https://liberapay.com/giorgiopasq")
+                        }
+                    }
+                    SettingRow {
                         title: qsTr("Emulators")
-                        description: qsTr("Emuji runs libretro emulators and downloads the ones it needs from the libretro project, together with their support files.")
+                        description: qsTr("Emuji runs libretro emulators, built from their published source code by the emuji-cores project, and downloads the ones it needs together with their support files.")
                     }
                 }
             }

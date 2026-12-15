@@ -115,10 +115,30 @@ Rectangle {
             width: 64
             height: 64
         }
+        // Public beta: said where everyone sees it.
+        Rectangle {
+            id: betaBadge
+            anchors.top: sidebarLogo.bottom
+            anchors.topMargin: 6
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: betaText.implicitWidth + 14
+            height: betaText.implicitHeight + 4
+            radius: height / 2
+            color: Theme.accent
+            Label {
+                id: betaText
+                anchors.centerIn: parent
+                text: qsTr("BETA")
+                color: Theme.accentText
+                font.pixelSize: Theme.px(10)
+                font.weight: Font.Bold
+                font.letterSpacing: 1
+            }
+        }
 
         ListView {
             id: systemList
-            anchors.top: sidebarLogo.bottom
+            anchors.top: betaBadge.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right

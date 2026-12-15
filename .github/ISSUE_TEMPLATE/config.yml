@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ideas and questions
+    url: https://github.com/giorgiopasq/emuji/discussions
+    about: Suggestions, questions and everything that isn't a bug.

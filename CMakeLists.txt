@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.27.2 LANGUAGES C CXX)
+project(emuji VERSION 0.28.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -185,3 +185,13 @@ add_executable(import_test EXCLUDE_FROM_ALL tests/import_test.cpp
 target_include_directories(import_test PRIVATE src)
 target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR PkgConfig::ARCHIVE)
 qt_add_resources(import_test "import_test_data" PREFIX /emuji FILES data/systems.json)
+
+# importer_check: automatic checks of "Add games" (ctest, CI).
+add_executable(importer_check EXCLUDE_FROM_ALL tests/importer_check.cpp
+    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+target_include_directories(importer_check PRIVATE src)
+target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB PkgConfig::CHDR PkgConfig::ARCHIVE)
+qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/systems.json)
+
+enable_testing()
+add_test(NAME importer COMMAND importer_check)
