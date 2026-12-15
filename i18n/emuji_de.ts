@@ -295,13 +295,13 @@
     </message>
     <message>
         <location filename="../qml/Main.qml" line="534"/>
-        <source>Games added: %1</source>
-        <translation>Hinzugefügte Spiele: %1</translation>
+        <source>Added: %1</source>
+        <translation>Hinzugefügt: %1</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="534"/>
-        <source>No games added</source>
-        <translation>Keine Spiele hinzugefügt</translation>
+        <source>Nothing added</source>
+        <translation>Nichts hinzugefügt</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="543"/>
@@ -309,37 +309,47 @@
         <translation>In deiner Auswahl ist nichts hinzuzufügen.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="568"/>
+        <location filename="../qml/Main.qml" line="569"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · in Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="569"/>
+        <location filename="../qml/Main.qml" line="570"/>
+        <source>%1 BIOS · in %2</source>
+        <translation>%1-BIOS · in %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="571"/>
+        <source>This BIOS is already there</source>
+        <translation>Dieses BIOS ist schon da</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="572"/>
         <source>Already in your library</source>
         <translation>Schon in deiner Bibliothek</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="570"/>
+        <location filename="../qml/Main.qml" line="573"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>Kein Spiel, das Emuji kennt: bleibt, wo es war</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="571"/>
+        <location filename="../qml/Main.qml" line="574"/>
         <source>Could not be added: %1</source>
         <translation>Konnte nicht hinzugefügt werden: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="597"/>
+        <location filename="../qml/Main.qml" line="600"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Emulator für %1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="610"/>
+        <location filename="../qml/Main.qml" line="613"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Nur beim ersten Mal: Das Spiel startet, sobald alles bereit ist.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="614"/>
+        <location filename="../qml/Main.qml" line="617"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -1005,13 +1015,13 @@
     <name>SystemCatalog</name>
     <message>
         <location filename="../src/core/SystemCatalog.cpp" line="178"/>
-        <source>%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3</source>
-        <translation>%1 braucht das BIOS der Konsole. Kopiere das von deiner Konsole ausgelesene BIOS (eine %2-MB-Datei) in den Ordner %3</translation>
+        <source>%1 needs the console BIOS: add the file dumped from your console (%2 MB) with Add games, or copy it into the folder %3</source>
+        <translation>%1 braucht das BIOS der Konsole: Füge die aus deiner Konsole ausgelesene Datei (%2 MB) mit „Spiele hinzufügen“ hinzu oder kopiere sie in den Ordner %3</translation>
     </message>
     <message>
         <location filename="../src/core/SystemCatalog.cpp" line="180"/>
-        <source>%1 needs the console BIOS. Copy one of these files (%2) into the folder %3</source>
-        <translation>%1 benötigt das BIOS der Konsole. Kopiere eine dieser Dateien (%2) in den Ordner %3</translation>
+        <source>%1 needs the console BIOS: add the file dumped from your console with Add games (Emuji recognises it), or copy one of these files (%2) into the folder %3</source>
+        <translation>%1 braucht das BIOS der Konsole: Füge die aus deiner Konsole ausgelesene Datei mit „Spiele hinzufügen“ hinzu (Emuji erkennt sie) oder kopiere eine dieser Dateien (%2) in den Ordner %3</translation>
     </message>
 </context>
 <context>
@@ -1110,23 +1120,23 @@
 <context>
     <name>emuji::GameImporter</name>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="470"/>
+        <location filename="../src/library/GameImporter.cpp" line="561"/>
         <source>Games and archives (%1)</source>
         <translation>Spiele und Archive (%1)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="470"/>
+        <location filename="../src/library/GameImporter.cpp" line="561"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="484"/>
+        <location filename="../src/library/GameImporter.cpp" line="575"/>
         <source>Unpacking %1…</source>
         <translation>%1 wird entpackt…</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="504"/>
-        <location filename="../src/library/GameImporter.cpp" line="547"/>
+        <location filename="../src/library/GameImporter.cpp" line="607"/>
+        <location filename="../src/library/GameImporter.cpp" line="661"/>
         <source>Adding %1…</source>
         <translation>%1 wird hinzugefügt…</translation>
     </message>

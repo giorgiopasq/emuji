@@ -312,9 +312,17 @@ and Emuji does the rest:
 - The system is recognised from the content, as in the library scan, and
   each game goes to `Games/<system name>/`; a game of several files (a `.cue`
   and its `.bin`, several discs, a PSP folder) gets a folder of its own.
-- A `.bin` without its `.cue` gets one: one data track, or a data track and
+- A `.bin` without its `.cue` gets one, if it is really a disc (recognised,
+  or "PLAYSTATION" in its volume descriptor for early discs without
+  SYSTEM.CNF): one data track, or a data track and
   audio tracks for `(Track 01)`, `(Track 02)`... files, laid out as Redump's.
   A `.cue` written on Windows with names in another case is corrected.
+- A console BIOS among them goes to `Bios/<system>`: a PlayStation BIOS (512
+  KB, "Sony Computer Entertainment", named scph5501 / 5502 / 5500 by the
+  region letter of its version string, unless it already has one of the
+  expected names) or a PS2 BIOS (4 MB, its RESET / ROMDIR module table, with
+  the .nvm / .mec files of the same name). Recognised by content, since
+  downloads are often renamed; the emulators match a BIOS by content too.
 - Loose files are moved, not copied: no second copy left in Downloads.
 - What isn't a game Emuji knows stays where it was; a game already in the
   library is left alone. A summary lists what happened.
@@ -369,7 +377,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.26.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.27.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

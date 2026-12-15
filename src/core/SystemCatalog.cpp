@@ -175,9 +175,9 @@ QString SystemCatalog::biosProblem(const SystemDef &system)
                 return {};
     }
     if (system.biosAnyOf.isEmpty())
-        return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS. Copy the BIOS dumped from your console (a %2 MB file) into the folder %3")
+        return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console (%2 MB) with Add games, or copy it into the folder %3")
             .arg(system.name).arg(system.biosSize / (1024 * 1024)).arg(dir.absolutePath());
-    return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS. Copy one of these files (%2) into the folder %3")
+    return QCoreApplication::translate("SystemCatalog", "%1 needs the console BIOS: add the file dumped from your console with Add games (Emuji recognises it), or copy one of these files (%2) into the folder %3")
         .arg(system.name, system.biosAnyOf.join(QStringLiteral(", ")), dir.absolutePath());
 }
 

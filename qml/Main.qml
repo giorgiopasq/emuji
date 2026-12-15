@@ -526,12 +526,12 @@ ApplicationWindow {
     Dialog {
         id: importResults
         property var results: []
-        readonly property var added: results.filter(r => r.status === "added")
-        readonly property var others: results.filter(r => r.status !== "added")
+        readonly property var added: results.filter(r => r.status === "added" || r.status === "bios")
+        readonly property var others: results.filter(r => r.status !== "added" && r.status !== "bios")
         anchors.centerIn: parent
         width: Math.min(root.width - 80, 560)
         modal: true
-        title: added.length > 0 ? qsTr("Games added: %1").arg(added.length) : qsTr("No games added")
+        title: added.length > 0 ? qsTr("Added: %1").arg(added.length) : qsTr("Nothing added")
         standardButtons: Dialog.Ok
         background: Rectangle { color: Theme.surface; radius: Theme.radius; border.color: Theme.border }
         contentItem: ColumnLayout {
@@ -552,8 +552,9 @@ ApplicationWindow {
                     width: ListView.view.width
                     spacing: 10
                     Label {
-                        text: modelData.status === "added" ? "✓" : modelData.status === "exists" ? "=" : "✕"
-                        color: modelData.status === "added" ? Theme.accent : Theme.textDim
+                        readonly property bool ok: modelData.status === "added" || modelData.status === "bios"
+                        text: ok ? "✓" : (modelData.status === "exists" || modelData.status === "biosExists") ? "=" : "✕"
+                        color: ok ? Theme.accent : Theme.textDim
                         font.weight: Font.Bold
                         Layout.preferredWidth: 16
                     }
@@ -566,6 +567,8 @@ ApplicationWindow {
                             elide: Text.ElideRight
                             color: Theme.textDim
                             text: modelData.status === "added" ? qsTr("%1 · in Games/%2").arg(modelData.system).arg(modelData.detail)
+                                : modelData.status === "bios" ? qsTr("%1 BIOS · in %2").arg(modelData.system).arg(modelData.detail)
+                                : modelData.status === "biosExists" ? qsTr("This BIOS is already there")
                                 : modelData.status === "exists" ? qsTr("Already in your library")
                                 : modelData.status === "unknown" ? qsTr("Not a game Emuji knows: left where it was")
                                 : qsTr("Could not be added: %1").arg(modelData.detail)

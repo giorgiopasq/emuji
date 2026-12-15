@@ -163,8 +163,8 @@ Things that work for now but should be looked at again later. Newest first.
   IPU (BDEC/IDEC activity per vsync) and a reopen on the GS thread. Restoring the switch in our LRPS2 build would cover the whole list
   at no cost outside videos. The list doesn't map 1:1 to LRPS2: Final
   Fantasy X is on it and works in hardware, the PAL X-2 isn't and flickers.
-- Add games: recognise BIOS files too (scph1001.bin, a 4 MB PS2 BIOS) and
-  put them in Bios/<system>. Outside KDE the Qt 6.4 fallback file dialog
+- Add games recognises PS1 and PS2 BIOS files (0.27). PS3 / Vita firmware
+  when those systems come. Outside KDE the Qt 6.4 fallback file dialog
   picks one file at a time (dropping several files works).
 - GameCube / Wii discs packed as .chd are recognised and left out of the
   library, since Dolphin can't read that format. Tell the user to convert

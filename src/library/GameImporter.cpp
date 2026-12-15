@@ -19,8 +19,10 @@
 #include <archive.h>
 #include <archive_entry.h>
 
+#include <algorithm>
 #include <thread>
 
+#include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
 
 Q_LOGGING_CATEGORY(lcImport, "emuji.import", QtInfoMsg)
@@ -344,7 +346,25 @@ const SystemDef *systemOf(const Unit &u)
     if (!f.open(QIODevice::WriteOnly) || f.write(text.toUtf8()) < 0)
         return nullptr;
     f.close();
-    return SystemCatalog::instance().forFile(cue);
+    // Only a disc recognised for what it is: the library's fallback (an
+    // unknown .cue is a PlayStation disc) is for cue sheets the user has;
+    // this one is ours, and any .bin of the right size would pass.
+    if (const QString id = disc::detectSystem(cue); !id.isEmpty()) {
+        const SystemDef *sys = SystemCatalog::instance().byId(id);
+        return sys && sys->extensions.contains(QStringLiteral("cue")) ? sys : nullptr;
+    }
+    // Early PlayStation discs have no SYSTEM.CNF (they boot PSX.EXE), but
+    // every one says "PLAYSTATION" in its volume descriptor (sector 16).
+    QFile bin(u.files.first());
+    const QString type = binTrackType(u.files.first());
+    const qint64 sector = type.endsWith(u"2048") ? 2048 : 2352;
+    const qint64 data = type == u"MODE1/2048" ? 0 : type == u"MODE1/2352" ? 16 : 24;
+    if (bin.open(QIODevice::ReadOnly) && bin.seek(16 * sector + data)) {
+        const QByteArray pvd = bin.read(40);
+        if (pvd.mid(1, 5) == "CD001" && pvd.mid(8, 11) == "PLAYSTATION")
+            return SystemCatalog::instance().byId(QStringLiteral("psx"));
+    }
+    return nullptr;
 }
 
 bool moveFile(const QString &from, const QString &to)
@@ -444,6 +464,77 @@ bool isClutter(const QString &path)
     return clutter.contains(QFileInfo(path).suffix().toLower());
 }
 
+// --- BIOS -----------------------------------------------------------------
+// A console BIOS among the downloads goes to Bios/<folder>, under the name
+// the system expects. Recognised by content, since downloads are often
+// renamed: the emulators match a BIOS by its contents anyway.
+struct Bios {
+    QString systemId;   // "psx", "ps2"
+    QString name;       // file name to give it
+    QStringList extra;  // files that go with it (PS2: .nvm, .mec...)
+};
+
+Bios biosOf(const QString &path)
+{
+    const QFileInfo fi(path);
+    const qint64 size = fi.size();
+    if (size != 512 * 1024 && size != 4 * 1024 * 1024)
+        return {};
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray data = f.readAll();
+    const SystemDef *ps1 = SystemCatalog::instance().byId(QStringLiteral("psx"));
+    // PS1: 512 KB; the PS3's ps1_rom.bin is a 4 MB one, known by its name.
+    const bool ps1Name = ps1 && std::any_of(ps1->biosAnyOf.begin(), ps1->biosAnyOf.end(), [&](const QString &n) {
+        return n.compare(fi.fileName(), Qt::CaseInsensitive) == 0;
+    });
+    if ((size == 512 * 1024 || ps1Name) && data.contains("Sony Computer Entertainment")) {
+        if (ps1Name)
+            return {QStringLiteral("psx"), fi.fileName().toLower(), {}};
+        // "System ROM Version 4.1 12/16/97 E": A America, E Europe, J Japan.
+        static const QRegularExpression version(QStringLiteral(R"(System ROM Version [0-9.]+ [0-9/]+ ([AEJ]))"));
+        const auto m = version.match(QString::fromLatin1(data));
+        const QChar region = m.hasMatch() ? m.captured(1).at(0) : QChar(u'A');
+        const QString name = region == u'E' ? QStringLiteral("scph5502.bin")
+                           : region == u'J' ? QStringLiteral("scph5500.bin") : QStringLiteral("scph5501.bin");
+        return {QStringLiteral("psx"), name, {}};
+    }
+    // PS2: 4 MB, the module table ("RESET", "ROMDIR") near the start.
+    if (size == 4 * 1024 * 1024 && data.left(0x10000).contains("RESET") && data.left(0x10000).contains("ROMDIR")) {
+        Bios b{QStringLiteral("ps2"), fi.fileName(), {}};
+        const QString base = fi.absolutePath() + u'/' + fi.completeBaseName();
+        for (const char *ext : {".nvm", ".mec", ".rom1", ".rom2", ".erom", ".NVM", ".MEC", ".ROM1", ".ROM2", ".EROM"})
+            if (QFileInfo::exists(base + QLatin1String(ext)))
+                b.extra << base + QLatin1String(ext);
+        return b;
+    }
+    return {};
+}
+
+
+QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDir)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(b.systemId);
+    if (!sys || sys->biosFolder.isEmpty())
+        return result(QFileInfo(path).fileName(), {}, QStringLiteral("unknown"));
+    // Bios/ beside Games/, as the Emuji folder is laid out.
+    const QString dir = QDir::cleanPath(QDir(gamesDir).absoluteFilePath(QStringLiteral("../Bios/")) + u'/' + sys->biosFolder);
+    const QString shown = QStringLiteral("Bios/") + sys->biosFolder;
+    const QString target = QDir(dir).filePath(b.name);
+    if (QFileInfo::exists(target))
+        return result(b.name, sys->name, QStringLiteral("biosExists"), shown);
+    if (!QDir().mkpath(dir) || !moveFile(path, target))
+        return result(b.name, sys->name, QStringLiteral("error"), shown);
+    for (const QString &e : b.extra) {
+        const QString t = QDir(dir).filePath(QFileInfo(e).fileName());
+        if (!QFileInfo::exists(t))
+            moveFile(e, t);
+    }
+    qCInfo(lcImport) << "BIOS" << sys->id << "->" << target;
+    return result(b.name, sys->name, QStringLiteral("bios"), shown);
+}
+
 } // namespace
 
 GameImporter::GameImporter(QObject *parent)
@@ -493,11 +584,23 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             }
             int added = 0;
             QVariantList unknown;
-            for (const Unit &u : unitsOf(filesBelow(tmp.path()), true)) {
+            QStringList inside = filesBelow(tmp.path());
+            for (const QString &f : QStringList(inside)) {
+                const Bios b = biosOf(f);
+                if (b.systemId.isEmpty())
+                    continue;
+                const QVariantMap r = placeBios(b, f, gamesDir);
+                added += r.value(QStringLiteral("status")) == QStringLiteral("bios");
+                results << r;
+                inside.removeAll(f);
+                for (const QString &e : b.extra)
+                    inside.removeAll(e);
+            }
+            for (const Unit &u : unitsOf(inside, true)) {
                 const SystemDef *sys = systemOf(u);
                 if (!sys) {
                     if (!isClutter(u.main))
-                        unknown << result(QFileInfo(u.main).fileName(), {}, QStringLiteral("unknown"));
+                        unknown << result(QFileInfo(u.main.isEmpty() ? u.files.value(0) : u.main).fileName(), {}, QStringLiteral("unknown"));
                     continue;
                 }
                 if (progress)
@@ -516,7 +619,18 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             }
             continue;
         }
-        const QStringList files = fi.isDir() ? filesBelow(input) : QStringList{QDir::cleanPath(fi.absoluteFilePath())};
+        QStringList files = fi.isDir() ? filesBelow(input) : QStringList{QDir::cleanPath(fi.absoluteFilePath())};
+        for (const QString &f : QStringList(files)) {
+            const Bios b = biosOf(f);
+            if (b.systemId.isEmpty())
+                continue;
+            results << placeBios(b, f, gamesDir);
+            files.removeAll(f);
+            for (const QString &e : b.extra)
+                files.removeAll(e);
+        }
+        if (files.isEmpty())
+            continue;
         // A .cue picked alone takes its .bin files along; a .bin picked alone
         // finds its cue (or the other tracks) beside it.
         QStringList set = files;
@@ -540,7 +654,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
         for (const Unit &u : unitsOf(set, false)) {
             const SystemDef *sys = systemOf(u);
             if (!sys) {
-                results << result(QFileInfo(u.main).fileName(), {}, QStringLiteral("unknown"));
+                results << result(QFileInfo(u.main.isEmpty() ? u.files.value(0) : u.main).fileName(), {}, QStringLiteral("unknown"));
                 continue;
             }
             if (progress)
