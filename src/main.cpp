@@ -251,12 +251,6 @@ int main(int argc, char *argv[])
     applyKeyMaps();
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
     emulator.setLanguage(settings.language());
-    // PS2: read when the game starts (LRPS2 doesn't change it while running).
-    auto applyPs2Scale = [&] {
-        emulator.setOption(QStringLiteral("pcsx2_upscale_multiplier"), Settings::ps2ResolutionValue(settings.ps2Scale()));
-    };
-    applyPs2Scale();
-    QObject::connect(&settings, &Settings::ps2ScaleChanged, &emulator, applyPs2Scale);
     // Testing only, no menu: emuji --option "pcsx2_deinterlace_mode=Blend TFF"
     // wins over the catalog and the settings for this run.
     for (const QString &kv : parser.values(coreOption)) {
@@ -297,8 +291,6 @@ int main(int argc, char *argv[])
     // Alt on its own opens the menu bar (KDE behaviour).
     AltTapFilter altTap;
     app.installEventFilter(&altTap);
-    QObject::connect(&altTap, &AltTapFilter::tapped, engine.rootObjects().first(),
-                     [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "openMenuBar"); });
     QObject::connect(&altTap, &AltTapFilter::toggleFullScreen, engine.rootObjects().first(),
                      [&engine] { QMetaObject::invokeMethod(engine.rootObjects().first(), "toggleFullScreen"); });
     QObject::connect(&altTap, &AltTapFilter::escapePressed, engine.rootObjects().first(),

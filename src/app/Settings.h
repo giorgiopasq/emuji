@@ -34,8 +34,6 @@ class Settings : public QObject {
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
-    // PS2 internal resolution multiplier: 1, 2 (default) or 4.
-    Q_PROPERTY(int ps2Scale READ ps2Scale WRITE setPs2Scale NOTIFY ps2ScaleChanged)
     // Opening a game that has a resume point: "ask" (default), "always"
     // resume, "never" (start from the beginning).
     Q_PROPERTY(QString resumeBehavior READ resumeBehavior WRITE setResumeBehavior NOTIFY resumeBehaviorChanged)
@@ -72,9 +70,6 @@ public:
     void setIntegerScaling(bool on);
     bool autoCovers() const;
     int coverSize() const;
-    int ps2Scale() const;
-    void setPs2Scale(int scale);
-    static QString ps2ResolutionValue(int scale); // LRPS2's option value
     QString appVersion() const;
     QString resumeBehavior() const;
     void setResumeBehavior(const QString &behavior);
@@ -121,7 +116,6 @@ Q_SIGNALS:
     void videoChanged();
     void autoCoversChanged();
     void coverSizeChanged();
-    void ps2ScaleChanged();
     void resumeBehaviorChanged();
     void themeChanged();
     void keyBindingsChanged();

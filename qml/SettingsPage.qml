@@ -267,23 +267,6 @@ Rectangle {
                             onToggled: page.settings.integerScaling = checked
                         }
                     }
-                    SettingRow {
-                        title: qsTr("PS2 resolution")
-                        description: qsTr("How much detail the PS2's 3D is drawn with (the console draws 640×448). Higher needs a stronger graphics card. Applies the next time you start a game.")
-                        ComboBox {
-                            width: 220
-                            background: Rectangle {
-                                implicitHeight: 36
-                                radius: Theme.radiusSmall
-                                color: parent.hovered ? Theme.surfaceHover : Theme.background
-                                border.color: parent.visualFocus ? Theme.accent : Theme.border
-                            }
-                            readonly property var scales: [1, 2, 4]
-                            model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792"]
-                            currentIndex: scales.indexOf(page.settings.ps2Scale)
-                            onActivated: (i) => page.settings.ps2Scale = scales[i]
-                        }
-                    }
                 }
 
                 // --- Controls ----------------------------------------------
@@ -293,6 +276,41 @@ Rectangle {
                         title: qsTr("Keyboard")
                         description: qsTr("Keys for Nintendo and PlayStation systems, and for fast forward.")
                         PillButton { text: qsTr("Change keys…"); onClicked: page.openControls() }
+                    }
+                    SettingRow {
+                        title: qsTr("Shortcuts")
+                        description: qsTr("Emuji has no menus: these keys do the rest. In a game, Esc or the PS / Xbox / Home button also opens the pause menu with the same actions.")
+                        ColumnLayout {
+                            spacing: 4
+                            Repeater {
+                                model: [
+                                    ["Esc", qsTr("Pause and resume (hold: leave full screen)")],
+                                    [qsTr("Space (hold)"), qsTr("Fast forward")],
+                                    ["Ctrl+S", qsTr("Quick save")],
+                                    ["Ctrl+L", qsTr("Load quick save")],
+                                    ["Ctrl+Shift+S", qsTr("Saves")],
+                                    ["Ctrl+R", qsTr("Restart game")],
+                                    ["Ctrl+D", qsTr("Next disc")],
+                                    ["Ctrl+W", qsTr("Close game")],
+                                    ["F11", qsTr("Full screen")],
+                                    ["Ctrl+,", qsTr("Settings")],
+                                    ["Ctrl+Q", qsTr("Quit Emuji")]
+                                ]
+                                delegate: RowLayout {
+                                    required property var modelData
+                                    spacing: 12
+                                    Label {
+                                        Layout.preferredWidth: 110
+                                        text: modelData[0]
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Label {
+                                        text: modelData[1]
+                                        color: Theme.textDim
+                                    }
+                                }
+                            }
+                        }
                     }
                     SettingRow {
                         title: qsTr("Controllers")

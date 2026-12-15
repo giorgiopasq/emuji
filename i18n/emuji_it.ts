@@ -187,17 +187,17 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="91"/>
+        <location filename="../qml/Main.qml" line="86"/>
         <source>Hold Esc for 2 seconds to leave full screen</source>
         <translation>Tieni premuto Esc per 2 secondi per uscire dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="134"/>
+        <location filename="../qml/Main.qml" line="129"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>I file del gioco sono cambiati: riparte dall&apos;inizio</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="160"/>
+        <location filename="../qml/Main.qml" line="155"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n gioco rinominato riconosciuto: salvataggi aggiornati</numerusform>
@@ -205,246 +205,72 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="225"/>
+        <location filename="../qml/Main.qml" line="220"/>
         <source>This image cannot be used as a cover</source>
         <translation>Questa immagine non può essere usata come copertina</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="383"/>
-        <location filename="../qml/Main.qml" line="443"/>
-        <location filename="../qml/Main.qml" line="491"/>
+        <location filename="../qml/Main.qml" line="362"/>
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="384"/>
-        <location filename="../qml/Main.qml" line="447"/>
-        <location filename="../qml/Main.qml" line="495"/>
+        <location filename="../qml/Main.qml" line="363"/>
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="385"/>
-        <location filename="../qml/Main.qml" line="448"/>
-        <location filename="../qml/Main.qml" line="496"/>
+        <location filename="../qml/Main.qml" line="364"/>
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="386"/>
-        <location filename="../qml/Main.qml" line="449"/>
-        <location filename="../qml/Main.qml" line="497"/>
+        <location filename="../qml/Main.qml" line="365"/>
         <source>Saves…</source>
         <translation>Salvataggi…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="387"/>
-        <location filename="../qml/Main.qml" line="450"/>
-        <location filename="../qml/Main.qml" line="498"/>
+        <location filename="../qml/Main.qml" line="370"/>
+        <source>Change disc</source>
+        <translation>Cambia disco</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="374"/>
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="388"/>
-        <location filename="../qml/Main.qml" line="453"/>
+        <location filename="../qml/Main.qml" line="375"/>
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="388"/>
-        <location filename="../qml/Main.qml" line="453"/>
-        <location filename="../qml/Main.qml" line="508"/>
+        <location filename="../qml/Main.qml" line="375"/>
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="389"/>
-        <location filename="../qml/Main.qml" line="471"/>
-        <location filename="../qml/Main.qml" line="500"/>
+        <location filename="../qml/Main.qml" line="376"/>
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="398"/>
+        <location filename="../qml/Main.qml" line="385"/>
         <source>Disc</source>
         <translation>Disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="443"/>
-        <location filename="../qml/Main.qml" line="491"/>
-        <source>Pause</source>
-        <translation>Pausa</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="457"/>
-        <location filename="../qml/Main.qml" line="510"/>
-        <source>Integer scaling</source>
-        <translation>Scala intera</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="463"/>
-        <location filename="../qml/Main.qml" line="516"/>
-        <source>Smooth pixels</source>
-        <translation>Pixel smussati</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="469"/>
-        <location filename="../qml/Main.qml" line="616"/>
-        <source>Keyboard controls…</source>
-        <translation>Comandi da tastiera…</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="470"/>
-        <location filename="../qml/Main.qml" line="640"/>
-        <source>Settings…</source>
-        <translation>Impostazioni…</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="485"/>
-        <source>&amp;Game</source>
-        <translation>&amp;Gioco</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="501"/>
-        <source>Quit Emuji</source>
-        <translation>Esci da Emuji</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="504"/>
-        <source>&amp;View</source>
-        <translation>&amp;Visualizza</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="523"/>
-        <source>PSP resolution</source>
-        <translation>Risoluzione PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="525"/>
-        <source>1× · 480×272 (original)</source>
-        <translation>1× · 480×272 (originale)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="540"/>
-        <source>PS2 resolution</source>
-        <translation>Risoluzione PS2</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="542"/>
-        <source>1× · 640×448 (original)</source>
-        <translation>1× · 640×448 (originale)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="558"/>
-        <source>PSP text and 2D art</source>
-        <translation>Testi e grafica 2D della PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="560"/>
-        <source>Original</source>
-        <translation>Originali</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="560"/>
-        <source>Sharper (2×)</source>
-        <translation>Più nitidi (2×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="560"/>
-        <source>Sharper (3×)</source>
-        <translation>Più nitidi (3×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="560"/>
-        <source>Sharpest (4×)</source>
-        <translation>Massima nitidezza (4×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="574"/>
-        <source>Round blocky PSP text</source>
-        <translation>Arrotonda il testo a blocchi della PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="580"/>
-        <source>Smooth all PSP textures</source>
-        <translation>Smussa tutte le texture PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="587"/>
-        <source>PSP video sharpening</source>
-        <translation>Nitidezza dei filmati PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="589"/>
-        <source>Off</source>
-        <comment>sharpening</comment>
-        <translation>Spento</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="589"/>
-        <source>Light</source>
-        <comment>sharpening</comment>
-        <translation>Leggero</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="589"/>
-        <source>Medium</source>
-        <comment>sharpening</comment>
-        <translation>Medio</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="589"/>
-        <source>Strong</source>
-        <comment>sharpening</comment>
-        <translation>Forte</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="604"/>
-        <source>Appearance</source>
-        <translation>Aspetto</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="605"/>
-        <source>Dark</source>
-        <translation>Scuro</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="606"/>
-        <source>Light</source>
-        <translation>Chiaro</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="607"/>
-        <source>Follow the system</source>
-        <translation>Segui il sistema</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="612"/>
-        <source>&amp;Settings</source>
-        <translation>&amp;Impostazioni</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="618"/>
-        <source>Download cover art automatically</source>
-        <translation>Scarica automaticamente le copertine</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="625"/>
-        <source>Language</source>
-        <translation>Lingua</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="696"/>
+        <location filename="../qml/Main.qml" line="474"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Scarico l&apos;emulatore per %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="709"/>
+        <location filename="../qml/Main.qml" line="487"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la prima volta: il gioco parte appena è pronto.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="713"/>
+        <location filename="../qml/Main.qml" line="491"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
@@ -762,17 +588,17 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Accelera (tieni premuto)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="344"/>
+        <location filename="../src/app/Settings.cpp" line="255"/>
         <source>Nintendo, Sega and others</source>
         <translation>Nintendo, Sega e altri</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="346"/>
+        <location filename="../src/app/Settings.cpp" line="257"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="360"/>
+        <location filename="../src/app/Settings.cpp" line="271"/>
         <source>Space</source>
         <translation>Spazio</translation>
     </message>
@@ -821,6 +647,7 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="140"/>
+        <location filename="../qml/SettingsPage.qml" line="296"/>
         <source>Settings</source>
         <translation>Impostazioni</translation>
     </message>
@@ -935,161 +762,112 @@ Copia i tuoi giochi in %1 (vanno bene anche le sottocartelle), oppure trascina u
         <translation>Ingrandisce l’immagine solo di multipli interi: tutti i pixel della stessa dimensione, con bordi neri attorno.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="271"/>
-        <source>PSP resolution</source>
-        <translation>Risoluzione PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="272"/>
-        <source>The PSP draws its 3D with the graphics card, so it can render more detail than the console&apos;s 480×272. Higher needs a stronger card. Applies at once, also during a game.</source>
-        <translation>La PSP disegna il 3D con la scheda video, quindi può avere più dettaglio dei 480×272 della console. Più alta richiede una scheda più potente. Si applica subito, anche durante il gioco.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="281"/>
-        <source>1× · 480×272 (original)</source>
-        <translation>1× · 480×272 (originale)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="288"/>
-        <source>PS2 resolution</source>
-        <translation>Risoluzione PS2</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="289"/>
-        <source>How much detail the PS2&apos;s 3D is drawn with (the console draws 640×448). Higher needs a stronger graphics card. Applies the next time you start a game.</source>
-        <translation>Con quanto dettaglio viene disegnato il 3D della PS2 (la console disegna a 640×448). Più alto richiede una scheda video più potente. Vale dal prossimo avvio di un gioco.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="299"/>
-        <source>1× · 640×448 (original)</source>
-        <translation>1× · 640×448 (originale)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="305"/>
-        <source>PSP text and 2D art</source>
-        <translation>Testi e grafica 2D della PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="306"/>
-        <source>Menus, text and drawings are small images made for the PSP screen: the resolution above doesn&apos;t sharpen them, this does (xBRZ upscaling, uses the processor). Videos are recorded at 480×272 and stay that way.</source>
-        <translation>Menu, testi e disegni sono piccole immagini fatte per lo schermo della PSP: la risoluzione qui sopra non li rende più nitidi, questa opzione sì (ingrandimento xBRZ, usa il processore). I filmati sono registrati a 480×272 e restano così.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="315"/>
-        <source>Original</source>
-        <translation>Originali</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="315"/>
-        <source>Sharper (2×)</source>
-        <translation>Più nitidi (2×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="315"/>
-        <source>Sharper (3×)</source>
-        <translation>Più nitidi (3×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="315"/>
-        <source>Sharpest (4×)</source>
-        <translation>Massima nitidezza (4×)</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="321"/>
-        <source>Round blocky PSP text</source>
-        <translation>Arrotonda il testo a blocchi della PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="322"/>
-        <source>Where a game draws text or 2D art with blocky pixels, Emuji rounds the staircases into diagonals. It only touches those blocky areas, never 3D or videos, and nothing can bleed in from other letters.</source>
-        <translation>Dove un gioco disegna testo o grafica 2D a blocchi, Emuji trasforma gli scalini in diagonali. Agisce solo su quelle zone, mai sul 3D o sui filmati, e non può far comparire pezzi di altre lettere.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="329"/>
-        <source>Smooth all PSP textures</source>
-        <translation>Smussa tutte le texture PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="330"/>
-        <source>Some menus draw their text in blocks that the option above can&apos;t reach (it changes every frame). This smooths them; in games with pixel art it can make the graphics softer.</source>
-        <translation>Alcuni menu disegnano il testo a blocchi, e l’opzione qui sopra non li raggiunge (cambiano a ogni fotogramma). Questa li smussa; nei giochi in pixel art può rendere la grafica più morbida.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="337"/>
-        <source>PSP video sharpening</source>
-        <translation>Nitidezza dei filmati PSP</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="338"/>
-        <source>PSP videos are recorded at 480×272 and look blurry when enlarged. This filter makes their edges a little crisper without adding halos; it also touches the rest of the picture. Keep it light: strong settings make video blocky.</source>
-        <translation>I filmati PSP sono registrati a 480×272 e ingranditi appaiono sfocati. Questo filtro rende i contorni un po’ più netti senza creare aloni; tocca anche il resto dell’immagine. Meglio tenerlo leggero: se è troppo forte i filmati diventano a blocchi.</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="347"/>
-        <source>Off</source>
-        <comment>sharpening</comment>
-        <translation>Spento</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="347"/>
-        <source>Light</source>
-        <comment>sharpening</comment>
-        <translation>Leggero</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="347"/>
-        <source>Medium</source>
-        <comment>sharpening</comment>
-        <translation>Medio</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="347"/>
-        <source>Strong</source>
-        <comment>sharpening</comment>
-        <translation>Forte</translation>
-    </message>
-    <message>
-        <location filename="../qml/SettingsPage.qml" line="358"/>
+        <location filename="../qml/SettingsPage.qml" line="276"/>
         <source>Keyboard</source>
         <translation>Tastiera</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="359"/>
+        <location filename="../qml/SettingsPage.qml" line="277"/>
         <source>Keys for Nintendo and PlayStation systems, and for fast forward.</source>
         <translation>Tasti per i sistemi Nintendo e PlayStation, e per l’acceleratore.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="360"/>
+        <location filename="../qml/SettingsPage.qml" line="278"/>
         <source>Change keys…</source>
         <translation>Cambia tasti…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="363"/>
+        <location filename="../qml/SettingsPage.qml" line="281"/>
+        <source>Shortcuts</source>
+        <translation>Scorciatoie</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="282"/>
+        <source>Emuji has no menus: these keys do the rest. In a game, Esc or the PS / Xbox / Home button also opens the pause menu with the same actions.</source>
+        <translation>Emuji non ha menu: il resto lo fanno questi tasti. In gioco, Esc o il tasto PS / Xbox / Home aprono anche il menu di pausa con le stesse azioni.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="287"/>
+        <source>Pause and resume (hold: leave full screen)</source>
+        <translation>Pausa e ripresa (tenuto: esce da schermo intero)</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="288"/>
+        <source>Space (hold)</source>
+        <translation>Spazio (tenuto)</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="288"/>
+        <source>Fast forward</source>
+        <translation>Avanti veloce</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="289"/>
+        <source>Quick save</source>
+        <translation>Salvataggio rapido</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="290"/>
+        <source>Load quick save</source>
+        <translation>Carica salvataggio rapido</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="291"/>
+        <source>Saves</source>
+        <translation>Salvataggi</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="292"/>
+        <source>Restart game</source>
+        <translation>Riavvia il gioco</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="293"/>
+        <source>Next disc</source>
+        <translation>Disco successivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="294"/>
+        <source>Close game</source>
+        <translation>Chiudi il gioco</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="295"/>
+        <source>Full screen</source>
+        <translation>Schermo intero</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="297"/>
+        <source>Quit Emuji</source>
+        <translation>Esci da Emuji</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="316"/>
         <source>Controllers</source>
         <translation>Controller</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="364"/>
+        <location filename="../qml/SettingsPage.qml" line="317"/>
         <source>DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.</source>
         <translation>I controller DualSense, DualShock, Xbox, 8BitDo e Switch Pro funzionano senza configurazione, in base alla posizione dei tasti. Il tasto PS / Xbox / Home apre il menu di pausa.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="373"/>
+        <location filename="../qml/SettingsPage.qml" line="326"/>
         <source>Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.</source>
         <translation>Frontend di emulazione per Linux pensato per il desktop. Software libero con licenza GNU GPL 3.0 o successiva.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="375"/>
+        <location filename="../qml/SettingsPage.qml" line="328"/>
         <source>Source code</source>
         <translation>Codice sorgente</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="380"/>
+        <location filename="../qml/SettingsPage.qml" line="333"/>
         <source>Emulators</source>
         <translation>Emulatori</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="381"/>
+        <location filename="../qml/SettingsPage.qml" line="334"/>
         <source>Emuji runs libretro emulators and downloads the ones it needs from the libretro project, together with their support files.</source>
         <translation>Emuji usa emulatori libretro e scarica quelli che servono dal progetto libretro, insieme ai loro file di supporto.</translation>
     </message>

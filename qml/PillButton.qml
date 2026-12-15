@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - rounded button; `highlighted` makes it the cyan main action.
+// Emuji - rounded button; `highlighted` makes it the cyan main action,
+// `shortcut` shows its key on the right ("Ctrl+S").
 import QtQuick
 import QtQuick.Controls
 
@@ -9,15 +10,34 @@ Button {
     leftPadding: 18
     rightPadding: 18
     font.weight: highlighted ? Font.DemiBold : Font.Normal
+    property string shortcut: ""
 
-    contentItem: Label {
-        text: control.text
-        font: control.font
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-        color: control.highlighted ? Theme.accentText : Theme.text
-        opacity: control.enabled ? 1 : 0.45
+    contentItem: Item {
+        implicitWidth: label.implicitWidth + (hint.visible ? hint.implicitWidth * 2 + 24 : 0)
+        implicitHeight: label.implicitHeight
+        Label {
+            id: label
+            anchors.fill: parent
+            anchors.leftMargin: hint.visible ? hint.implicitWidth + 12 : 0
+            anchors.rightMargin: hint.visible ? hint.implicitWidth + 12 : 0
+            text: control.text
+            font: control.font
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            color: control.highlighted ? Theme.accentText : Theme.text
+            opacity: control.enabled ? 1 : 0.45
+        }
+        Label {
+            id: hint
+            visible: control.shortcut !== ""
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: control.shortcut
+            font.pixelSize: control.font.pixelSize - 2
+            color: control.highlighted ? Theme.accentText : Theme.textDim
+            opacity: 0.7
+        }
     }
     background: Rectangle {
         radius: Theme.radiusPill

@@ -69,9 +69,11 @@ controllers and saves.
   texture provider), so nothing bleeds in from the game's font sheet.
   `smooth_test` runs it on an image; on a real 4× PPSSPP 3D frame it changes
   48 pixels out of 2 million.
-- **Settings**: a settings page (gear in the library, or Settings ▸
-  Settings…) with General, Library and folders, Video, Controls and About. The
-  first-run setup appears only the first time.
+- **No menu bar**: as in Heroic, everything is in the window itself. The
+  settings page (gear in the library, or Ctrl+,) has General, Library and
+  folders, Video (smooth pixels, integer scaling), Controls (with the list of
+  shortcuts) and About. In a game, Esc opens the pause menu; the rest is
+  shortcuts. The first-run setup appears only the first time.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
 - **Audio**: SDL3 with dynamic rate control. Audio is the master clock.
@@ -145,8 +147,7 @@ Wii controllers are a Wii Remote with Nunchuk.
 first valid one is used). The emulator's own folder is
 `~/.local/share/emuji/system/ps2/pcsx2` (caches, cheats), with `bios`
 linked to `Bios/ps2`. Each game has its own memory card,
-`Saves/ps2/<game>.ps2`. View ▸ PS2 resolution sets the detail (1×, 2×, 4×;
-applies at the next start).
+`Saves/ps2/<game>.ps2`. Games render at 2× (1280×896); there is no setting.
 
 Cores are searched in these places, in order:
 
@@ -184,7 +185,7 @@ Discs are matched by title without region tags, so a disc known by its
 code joins one known only by its name; two editions of the same game in
 one folder (Europe and USA, say) stay apart.
 Emuji writes a playlist for them in `~/.local/share/emuji/playlists/` and
-starts at disc 1. Change discs from Game → Disc, when the game asks for it.
+starts at disc 1. Change discs from the pause menu (Change disc) or with Ctrl+D, when the game asks for it.
 The disc in the drive is remembered when you quit, so resuming puts it back.
 An `.m3u` playlist of your own also works and hides the files it lists.
 
@@ -272,24 +273,26 @@ Each system uses one of two keyboard layouts.
 | Leave full screen | hold Esc for 2 s | hold Esc for 2 s | — |
 | Quick save / load | Ctrl+S / Ctrl+L | Ctrl+S / Ctrl+L | — |
 | Saves window | Ctrl+Shift+S | Ctrl+Shift+S | — |
-| Menu bar | Alt (alone) | Alt (alone) | — |
 | Reset | Ctrl+R | Ctrl+R | — |
 | Fullscreen | F11 | F11 | — |
 | Close game | Ctrl+W | Ctrl+W | — |
+| Next disc (multi-disc games) | Ctrl+D | Ctrl+D | — |
+| Settings | Ctrl+, | Ctrl+, | — |
+| Quit Emuji | Ctrl+Q | Ctrl+Q | — |
 
-Game buttons can be remapped per layout in **Settings → Keyboard controls**
+Game buttons can be remapped per layout in **Settings → Controls → Change keys…**
 (if a key is taken, the two actions swap). Fast forward is shared by both
 layouts. Esc and F11 are
 reserved.
 
-The menu bar (Game, View, Settings) stays available while playing; it is
-hidden in full screen. Pressing Alt on its own opens the Game menu, as in KDE
-apps. Opening any menu pauses the game.
+There is no menu bar. The pause menu (Esc, or the PS / Xbox / Home button)
+shows every action of the running game with its shortcut, and changes disc
+in multi-disc games.
 
 ## Library
 
-Cover-first design, dark by default; **View → Appearance** switches to light
-or follows the desktop. Every cover of a system is shown in a frame of the
+Cover-first design, dark by default; **Settings → General → Appearance**
+switches to light or follows the desktop. Every cover of a system is shown in a frame of the
 same shape and size (square for Game Boy and PlayStation, wide for SNES,
 upright for NES...): slightly different scans are trimmed to fit, covers of
 a different shape are fitted inside. The sidebar lists **Library** (every game),
@@ -302,7 +305,7 @@ interface; with software rendering they are shown plain.
 
 ## Saves
 
-Battery saves are automatic. On top of that, **Game → Saves…** (Ctrl+Shift+S)
+Battery saves are automatic. On top of that, **Saves…** in the pause menu (Ctrl+Shift+S)
 opens the save states of the running game, each with a screenshot and a date:
 
 - **Resume point**: written every time you close the game, with
@@ -317,8 +320,7 @@ opens the save states of the running game, each with a screenshot and a date:
 - **Your saves**: as many as you like. Create them with **New save**, then
   right-click one to load it, overwrite it, rename it or delete it.
 
-Right-click on the game for the context menu (pause, quick save/load, restart,
-full screen, integer scaling, smooth pixels, settings, close). Right-click on a
+Right-click on a
 game in the list to play it, play it from the start, or show it in its folder.
 
 On the Nintendo DS, you tap the lower screen with the mouse.
@@ -332,7 +334,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.21.6_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.22.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

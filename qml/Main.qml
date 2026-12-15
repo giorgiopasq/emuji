@@ -72,14 +72,6 @@ ApplicationWindow {
                 Qt.callLater(() => { if (root.inGame && root.menuPauseDepth === 0) view.forceActiveFocus() })
         }
     }
-    // Alt alone: open the first menu (Game), as KDE apps do.
-    function openMenuBar() {
-        if (!appMenuBar.visible)
-            return
-        const item = appMenuBar.itemAt(0)
-        if (item && !item.menu.visible)
-            item.triggered()
-    }
 
     function openSettingsPage() {
         pausedBeforeMenu = true
@@ -291,6 +283,8 @@ ApplicationWindow {
                     root.emulator.reset()
                 } else if (event.key === Qt.Key_W && ctrl) {
                     root.emulator.stop()
+                } else if (event.key === Qt.Key_D && ctrl) {
+                    root.nextDisc()
                 } else {
                     root.emulator.keyEvent(event.key, true)
                 }
@@ -305,10 +299,6 @@ ApplicationWindow {
                 event.accepted = true
             }
 
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                onTapped: gameMenu.popup()
-            }
         }
       }
 
@@ -349,11 +339,15 @@ ApplicationWindow {
             ColumnLayout {
                 id: pauseColumn
                 anchors.centerIn: parent
-                width: 300
+                width: 340
                 spacing: 10
 
                 Label {
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                     text: root.emulator.gameTitle
                     color: "white"
                     font.pixelSize: 26
@@ -365,13 +359,21 @@ ApplicationWindow {
                     color: "#bdbdbd"
                 }
                 Item { Layout.preferredHeight: 8 }
-                PillButton { Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
-                PillButton { Layout.fillWidth: true; text: qsTr("Quick save"); onClicked: root.emulator.saveState(1) }
-                PillButton { Layout.fillWidth: true; text: qsTr("Load quick save"); onClicked: root.emulator.loadState(1) }
-                PillButton { Layout.fillWidth: true; text: qsTr("Saves…"); onClicked: saveStatesDialog.open() }
-                PillButton { Layout.fillWidth: true; text: qsTr("Restart game"); onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
-                PillButton { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); onClicked: root.toggleFullScreen() }
-                PillButton { Layout.fillWidth: true; text: qsTr("Close game"); onClicked: root.emulator.stop() }
+                PillButton { Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { Layout.fillWidth: true; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
+                PillButton { Layout.fillWidth: true; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }
+                PillButton { Layout.fillWidth: true; text: qsTr("Saves…"); shortcut: "Ctrl+Shift+S"; onClicked: saveStatesDialog.open() }
+                PillButton {
+                    id: discButton
+                    Layout.fillWidth: true
+                    visible: root.emulator.discLabels.length > 1
+                    text: qsTr("Change disc")
+                    shortcut: "Ctrl+D"
+                    onClicked: discMenuPause.popup(discButton, 0, discButton.height)
+                }
+                PillButton { Layout.fillWidth: true; text: qsTr("Restart game"); shortcut: "Ctrl+R"; onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); shortcut: "F11"; onClicked: root.toggleFullScreen() }
+                PillButton { Layout.fillWidth: true; text: qsTr("Close game"); shortcut: "Ctrl+W"; onClicked: root.emulator.stop() }
             }
         }
     }
@@ -395,172 +397,26 @@ ApplicationWindow {
             onObjectRemoved: (index, object) => discMenu.removeItem(object)
         }
     }
-    DiscMenu { id: discMenuInGame }
-    DiscMenu { id: discMenuInBar }
-    property bool discMenusShown: false
-    function updateDiscMenus() {
-        const want = root.emulator.running && root.emulator.discCount > 1
-        if (want === discMenusShown)
+    DiscMenu { id: discMenuPause }
+
+    // The next disc of a multi-disc game (Ctrl+D).
+    function nextDisc() {
+        const n = root.emulator.discLabels.length
+        if (!root.emulator.running || n < 2)
             return
-        if (want) {
-            gameMenu.insertMenu(6, discMenuInGame)       // after "Restart game"
-            gameMenuBar.insertMenu(6, discMenuInBar)
-        } else {
-            gameMenu.removeMenu(discMenuInGame)
-            gameMenuBar.removeMenu(discMenuInBar)
-        }
-        discMenusShown = want
-    }
-    Connections {
-        target: root.emulator
-        function onDiscsChanged() { root.updateDiscMenus() }
-        function onRunningChanged() { root.updateDiscMenus() }
+        const next = (root.emulator.discIndex + 1) % n
+        root.emulator.setDisc(next) // the emulator announces the new disc
     }
 
-    // Right-click menu in game.
-    Menu {
-        id: gameMenu
-        width: 300
-        onAboutToShow: root.menuOpened()
-        onAboutToHide: root.menuClosed()
-
-        MenuItem {
-            text: root.pausedBeforeMenu ? qsTr("Resume") : qsTr("Pause")
-            onTriggered: root.pausedBeforeMenu = !root.pausedBeforeMenu
-        }
-        MenuSeparator {}
-        MenuItem { text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
-        MenuItem { text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
-        MenuItem { text: qsTr("Saves…"); onTriggered: saveStatesDialog.open() }
-        MenuItem { text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
-        MenuSeparator {}
-        MenuItem {
-            text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen")
-            onTriggered: root.toggleFullScreen()
-        }
-        MenuItem {
-            text: qsTr("Integer scaling")
-            checkable: true
-            checked: root.settings.integerScaling
-            onTriggered: root.settings.integerScaling = checked
-        }
-        MenuItem {
-            text: qsTr("Smooth pixels")
-            checkable: true
-            checked: root.settings.smoothPixels
-            onTriggered: root.settings.smoothPixels = checked
-        }
-        MenuSeparator {}
-        MenuItem { text: qsTr("Keyboard controls…"); onTriggered: controlsDialog.open() }
-        MenuItem { text: qsTr("Settings…"); onTriggered: root.openSettingsPage() }
-        MenuItem { text: qsTr("Close game"); onTriggered: root.emulator.stop() }
+    // Shortcuts that work everywhere (the rest are in the game view's keys).
+    Shortcut {
+        sequences: ["Ctrl+Q"]
+        onActivated: Qt.quit()
     }
-
-    // Top menu bar (hidden in full screen and during setup).
-    menuBar: MenuBar {
-        id: appMenuBar
-        background: Rectangle {
-            color: Theme.sidebar
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
-        }
-        visible: root.settings.onboardingDone && !root.showSettings && root.visibility !== Window.FullScreen
-
-        Menu {
-            id: gameMenuBar
-            title: qsTr("&Game")
-            width: 300
-            onAboutToShow: root.menuOpened()
-            onAboutToHide: root.menuClosed()
-            MenuItem {
-                enabled: root.emulator.running
-                text: root.pausedBeforeMenu ? qsTr("Resume") : qsTr("Pause")
-                onTriggered: root.pausedBeforeMenu = !root.pausedBeforeMenu
-            }
-            MenuSeparator {}
-            MenuItem { enabled: root.emulator.running; text: qsTr("Quick save"); onTriggered: root.emulator.saveState(1) }
-            MenuItem { enabled: root.emulator.running; text: qsTr("Load quick save"); onTriggered: root.emulator.loadState(1) }
-            MenuItem { enabled: root.emulator.running; text: qsTr("Saves…"); onTriggered: saveStatesDialog.open() }
-            MenuItem { enabled: root.emulator.running; text: qsTr("Restart game"); onTriggered: root.emulator.reset() }
-            MenuSeparator {}
-            MenuItem { enabled: root.emulator.running; text: qsTr("Close game"); onTriggered: root.emulator.stop() }
-            MenuItem { text: qsTr("Quit Emuji"); onTriggered: Qt.quit() }
-        }
-        Menu {
-            title: qsTr("&View")
-            width: 300
-            onAboutToShow: root.menuOpened()
-            onAboutToHide: root.menuClosed()
-            MenuItem { text: qsTr("Full screen"); onTriggered: root.toggleFullScreen() }
-            MenuItem {
-                text: qsTr("Integer scaling")
-                checkable: true
-                checked: root.settings.integerScaling
-                onTriggered: root.settings.integerScaling = checked
-            }
-            MenuItem {
-                text: qsTr("Smooth pixels")
-                checkable: true
-                checked: root.settings.smoothPixels
-                onTriggered: root.settings.smoothPixels = checked
-            }
-            Menu {
-                id: ps2Menu
-                title: qsTr("PS2 resolution")
-                Instantiator {
-                    model: [qsTr("1× · 640×448 (original)"), "2× · 1280×896", "4× · 2560×1792"]
-                    delegate: MenuItem {
-                        required property var modelData
-                        required property int index
-                        readonly property int scale: [1, 2, 4][index]
-                        text: modelData
-                        checkable: true
-                        checked: root.settings.ps2Scale === scale
-                        onTriggered: root.settings.ps2Scale = scale
-                    }
-                    onObjectAdded: (index, object) => ps2Menu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => ps2Menu.removeItem(object)
-                }
-            }
-            MenuSeparator {}
-            Menu {
-                title: qsTr("Appearance")
-                MenuItem { text: qsTr("Dark"); checkable: true; checked: root.settings.theme === "dark"; onTriggered: root.settings.theme = "dark" }
-                MenuItem { text: qsTr("Light"); checkable: true; checked: root.settings.theme === "light"; onTriggered: root.settings.theme = "light" }
-                MenuItem { text: qsTr("Follow the system"); checkable: true; checked: root.settings.theme === "system"; onTriggered: root.settings.theme = "system" }
-            }
-        }
-        Menu {
-            id: settingsMenu
-            title: qsTr("&Settings")
-            width: 320
-            onAboutToShow: root.menuOpened()
-            onAboutToHide: root.menuClosed()
-            MenuItem { text: qsTr("Keyboard controls…"); onTriggered: controlsDialog.open() }
-            MenuItem {
-                text: qsTr("Download cover art automatically")
-                checkable: true
-                checked: root.settings.autoCovers
-                onTriggered: root.settings.autoCovers = checked
-            }
-            Menu {
-                id: languageMenu
-                title: qsTr("Language")
-                Instantiator {
-                    model: root.settings.languages
-                    delegate: MenuItem {
-                        required property var modelData
-                        text: modelData.name
-                        checkable: true
-                        checked: root.settings.language === modelData.code
-                        onTriggered: root.settings.setLanguage(modelData.code)
-                    }
-                    onObjectAdded: (index, object) => languageMenu.insertItem(index, object)
-                    onObjectRemoved: (index, object) => languageMenu.removeItem(object)
-                }
-            }
-            MenuSeparator {}
-            MenuItem { text: qsTr("Settings…"); onTriggered: root.openSettingsPage() }
-        }
+    Shortcut {
+        sequences: ["Ctrl+,", "Ctrl+Shift+,"]
+        enabled: root.settings.onboardingDone && !root.showSettings
+        onActivated: root.openSettingsPage()
     }
 
     ResumeDialog {

@@ -244,6 +244,7 @@
       "biosSize": 4194304,
       "options": {
         "pcsx2_renderer": "OpenGL",
+        "pcsx2_upscale_multiplier": "2x",
         "pcsx2_shared_memory_cards": "disabled"
       }
     },
