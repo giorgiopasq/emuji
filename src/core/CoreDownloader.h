@@ -13,6 +13,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QtQml/qqmlregistration.h>
@@ -23,6 +24,8 @@ class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace emuji {
+
+struct SystemDef;
 
 class CoreDownloader : public QObject {
     Q_OBJECT
@@ -45,6 +48,10 @@ public:
     // Downloads the core for a system; `context` is handed back in finished().
     Q_INVOKABLE void download(const QString &systemId, const QString &context);
     Q_INVOKABLE void cancel();
+    // Looks once, in the background, for newer builds of the cores Emuji
+    // downloaded itself (a .json record beside them): those are fetched again
+    // before their next game, through missingCoreFor.
+    void checkUpdates();
 
     // Extracts the first file of a zip archive (stored or deflated).
     static QByteArray unzipFirst(const QByteArray &zip, QString *name, QString *error);
@@ -75,6 +82,8 @@ private:
     QString m_systemId;
     QString m_context;
     QJsonObject m_entry; // the chosen core in index.json
+    bool isOutdated(const SystemDef &system) const;
+    QSet<QString> m_outdated; // library file names with a newer build published
 };
 
 } // namespace emuji

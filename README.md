@@ -148,8 +148,15 @@ first valid one is used). The emulator's own folder is
 `~/.local/share/emuji/system/ps2/pcsx2` (caches, cheats), with `bios`
 linked to `Bios/ps2`. Each game has its own memory card,
 `Saves/ps2/<game>.ps2`. Games render at 2× (1280×896); there is no setting.
-`systems.json` can give single games their own options (`gameOptions`, by
-the code on the disc); none uses it today.
+`systems.json` gives single games their own options (`gameOptions`, by the
+code on the disc): Final Fantasy X-2 switches to the software renderer
+during its videos only (`pcsx2_fmv_software`, a patch of our LRPS2 build),
+the one renderer that shows them without flicker.
+
+Cores Emuji downloaded are updated by themselves: at start it reads the
+list of published cores, and one with a newer build is fetched again
+before its next game. Cores installed elsewhere (`/usr/lib/libretro`) are
+left alone.
 
 Cores are searched in these places, in order:
 
@@ -336,7 +343,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.22.3_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.23.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

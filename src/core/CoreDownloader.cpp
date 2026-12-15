@@ -5,6 +5,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QJsonDocument>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
@@ -62,7 +63,41 @@ QString CoreDownloader::missingCoreFor(const QString &gamePath) const
     const SystemDef *sys = SystemCatalog::instance().forFile(gamePath);
     if (!sys)
         return {};
-    return SystemCatalog::findCore(*sys).isEmpty() || SystemCatalog::assetsMissing(*sys) ? sys->id : QString();
+    return SystemCatalog::findCore(*sys).isEmpty() || SystemCatalog::assetsMissing(*sys) || isOutdated(*sys)
+               ? sys->id : QString();
+}
+
+bool CoreDownloader::isOutdated(const SystemDef &system) const
+{
+    const QString path = SystemCatalog::findCore(system);
+    return !path.isEmpty() && m_outdated.contains(QFileInfo(path).fileName())
+           && QFileInfo(path).absolutePath() == QDir(Paths::userCoreDir()).absolutePath();
+}
+
+void CoreDownloader::checkUpdates()
+{
+    QNetworkReply *reply = m_net->get(QNetworkRequest(indexUrl()));
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError)
+            return; // offline: the cores we have are fine
+        const QJsonObject cores = QJsonDocument::fromJson(reply->readAll()).object().value(u"cores").toObject();
+        for (auto it = cores.begin(); it != cores.end(); ++it) {
+            const QJsonObject entry = it.value().toObject();
+            const QString library = entry.value(u"library").toString();
+            if (library.isEmpty() || library.contains(u'/'))
+                continue;
+            QFile record(QDir(Paths::userCoreDir()).filePath(library + QStringLiteral(".json")));
+            if (!record.open(QIODevice::ReadOnly))
+                continue; // not one of ours
+            const QString installed = QJsonDocument::fromJson(record.readAll()).object().value(u"version").toString();
+            const QString published = entry.value(u"version").toString();
+            if (!published.isEmpty() && installed != published) {
+                qCInfo(lcCoreDl) << "Aggiornamento disponibile:" << library << installed << "->" << published;
+                m_outdated.insert(library);
+            }
+        }
+    });
 }
 
 void CoreDownloader::download(const QString &systemId, const QString &context)
@@ -110,7 +145,7 @@ void CoreDownloader::fetchIndex()
             done(false, tr("No downloadable emulator for %1").arg(m_systemName));
             return;
         }
-        if (SystemCatalog::findCore(*sys).isEmpty())
+        if (SystemCatalog::findCore(*sys).isEmpty() || isOutdated(*sys))
             fetchCore();
         else
             coreReady();
@@ -254,6 +289,7 @@ void CoreDownloader::fetchCore()
             record.write(QJsonDocument(info).toJson());
             record.commit();
         }
+        m_outdated.remove(library);
         qCInfo(lcCoreDl) << "Core installato:" << target;
         coreReady();
     });

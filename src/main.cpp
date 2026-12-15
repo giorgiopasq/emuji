@@ -261,6 +261,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
+    coreDownloader.checkUpdates();
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });

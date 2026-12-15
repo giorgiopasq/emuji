@@ -148,7 +148,10 @@ Things that work for now but should be looked at again later. Newest first.
   shape because most libretro scans are US; PAL boxes are fitted inside.
 - System icons are original line drawings; check them against the real
   consoles' feel without copying their designs.
-- PS2 videos that flicker with hardware rendering: PCSX2 switches to the
+- PS2 software renderer for videos (pcsx2_fmv_software, our LRPS2 patch):
+  on for Final Fantasy X-2 only. Once the user confirms it works and is
+  stable, extend it to PCSX2's SoftwareRendererFMVHack list (194 entries).
+- (History) PS2 videos that flicker with hardware rendering: PCSX2 switches to the
   software renderer during videos only (GameDB fix SoftwareRendererFMVHack,
   194 entries); LRPS2 dropped it. Software for the whole game was tried on
   Final Fantasy X-2 and dropped: clean videos, but ghosting (the two fields
@@ -247,9 +250,10 @@ Things that work for now but should be looked at again later. Newest first.
   from the beginning once (its saves and memory card are kept). Resume
   points from before 0.19 have no manifest and are not offered either.
 - Missing cores come from emuji-cores (0.17), checked by SHA-256; the
-  buildbot is no longer used. Downloaded cores are never updated yet: each
-  install leaves <library>.json with its version, so an update check can
-  compare it with index.json (ask before replacing a working core).
+  buildbot is no longer used. Downloaded cores are updated (0.23): at start
+  Emuji compares each <library>.json with index.json, and an outdated core
+  is fetched again before its next game, without asking (zero touches).
+  A broken build would reach everyone: test a core before publishing it.
 - PS3 / PS Vita firmware (decided): Emuji tries to download it from Sony's
   site; if that fails, it tells the user to put it in Bios/ps3 or Bios/vita.
 - Snes9x is non-commercial only: switch to bsnes before any monetisation.
