@@ -1,4 +1,9 @@
-Emuji **0.30.1**, public beta, for Linux and Windows.
+Emuji **0.30.2**, public beta, for Linux and Windows.
+
+### Fixed in 0.30.2
+
+- **Windows**: every emulator was refused as "damaged" after downloading
+  (the check expected a Linux library).
 
 ### Fixed in 0.30.1
 
@@ -12,9 +17,9 @@ Emuji **0.30.1**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.1_amd64.deb`:
-  `sudo apt install ./emuji_0.30.1_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.1-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.2_amd64.deb`:
+  `sudo apt install ./emuji_0.30.2_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.2-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 

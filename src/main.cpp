@@ -289,7 +289,12 @@ int main(int argc, char *argv[])
                               QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
     QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
     QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option, for testing (also with --selftest); repeat for more"), QStringLiteral("key=value"));
-    parser.addOptions({selftest, frames, output, noResume, coreOption});
+    // Packaging check (CI): download a system's emulator from emuji-cores and
+    // load it, as the first use of that system would.
+    QCommandLineOption fetchCore(QStringLiteral("fetch-core"), QStringLiteral("Download and load a system's emulator (check)"),
+                                 QStringLiteral("system"));
+    fetchCore.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore});
     parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
 
@@ -299,6 +304,37 @@ int main(int argc, char *argv[])
         if (args.isEmpty())
             parser.showHelp(2);
         return runSelfTest(args.first(), parser.value(frames).toInt(), parser.value(output), parser.values(coreOption));
+    }
+
+    if (parser.isSet(fetchCore)) {
+        const QString id = parser.value(fetchCore);
+        const SystemDef *system = SystemCatalog::instance().byId(id);
+        if (!system) {
+            qCritical("unknown system %s", qPrintable(id));
+            return 2;
+        }
+        CoreDownloader downloader;
+        int result = 1;
+        QObject::connect(&downloader, &CoreDownloader::finished, &app,
+                         [&](bool ok, const QString &error, const QString &) {
+            if (!ok) {
+                qCritical("download failed: %s", qPrintable(error));
+            } else {
+                const QString path = SystemCatalog::findCore(*system);
+                LibretroCore core;
+                QString loadError;
+                if (path.isEmpty() || !core.load(path, &loadError))
+                    qCritical("could not load %s: %s", qPrintable(path), qPrintable(loadError));
+                else {
+                    qInfo("%s: %s loaded", qPrintable(id), qPrintable(path));
+                    result = 0;
+                }
+            }
+            QCoreApplication::quit();
+        });
+        downloader.download(id, QString());
+        app.exec();
+        return result;
     }
 
     // Does the desktop use dark colours? Asked before we install our palette.

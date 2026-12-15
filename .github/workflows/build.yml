@@ -140,6 +140,16 @@ jobs:
           $log = Join-Path $env:LOCALAPPDATA "emuji\emuji.log"
           if (Test-Path $log) { Get-Content $log }
           if ($p.ExitCode -ne 0) { throw "emuji.exe exited with $($p.ExitCode)" }
+          # Every emulator, downloaded from emuji-cores and loaded, as the first
+          # game of each system would.
+          $failed = @()
+          foreach ($sys in "gba","nes","snes","n64","nds","gc","psx","psp","ps2","ps3","psvita") {
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList "--fetch-core",$sys -PassThru
+            if (-not $p.WaitForExit(600000)) { $p.Kill(); $failed += "$sys (timeout)"; continue }
+            Get-Content $log | Select-String -Pattern "loaded|failed|could not|unknown"
+            if ($p.ExitCode -ne 0) { $failed += $sys }
+          }
+          if ($failed.Count) { throw "emulators that don't work: $($failed -join ', ')" }
 
       - uses: actions/upload-artifact@v4
         with:

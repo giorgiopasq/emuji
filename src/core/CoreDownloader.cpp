@@ -294,7 +294,15 @@ void CoreDownloader::fetchCore()
         }
         QString name, error;
         const QByteArray so = unzipFirst(zip, &name, &error);
-        if (so.isEmpty() || !so.startsWith("\x7f" "ELF")) {
+        // A shared library of this system: ELF on Linux, PE ("MZ") on Windows.
+#ifdef _WIN32
+        const bool library_ok = so.startsWith("MZ");
+#else
+        const bool library_ok = so.startsWith("\x7f" "ELF");
+#endif
+        if (so.isEmpty() || !library_ok) {
+            if (error.isEmpty())
+                error = tr("not a library for this system");
             done(false, tr("The downloaded emulator is damaged: %1").arg(error));
             return;
         }

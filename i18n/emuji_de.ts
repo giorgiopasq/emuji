@@ -193,37 +193,37 @@
         <translation>Ein anderer Core läuft bereits</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="79"/>
+        <location filename="../src/core/LibretroCore.cpp" line="80"/>
         <source>Could not load the core: %1</source>
         <translation>Der Core konnte nicht geladen werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="110"/>
+        <location filename="../src/core/LibretroCore.cpp" line="111"/>
         <source>Unsupported libretro API version</source>
         <translation>Nicht unterstützte Version der libretro-API</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="151"/>
+        <location filename="../src/core/LibretroCore.cpp" line="152"/>
         <source>Could not read %1</source>
         <translation>%1 konnte nicht gelesen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="160"/>
+        <location filename="../src/core/LibretroCore.cpp" line="161"/>
         <source>%1 is too large for this system (%2 MB)</source>
         <translation>%1 ist für dieses System zu groß (%2 MB)</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="172"/>
+        <location filename="../src/core/LibretroCore.cpp" line="173"/>
         <source>The core refused the game (unsupported format or missing BIOS?)</source>
         <translation>Der Core hat das Spiel abgelehnt (nicht unterstütztes Format oder fehlendes BIOS?)</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="174"/>
+        <location filename="../src/core/LibretroCore.cpp" line="175"/>
         <source>The core refused the game: %1</source>
         <translation>Der Core hat das Spiel abgelehnt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/LibretroCore.cpp" line="191"/>
+        <location filename="../src/core/LibretroCore.cpp" line="192"/>
         <source>Vulkan could not be started: %1</source>
         <translation>Vulkan konnte nicht gestartet werden: %1</translation>
     </message>
@@ -1069,17 +1069,17 @@
 <context>
     <name>SystemCatalog</name>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="250"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="251"/>
         <source>%1 needs the console&apos;s system software (%2): download it from the PlayStation website, then add it with Add games</source>
         <translation>%1 braucht die Systemsoftware der Konsole (%2): Lade sie von der PlayStation-Website herunter und füge sie dann mit „Spiele hinzufügen“ hinzu</translation>
     </message>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="264"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="265"/>
         <source>%1 needs the console BIOS: add the file dumped from your console (%2 MB) with Add games, or copy it into the folder %3</source>
         <translation>%1 braucht das BIOS der Konsole: Füge die aus deiner Konsole ausgelesene Datei (%2 MB) mit „Spiele hinzufügen“ hinzu oder kopiere sie in den Ordner %3</translation>
     </message>
     <message>
-        <location filename="../src/core/SystemCatalog.cpp" line="266"/>
+        <location filename="../src/core/SystemCatalog.cpp" line="267"/>
         <source>%1 needs the console BIOS: add the file dumped from your console with Add games (Emuji recognises it), or copy one of these files (%2) into the folder %3</source>
         <translation>%1 braucht das BIOS der Konsole: Füge die aus deiner Konsole ausgelesene Datei mit „Spiele hinzufügen“ hinzu (Emuji erkennt sie) oder kopiere eine dieser Dateien (%2) in den Ordner %3</translation>
     </message>
@@ -1087,64 +1087,69 @@
 <context>
     <name>emuji::CoreDownloader</name>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="145"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="242"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="171"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="268"/>
         <source>No downloadable emulator for %1</source>
         <translation>Kein herunterladbarer Emulator für %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="127"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="186"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="257"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="153"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="212"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="283"/>
         <source>Download cancelled</source>
         <translation>Download abgebrochen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="131"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="157"/>
         <source>Could not reach the list of emulators: %1</source>
         <translation>Die Emulatorliste ist nicht erreichbar: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="168"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="190"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="194"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="216"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht heruntergeladen werden: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="168"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="194"/>
         <source>not published</source>
         <translation>nicht veröffentlicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="195"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="217"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="221"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="243"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Die von %1 benötigten Dateien sind beschädigt: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="195"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="266"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="221"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="292"/>
         <source>checksum mismatch</source>
         <translation>Prüfsumme stimmt nicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="222"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="248"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht in %2 gespeichert werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="261"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="287"/>
         <source>Could not download the emulator: %1</source>
         <translation>Der Emulator konnte nicht heruntergeladen werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="266"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="272"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="292"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="306"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>Der heruntergeladene Emulator ist beschädigt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="278"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="305"/>
+        <source>not a library for this system</source>
+        <translation>keine Bibliothek für dieses System</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="312"/>
         <source>Could not save the emulator in %1</source>
         <translation>Der Emulator konnte nicht in %1 gespeichert werden</translation>
     </message>
@@ -1152,27 +1157,27 @@
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="94"/>
+        <location filename="../src/core/Emulator.cpp" line="88"/>
         <source>File not found: %1</source>
         <translation>Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="99"/>
+        <location filename="../src/core/Emulator.cpp" line="93"/>
         <source>No system uses .%1 files</source>
         <translation>Kein System verwendet .%1-Dateien</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="109"/>
+        <location filename="../src/core/Emulator.cpp" line="103"/>
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Kein Emulator für %1 installiert (gesucht: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="303"/>
-        <source>The emulator stopped unexpectedly (signal %1). Your battery saves up to a few seconds ago are safe.</source>
-        <translation>Der Emulator wurde unerwartet beendet (Signal %1). Deine Spielstände bis vor wenigen Sekunden sind sicher.</translation>
+        <location filename="../src/core/Emulator.cpp" line="263"/>
+        <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
+        <translation>Der Emulator wurde unerwartet beendet (%1). Deine Spielstände bis vor wenigen Sekunden sind sicher.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="306"/>
+        <location filename="../src/core/Emulator.cpp" line="266"/>
         <source>The emulator could not run this game.</source>
         <translation>Der Emulator konnte dieses Spiel nicht starten.</translation>
     </message>
@@ -1180,23 +1185,23 @@
 <context>
     <name>emuji::GameImporter</name>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="709"/>
+        <location filename="../src/library/GameImporter.cpp" line="712"/>
         <source>Games and archives (%1)</source>
         <translation>Spiele und Archive (%1)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="709"/>
+        <location filename="../src/library/GameImporter.cpp" line="712"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="723"/>
+        <location filename="../src/library/GameImporter.cpp" line="726"/>
         <source>Unpacking %1…</source>
         <translation>%1 wird entpackt…</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="755"/>
-        <location filename="../src/library/GameImporter.cpp" line="809"/>
+        <location filename="../src/library/GameImporter.cpp" line="758"/>
+        <location filename="../src/library/GameImporter.cpp" line="812"/>
         <source>Adding %1…</source>
         <translation>%1 wird hinzugefügt…</translation>
     </message>
@@ -1204,88 +1209,88 @@
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="264"/>
+        <location filename="../src/core/CoreHost.cpp" line="256"/>
         <source>Game restarted</source>
         <translation>Spiel neu gestartet</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="276"/>
+        <location filename="../src/core/CoreHost.cpp" line="268"/>
         <source>This system does not support quick saves</source>
         <translation>Dieses System unterstützt keine Schnellspeicherstände</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="287"/>
+        <location filename="../src/core/CoreHost.cpp" line="279"/>
         <source>Quick save %1 created</source>
         <translation>Schnellspeicherstand %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="285"/>
-        <location filename="../src/core/CoreHost.cpp" line="287"/>
+        <location filename="../src/core/CoreHost.cpp" line="277"/>
+        <location filename="../src/core/CoreHost.cpp" line="279"/>
         <source>Could not write the quick save</source>
         <translation>Der Schnellspeicherstand konnte nicht geschrieben werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="148"/>
+        <location filename="../src/core/CoreHost.cpp" line="144"/>
         <source>The picture is too large (%1×%2): choose a lower resolution</source>
         <translation>Das Bild ist zu groß (%1×%2): Wähle eine niedrigere Auflösung</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="195"/>
+        <location filename="../src/core/CoreHost.cpp" line="191"/>
         <source>Disc %1</source>
         <translation>Disc %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="285"/>
+        <location filename="../src/core/CoreHost.cpp" line="277"/>
         <source>Save created</source>
         <translation>Spielstand erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="308"/>
+        <location filename="../src/core/CoreHost.cpp" line="300"/>
         <source>Save loaded</source>
         <translation>Spielstand geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="308"/>
+        <location filename="../src/core/CoreHost.cpp" line="300"/>
         <source>This save could not be loaded</source>
         <translation>Dieser Spielstand konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="310"/>
+        <location filename="../src/core/CoreHost.cpp" line="302"/>
         <source>Quick save %1 loaded</source>
         <translation>Schnellspeicherstand %1 geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="310"/>
+        <location filename="../src/core/CoreHost.cpp" line="302"/>
         <source>No quick save in slot %1</source>
         <translation>Kein Schnellspeicherstand in Platz %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="320"/>
+        <location filename="../src/core/CoreHost.cpp" line="312"/>
         <source>Disc %1 inserted</source>
         <translation>Disc %1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="321"/>
+        <location filename="../src/core/CoreHost.cpp" line="313"/>
         <source>%1 inserted</source>
         <translation>%1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="323"/>
+        <location filename="../src/core/CoreHost.cpp" line="315"/>
         <source>Could not change disc</source>
         <translation>Disc konnte nicht gewechselt werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="462"/>
+        <location filename="../src/core/CoreHost.cpp" line="454"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Die Spieldateien haben sich geändert: Es beginnt von vorne</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="471"/>
+        <location filename="../src/core/CoreHost.cpp" line="463"/>
         <source>Resumed where you left off</source>
         <translation>Dort fortgesetzt, wo du aufgehört hast</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="477"/>
+        <location filename="../src/core/CoreHost.cpp" line="469"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Die Grafikkarte konnte nicht verwendet werden (%1): Das Bild hat eine niedrige Auflösung.</translation>
     </message>
