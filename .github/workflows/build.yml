@@ -109,6 +109,11 @@ jobs:
               [ -f "$dist/$(basename "$dll")" ] || cp "$dll" "$dist/"
             done
           done
+          # The Visual C++ runtime, for the cores built with MSVC (Vita3K,
+          # Dolphin): redistributable, beside emuji.exe.
+          for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll msvcp140_1.dll msvcp140_2.dll concrt140.dll; do
+            cp "/c/Windows/System32/$f" "$dist/" 2>/dev/null || echo "no $f"
+          done
           cp COPYING "$dist/LICENSE.txt" 2>/dev/null || cp LICENSE "$dist/LICENSE.txt" 2>/dev/null || true
           cp data/fonts/OFL.txt "$dist/OFL-Outfit.txt"
           zip -q -r -9 "$dist.zip" "$dist"

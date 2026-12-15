@@ -26,9 +26,10 @@ namespace emuji::platform {
 
 void *openLibrary(const QString &path, QString *error)
 {
-    // The core's own folder first for the DLLs it brings along.
+    // The DLLs a core needs: from its own folder, Emuji's (the Visual C++
+    // runtime ships there) and Windows'.
     HMODULE h = LoadLibraryExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()), nullptr,
-                               LOAD_WITH_ALTERED_SEARCH_PATH);
+                               LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (!h && error) {
         wchar_t *msg = nullptr;
         FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
