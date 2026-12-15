@@ -95,7 +95,7 @@ Dialog {
             visible: dontAsk.checked
             text: qsTr("You can change this in Settings → General.")
             color: Theme.textDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.px(12)
             wrapMode: Text.WordWrap
         }
     }

@@ -45,7 +45,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             scale: card.hovered ? 1.03 : 1.0
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
             Item {
                 id: content
@@ -97,7 +97,7 @@ Item {
                         wrapMode: Text.WordWrap
                         text: card.systemName
                         color: Theme.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.px(12)
                     }
                 }
             }
@@ -173,7 +173,7 @@ Item {
                 : card.systemName
             elide: Text.ElideRight
             color: Theme.textDim
-            font.pixelSize: 11
+            font.pixelSize: Theme.px(11)
         }
     }
 

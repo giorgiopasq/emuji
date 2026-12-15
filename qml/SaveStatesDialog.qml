@@ -163,7 +163,7 @@ Dialog {
                         text: card.date
                         elide: Text.ElideRight
                         opacity: 0.6
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.px(11)
                     }
                 }
 

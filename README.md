@@ -70,9 +70,11 @@ controllers and saves.
   `smooth_test` runs it on an image; on a real 4× PPSSPP 3D frame it changes
   48 pixels out of 2 million.
 - **No menu bar**: as in Heroic, everything is in the window itself. The
-  settings page (gear in the library, or Ctrl+,) has General, Library and
+  sidebar has the app's icon on top, then Library, Recently played,
+  Settings and Quit, then the systems. The settings page (Ctrl+,) has General, Library and
   folders, Video (smooth pixels, integer scaling), Controls (with the list of
-  shortcuts) and About. In a game, Esc opens the pause menu; the rest is
+  shortcuts), Accessibility (text size, high contrast, reduce motion, the
+  desktop's font instead of Outfit; all applied at once) and About. In a game, Esc opens the pause menu; the rest is
   shortcuts. The first-run setup appears only the first time.
 
 - **Video**: the frame is drawn aspect-correct with sharp pixels.
@@ -347,7 +349,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.24.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.25.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

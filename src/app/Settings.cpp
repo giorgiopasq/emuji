@@ -198,6 +198,36 @@ QVariantList Settings::languages() const
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }
 
 bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
+int Settings::textScale() const
+{
+    const int v = QSettings().value(QStringLiteral("accessibility/textScale"), 100).toInt();
+    return v == 115 || v == 130 ? v : 100;
+}
+
+void Settings::setTextScale(int percent)
+{
+    if (percent != 115 && percent != 130)
+        percent = 100;
+    if (percent == textScale())
+        return;
+    QSettings().setValue(QStringLiteral("accessibility/textScale"), percent);
+    Q_EMIT accessibilityChanged();
+}
+
+#define EMUJI_BOOL_SETTING(getter, setter, key)                         \
+    bool Settings::getter() const { return QSettings().value(QStringLiteral(key), false).toBool(); } \
+    void Settings::setter(bool on)                                      \
+    {                                                                   \
+        if (on == getter())                                             \
+            return;                                                     \
+        QSettings().setValue(QStringLiteral(key), on);                  \
+        Q_EMIT accessibilityChanged();                                  \
+    }
+EMUJI_BOOL_SETTING(highContrast, setHighContrast, "accessibility/highContrast")
+EMUJI_BOOL_SETTING(reduceMotion, setReduceMotion, "accessibility/reduceMotion")
+EMUJI_BOOL_SETTING(systemFont, setSystemFont, "accessibility/systemFont")
+#undef EMUJI_BOOL_SETTING
+
 bool Settings::integerScaling() const { return QSettings().value(kInteger, false).toBool(); }
 bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }
 int Settings::coverSize() const { return QSettings().value(QStringLiteral("library/coverSize"), 190).toInt(); }

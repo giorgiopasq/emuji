@@ -2,6 +2,7 @@
 // Emuji - user settings (QSettings, ~/.config/emuji/emuji.conf) and UI language.
 #pragma once
 
+#include <QFont>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -32,6 +33,15 @@ class Settings : public QObject {
     Q_PROPERTY(QString defaultLocation READ defaultLocation CONSTANT)
     Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
     Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
+    // Accessibility: text size in percent (100, 115, 130), stronger contrast,
+    // no animations, the desktop's font instead of Outfit.
+    Q_PROPERTY(int textScale READ textScale WRITE setTextScale NOTIFY accessibilityChanged)
+    Q_PROPERTY(bool highContrast READ highContrast WRITE setHighContrast NOTIFY accessibilityChanged)
+    Q_PROPERTY(bool reduceMotion READ reduceMotion WRITE setReduceMotion NOTIFY accessibilityChanged)
+    Q_PROPERTY(bool systemFont READ systemFont WRITE setSystemFont NOTIFY accessibilityChanged)
+    // The desktop's font and Emuji's (Outfit), as found at start.
+    Q_PROPERTY(QFont desktopFont READ desktopFont CONSTANT)
+    Q_PROPERTY(QFont appFont READ appFont CONSTANT)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
     // Opening a game that has a resume point: "ask" (default), "always"
@@ -67,6 +77,18 @@ public:
     bool smoothPixels() const;
     void setSmoothPixels(bool on);
     bool integerScaling() const;
+    int textScale() const;
+    void setTextScale(int percent);
+    bool highContrast() const;
+    void setHighContrast(bool on);
+    bool reduceMotion() const;
+    void setReduceMotion(bool on);
+    bool systemFont() const;
+    void setSystemFont(bool on);
+    QFont desktopFont() const { return s_desktopFont; }
+    QFont appFont() const { return s_appFont; }
+    // Set by main() before the window is made.
+    static void setFonts(const QFont &desktop, const QFont &app) { s_desktopFont = desktop; s_appFont = app; }
     void setIntegerScaling(bool on);
     bool autoCovers() const;
     int coverSize() const;
@@ -114,6 +136,7 @@ Q_SIGNALS:
     void changed();
     void languageChanged();
     void videoChanged();
+    void accessibilityChanged();
     void autoCoversChanged();
     void coverSizeChanged();
     void resumeBehaviorChanged();
@@ -131,6 +154,9 @@ private:
     std::unique_ptr<QTranslator> m_qtTranslator; // Qt's own strings (dialogs, buttons)
     QString m_language;
     bool m_systemDark = true;
+private:
+    static inline QFont s_desktopFont;
+    static inline QFont s_appFont;
 };
 
 } // namespace emuji

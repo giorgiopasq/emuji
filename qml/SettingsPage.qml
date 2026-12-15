@@ -65,6 +65,7 @@ Rectangle {
                     { name: qsTr("Library and folders"), icon: "library" },
                     { name: qsTr("Video"), icon: "display" },
                     { name: qsTr("Controls"), icon: "keyboard" },
+                    { name: qsTr("Accessibility"), icon: "accessibility" },
                     { name: qsTr("About Emuji"), icon: "info" }
                 ]
                 delegate: Item {
@@ -138,7 +139,7 @@ Rectangle {
                 Layout.topMargin: 24
                 Layout.bottomMargin: 8
                 text: qsTr("Settings")
-                font.pixelSize: 26
+                font.pixelSize: Theme.px(26)
                 font.weight: Font.DemiBold
             }
 
@@ -315,6 +316,52 @@ Rectangle {
                     SettingRow {
                         title: qsTr("Controllers")
                         description: qsTr("DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.")
+                    }
+                }
+
+                // --- Accessibility -----------------------------------------
+                ColumnLayout {
+                    spacing: 10
+                    SettingRow {
+                        title: qsTr("Text size")
+                        description: qsTr("Every text in Emuji, menus and pause menu included.")
+                        ComboBox {
+                            width: 220
+                            background: Rectangle {
+                                implicitHeight: 36
+                                radius: Theme.radiusSmall
+                                color: parent.hovered ? Theme.surfaceHover : Theme.background
+                                border.color: parent.visualFocus ? Theme.accent : Theme.border
+                            }
+                            readonly property var codes: [100, 115, 130]
+                            model: [qsTr("Normal"), qsTr("Large"), qsTr("Larger")]
+                            currentIndex: codes.indexOf(page.settings.textScale)
+                            onActivated: (i) => page.settings.textScale = codes[i]
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("High contrast")
+                        description: qsTr("Brighter text and clearer borders.")
+                        Switch {
+                            checked: page.settings.highContrast
+                            onToggled: page.settings.highContrast = checked
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Reduce motion")
+                        description: qsTr("No animations in the interface.")
+                        Switch {
+                            checked: page.settings.reduceMotion
+                            onToggled: page.settings.reduceMotion = checked
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Use the desktop's font")
+                        description: qsTr("Instead of Emuji's own font: the one you chose for your desktop, if you read it better.")
+                        Switch {
+                            checked: page.settings.systemFont
+                            onToggled: page.settings.systemFont = checked
+                        }
                     }
                 }
 

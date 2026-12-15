@@ -103,17 +103,35 @@ Rectangle {
         width: 240
         color: Theme.sidebar
 
+        // The app's icon at the top, as launchers do.
+        Image {
+            id: sidebarLogo
+            anchors.top: parent.top
+            anchors.topMargin: 22
+            anchors.horizontalCenter: parent.horizontalCenter
+            source: "qrc:/emuji/data/icons/io.github.emuji.Emuji.svg"
+            sourceSize: Qt.size(64, 64)
+            width: 64
+            height: 64
+        }
+
         ListView {
             id: systemList
-            anchors.fill: parent
+            anchors.top: sidebarLogo.bottom
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.margins: 10
-            anchors.topMargin: 14
+            anchors.topMargin: 18
             spacing: 2
             clip: true
             currentIndex: 0
             model: [
                 { id: "", name: qsTr("Library"), count: page.library.count, icon: "library" },
                 { id: "@recent", name: qsTr("Recently played"), count: -1, icon: "recent" },
+                // Actions, not lists: they open the settings or quit.
+                { id: "@settings", name: qsTr("Settings"), count: -1, icon: "settings" },
+                { id: "@quit", name: qsTr("Quit"), count: -1, icon: "quit" },
                 { id: "-", name: "", count: -1, icon: "" }
             ].concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id })))
 
@@ -181,7 +199,7 @@ Rectangle {
                             id: countLabel
                             anchors.centerIn: parent
                             text: row.modelData.count
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.px(11)
                             color: row.selected ? Theme.accentText : Theme.textDim
                         }
                     }
@@ -194,6 +212,14 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
+                        if (row.modelData.id === "@settings") {
+                            page.openSettings()
+                            return
+                        }
+                        if (row.modelData.id === "@quit") {
+                            Qt.quit()
+                            return
+                        }
                         systemList.currentIndex = row.index
                         page.selectedSystem = row.modelData.id
                         page.selectedName = row.modelData.name
@@ -221,13 +247,13 @@ Rectangle {
             Label {
                 text: page.selectedName
                 color: Theme.text
-                font.pixelSize: 24
+                font.pixelSize: Theme.px(24)
                 font.weight: Font.Bold
             }
             Label {
                 text: filtered.count
                 color: Theme.textDim
-                font.pixelSize: 15
+                font.pixelSize: Theme.px(15)
                 Layout.alignment: Qt.AlignBaseline
             }
             BusyIndicator {
@@ -281,14 +307,6 @@ Rectangle {
                 onClicked: page.settings.theme = Theme.dark ? "light" : "dark"
                 ToolTip.visible: hovered
                 ToolTip.text: Theme.dark ? qsTr("Light mode") : qsTr("Dark mode")
-            }
-            ToolButton {
-                icon.source: Theme.icon("settings")
-                icon.width: 20
-                icon.height: 20
-                onClicked: page.openSettings()
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Settings")
             }
         }
     }

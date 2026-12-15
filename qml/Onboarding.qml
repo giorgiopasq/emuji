@@ -33,7 +33,7 @@ Page {
 
         Label {
             text: qsTr("Welcome to Emuji")
-            font.pixelSize: 30
+            font.pixelSize: Theme.px(30)
             font.weight: Font.DemiBold
         }
         Label {

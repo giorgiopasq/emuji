@@ -6,14 +6,23 @@ import QtQuick
 
 QtObject {
     property bool dark: true
+    // Accessibility (Settings): text size, stronger contrast, no animations.
+    property real textScale: 1.0
+    property bool highContrast: false
+    property bool reduceMotion: false
+    // A size in pixels written in the QML, at the chosen text size.
+    function px(size) { return Math.round(size * textScale) }
 
     readonly property color background: dark ? "#15171b" : "#f3f4f6"
     readonly property color sidebar: dark ? "#1b1e23" : "#e9ebef"
     readonly property color surface: dark ? "#23262d" : "#ffffff"
     readonly property color surfaceHover: dark ? "#2c3038" : "#f6f7f9"
-    readonly property color border: dark ? "#2f333b" : "#d6d9df"
-    readonly property color text: dark ? "#eceff4" : "#1d2026"
-    readonly property color textDim: dark ? "#9aa1ad" : "#5f6673"
+    readonly property color border: highContrast ? (dark ? "#8a93a3" : "#5f6673")
+                                                 : (dark ? "#2f333b" : "#d6d9df")
+    readonly property color text: highContrast ? (dark ? "#ffffff" : "#000000")
+                                               : (dark ? "#eceff4" : "#1d2026")
+    readonly property color textDim: highContrast ? (dark ? "#e2e6ee" : "#2a2e35")
+                                                  : (dark ? "#9aa1ad" : "#5f6673")
     // The colours of the icon (the chip): mint green for the main actions,
     // a paler mint as a small second accent (the selected entry's bar).
     readonly property color accent: dark ? "#6ee7b7" : "#047857"

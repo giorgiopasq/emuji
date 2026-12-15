@@ -40,7 +40,7 @@ Rectangle {
                 visible: row.description !== ""
                 text: row.description
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 wrapMode: Text.WordWrap
             }
         }

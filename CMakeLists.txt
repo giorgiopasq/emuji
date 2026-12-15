@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.24.0 LANGUAGES C CXX)
+project(emuji VERSION 0.25.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -98,11 +98,11 @@ qt_add_translations(emuji
 
 qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
-    FILES data/fonts/Outfit-Medium.ttf data/fonts/Outfit-SemiBold.ttf data/fonts/Outfit-Bold.ttf data/systems.json data/cover-fixes.json data/icons/io.github.emuji.Emuji-256.png
+    FILES data/fonts/Outfit-Medium.ttf data/fonts/Outfit-SemiBold.ttf data/fonts/Outfit-Bold.ttf data/systems.json data/cover-fixes.json data/icons/io.github.emuji.Emuji-256.png data/icons/io.github.emuji.Emuji.svg
         data/icons/systems/library.svg data/icons/systems/recent.svg data/icons/systems/gb.svg data/icons/systems/gbc.svg data/icons/systems/gba.svg data/icons/systems/nes.svg data/icons/systems/snes.svg data/icons/systems/nds.svg data/icons/systems/psx.svg data/icons/systems/psp.svg data/icons/systems/ps2.svg data/icons/systems/ps3.svg data/icons/systems/n64.svg data/icons/systems/gc.svg data/icons/systems/wii.svg data/icons/systems/default.svg
-        data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg data/icons/systems/sun.svg data/icons/systems/moon.svg
+        data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg data/icons/systems/sun.svg data/icons/systems/quit.svg data/icons/systems/accessibility.svg data/icons/systems/moon.svg
         data/icons/systems/general.svg data/icons/systems/display.svg data/icons/systems/keyboard.svg data/icons/systems/info.svg
-        data/icons/systems-dark/library.svg data/icons/systems-dark/recent.svg data/icons/systems-dark/gb.svg data/icons/systems-dark/gbc.svg data/icons/systems-dark/gba.svg data/icons/systems-dark/nes.svg data/icons/systems-dark/snes.svg data/icons/systems-dark/nds.svg data/icons/systems-dark/psx.svg data/icons/systems-dark/psp.svg data/icons/systems-dark/ps2.svg data/icons/systems-dark/ps3.svg data/icons/systems-dark/n64.svg data/icons/systems-dark/gc.svg data/icons/systems-dark/wii.svg data/icons/systems-dark/default.svg data/icons/systems-dark/refresh.svg data/icons/systems-dark/folder.svg data/icons/systems-dark/settings.svg data/icons/systems-dark/sun.svg data/icons/systems-dark/moon.svg
+        data/icons/systems-dark/library.svg data/icons/systems-dark/recent.svg data/icons/systems-dark/gb.svg data/icons/systems-dark/gbc.svg data/icons/systems-dark/gba.svg data/icons/systems-dark/nes.svg data/icons/systems-dark/snes.svg data/icons/systems-dark/nds.svg data/icons/systems-dark/psx.svg data/icons/systems-dark/psp.svg data/icons/systems-dark/ps2.svg data/icons/systems-dark/ps3.svg data/icons/systems-dark/n64.svg data/icons/systems-dark/gc.svg data/icons/systems-dark/wii.svg data/icons/systems-dark/default.svg data/icons/systems-dark/refresh.svg data/icons/systems-dark/folder.svg data/icons/systems-dark/settings.svg data/icons/systems-dark/sun.svg data/icons/systems-dark/quit.svg data/icons/systems-dark/accessibility.svg data/icons/systems-dark/moon.svg
         data/icons/systems-dark/general.svg data/icons/systems-dark/display.svg data/icons/systems-dark/keyboard.svg data/icons/systems-dark/info.svg
 )
 

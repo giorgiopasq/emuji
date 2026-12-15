@@ -29,6 +29,17 @@ ApplicationWindow {
                || (root.settings.theme === "system" && root.settings.systemPrefersDark)
     }
 
+    // Accessibility (Settings > Accessibility), applied at once.
+    Binding { target: Theme; property: "textScale"; value: root.settings.textScale / 100 }
+    Binding { target: Theme; property: "highContrast"; value: root.settings.highContrast }
+    Binding { target: Theme; property: "reduceMotion"; value: root.settings.reduceMotion }
+    // Outfit (medium) or the desktop's font, at the chosen size; every
+    // control and label takes it from the window.
+    readonly property font baseFont: root.settings.systemFont ? root.settings.desktopFont : root.settings.appFont
+    font.family: baseFont.family
+    font.weight: baseFont.weight
+    font.pointSize: baseFont.pointSize * Theme.textScale
+
     // Palette for every control (menus, dialogs, buttons), from the theme.
     palette.window: Theme.sidebar
     palette.windowText: Theme.text
@@ -350,7 +361,7 @@ ApplicationWindow {
                     elide: Text.ElideRight
                     text: root.emulator.gameTitle
                     color: "white"
-                    font.pixelSize: 26
+                    font.pixelSize: Theme.px(26)
                     font.weight: Font.DemiBold
                 }
                 Label {
@@ -470,7 +481,7 @@ ApplicationWindow {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: "white"
-                font.pixelSize: 18
+                font.pixelSize: Theme.px(18)
                 text: qsTr("Downloading the %1 emulator…").arg(root.coreDownloader.systemName)
             }
             ProgressBar {
@@ -508,7 +519,7 @@ ApplicationWindow {
         visible: opacity > 0
         width: Math.min(toastLabel.implicitWidth + 40, root.width - 48)
         height: toastLabel.implicitHeight + 22
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 200 } }
 
         Label {
             id: toastLabel

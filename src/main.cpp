@@ -198,6 +198,8 @@ int main(int argc, char *argv[])
             if (id >= 0 && family.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty())
                 family = QFontDatabase::applicationFontFamilies(id).first();
         }
+        const QFont desktop = QGuiApplication::font();
+        Settings::setFonts(desktop, desktop);
         if (!family.isEmpty()) {
             QFont font(family);
             // Outfit has a small x-height: a tenth larger than the desktop's
@@ -205,6 +207,7 @@ int main(int argc, char *argv[])
             font.setPointSizeF(QGuiApplication::font().pointSizeF() * 1.1);
             font.setWeight(QFont::Medium);
             QGuiApplication::setFont(font);
+            Settings::setFonts(desktop, font);
         }
     }
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.emuji.Emuji"),
