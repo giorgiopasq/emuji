@@ -195,7 +195,11 @@ jobs:
           # which they then complete.
           if gh api "repos/$repo/releases/tags/v$version" >/dev/null 2>&1; then
             files=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets | length')
-            [ "$files" -gt 0 ] && { echo "v$version is already released"; exit 0; }
+            if [ "$files" -gt 0 ]; then
+              # Already released: only its text follows RELEASE_NOTES.md.
+              gh release edit "v$version" --repo "$repo" --notes-file src/packaging/RELEASE_NOTES.md
+              echo "v$version is already released"; exit 0
+            fi
             gh release upload "v$version" dist/* --repo "$repo" --clobber
             exit 0
           fi
