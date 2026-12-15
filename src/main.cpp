@@ -191,7 +191,7 @@ int main(int argc, char *argv[])
     QCommandLineOption output({QStringLiteral("o"), QStringLiteral("output")},
                               QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
     QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
-    QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option for --selftest"), QStringLiteral("key=value"));
+    QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option, for testing (also with --selftest); repeat for more"), QStringLiteral("key=value"));
     parser.addOptions({selftest, frames, output, noResume, coreOption});
     parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
     parser.process(app);
@@ -257,6 +257,13 @@ int main(int argc, char *argv[])
     };
     applyPs2Scale();
     QObject::connect(&settings, &Settings::ps2ScaleChanged, &emulator, applyPs2Scale);
+    // Testing only, no menu: emuji --option "pcsx2_deinterlace_mode=Blend TFF"
+    // wins over the catalog and the settings for this run.
+    for (const QString &kv : parser.values(coreOption)) {
+        const qsizetype eq = kv.indexOf(u'=');
+        if (eq > 0)
+            emulator.setOption(kv.left(eq), kv.mid(eq + 1));
+    }
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
     CoreDownloader coreDownloader;
