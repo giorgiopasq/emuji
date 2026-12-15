@@ -321,7 +321,11 @@ int main(int argc, char *argv[])
                 qCritical("download failed: %s", qPrintable(error));
             } else {
                 const QString path = SystemCatalog::findCore(*system);
+                // Set up as a game would be (some cores read these while loading).
                 LibretroCore core;
+                core.setSystemDirectory(Paths::systemDir(*system));
+                core.setSaveDirectory(QDir::tempPath());
+                core.setPortDevice(system->portDevice);
                 QString loadError;
                 if (path.isEmpty() || !core.load(path, &loadError))
                     qCritical("could not load %s: %s", qPrintable(path), qPrintable(loadError));
