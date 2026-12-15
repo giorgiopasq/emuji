@@ -1,10 +1,20 @@
-Emuji **0.30.0**, public beta: the first release for Windows as well as Linux.
+Emuji **0.30.1**, public beta, for Linux and Windows.
+
+### Fixed in 0.30.1
+
+- **Windows**: 0.30.0 did not open at all (Qt's QML modules were looked for
+  outside the unpacked folder). Each Windows package is now started by the
+  automatic checks before release.
+- Windows: if Emuji can't start, it now says why, and keeps a log in
+  `%LOCALAPPDATA%\emuji\emuji.log` to attach to a report.
+- A `.cue` or `.m3u` can no longer bring files from other folders into the
+  resume check.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.0_amd64.deb`:
-  `sudo apt install ./emuji_0.30.0_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.0-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.1_amd64.deb`:
+  `sudo apt install ./emuji_0.30.1_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.1-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 

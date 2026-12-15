@@ -118,9 +118,28 @@ jobs:
           done
           cp COPYING "$dist/LICENSE.txt" 2>/dev/null || cp LICENSE "$dist/LICENSE.txt" 2>/dev/null || true
           cp data/fonts/OFL.txt "$dist/OFL-Outfit.txt"
+          # Qt looks for its plugins and QML modules beside emuji.exe, not in
+          # MSYS2's layout.
+          printf '[Paths]\nPrefix = .\nPlugins = .\nQmlImports = qml\n' > "$dist/qt.conf"
           zip -q -r -9 "$dist.zip" "$dist"
           ls -la "$dist.zip"
           echo "DIST=$dist" >> "$GITHUB_ENV"
+
+      # The package as a user gets it: unpacked elsewhere, nothing of MSYS2 on
+      # the PATH; the interface must load (EMUJI_SMOKE_TEST quits after it).
+      - name: Package starts
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "unpacked"
+          Expand-Archive -Path "$($env:DIST).zip" -DestinationPath $dir -Force
+          $exe = Get-ChildItem -Path $dir -Recurse -Filter emuji.exe | Select-Object -First 1
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $env:EMUJI_SMOKE_TEST = "1"
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "emuji.exe did not quit" }
+          $log = Join-Path $env:LOCALAPPDATA "emuji\emuji.log"
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0) { throw "emuji.exe exited with $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:

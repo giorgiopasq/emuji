@@ -21,6 +21,7 @@
 #include <QTextStream>
 
 #include <QSocketNotifier>
+#include <QSysInfo>
 #include <QTimer>
 
 #include <csignal>
@@ -28,6 +29,11 @@
 #ifndef _WIN32
 #include <sys/socket.h>
 #include <unistd.h>
+#else
+#include <QFile>
+#include <QMutex>
+#include <QStandardPaths>
+#include <windows.h>
 #endif
 
 #include "app/AltTapFilter.h"
@@ -43,6 +49,46 @@
 using namespace emuji;
 
 namespace {
+
+#ifdef _WIN32
+// Windows: Emuji has no console, so Qt's messages go to a log file
+// (%LOCALAPPDATA%\emuji\emuji.log, new at each start) that a user can send,
+// and a start that fails says so in a message box instead of nothing.
+QString g_logPath;
+QStringList g_warnings;
+
+void logToFile(QtMsgType type, const QMessageLogContext &, const QString &msg)
+{
+    static QMutex mutex;
+    QMutexLocker lock(&mutex);
+    if (type != QtDebugMsg && g_warnings.size() < 12)
+        g_warnings << msg;
+    QFile f(g_logPath);
+    if (!g_logPath.isEmpty() && f.open(QIODevice::Append | QIODevice::Text))
+        f.write((msg + u'\n').toUtf8());
+    if (type == QtFatalMsg)
+        abort();
+}
+
+void startLog()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/emuji");
+    QDir().mkpath(dir);
+    g_logPath = dir + QStringLiteral("/emuji.log");
+    QFile::remove(g_logPath);
+    qInstallMessageHandler(logToFile);
+}
+
+void startFailed()
+{
+    if (qEnvironmentVariableIsSet("EMUJI_SMOKE_TEST"))
+        return;
+    const QString text = QStringLiteral("Emuji could not start.\n\n") + g_warnings.join(u'\n')
+        + QStringLiteral("\n\nLog: ") + QDir::toNativeSeparators(g_logPath)
+        + QStringLiteral("\nPlease report it: https://github.com/giorgiopasq/emuji/issues");
+    MessageBoxW(nullptr, reinterpret_cast<LPCWSTR>(text.utf16()), L"Emuji", MB_OK | MB_ICONERROR);
+}
+#endif
 
 #ifndef _WIN32
 // SIGTERM / SIGINT (logout, shutdown, Ctrl+C) quit cleanly, so the game is
@@ -191,6 +237,10 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
+#ifdef _WIN32
+    startLog();
+    qInfo("Emuji %s, Qt %s, %s", EMUJI_VERSION, qVersion(), qPrintable(QSysInfo::prettyProductName()));
+#endif
     // The interface font, shipped with Emuji: Outfit (SIL OFL 1.1, see
     // data/fonts/OFL.txt), as in Heroic 3. One file per weight, medium for
     // text, so the interface reads bolder than the desktop's.
@@ -321,9 +371,20 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImportPath(QStringLiteral("qrc:/"));
+#ifdef _WIN32
+    // Qt's QML modules travel beside emuji.exe (qml\), wherever it is unpacked.
+    engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/qml"));
+#endif
     engine.load(QUrl(QStringLiteral("qrc:/Emuji/qml/Main.qml")));
-    if (engine.rootObjects().isEmpty())
+    if (engine.rootObjects().isEmpty()) {
+#ifdef _WIN32
+        startFailed();
+#endif
         return 1;
+    }
+    // Packaging check (CI): the interface loaded, quit.
+    if (qEnvironmentVariableIsSet("EMUJI_SMOKE_TEST"))
+        QTimer::singleShot(3000, &app, [] { QCoreApplication::exit(0); });
 
     if (!args.isEmpty() && settings.onboardingDone()) {
         QMetaObject::invokeMethod(engine.rootObjects().first(), "play",
