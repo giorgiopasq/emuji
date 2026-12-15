@@ -150,9 +150,12 @@ Things that work for now but should be looked at again later. Newest first.
   consoles' feel without copying their designs.
 - PS2 videos that flicker with hardware rendering: PCSX2 switches to the
   software renderer during videos only (GameDB fix SoftwareRendererFMVHack,
-  194 entries); LRPS2 dropped it. Today Emuji runs Final Fantasy X-2 in
-  software for the whole game (systems.json gameOptions, tested by the
-  user). Restoring the switch in our LRPS2 build would cover the whole list
+  194 entries); LRPS2 dropped it. Software for the whole game was tried on
+  Final Fantasy X-2 and dropped: clean videos, but ghosting (the two fields
+  of the picture overlap, also with 8 threads), no fast forward and less
+  detail. LRPS2 can already swap renderer while running (GSreopen, used
+  when the thread count changes): the switch needs FMV detection in the
+  IPU (BDEC/IDEC activity per vsync) and a reopen on the GS thread. Restoring the switch in our LRPS2 build would cover the whole list
   at no cost outside videos. The list doesn't map 1:1 to LRPS2: Final
   Fantasy X is on it and works in hardware, the PAL X-2 isn't and flickers.
 - GameCube / Wii discs packed as .chd are recognised and left out of the

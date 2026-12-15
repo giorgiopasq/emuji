@@ -246,14 +246,7 @@
         "pcsx2_renderer": "OpenGL",
         "pcsx2_upscale_multiplier": "2x",
         "pcsx2_shared_memory_cards": "disabled"
-      },
-      "gameOptions": [
-        {
-          "why": "Final Fantasy X-2: the videos flicker with hardware rendering at every resolution and deinterlacing mode (tested); the software renderer shows them right.",
-          "games": ["SCAJ-20068", "SCAJ-25012", "SLAJ-25012", "SLES-51815", "SLES-51816", "SLES-51817", "SLES-51818", "SLES-51819", "SLKA-25144", "SLPM-65478", "SLPM-66125", "SLPM-66678", "SLPS-25250", "SLUS-20672", "SLED-51921"],
-          "options": { "pcsx2_renderer": "Software (HW)" }
-        }
-      ]
+      }
     },
     {
       "id": "ps3",
