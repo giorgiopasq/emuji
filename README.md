@@ -455,6 +455,16 @@ Then translate the new entries (Qt Linguist, or edit the XML).
    0.20, PS2), then PS Vita and PS3. Frames are read back to shared memory for now; GPU
    buffer sharing (dmabuf) between the processes would remove the copy.
 
+### To do
+
+- **Covers for PS3 and PS Vita**: libretro's archive has few of them. Add
+  ScreenScraper as a second automatic source (needs developer credentials
+  for Emuji, to be requested from ScreenScraper), and send missing boxes to
+  libretro-thumbnails.
+- **Onboarding: BIOS page** for PlayStation and PlayStation 2 (Load / Skip,
+  with a notice when skipped).
+- Flatpak; macOS (on hold).
+
 ## License
 
 GPL-3.0-or-later, icon included (`data/icons`). `third_party/libretro/libretro.h` is MIT-licensed.
