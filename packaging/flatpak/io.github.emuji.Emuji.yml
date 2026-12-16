@@ -1,0 +1,66 @@
+# Emuji as a Flatpak, on the KDE runtime (Qt 6). Build:
+#   flatpak-builder --user --install build packaging/flatpak/io.github.emuji.Emuji.yml
+app-id: io.github.emuji.Emuji
+runtime: org.kde.Platform
+runtime-version: '6.9'
+sdk: org.kde.Sdk
+command: emuji
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=all           # GPU and game controllers
+  - --socket=pulseaudio
+  - --share=network        # emulators, box art, PlayStation system software
+  - --filesystem=home      # the Emuji folder, and games added from anywhere
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - '*.a'
+modules:
+  - name: soundtouch
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DSOUNDSTRETCH=OFF
+    sources:
+      - type: git
+        url: https://codeberg.org/soundtouch/soundtouch.git
+        tag: 2.3.3
+
+  - name: sdl3
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DSDL_TESTS=OFF
+      - -DSDL_EXAMPLES=OFF
+    sources:
+      - type: git
+        url: https://github.com/libsdl-org/SDL.git
+        commit: a8589a84226a6202831a3d49ff4edda4acab9acd # release-3.2.24
+
+  - name: libchdr
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DINSTALL_STATIC_LIBS=OFF
+      - -DWITH_SYSTEM_ZLIB=ON
+      - -DCHDR_WANT_TESTS=OFF
+    sources:
+      - type: git
+        url: https://github.com/rtissera/libchdr.git
+        commit: 72db197125ab29f1ef3bec4066884ec0e10851c8
+
+  - name: emuji
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DEMUJI_SYSTEM_SDL3=ON
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - build
+          - .flatpak-builder

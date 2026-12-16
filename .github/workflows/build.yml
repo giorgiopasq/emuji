@@ -40,7 +40,11 @@ jobs:
             libsoundtouch-dev libchdr-dev libarchive-dev zlib1g-dev \
             libvulkan-dev mesa-vulkan-drivers \
             libegl-dev libgl-dev libgles-dev libx11-dev libxext-dev libxkbcommon-dev \
-            libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev \
+            qt6-wayland qml6-module-qt5compat-graphicaleffects qt6-svg-plugins \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
+            qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -65,10 +69,118 @@ jobs:
       - name: Package
         run: cd build && cpack -G DEB
 
+      # AppImage: one file for any distribution with glibc 2.39 or newer
+      # (Fedora 40+, Arch, SteamOS, openSUSE Tumbleweed...), Qt inside.
+      - name: AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          QMAKE: /usr/lib/qt6/bin/qmake6
+          QML_SOURCES_PATHS: ${{ github.workspace }}/qml
+          EXTRA_QT_MODULES: svg;waylandclient
+          EXTRA_PLATFORM_PLUGINS: libqwayland-egl.so;libqwayland-generic.so
+        run: |
+          version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          DESTDIR=$PWD/AppDir cmake --install build --prefix /usr
+          base=https://github.com/linuxdeploy
+          curl -sSLo linuxdeploy $base/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          curl -sSLo linuxdeploy-plugin-qt $base/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-qt
+          ./linuxdeploy --appdir AppDir --plugin qt \
+            --desktop-file AppDir/usr/share/applications/io.github.emuji.Emuji.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/io.github.emuji.Emuji.png
+          ./linuxdeploy --appdir AppDir --output appimage
+          mv Emuji-*.AppImage "Emuji-$version-x86_64.AppImage"
+          ls -l *.AppImage
+
+      # The AppImage as a user gets it: started on its own (X server, no
+      # build tree), the interface must load.
+      - name: AppImage starts
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          EMUJI_SMOKE_TEST: 1
+        run: |
+          home=$(mktemp -d)
+          HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
+            timeout 120 xvfb-run -a ./Emuji-*-x86_64.AppImage
+          cat $home/.local/share/emuji/emuji.log 2>/dev/null | tail -20 || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: emuji-deb
-          path: build/emuji_*_amd64.deb
+          path: |
+            build/emuji_*_amd64.deb
+            Emuji-*-x86_64.AppImage
+          if-no-files-found: error
+
+  # Fedora: the .rpm, built there so that its dependencies are Fedora's;
+  # installed and started before it is kept.
+  rpm:
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - name: Dependencies
+        run: |
+          dnf -y install git cmake ninja-build gcc-c++ pkgconf-pkg-config rpm-build \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qttools-devel qt6-linguist qt6-qtshadertools-devel \
+            qt6-qt5compat qt6-qtsvg SDL3-devel soundtouch-devel libarchive-devel zlib-devel \
+            vulkan-headers vulkan-loader-devel mesa-libEGL-devel mesa-libGL-devel libX11-devel \
+            xorg-x11-server-Xvfb
+
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DEMUJI_SYSTEM_SDL3=ON
+          cmake --build build
+          cd build && cpack -G RPM && ls -l *.rpm
+
+      - name: Install and start
+        env:
+          EMUJI_SMOKE_TEST: 1
+        run: |
+          dnf -y install ./build/emuji-*.rpm
+          home=$(mktemp -d)
+          HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
+            timeout 120 xvfb-run -a emuji
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emuji-rpm
+          path: build/emuji-*.rpm
+          if-no-files-found: error
+
+  # Flatpak bundle (KDE runtime): for any distribution with Flatpak, the
+  # Steam Deck included. Flathub comes later.
+  flatpak:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:kde-6.9
+      options: --privileged
+    steps:
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+          sed -n 's/^project(emuji VERSION \([0-9.]*\).*/version=\1/p' CMakeLists.txt >> "$GITHUB_ENV"
+
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        with:
+          bundle: Emuji-${{ env.version }}-x86_64.flatpak
+          manifest-path: packaging/flatpak/io.github.emuji.Emuji.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+          upload-artifact: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emuji-flatpak
+          path: Emuji-*.flatpak
           if-no-files-found: error
 
   # Windows: MSYS2 (UCRT64) with its Qt 6; the zip holds emuji.exe, Qt and
@@ -189,7 +301,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, windows]
+    needs: [build, windows, rpm, flatpak]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

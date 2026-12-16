@@ -150,7 +150,7 @@ else()
     target_link_libraries(emuji PRIVATE OpenGL::EGL)
 endif()
 
-if(NOT WIN32) # --- Linux: install layout and .deb ------------------------------
+if(NOT WIN32) # --- Linux: install layout, .deb and .rpm ------------------------------
 install(TARGETS emuji RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/icons/io.github.emuji.Emuji.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
@@ -174,6 +174,23 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS
 # downloaded, current, on first use.
 set(CPACK_DEBIAN_PACKAGE_PROVIDES "libretro-frontend")
 set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop, qt6-translations-l10n")
+
+# --- .rpm package (cpack -G RPM), built on Fedora ----------------------------
+# Library dependencies come from rpm's automatic scan; the QML modules and
+# the SVG plugin, loaded at run time, are listed by hand (Fedora names).
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
+set(CPACK_RPM_PACKAGE_GROUP "Amusements/Games")
+set(CPACK_RPM_PACKAGE_URL "https://github.com/giorgiopasq/emuji")
+set(CPACK_RPM_PACKAGE_DESCRIPTION "Emuji plays your Nintendo and Sony games on the desktop with nothing to set up: it recognises games, downloads the emulators it needs and their box art.")
+set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qt5compat, qt6-qtsvg")
+set(CPACK_RPM_PACKAGE_PROVIDES "libretro-frontend")
+set(CPACK_RPM_PACKAGE_AUTOREQ ON)
+# Folders that belong to the filesystem package, not to Emuji.
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    /usr/share/applications /usr/share/icons /usr/share/icons/hicolor
+    /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps
+    /usr/share/icons/hicolor/256x256 /usr/share/icons/hicolor/256x256/apps /usr/share/metainfo)
 include(CPack)
 endif()
 
