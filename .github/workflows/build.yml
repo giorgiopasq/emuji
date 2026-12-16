@@ -323,22 +323,20 @@ jobs:
           git -C src checkout -q FETCH_HEAD -- CMakeLists.txt packaging/RELEASE_NOTES.md
           version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' src/CMakeLists.txt)
           [ -n "$version" ] || { echo "no version in CMakeLists.txt" >&2; exit 1; }
-          ls -l dist
-          [ -n "$(ls dist)" ] || { echo "nothing to publish" >&2; exit 1; }
+          # The packages, wherever the artifacts kept them (the .deb comes
+          # in a build/ folder).
+          mapfile -t files < <(find dist -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.flatpak' -o -name '*.zip' \))
+          ls -l "${files[@]}"
+          [ "${#files[@]}" -gt 0 ] || { echo "nothing to publish" >&2; exit 1; }
           repo="${{ github.repository }}"
-          # A version is released once: later pushes with the same version
-          # leave it alone, unless it has no files (an upload that failed),
-          # which they then complete.
+          # A release already there for this version (a later push, or an
+          # upload that failed half-way): its files and text follow this
+          # build, a missing package added, the others replaced.
           if gh api "repos/$repo/releases/tags/v$version" >/dev/null 2>&1; then
-            files=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets | length')
-            if [ "$files" -gt 0 ]; then
-              # Already released: only its text follows RELEASE_NOTES.md.
-              gh release edit "v$version" --repo "$repo" --notes-file src/packaging/RELEASE_NOTES.md
-              echo "v$version is already released"; exit 0
-            fi
-            gh release upload "v$version" dist/* --repo "$repo" --clobber
+            gh release upload "v$version" "${files[@]}" --repo "$repo" --clobber
+            gh release edit "v$version" --repo "$repo" --notes-file src/packaging/RELEASE_NOTES.md
             exit 0
           fi
-          gh release create "v$version" dist/* --repo "$repo" --prerelease \
+          gh release create "v$version" "${files[@]}" --repo "$repo" --prerelease \
             --target "${{ github.sha }}" --title "Emuji $version (beta)" \
             --notes-file src/packaging/RELEASE_NOTES.md
