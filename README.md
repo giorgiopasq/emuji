@@ -396,7 +396,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.30.11_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.30.12_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -467,8 +467,6 @@ Then translate the new entries (Qt Linguist, or edit the XML).
   The pause menu opens from the controller's central button (PS, Xbox,
   Home), with Select + Start as a fallback where the system keeps that
   button for itself.
-- **Add BIOS** button: hidden once both PS1 and PS2 BIOS are there (back if
-  one goes missing); changing a BIOS from Settings → Library and folders.
 - Flatpak; macOS (on hold).
 
 ## License

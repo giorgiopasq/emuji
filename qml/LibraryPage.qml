@@ -11,6 +11,9 @@ Rectangle {
 
     required property LibraryModel library
     required property Settings settings
+    // Both PS1 and PS2 BIOS are in place: no Add BIOS button (Settings
+    // still has it, to change one).
+    property bool biosComplete: false
 
     signal play(string path, bool resume, string gameId)
     signal openSettings()
@@ -324,6 +327,7 @@ Rectangle {
             }
 
             PillButton {
+                visible: !page.biosComplete
                 text: qsTr("+ Add BIOS")
                 onClicked: page.addBios()
                 ToolTip.visible: hovered

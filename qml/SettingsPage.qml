@@ -13,6 +13,8 @@ Rectangle {
     required property Settings settings
     signal closed()
     signal openControls()
+    signal addBios()
+    property bool biosComplete: false
 
     property int section: 0
     color: Theme.background
@@ -221,6 +223,13 @@ Rectangle {
                             PillButton { text: qsTr("Open"); onClicked: page.settings.openFolder(page.settings.rootDir) }
                             PillButton { text: qsTr("Change…"); onClicked: folderDialog.open() }
                         }
+                    }
+                    SettingRow {
+                        title: qsTr("Console BIOS")
+                        description: page.biosComplete
+                                     ? qsTr("The PS1 and PS2 BIOS are in place. You can add another one, for example a European BIOS besides an American one.")
+                                     : qsTr("PS1 and PS2 games need the console's BIOS: add the one from your console.")
+                        PillButton { text: qsTr("Add BIOS"); onClicked: page.addBios() }
                     }
                     Label {
                         id: folderError

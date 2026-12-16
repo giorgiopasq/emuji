@@ -53,7 +53,21 @@ ApplicationWindow {
         light: Theme.light, midlight: Theme.midlight, border: Theme.border, dark: Theme.darkShade
     })
     onAppColorsChanged: root.settings.applyPalette(appColors)
-    Component.onCompleted: root.settings.applyPalette(appColors)
+    // Whether the PS1 and PS2 BIOS are both in place, checked on disk: at
+    // start (an update, a folder that already had them), after imports and
+    // after a change of folder.
+    property bool biosComplete: false
+    function checkBios() {
+        root.biosComplete = root.importer.biosPresent("psx") && root.importer.biosPresent("ps2")
+    }
+    Component.onCompleted: {
+        root.settings.applyPalette(appColors)
+        root.checkBios()
+    }
+    Connections {
+        target: root.settings
+        function onChanged() { root.checkBios() }
+    }
 
     // Palette for every control (menus, dialogs, buttons), from the theme.
     palette.window: Theme.sidebar
@@ -254,6 +268,8 @@ ApplicationWindow {
         z: 10
         sourceComponent: SettingsPage {
             settings: root.settings
+            biosComplete: root.biosComplete
+            onAddBios: root.addBios()
             onClosed: {
                 root.showSettings = false
                 if (root.inGame)
@@ -276,6 +292,7 @@ ApplicationWindow {
         onOpenSettings: root.openSettingsPage()
         onAddGames: root.addGames()
         onAddBios: root.addBios()
+        biosComplete: root.biosComplete
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }
 
@@ -559,6 +576,7 @@ ApplicationWindow {
         target: root.importer
         function onFinished(results) {
             root.library.rescan(root.settings.gamesDir)
+            root.checkBios()
             // The BIOS a game was waiting for: the game starts.
             if (biosDialog.waiting) {
                 biosDialog.waiting = false

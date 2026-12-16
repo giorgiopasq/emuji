@@ -1,4 +1,11 @@
-Emuji **0.30.11**, public beta, for Linux and Windows.
+Emuji **0.30.12**, public beta, for Linux and Windows.
+
+### New in 0.30.12
+
+- The **Add BIOS** button leaves the library once the PS1 and PS2 BIOS are
+  both in place (checked on disk at every start, so also after an update),
+  and comes back if one goes missing. Settings → Library and folders keeps
+  an Add BIOS row, to add another one.
 
 ### Fixed in 0.30.11
 
@@ -94,9 +101,9 @@ Emuji **0.30.11**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.11_amd64.deb`:
-  `sudo apt install ./emuji_0.30.11_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.11-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.12_amd64.deb`:
+  `sudo apt install ./emuji_0.30.12_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.12-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
@@ -107,7 +114,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **Windows** build: same app, same folders, same automatic setup.
 - **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
-  software comes from Sony's servers (see 0.30.11). No quick saves on these two systems (the games' own saves work).
+  software comes from Sony's servers (see 0.30.12). No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta
