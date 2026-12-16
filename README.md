@@ -461,6 +461,13 @@ Then translate the new entries (Qt Linguist, or edit the XML).
   ScreenScraper as a second automatic source (needs developer credentials
   for Emuji, to be requested from ScreenScraper), and send missing boxes to
   libretro-thumbnails.
+- **Console mode** (full screen, for the couch): Quit only there, not in a
+  window; the whole interface, the in-game menu (Esc) included, usable with
+  the arrow keys and the controller's d-pad, not only the mouse.
+- **Add BIOS** button: hidden once both PS1 and PS2 BIOS are there (back if
+  one goes missing); changing a BIOS from Settings → Library and folders.
+- Onboarding: going back from the BIOS step to another folder after loading
+  a BIOS (the BIOS stays in the first folder).
 - Flatpak; macOS (on hold).
 
 ## License
