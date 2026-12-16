@@ -119,7 +119,8 @@ jobs:
   # installed and started before it is kept.
   rpm:
     runs-on: ubuntu-24.04
-    container: fedora:latest
+    # Fedora's own registry: Docker Hub limits pulls from GitHub's runners.
+    container: registry.fedoraproject.org/fedora:latest
     steps:
       - name: Dependencies
         run: |
