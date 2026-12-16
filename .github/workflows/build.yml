@@ -61,8 +61,11 @@ jobs:
       # first game of each would fetch it.
       - name: Sony system software
         run: |
+          # Sony's servers are not ours and drop downloads at times (from
+          # GitHub's machines more than once): reported, not blocking.
           for sys in ps3 psvita; do
-            QT_QPA_PLATFORM=offscreen timeout 900 build/emuji --fetch-firmware $sys
+            QT_QPA_PLATFORM=offscreen timeout 900 build/emuji --fetch-firmware $sys \
+              || echo "::warning::$sys system software not downloaded from Sony's servers"
           done
           find ~ -name '*.PUP' -size +1M -exec ls -l {} + -exec sha256sum {} +
 
