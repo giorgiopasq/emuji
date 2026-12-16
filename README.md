@@ -129,6 +129,7 @@ controllers and saves.
 | SNES | snes9x, bsnes | ✅ tested |
 | Nintendo 64 | mupen64plus_next (GLideN64) | ⚠️ OpenGL, 1280×960; tested with homebrew test ROMs only |
 | Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
+| Nintendo 3DS | azahar | 🧪 OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys; not yet tested with a game |
 | GameCube, Wii | dolphin | ⚠️ OpenGL, 2× (1280×1056); not yet tested with a game |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
@@ -259,8 +260,8 @@ A single disc with a number in its name shows it ("Disc 2") on its card.
 ## Cover art
 
 Each game is identified first by the CRC32 of its file (cartridges; disc
-images are skipped), then by the game code in the header (GBA and Nintendo DS,
-which also works for trimmed dumps), checked against the No-Intro and Redump DATs of
+images are skipped), then by the game code in the header (GBA, Nintendo DS and the 3DS product
+code, which also works for trimmed or decrypted dumps), checked against the No-Intro and Redump DATs of
 [libretro-database](https://github.com/libretro/libretro-database). If the
 hash is unknown, Emuji falls back to the file name: a region written in the
 name wins, otherwise Italy/Europe releases come first.
@@ -398,7 +399,8 @@ opens the save states of the running game, each with a screenshot and a date:
 Right-click on a
 game in the list to play it, play it from the start, or show it in its folder.
 
-On the Nintendo DS, you tap the lower screen with the mouse.
+On the Nintendo DS and 3DS, you tap the lower screen with the mouse; on the 3DS
+the right stick is the C-stick.
 
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
@@ -409,7 +411,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.31.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.32.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

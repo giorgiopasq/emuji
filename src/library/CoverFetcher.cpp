@@ -281,6 +281,8 @@ QString headerSerial(const QString &path, const QString &systemId)
         return disc::gameCode(path); // from SYSTEM.CNF: "SLES-04034"
     if (systemId == QLatin1String("gc") || systemId == QLatin1String("wii"))
         return disc::gameCode(path); // disc ID: "GALE01" -> "GALE"
+    if (systemId == QLatin1String("3ds"))
+        return disc::ctrHeader(path).productCode; // "CTR-P-BZLP"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;
@@ -580,7 +582,9 @@ void CoverFetcher::identify(Job job)
         QStringList discEditions; // database names for the code read from the game
 
         // 1. by hash
-        if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes) {
+        // 3DS: the database hashes encrypted dumps, the emulator plays
+        // decrypted ones: never a match, and up to 1 GB read for nothing.
+        if (!isDiscImage(fi.suffix()) && fi.size() <= kMaxHashBytes && job.req.systemId != u"3ds") {
             quint32 headerless = 0;
             const quint32 crc = crcOf(file, &headerless);
             QString exact = index->byCrc.value(crc);

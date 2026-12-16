@@ -41,4 +41,15 @@ QString pkgSystem(const QString &path);
 // TITLE of an EBOOT.PBP's PARAM.SFO, or empty.
 QString pbpTitle(const QString &path);
 
+// Nintendo 3DS game (.3ds / .cci cartridge dump, .cxi): the product code in
+// its header ("CTR-P-BZLP", as the database lists it) and whether the game
+// is still encrypted (the emulator plays decrypted dumps only). valid is
+// false for anything else (homebrew .3dsx, unknown files).
+struct CtrHeader {
+    bool valid = false;
+    bool encrypted = false;
+    QString productCode;
+};
+CtrHeader ctrHeader(const QString &path);
+
 } // namespace emuji::disc

@@ -106,6 +106,26 @@
       "database": "no-intro/Nintendo - Nintendo DS"
     },
     {
+      "id": "3ds",
+      "name": "Nintendo 3DS",
+      "experimental": true,
+      "extensions": ["3ds", "cci", "cxi", "3dsx"],
+      "cores": ["azahar"],
+      "requiresHwRender": true,
+      "hwSharedContext": true,
+      "database": "no-intro/Nintendo - Nintendo 3DS",
+      "keyboardProfile": "nintendo",
+      "languageOption": {
+        "key": "citra_language_value",
+        "values": {"en": "English", "it": "Italian", "fr": "French", "de": "German", "es": "Spanish"}
+      },
+      "options": {
+        "citra_layout_option": "large_screen",
+        "citra_resolution_factor": "2",
+        "citra_use_disk_shader_cache": "enabled"
+      }
+    },
+    {
       "id": "gc",
       "name": "Nintendo GameCube",
       "extensions": [

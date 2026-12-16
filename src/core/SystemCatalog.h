@@ -20,6 +20,10 @@ struct SystemDef {
     QStringList extensions;
     QStringList cores;     // preferred first, by libretro file stem ("snes9x")
     QHash<QByteArray, QByteArray> options; // curated core option overrides
+    // Core option that sets the console's language, and its value for each
+    // Emuji language ("it" -> "Italian"): games speak the user's language.
+    QByteArray languageKey;
+    QHash<QString, QByteArray> languageValues;
     // Options for single games, by game code ("SLES-51818"): fixes the
     // emulator needs for that game only. Applied over `options`.
     QHash<QString, QHash<QByteArray, QByteArray>> gameOptions;

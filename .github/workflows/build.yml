@@ -273,7 +273,7 @@ jobs:
           # Every emulator, downloaded from emuji-cores and loaded, as the first
           # game of each system would.
           $failed = @()
-          foreach ($sys in "gba","nes","snes","n64","nds","gc","psx","psp","ps2","ps3","psvita") {
+          foreach ($sys in "gba","nes","snes","n64","nds","3ds","gc","psx","psp","ps2","ps3","psvita") {
             $p = Start-Process -FilePath $exe.FullName -ArgumentList "--fetch-core",$sys -PassThru
             if (-not $p.WaitForExit(600000)) { $p.Kill(); $failed += "$sys (timeout)"; continue }
             Get-Content $log | Select-String -Pattern "loaded|failed|could not|unknown"

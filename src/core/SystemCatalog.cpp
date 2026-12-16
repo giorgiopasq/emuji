@@ -48,6 +48,13 @@ SystemCatalog::SystemCatalog()
             for (const auto &code : group.value(QStringLiteral("games")).toArray())
                 s.gameOptions.insert(code.toString().toUpper(), gopts);
         }
+        {
+            const QJsonObject lang = o.value(QStringLiteral("languageOption")).toObject();
+            s.languageKey = lang.value(QStringLiteral("key")).toString().toUtf8();
+            const QJsonObject values = lang.value(QStringLiteral("values")).toObject();
+            for (auto it = values.begin(); it != values.end(); ++it)
+                s.languageValues.insert(it.key(), it.value().toString().toUtf8());
+        }
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
         s.preferVulkan = o.value(QStringLiteral("renderer")).toString() == u"vulkan";

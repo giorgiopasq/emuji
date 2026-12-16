@@ -49,6 +49,7 @@ QtObject {
         switch (systemId) {
         case "gb": case "gbc": case "gba": return 1.0
         case "nds": return 1.11    // DS boxes are wider than tall (scans ~1.1)
+        case "3ds": return 1.13    // so are 3DS ones (scans ~1.13)
         case "nes": return 0.72
         case "snes": return 1.38   // most SNES box scans are the wide US boxes
         case "n64": return 1.38    // N64 boxes are wide, like the SNES ones

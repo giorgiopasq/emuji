@@ -11,6 +11,8 @@
 #include <QTextStream>
 #include <QVariantMap>
 
+#include "core/DiscImage.h"
+
 #include <archive.h>
 #include <archive_entry.h>
 
@@ -338,6 +340,31 @@ int main(int argc, char **argv)
         check(!emuji::platform::linkTarget(vsys + QStringLiteral("/vita3k/PSP2UPDAT.PUP")).isEmpty()
                   && !QFileInfo::exists(vsys + QStringLiteral("/vita3k/PSP2UPDAT_FONT.PUP")),
               "PS Vita: firmware linked into vita3k/, only what is there");
+    }
+
+    {
+        // 3DS: a cartridge dump (NCSD, game partition at 0x4000) and a .cxi;
+        // the product code read, encryption told apart.
+        auto ncch = [](bool decrypted) {
+            QByteArray h(0x200, '\0');
+            h.replace(0x100, 4, "NCCH");
+            h.replace(0x150, 10, "CTR-P-BZLP");
+            h[0x18F] = char(decrypted ? 0x04 : 0x00);
+            return h;
+        };
+        QByteArray cci(0x4000, '\0');
+        cci.replace(0x100, 4, "NCSD");
+        cci[0x120] = char(0x20); // 0x20 media units of 0x200 bytes: 0x4000
+        write(dl + QStringLiteral("/zelda.cci"), cci + ncch(true));
+        write(dl + QStringLiteral("/zelda-enc.3ds"), cci + ncch(false));
+        write(dl + QStringLiteral("/game.cxi"), ncch(true));
+        const auto d = emuji::disc::ctrHeader(dl + QStringLiteral("/zelda.cci"));
+        check(d.valid && !d.encrypted && d.productCode == u"CTR-P-BZLP", "3DS: decrypted dump, product code read");
+        check(emuji::disc::ctrHeader(dl + QStringLiteral("/zelda-enc.3ds")).encrypted, "3DS: encrypted dump recognised");
+        check(emuji::disc::ctrHeader(dl + QStringLiteral("/game.cxi")).productCode == u"CTR-P-BZLP", "3DS: .cxi read");
+        check(!emuji::disc::ctrHeader(dl + QStringLiteral("/random.bin")).valid, "3DS: other files are not 3DS games");
+        check(SystemCatalog::instance().forFile(dl + QStringLiteral("/zelda.cci")) == SystemCatalog::instance().byId(QStringLiteral("3ds")),
+              "3DS: .cci belongs to the 3DS");
     }
 
     out << (failures ? QStringLiteral("%1 check(s) failed\n").arg(failures) : QStringLiteral("all checks passed\n"));

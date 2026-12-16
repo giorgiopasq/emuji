@@ -380,6 +380,11 @@ int Host::run(const QStringList &args)
     // Curated options from systems.json, then those for this very game (by
     // the code on its disc), then the user's choices on top.
     QHash<QByteArray, QByteArray> options = m_system->options;
+    if (!m_system->languageKey.isEmpty()) {
+        const QByteArray lang = m_system->languageValues.value(arg("--language"));
+        if (!lang.isEmpty())
+            options.insert(m_system->languageKey, lang);
+    }
     if (!m_system->gameOptions.isEmpty()) {
         const QString code = disc::gameCode(arg("--rom")).toUpper();
         const auto game = m_system->gameOptions.constFind(code);
@@ -407,6 +412,13 @@ int Host::run(const QStringList &args)
     // or the saved state would wake up with the wrong disc inserted.
     if (wantResume && resume::check(m_stateDir, romPath) == resume::Status::Valid)
         m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
+    // 3DS: Azahar plays decrypted dumps only; say so in plain words rather
+    // than let the core fail with a technical message.
+    if (m_system->id == u"3ds" && disc::ctrHeader(romPath).encrypted) {
+        sendText(ipc::Msg::Error, tr("This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, "
+                                     "plays only games dumped decrypted from your own console."));
+        return 1;
+    }
     const int errorsBefore = m_core.loggedErrors();
     if (!m_core.loadGame(romPath, &error)) {
         // The core speaks of the folder it sees; the user knows Bios/<system>.

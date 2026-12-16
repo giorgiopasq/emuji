@@ -601,4 +601,41 @@ QString pkgSystem(const QString &path)
     return type == 1 ? QStringLiteral("ps3") : type == 2 ? QStringLiteral("psvita") : QString();
 }
 
+CtrHeader ctrHeader(const QString &path)
+{
+    // A cartridge dump (NCSD) holds partitions; the game is the first, an
+    // NCCH. A .cxi is that NCCH alone. Both headers: 0x200 bytes, magic at 0x100.
+    CtrHeader h;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return h;
+    QByteArray head = f.read(0x200);
+    if (head.size() < 0x200)
+        return h;
+    qint64 ncch = 0;
+    if (head.mid(0x100, 4) == "NCSD") {
+        const auto *p = reinterpret_cast<const uchar *>(head.constData()) + 0x120;
+        const quint32 units = quint32(p[0]) | quint32(p[1]) << 8 | quint32(p[2]) << 16 | quint32(p[3]) << 24;
+        ncch = qint64(units) * 0x200;
+        if (ncch <= 0 || ncch + 0x200 > f.size() || !f.seek(ncch))
+            return h;
+        head = f.read(0x200);
+        if (head.size() < 0x200)
+            return h;
+    }
+    if (head.mid(0x100, 4) != "NCCH")
+        return h;
+    h.valid = true;
+    // Flags byte 7, bit 2: "NoCrypto". Without it the contents are encrypted.
+    h.encrypted = !(uchar(head.at(0x18F)) & 0x04);
+    QByteArray code = head.mid(0x150, 16);
+    if (const int nul = code.indexOf('\0'); nul >= 0)
+        code.truncate(nul);
+    for (char ch : code)
+        if (!(QChar::fromLatin1(ch).isLetterOrNumber() || ch == '-'))
+            return h;
+    h.productCode = QString::fromLatin1(code).toUpper();
+    return h;
+}
+
 } // namespace emuji::disc
