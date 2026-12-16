@@ -276,6 +276,15 @@ common format, scaled to at most 1024 px high). Your covers live in
 `Emuji/Saves/<system>/Covers/`, so they are synced and backed up with the
 rest. **Use the automatic cover** goes back.
 
+An image you put beside a game is its cover too, ahead of the downloaded one:
+one with the game's own name (`Ys VIII.jpg` by `Ys VIII.iso`), or, in a folder
+that holds that game only, `cover`, `folder`, `boxart` or `front`, or the only
+image there (PNG, JPEG, WebP). A cover chosen with **Choose cover…** still wins.
+
+The library follows changes made in the file manager: it looks again when
+Emuji comes back to the front, and a game moved into another folder is found
+and started from where it is now.
+
 Automatic covers, official titles and the downloaded DATs are cached in
 `~/.cache/emuji`. DATs are refreshed every 30 days. Games without a cover are
 retried after 7 days.
@@ -413,7 +422,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.32.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.32.2_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

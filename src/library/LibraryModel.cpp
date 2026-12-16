@@ -49,6 +49,44 @@ static QString fileUrl(const QString &path)
     return path.isEmpty() ? QString() : QUrl::fromLocalFile(path).toString();
 }
 
+namespace {
+
+// A cover the user put beside the game: an image with the game's own name
+// ("Ys VIII.jpg" by "Ys VIII.iso"), or, in a folder that holds this game
+// only, "cover" / "folder" / "boxart" / "front", or its only image.
+QString localCoverFor(const LibraryModel::Entry &e, bool ownFolder)
+{
+    static const QStringList kinds = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
+                                      QStringLiteral("webp")};
+    static const QStringList names = {QStringLiteral("cover"), QStringLiteral("folder"), QStringLiteral("boxart"),
+                                      QStringLiteral("front")};
+    const QFileInfo game(e.identityPath.isEmpty() || QFileInfo(e.path).suffix() != u"m3u" ? e.path : e.identityPath);
+    QStringList images;
+    for (const QFileInfo &f : game.absoluteDir().entryInfoList(QDir::Files))
+        if (kinds.contains(f.suffix().toLower()))
+            images << f.absoluteFilePath();
+    for (const QString &i : std::as_const(images))
+        if (QFileInfo(i).completeBaseName().compare(game.completeBaseName(), Qt::CaseInsensitive) == 0)
+            return i;
+    if (!ownFolder)
+        return {};
+    for (const QString &i : std::as_const(images))
+        if (names.contains(QFileInfo(i).completeBaseName().toLower()))
+            return i;
+    return images.size() == 1 ? images.first() : QString();
+}
+
+QString coverUrl(const LibraryModel::Entry &e, const QString &custom)
+{
+    if (QFileInfo::exists(custom))
+        return fileUrl(custom);
+    if (!e.localCover.isEmpty())
+        return fileUrl(e.localCover);
+    return fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
+}
+
+} // namespace
+
 LibraryModel::LibraryModel(QObject *parent)
     : QAbstractListModel(parent)
     , m_covers(new CoverFetcher(this))
@@ -203,7 +241,7 @@ void LibraryModel::resetCover(const QString &gamePath)
     Entry &e = m_entries[i];
     QFile::remove(Paths::customCoverPath(e.systemId, e.gameId));
     e.customCover = false;
-    e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
+    e.cover = coverUrl(e, {});
     Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
     if (e.cover.isEmpty())
         m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
@@ -215,7 +253,7 @@ void LibraryModel::onCoverReady(const QString &path, const QString &cover, const
     if (i < 0)
         return;
     Entry &e = m_entries[i];
-    if (!e.customCover)
+    if (!e.customCover && (e.localCover.isEmpty() || e.cover.isEmpty()))
         e.cover = fileUrl(cover);
     if (!title.isEmpty())
         e.officialTitle = title;
@@ -539,6 +577,28 @@ bool isInside(const QString &path, const QString &dir)
 
 } // namespace
 
+QString LibraryModel::movedGame(const QString &oldPath, const QString &gameId) const
+{
+    // After a rescan: the same game (same saves name, or same file name),
+    // now somewhere else in the Games folder.
+    const QFileInfo old(oldPath);
+    for (const Entry &e : m_entries) {
+        if (QDir::cleanPath(e.path) == QDir::cleanPath(oldPath) || !QFileInfo::exists(e.path))
+            continue;
+        const QFileInfo now(e.path);
+        if (now.suffix().compare(old.suffix(), Qt::CaseInsensitive) != 0)
+            continue;
+        if ((!gameId.isEmpty() && e.gameId == gameId) || now.fileName() == old.fileName())
+            return e.path;
+    }
+    return {};
+}
+
+bool LibraryModel::fileExists(const QString &path) const
+{
+    return QFileInfo::exists(path);
+}
+
 QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir, bool permanently)
 {
     const int row = rowOf(gamePath);
@@ -757,12 +817,22 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 e.gameId = dir.dirName() + QStringLiteral(" - ") + e.title;
         }
         const QJsonObject recent = readRecent();
+        // Games per folder: a folder below the system's own that holds one
+        // game is that game's folder (its images are its cover).
+        QHash<QString, int> perFolder;
+        for (const Entry &e : std::as_const(found))
+            ++perFolder[QFileInfo(e.identityPath.isEmpty() ? e.path : e.identityPath).absolutePath()];
         for (Entry &e : found) {
             e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
             e.resumeImage = resumeImageFor(e.systemId, e.gameId);
+            const QString dir = QFileInfo(e.identityPath.isEmpty() ? e.path : e.identityPath).absolutePath();
+            const bool ownFolder = perFolder.value(dir) == 1
+                                   && QDir(rootClean).relativeFilePath(dir).count(u'/') >= 1;
+            if (isInside(dir + u'/', rootClean) || dir == rootClean)
+                e.localCover = localCoverFor(e, ownFolder);
             const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
             e.customCover = QFileInfo::exists(custom);
-            e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.gameId));
+            e.cover = coverUrl(e, custom);
             e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
         }
         // Grouped by system (catalog order), then alphabetically.
@@ -787,11 +857,26 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
             [self, gen, generation, found = std::move(found)]() mutable {
                 if (!self || gen->load() != generation)
                     return;
-                self->beginResetModel();
-                self->m_entries = std::move(found);
-                self->endResetModel();
+                // Nothing moved (a rescan when Emuji comes back to the front):
+                // keep the model as it is, so the grid keeps its place.
+                auto same = [](const Entry &a, const Entry &b) {
+                    return a.path == b.path && a.gameId == b.gameId && a.systemId == b.systemId
+                           && a.cover == b.cover && a.customCover == b.customCover
+                           && a.officialTitle == b.officialTitle && a.resumeImage == b.resumeImage
+                           && a.lastPlayed == b.lastPlayed && a.discCount == b.discCount
+                           && a.discNumber == b.discNumber && a.title == b.title;
+                };
+                const bool unchanged = self->m_entries.size() == found.size()
+                                       && std::equal(found.cbegin(), found.cend(), self->m_entries.cbegin(), same);
+                if (!unchanged) {
+                    self->beginResetModel();
+                    self->m_entries = std::move(found);
+                    self->endResetModel();
+                }
                 self->m_scanning = false;
                 Q_EMIT self->scanningChanged();
+                if (unchanged)
+                    return;
                 Q_EMIT self->countChanged();
                 self->requestCovers();
                 self->identifyGames(generation);
@@ -846,7 +931,7 @@ void LibraryModel::applyRenames(int count)
         e.resumeImage = resumeImageFor(e.systemId, e.gameId);
         const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
         e.customCover = QFileInfo::exists(custom);
-        e.cover = fileUrl(e.customCover ? custom : CoverFetcher::cachedCover(e.systemId, e.gameId));
+        e.cover = coverUrl(e, custom);
         e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
     }
     const QJsonObject recent = readRecent();

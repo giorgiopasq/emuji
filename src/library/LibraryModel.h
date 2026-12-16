@@ -73,6 +73,10 @@ public:
     // only): to the system trash, or deleted for good when permanently is
     // true. Saves and save states stay. Only games inside gamesDir. Empty on
     // success, otherwise what went wrong.
+    // A game that is no longer at oldPath, found again after a rescan
+    // (moved into another folder): its new path, or empty.
+    Q_INVOKABLE QString movedGame(const QString &oldPath, const QString &gameId) const;
+    Q_INVOKABLE bool fileExists(const QString &path) const;
     Q_INVOKABLE QString removeGame(const QString &gamePath, const QString &gamesDir, bool permanently = false);
     // Automatic cover download (on by default).
     void setCoverFetching(bool on);
@@ -98,6 +102,7 @@ public:
         int discCount = 1;
         int discNumber = 0;
         QString identityPath; // file that identifies the game (first disc of a group); empty = path
+        QString localCover;   // an image the user put beside the game (its own folder), or empty
     };
 
 private:

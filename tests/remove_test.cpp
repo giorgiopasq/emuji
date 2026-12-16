@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Remove a game from the library: its files (its own folder, when it has
-// one) go to the trash; other games, their folders and the saves stay.
+// Library housekeeping: removing a game (to the trash or for good), a game
+// moved into another folder found again, a cover image beside the game used.
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -40,25 +40,52 @@ int main(int argc, char **argv)
     touch(games + QStringLiteral("/GBA/Pack/One.gba"), QByteArray(65536, '1'));
     touch(games + QStringLiteral("/GBA/Pack/Two.gba"), QByteArray(65536, '2'));
     touch(saves + QStringLiteral("/gb/Zelda.srm"));
+    touch(games + QStringLiteral("/Game Boy/Tetris/Tetris.gb"), QByteArray(32768, 't'));
+    touch(games + QStringLiteral("/Game Boy/Tetris/my scan.jpg"));   // the only image in its own folder
+    touch(games + QStringLiteral("/Game Boy/Kirby.gb"), QByteArray(32768, 'k'));
+    touch(games + QStringLiteral("/Game Boy/Kirby.png"));            // same name, beside it
     Paths::configure(saves, {});
 
     LibraryModel model;
     model.setCoverFetching(false);
-    bool done = false;
+    int step = 0;
+    int bad = 0;
+    auto check = [&bad](bool ok, const char *what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        bad += ok ? 0 : 1;
+    };
+    auto coverOf = [&model](const QString &path) {
+        for (int i = 0; i < model.rowCount(); ++i)
+            if (model.data(model.index(i), LibraryModel::PathRole).toString() == path)
+                return model.data(model.index(i), LibraryModel::CoverRole).toString();
+        return QStringLiteral("(not in the library)");
+    };
     QObject::connect(&model, &LibraryModel::scanningChanged, &app, [&] {
-        if (model.scanning() || done)
+        if (model.scanning())
             return;
-        done = true;
+        if (step == 0) {
+            step = 1;
+            check(coverOf(games + QStringLiteral("/Game Boy/Tetris/Tetris.gb")).endsWith(u"my%20scan.jpg")
+                      || coverOf(games + QStringLiteral("/Game Boy/Tetris/Tetris.gb")).endsWith(u"my scan.jpg"),
+                  "cover: the only image in the game's own folder");
+            check(coverOf(games + QStringLiteral("/Game Boy/Kirby.gb")).endsWith(u"Kirby.png"), "cover: image of the same name");
+            check(!coverOf(games + QStringLiteral("/Game Boy/Mario.gb")).contains(u"Kirby"), "cover: not another game's image");
+            // Moved into a folder of its own behind Emuji's back.
+            QDir().mkpath(games + QStringLiteral("/Game Boy/Mario"));
+            QFile::rename(games + QStringLiteral("/Game Boy/Mario.gb"), games + QStringLiteral("/Game Boy/Mario/Mario.gb"));
+            model.rescan(games);
+            return;
+        }
+        if (step != 1)
+            return;
+        step = 2;
+        check(model.movedGame(games + QStringLiteral("/Game Boy/Mario.gb"), QStringLiteral("Mario"))
+                  == games + QStringLiteral("/Game Boy/Mario/Mario.gb"), "moved game found in its new folder");
         QTimer::singleShot(500, &app, [&] {
-            int bad = 0;
-            auto check = [&bad](bool ok, const char *what) {
-                std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
-                bad += ok ? 0 : 1;
-            };
             auto there = [&games](const char *p) { return QFileInfo::exists(games + u'/' + QLatin1String(p)); };
             check(model.removeGame(games + QStringLiteral("/Game Boy/Zelda.gb"), games).isEmpty(), "loose game removed");
             check(!there("Game Boy/Zelda.gb") && !there("Game Boy/Zelda.txt"), "its file and the one of the same name gone");
-            check(there("Game Boy/Mario.gb"), "the other game in the folder stays");
+            check(there("Game Boy/Mario/Mario.gb"), "the other game stays");
             check(model.removeGame(games + QStringLiteral("/NES/Metroid/Metroid.nes"), games).isEmpty()
                       && !there("NES/Metroid") && there("NES"), "game in its own folder: the folder goes, NES/ stays");
             check(model.removeGame(games + QStringLiteral("/GBA/Pack/One.gba"), games).isEmpty()

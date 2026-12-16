@@ -155,6 +155,12 @@ ApplicationWindow {
 
     function play(path, resume, gameId) {
         gameId = gameId || ""
+        // Moved since the last scan (into a folder of its own, say): look
+        // for it again, then start it from where it is now.
+        if (!root.library.fileExists(path)) {
+            movedGame.find(path, resume, gameId)
+            return
+        }
         // Missing emulator: fetch it first, then start the game.
         const missing = root.coreDownloader.missingCoreFor(path)
         if (missing !== "") {
@@ -526,6 +532,34 @@ ApplicationWindow {
         sequences: ["Ctrl+,", "Ctrl+Shift+,"]
         enabled: root.settings.onboardingDone && !root.showSettings
         onActivated: root.openSettingsPage()
+    }
+
+    QtObject {
+        id: movedGame
+        property string path
+        property string gameId
+        property bool resume
+        property bool waiting: false
+        function find(path, resume, gameId) {
+            movedGame.path = path
+            movedGame.gameId = gameId
+            movedGame.resume = resume
+            movedGame.waiting = true
+            root.library.rescan(root.settings.gamesDir)
+        }
+    }
+    Connections {
+        target: root.library
+        function onScanningChanged() {
+            if (root.library.scanning || !movedGame.waiting)
+                return
+            movedGame.waiting = false
+            const now = root.library.movedGame(movedGame.path, movedGame.gameId)
+            if (now !== "")
+                root.play(now, movedGame.resume, movedGame.gameId)
+            else
+                root.showToast(qsTr("This game is no longer where it was: the library has been updated"))
+        }
     }
 
     ResumeDialog {

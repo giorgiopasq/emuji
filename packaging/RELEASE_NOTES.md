@@ -1,20 +1,29 @@
-Emuji **0.32.1**, public beta, for Linux and Windows.
+Emuji **0.32.2**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.32.1-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.32.1-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.32.1-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.32.2-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.32.2-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.32.2-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.32.1_amd64.deb`,
-  `sudo apt install ./emuji_0.32.1_amd64.deb`
-- **Linux, Fedora**: `emuji-0.32.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.32.1-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.32.1-windows-x64.zip`: unpack it anywhere and
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.32.2_amd64.deb`,
+  `sudo apt install ./emuji_0.32.2_amd64.deb`
+- **Linux, Fedora**: `emuji-0.32.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.32.2-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.32.2-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. Not signed yet: SmartScreen may ask for confirmation
   (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.32.2
+
+- A game moved into another folder of Games (a folder of its own, say)
+  starts again: Emuji finds it where it is now instead of failing with
+  "file not found". The library also looks again when Emuji comes back to
+  the front, so changes made in the file manager show up.
+- **Your own cover beside the game**: an image with the game's name, or
+  the only image in the game's own folder, becomes its cover.
 
 ### New in 0.32.1
 

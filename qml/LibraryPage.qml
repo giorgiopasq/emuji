@@ -66,6 +66,21 @@ Rectangle {
         library.rescan(settings.gamesDir)
     }
     Component.onCompleted: rescan()
+    // Back to Emuji after moving or adding games in the file manager: the
+    // library catches up (unchanged, it stays as it is).
+    property double lastFocusScan: 0
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (Qt.application.state !== Qt.ApplicationActive || !page.visible)
+                return
+            const now = Date.now()
+            if (now - page.lastFocusScan < 5000)
+                return
+            page.lastFocusScan = now
+            page.rescan()
+        }
+    }
     Connections {
         target: page.settings
         function onChanged() { page.rescan() }
