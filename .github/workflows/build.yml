@@ -41,7 +41,7 @@ jobs:
             libvulkan-dev mesa-vulkan-drivers \
             libegl-dev libgl-dev libgles-dev libx11-dev libxext-dev libxkbcommon-dev \
             libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev \
-            qt6-wayland qml6-module-qt5compat-graphicaleffects qt6-svg-plugins \
+            qt6-wayland qml6-module-qt5compat-graphicaleffects libqt6svg6 qt6-svg-dev \
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
@@ -128,6 +128,7 @@ jobs:
 
       - name: Checkout
         run: |
+          git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
           git fetch -q --depth=1 origin "${{ github.ref }}"
@@ -164,6 +165,7 @@ jobs:
     steps:
       - name: Checkout
         run: |
+          git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
           git fetch -q --depth=1 origin "${{ github.ref }}"
@@ -203,6 +205,7 @@ jobs:
 
       - name: Checkout
         run: |
+          git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
           git fetch -q --depth=1 origin "${{ github.ref }}"
