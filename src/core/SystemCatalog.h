@@ -40,6 +40,9 @@ struct SystemDef {
     // group is the file's address in the list.
     QString firmwareList;
     QList<QPair<QString, QString>> firmwareFiles;
+    // Known SHA-256 of a file (lower case hex), for a console whose system
+    // software won't change any more (PS Vita 3.74): checked after download.
+    QHash<QString, QString> firmwareSha256;
     // libretro device for every controller port; 0 = plain joypad. Wii:
     // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
     unsigned portDevice = 0;

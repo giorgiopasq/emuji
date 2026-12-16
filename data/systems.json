@@ -331,9 +331,9 @@
       "firmwareDownload": {
         "list": "http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml",
         "files": [
-          {"name": "PSP2UPDAT.PUP", "pattern": "update_type=\"full\">\\s*<image[^>]*>([^<]+)<"},
-          {"name": "PSP2UPDAT_PREINST.PUP", "pattern": "spkg_type=\"preinst\">\\s*<image[^>]*>([^<]+)<"},
-          {"name": "PSP2UPDAT_FONT.PUP", "pattern": "spkg_type=\"systemdata\">\\s*<image[^>]*>([^<]+)<"}
+          {"name": "PSP2UPDAT.PUP", "pattern": "update_type=\"full\">\\s*<image[^>]*>([^<]+)<", "sha256": "6ef6dc8da6db026f28647713e473486d770087a605c52a8d751bfca7478386cf"},
+          {"name": "PSP2UPDAT_PREINST.PUP", "pattern": "spkg_type=\"preinst\">\\s*<image[^>]*>([^<]+)<", "sha256": "339d1439eb329cfbd1a936f0a1563458e0555ef52975486b2844e24b6049e33e"},
+          {"name": "PSP2UPDAT_FONT.PUP", "pattern": "spkg_type=\"systemdata\">\\s*<image[^>]*>([^<]+)<", "sha256": "c3c03fc7363dd573d90e5157629bf11551f434b283cc898d9ffc71dd716b791c"}
         ]
       },
       "keyboardProfile": "playstation",

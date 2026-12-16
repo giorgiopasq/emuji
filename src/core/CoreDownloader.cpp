@@ -312,8 +312,19 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
         QFile check(part);
         const bool header = check.open(QIODevice::ReadOnly) && check.read(5).startsWith("SCEUF");
         check.close();
-        if (tooBig || !header || (entry.size > 0 && got != entry.size)) {
-            qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header;
+        // The Vita's last system software (3.74) has a known hash: checked,
+        // since Sony serves it over plain HTTP only.
+        bool hashOk = true;
+        if (const SystemDef *sys = SystemCatalog::instance().byId(m_systemId); sys && sys->firmwareSha256.contains(name)
+            && !tooBig && header) {
+            QFile f(part);
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            hashOk = f.open(QIODevice::ReadOnly) && h.addData(&f)
+                     && QString::fromLatin1(h.result().toHex()) == sys->firmwareSha256.value(name);
+        }
+        if (tooBig || !header || !hashOk || (entry.size > 0 && got != entry.size)) {
+            qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header
+                                << "hash" << hashOk;
             QFile::remove(part);
             done(false, tr("The system software downloaded is damaged: %1").arg(name));
             return;

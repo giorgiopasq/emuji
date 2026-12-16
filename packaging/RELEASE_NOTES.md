@@ -1,4 +1,12 @@
-Emuji **0.30.10**, public beta, for Linux and Windows.
+Emuji **0.30.11**, public beta, for Linux and Windows.
+
+### Fixed in 0.30.11
+
+- PS Vita system software: Sony's update servers have no valid HTTPS
+  certificate, so the files come over HTTP; Emuji now checks them against
+  the known SHA-256 of version 3.74, the last one Sony will release. PS3
+  updates still change: their size limit and header are checked, and the
+  emulator checks Sony's signature when it installs them.
 
 ### Fixed in 0.30.10 (security review)
 
@@ -86,9 +94,9 @@ Emuji **0.30.10**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.10_amd64.deb`:
-  `sudo apt install ./emuji_0.30.10_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.10-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.11_amd64.deb`:
+  `sudo apt install ./emuji_0.30.11_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.11-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
@@ -99,7 +107,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **Windows** build: same app, same folders, same automatic setup.
 - **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
-  software comes from Sony's servers (see 0.30.10). No quick saves on these two systems (the games' own saves work).
+  software comes from Sony's servers (see 0.30.11). No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta
