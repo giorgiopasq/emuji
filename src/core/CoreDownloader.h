@@ -102,6 +102,7 @@ private:
         qint64 size;   // as the list gives it, 0 if it doesn't
     };
     QList<FirmwareFile> m_firmwareQueue;
+    bool m_firmwareRetried = false; // the current file was already tried again
     qint64 m_firmwareTotal = 0, m_firmwareDone = 0;
     QJsonObject m_entry; // the chosen core in index.json
     bool isOutdated(const SystemDef &system) const;

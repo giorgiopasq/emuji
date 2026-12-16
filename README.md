@@ -20,13 +20,26 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
 From [Releases](https://github.com/giorgiopasq/emuji/releases) (beta):
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_<version>_amd64.deb`,
-  installed with `sudo apt install ./emuji_<version>_amd64.deb`.
+- **Linux**, one of:
+  - **Flatpak**, any distribution with Flatpak (Steam Deck included):
+    `Emuji-<version>-x86_64.flatpak`, installed with
+    `flatpak install --user ./Emuji-<version>-x86_64.flatpak`;
+  - **AppImage**, any recent distribution (glibc 2.39 or newer):
+    `Emuji-<version>-x86_64.AppImage`, made executable and opened;
+  - **Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...**: `emuji_<version>_amd64.deb`,
+    `sudo apt install ./emuji_<version>_amd64.deb`;
+  - **Fedora**: `emuji-<version>-1.x86_64.rpm`, `sudo dnf install ./emuji-<version>-1.x86_64.rpm`.
 - **Windows** 10 and 11 (64 bit): `Emuji-<version>-windows-x64.zip`; unpack it
   anywhere and open `emuji.exe`. Not signed yet: Windows SmartScreen may ask
   for confirmation (More info, Run anyway).
 
 Emuji downloads the emulators itself, the first time a system is used.
+
+**With a controller**: the d-pad (or left stick) moves through the library,
+settings and menus, A / Cross confirms, B / Circle goes back, L1 / R1 jump
+between areas. In a game the PS / Xbox / Home button (or Select + Start)
+opens the pause menu. In full screen (console mode) the sidebar also has
+Quit.
 Linux is the main platform; Windows is the same Emuji.
 
 ## First run
@@ -396,7 +409,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.30.12_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.31.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -461,13 +474,7 @@ Then translate the new entries (Qt Linguist, or edit the XML).
   ScreenScraper as a second automatic source (needs developer credentials
   for Emuji, to be requested from ScreenScraper), and send missing boxes to
   libretro-thumbnails.
-- **Console mode** (full screen, for the couch): Quit only there, not in a
-  window; the whole interface, the in-game menu (Esc) included, usable with
-  the arrow keys and the controller's d-pad, not only the mouse.
-  The pause menu opens from the controller's central button (PS, Xbox,
-  Home), with Select + Start as a fallback where the system keeps that
-  button for itself.
-- Flatpak; macOS (on hold).
+- Flathub; macOS (on hold).
 
 ## License
 

@@ -42,7 +42,7 @@ enum class Msg : uint32_t {
     Geometry,        // e = aspect ratio
     Text,            // text = message for the user
     Error,           // text = why the game could not start
-    Hotkey,          // a = 1: toggle pause (guide button)
+    Hotkey,          // a = 1: toggle pause (guide button); a = 2: menu key b (Qt key, controller while paused)
     Pacing,          // a = 1 when frames follow the display's vsync
     StateSaved,      // text = state name, a = ok
     Discs,           // a = number of discs, b = current one, text = labels separated by '\n'

@@ -11,6 +11,9 @@ Button {
     rightPadding: 18
     font.weight: highlighted ? Font.DemiBold : Font.Normal
     property string shortcut: ""
+    // Return as well as Space: keyboards, and the controller's confirm.
+    Keys.onReturnPressed: clicked()
+    Keys.onEnterPressed: clicked()
 
     contentItem: Item {
         implicitWidth: label.implicitWidth + (hint.visible ? hint.implicitWidth * 2 + 24 : 0)

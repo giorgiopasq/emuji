@@ -16,6 +16,7 @@ ApplicationWindow {
     required property CoreDownloader coreDownloader
     property string lastGamePath: ""
     required property SbiFetcher sbiFetcher
+    required property GamepadNavigator navigator
     required property var importer  // GameImporter: "Add games"
 
     property bool showSettings: false
@@ -226,6 +227,21 @@ ApplicationWindow {
         }
     }
 
+    // Controllers in the menus: read by the app with no game running (and the
+    // window in front), by the game process while it is paused.
+    Binding {
+        target: root.navigator
+        property: "active"
+        value: !root.emulator.running && Qt.application.state === Qt.ApplicationActive
+    }
+    Connections {
+        target: root.emulator
+        function onNavigationKey(key) {
+            if (Qt.application.state === Qt.ApplicationActive)
+                root.navigator.sendKey(key)
+        }
+    }
+
     Connections {
         target: root.sbiFetcher
         function onFinished(context) {
@@ -293,6 +309,7 @@ ApplicationWindow {
         onAddGames: root.addGames()
         onAddBios: root.addBios()
         biosComplete: root.biosComplete
+        consoleMode: root.visibility === Window.FullScreen
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
     }
 
@@ -404,6 +421,16 @@ ApplicationWindow {
             anchors.fill: parent
             color: "#a0000000"
             visible: root.emulator.paused && root.menuPauseDepth === 0
+            // Keyboard and controller: the menu takes the focus, Resume first,
+            // up and down move along it (wrapping); Esc (B on a controller)
+            // resumes, through the window's Esc handling.
+            onVisibleChanged: if (visible) Qt.callLater(() => resumeButton.forceActiveFocus(Qt.TabFocusReason))
+            function step(forward) {
+                const items = pauseColumn.children.filter(c => c.hasOwnProperty("shortcut") && c.visible)
+                let i = items.findIndex(c => c.activeFocus)
+                i = i < 0 ? 0 : (i + (forward ? 1 : items.length - 1)) % items.length
+                items[i].forceActiveFocus(Qt.TabFocusReason)
+            }
 
             Rectangle { // rounded panel behind the menu
                 anchors.centerIn: pauseColumn
@@ -419,6 +446,8 @@ ApplicationWindow {
                 anchors.centerIn: parent
                 width: 340
                 spacing: 10
+                Keys.onUpPressed: parent.step(false)
+                Keys.onDownPressed: parent.step(true)
 
                 Label {
                     Layout.fillWidth: true
@@ -437,7 +466,7 @@ ApplicationWindow {
                     color: "#bdbdbd"
                 }
                 Item { Layout.preferredHeight: 8 }
-                PillButton { Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { id: resumeButton; Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
                 // PS3 and PS Vita: the game saves itself, the emulator can't.
                 PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
                 PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }

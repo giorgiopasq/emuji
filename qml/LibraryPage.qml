@@ -14,6 +14,28 @@ Rectangle {
     // Both PS1 and PS2 BIOS are in place: no Add BIOS button (Settings
     // still has it, to change one).
     property bool biosComplete: false
+    // Console mode (full screen, for the couch): Quit shows in the sidebar.
+    property bool consoleMode: false
+
+    // A sidebar entry chosen, by click, Return or the controller's confirm.
+    function activateRow(index) {
+        const entry = systemList.model[index]
+        if (!entry || entry.id === "-")
+            return
+        if (entry.id === "@settings") {
+            page.openSettings()
+            return
+        }
+        if (entry.id === "@quit") {
+            Qt.quit()
+            return
+        }
+        systemList.currentIndex = index
+        page.selectedSystem = entry.id
+        page.selectedName = entry.name
+        page.selectedExperimental = entry.experimental === true
+        grid.currentIndex = -1
+    }
 
     signal play(string path, bool resume, string gameId)
     signal openSettings()
@@ -152,6 +174,20 @@ Rectangle {
             spacing: 2
             clip: true
             currentIndex: 0
+            // Keyboard and controller: up and down along the entries (over the
+            // separator), Return opens one, right goes to the games.
+            activeFocusOnTab: true
+            function move(step) {
+                let i = currentIndex
+                do { i += step } while (i >= 0 && i < count && model[i].id === "-")
+                if (i >= 0 && i < count)
+                    currentIndex = i
+            }
+            Keys.onUpPressed: move(-1)
+            Keys.onDownPressed: move(1)
+            Keys.onReturnPressed: page.activateRow(currentIndex)
+            Keys.onEnterPressed: page.activateRow(currentIndex)
+            Keys.onRightPressed: { grid.forceActiveFocus(Qt.TabFocusReason); if (grid.currentIndex < 0 && grid.count > 0) grid.currentIndex = 0 }
             model: [
                 { id: "", name: qsTr("Library"), count: page.library.count, icon: "library" },
                 { id: "@recent", name: qsTr("Recently played"), count: -1, icon: "recent" },
@@ -159,7 +195,7 @@ Rectangle {
                 { id: "@settings", name: qsTr("Settings"), count: -1, icon: "settings" },
                 { id: "@quit", name: qsTr("Quit"), count: -1, icon: "quit" },
                 { id: "-", name: "", count: -1, icon: "" }
-            ].concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id, experimental: s.experimental })))
+            ].filter(e => e.id !== "@quit" || page.consoleMode).concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id, experimental: s.experimental })))
 
             delegate: Item {
                 id: row
@@ -186,6 +222,8 @@ Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusSmall
                     color: row.selected ? Theme.selection : (rowMouse.containsMouse ? Theme.surface : "transparent")
+                    border.width: row.selected && systemList.activeFocus ? 2 : 0
+                    border.color: Theme.accent
                 }
                 Rectangle { // accent bar on the selected entry
                     visible: row.selected && !row.separator
@@ -244,21 +282,7 @@ Rectangle {
                     enabled: !row.separator
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (row.modelData.id === "@settings") {
-                            page.openSettings()
-                            return
-                        }
-                        if (row.modelData.id === "@quit") {
-                            Qt.quit()
-                            return
-                        }
-                        systemList.currentIndex = row.index
-                        page.selectedSystem = row.modelData.id
-                        page.selectedName = row.modelData.name
-                        page.selectedExperimental = row.modelData.experimental === true
-                        grid.currentIndex = -1
-                    }
+                    onClicked: page.activateRow(row.index)
                 }
             }
         }
@@ -392,6 +416,15 @@ Rectangle {
         ScrollBar.vertical: ScrollBar {}
 
         Keys.onReturnPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
+        // Left from the first column: to the sidebar.
+        Keys.onLeftPressed: (event) => {
+            if (currentIndex < 0 || currentIndex % columns === 0)
+                systemList.forceActiveFocus(Qt.TabFocusReason)
+            else
+                moveCurrentIndexLeft()
+        }
+        // First key from the keyboard or a controller: the first game.
+        onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count > 0) currentIndex = 0
         Keys.onEnterPressed: if (currentItem) page.play(currentItem.path, true, currentItem.gameId)
 
         delegate: Item {

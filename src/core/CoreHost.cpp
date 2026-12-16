@@ -32,6 +32,7 @@
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
 #include "input/InputManager.h"
+#include "input/PadNavigation.h"
 
 Q_LOGGING_CATEGORY(lcHost, "emuji.corehost", QtInfoMsg)
 
@@ -174,6 +175,7 @@ private:
     LibretroCore m_core;
     AudioOutput m_audio;
     InputManager m_input;
+    PadNavigation m_navigation;
     const SystemDef *m_system = nullptr;
     QString m_stateDir;
 
@@ -495,8 +497,20 @@ int Host::run(const QStringList &args)
             if (!wasPaused) {
                 m_audio.setPaused(true);
                 wasPaused = true;
+                // The buttons that paused (or were held in game) don't count
+                // as menu presses until released.
+                m_navigation.reset();
             }
             m_input.poll();
+            // The pause menu with the controller: keys for the app.
+            for (const int key : m_navigation.update(m_input.navigationBits(),
+                                                     std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                         clock::now().time_since_epoch()).count())) {
+                ipc::Packet p{ipc::Msg::Hotkey};
+                p.a = 2;
+                p.b = key;
+                send(p);
+            }
             pump(10);
             m_pendingTicks = 0;
             nextFrame = clock::now();

@@ -121,6 +121,8 @@ public:
     QImage currentFrame();
 
 Q_SIGNALS:
+    // A controller key for the menus while the game is paused (Qt::Key).
+    void navigationKey(int key);
     void runningChanged();
     void discsChanged();
     void pausedChanged();

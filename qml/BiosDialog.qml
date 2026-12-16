@@ -56,8 +56,6 @@ Dialog {
                 id: cancelButton
                 text: qsTr("Not now")
                 onClicked: dialog.close()
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 KeyNavigation.right: addButton
             }
             PillButton {
@@ -65,8 +63,6 @@ Dialog {
                 text: qsTr("Add BIOS")
                 highlighted: true
                 onClicked: { dialog.close(); dialog.addBios() }
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 KeyNavigation.left: cancelButton
             }
         }

@@ -50,6 +50,7 @@
 #include "core/SystemCatalog.h"
 #include "library/LibraryModel.h"
 #include "library/SbiFetcher.h"
+#include "input/GamepadNavigator.h"
 
 using namespace emuji;
 
@@ -448,6 +449,7 @@ int main(int argc, char *argv[])
     LibraryModel library;
     CoreDownloader coreDownloader;
     SbiFetcher sbiFetcher;
+    GamepadNavigator gamepadNavigator;
     GameImporter importer;
     coreDownloader.checkUpdates();
     library.setCoverFetching(settings.autoCovers());
@@ -462,6 +464,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("importer"), QVariant::fromValue(&importer)},
         {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
         {QStringLiteral("sbiFetcher"), QVariant::fromValue(&sbiFetcher)},
+        {QStringLiteral("navigator"), QVariant::fromValue(&gamepadNavigator)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

@@ -75,8 +75,6 @@ Dialog {
                 id: restartButton
                 text: qsTr("Start over")
                 onClicked: { dialog.close(); dialog.chosen(false, dontAsk.checked) }
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 KeyNavigation.right: resumeButton
             }
             PillButton {
@@ -84,8 +82,6 @@ Dialog {
                 text: qsTr("Resume")
                 highlighted: true
                 onClicked: { dialog.close(); dialog.chosen(true, dontAsk.checked) }
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 KeyNavigation.left: restartButton
             }
         }

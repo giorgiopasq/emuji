@@ -33,6 +33,8 @@ public:
     void poll(); // pump SDL, handle hotplug, snapshot state
     int16_t state(unsigned port, unsigned device, unsigned index, unsigned id) const;
     void rumble(unsigned port, uint16_t strong, uint16_t weak);
+    // All pads together as PadNavigation bits (menus while paused).
+    uint32_t navigationBits() const;
     void setHotkeyHandler(std::function<void(Hotkey)> h) { m_hotkeyHandler = std::move(h); }
     void setConnectionHandler(std::function<void(const QString &)> h) { m_connectionHandler = std::move(h); }
 
@@ -55,6 +57,7 @@ private:
         uint16_t buttons = 0;          // RETRO_DEVICE_ID_JOYPAD_* bitmask
         int16_t axes[2][2] = {};       // [stick L/R][x/y]
         bool guideWasDown = false;
+        bool startSelectWasDown = false; // Select + Start: pause, where the system keeps the guide button
         uint16_t rumble[2] = {};       // strong, weak (libretro keeps it until changed)
         int rumbleRefresh = 0;
     };

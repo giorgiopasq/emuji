@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.30.12 LANGUAGES C CXX)
+project(emuji VERSION 0.31.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -81,6 +81,7 @@ qt_add_executable(emuji
     src/core/CoreHost.cpp src/core/CoreHost.h src/core/Ipc.h
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
     src/input/InputManager.cpp src/input/InputManager.h
+    src/input/GamepadNavigator.cpp src/input/GamepadNavigator.h src/input/PadNavigation.h
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
@@ -100,7 +101,7 @@ qt_add_shaders(emuji "emuji_shaders"
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
-target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library third_party/libretro third_party/khronos)
+target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library src/input third_party/libretro third_party/khronos)
 target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)

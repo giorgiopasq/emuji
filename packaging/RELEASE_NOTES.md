@@ -1,4 +1,33 @@
-Emuji **0.30.12**, public beta, for Linux and Windows.
+Emuji **0.31.0**, public beta, for Linux and Windows.
+
+### Downloads
+
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.31.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.31.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.31.0-x86_64.AppImage`,
+  made executable and opened
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.31.0_amd64.deb`,
+  `sudo apt install ./emuji_0.31.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.31.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.31.0-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.31.0-windows-x64.zip`: unpack it anywhere and
+  open `emuji.exe`. Not signed yet: SmartScreen may ask for confirmation
+  (More info → Run anyway).
+
+The emulators are downloaded by Emuji the first time a system is used, from
+[emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.31.0
+
+- **Controllers in the menus**: the library, the settings, the dialogs and
+  the pause menu all work with a controller: d-pad or left stick to move,
+  A / Cross to confirm, B / Circle to go back, L1 / R1 to jump between
+  areas. The pause menu opens with PS / Xbox / Home, or Select + Start
+  where Windows or Steam keep that button. Keyboard arrows work the same.
+- **Console mode**: in full screen the sidebar has Quit (in a window, the
+  window's own close button does it).
+- **New Linux packages**: Flatpak (Steam Deck and any distribution), AppImage
+  and Fedora RPM, beside the .deb.
+- PS3 system software: a download Sony's server drops is tried again.
 
 ### New in 0.30.12
 
@@ -99,22 +128,11 @@ Emuji **0.30.12**, public beta, for Linux and Windows.
 - A `.cue` or `.m3u` can no longer bring files from other folders into the
   resume check.
 
-### Downloads
-
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.12_amd64.deb`:
-  `sudo apt install ./emuji_0.30.12_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.12-windows-x64.zip`: unpack it anywhere and
-  open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
-  confirmation (More info → Run anyway).
-
-The emulators are downloaded by Emuji the first time a system is used, from
-[emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
-
-### New
+### New in 0.30.0
 
 - **Windows** build: same app, same folders, same automatic setup.
 - **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
-  software comes from Sony's servers (see 0.30.12). No quick saves on these two systems (the games' own saves work).
+  software comes from Sony's servers. No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta

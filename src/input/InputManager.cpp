@@ -8,6 +8,7 @@
 #include <Qt>
 
 #include "libretro.h"
+#include "input/PadNavigation.h"
 
 Q_LOGGING_CATEGORY(lcInput, "emuji.input", QtInfoMsg)
 
@@ -162,6 +163,12 @@ void InputManager::poll()
         if (guide && !p.guideWasDown && m_hotkeyHandler)
             m_hotkeyHandler(Hotkey::TogglePause);
         p.guideWasDown = guide;
+        // Select + Start together: the same, for systems (Windows' Game Bar,
+        // Steam) that keep the guide button for themselves.
+        const bool startSelect = (b & (1u << RETRO_DEVICE_ID_JOYPAD_START)) && (b & (1u << RETRO_DEVICE_ID_JOYPAD_SELECT));
+        if (startSelect && !p.startSelectWasDown && m_hotkeyHandler)
+            m_hotkeyHandler(Hotkey::TogglePause);
+        p.startSelectWasDown = startSelect;
 
         // libretro rumble is a level, SDL rumble is a timed pulse: keep refreshing it.
         if ((p.rumble[0] || p.rumble[1]) && ++p.rumbleRefresh >= 6) {
@@ -212,6 +219,23 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
         }
     }
     return 0;
+}
+
+uint32_t InputManager::navigationBits() const
+{
+    uint32_t nav = 0;
+    for (const auto &p : m_pads) {
+        auto has = [&](unsigned id) { return (p.buttons >> id) & 1u; };
+        if (has(RETRO_DEVICE_ID_JOYPAD_UP)) nav |= PadNavigation::Up;
+        if (has(RETRO_DEVICE_ID_JOYPAD_DOWN)) nav |= PadNavigation::Down;
+        if (has(RETRO_DEVICE_ID_JOYPAD_LEFT)) nav |= PadNavigation::Left;
+        if (has(RETRO_DEVICE_ID_JOYPAD_RIGHT)) nav |= PadNavigation::Right;
+        if (has(RETRO_DEVICE_ID_JOYPAD_B)) nav |= PadNavigation::Confirm; // south
+        if (has(RETRO_DEVICE_ID_JOYPAD_A)) nav |= PadNavigation::Back;    // east
+        if (has(RETRO_DEVICE_ID_JOYPAD_L)) nav |= PadNavigation::Prev;
+        if (has(RETRO_DEVICE_ID_JOYPAD_R)) nav |= PadNavigation::Next;
+    }
+    return nav;
 }
 
 void InputManager::rumble(unsigned port, uint16_t strong, uint16_t weak)

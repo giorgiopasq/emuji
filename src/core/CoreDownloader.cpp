@@ -179,6 +179,7 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
     m_progress = -1;
     m_firmwareQueue.clear();
     m_firmwareTotal = m_firmwareDone = 0;
+    m_firmwareRetried = false;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
     fetchFirmwareList(true);
@@ -304,6 +305,14 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
                 fetchFirmwareFile(index, false);
                 return;
             }
+            // Sony's servers drop a connection now and then: once more.
+            if (!m_firmwareRetried) {
+                qCWarning(lcCoreDl) << name << "interrotto:" << reply->errorString() << "- riprovo";
+                m_firmwareRetried = true;
+                m_firmwareDone = before;
+                fetchFirmwareFile(index, false);
+                return;
+            }
             done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
             return;
         }
@@ -335,6 +344,7 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
             done(false, tr("Could not save the system software in %1").arg(QFileInfo(target).absolutePath()));
             return;
         }
+        m_firmwareRetried = false;
         fetchFirmwareFile(index + 1, true);
     });
 }
