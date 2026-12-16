@@ -464,6 +464,9 @@ Then translate the new entries (Qt Linguist, or edit the XML).
 - **Console mode** (full screen, for the couch): Quit only there, not in a
   window; the whole interface, the in-game menu (Esc) included, usable with
   the arrow keys and the controller's d-pad, not only the mouse.
+  The pause menu opens from the controller's central button (PS, Xbox,
+  Home), with Select + Start as a fallback where the system keeps that
+  button for itself.
 - **Add BIOS** button: hidden once both PS1 and PS2 BIOS are there (back if
   one goes missing); changing a BIOS from Settings → Library and folders.
 - Onboarding: going back from the BIOS step to another folder after loading
