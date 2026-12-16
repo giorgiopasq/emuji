@@ -1,3 +1,7 @@
 build/
 build-*/
 *.user
+
+# Left by tests/importer_check when run from the source folder (Qt trash)
+/files/
+/info/
