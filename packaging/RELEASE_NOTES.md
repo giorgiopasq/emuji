@@ -1,4 +1,10 @@
-Emuji **0.30.6**, public beta, for Linux and Windows.
+Emuji **0.30.7**, public beta, for Linux and Windows.
+
+### New in 0.30.7
+
+- PS3 and PS Vita covers from the game's own art also for games kept as a
+  `.vpk`, or as a `.pkg` once the emulator has installed it; the log says
+  when a game has neither a box nor art of its own.
 
 ### New in 0.30.6
 
@@ -51,9 +57,9 @@ Emuji **0.30.6**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.6_amd64.deb`:
-  `sudo apt install ./emuji_0.30.6_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.6-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.7_amd64.deb`:
+  `sudo apt install ./emuji_0.30.7_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.7-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
@@ -64,7 +70,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **Windows** build: same app, same folders, same automatic setup.
 - **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
-  software comes from Sony's servers (see 0.30.6). No quick saves on these two systems (the games' own saves work).
+  software comes from Sony's servers (see 0.30.7). No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta
