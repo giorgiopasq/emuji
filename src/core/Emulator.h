@@ -156,6 +156,8 @@ private:
     QImage m_frame;
     QSocketNotifier *m_notifier = nullptr;
     bool m_stopSent = false;
+    bool m_savedOnStop = false; // the host said everything is saved
+    void hostSaved();
     std::atomic<bool> m_started{false}; // read by the render thread
 
     std::unique_ptr<InputManager> m_input; // keyboard state only, on this side

@@ -46,6 +46,7 @@ enum class Msg : uint32_t {
     Pacing,          // a = 1 when frames follow the display's vsync
     StateSaved,      // text = state name, a = ok
     Discs,           // a = number of discs, b = current one, text = labels separated by '\n'
+    Saved,           // stopping: everything is saved, the emulator is shutting down
 };
 
 struct Packet {

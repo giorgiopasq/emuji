@@ -173,6 +173,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
     m_sentKeys = 0;
     m_stopSent = false;
+    m_savedOnStop = false;
     m_started = false;
     m_error.clear();
     Q_EMIT errorChanged();
@@ -214,6 +215,7 @@ void Emulator::readPackets()
             break;
         case ipc::Msg::Text: Q_EMIT message(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
+        case ipc::Msg::Saved: hostSaved(); break;
         case ipc::Msg::Hotkey:
             if (p.a == 2)
                 Q_EMIT navigationKey(p.b);
@@ -262,6 +264,9 @@ void Emulator::reapHost(int attempt, quint64 generation)
         crashed = true;
         why = QStringLiteral("killed");
     }
+    // Ended by us after it had saved everything: not a crash.
+    if (m_savedOnStop)
+        crashed = false;
     const bool signalled = why.startsWith(u"signal") || why.startsWith(u"exception");
     if (crashed && m_error.isEmpty()) {
         if (signalled)
@@ -297,6 +302,22 @@ void Emulator::cleanup()
         m_process.release(); // the frames' memory and what goes with it
 }
 
+void Emulator::hostSaved()
+{
+    // The game is saved; what the emulator still does is its own shutdown
+    // (seconds for RPCS3): after a moment it is ended, and the library is
+    // back right away.
+    m_savedOnStop = true;
+    const quint64 generation = m_hostGeneration;
+    QTimer::singleShot(1500, this, [this, generation] {
+        if (generation != m_hostGeneration || !m_process.running())
+            return;
+        qCInfo(lcEmu) << "Core host salvato, chiusura lenta: lo termino";
+        m_process.kill();
+        reapHost(0, generation);
+    });
+}
+
 void Emulator::stop()
 {
     if (!m_process.running() || m_stopSent)
@@ -318,7 +339,17 @@ void Emulator::stopAndWait()
     t.start();
     bool crashed = false;
     QString why;
+    bool saved = m_savedOnStop, killed = false;
     while (!m_process.reap(&crashed, &why)) {
+        // Saved: its own shutdown is not worth waiting for.
+        ipc::Packet p{};
+        while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1)
+            saved = p.type == ipc::Msg::Saved;
+        if (saved && !killed && t.elapsed() > 300) {
+            m_process.kill();
+            killed = true;
+            continue;
+        }
         if (t.elapsed() > 8000) {
             m_process.kill();
             break;

@@ -622,6 +622,9 @@ int Host::run(const QStringList &args)
     const QByteArray sram = m_core.saveRam();
     if (!sram.isEmpty() && sram != m_lastSram)
         writeFileAtomic(m_sramPath, sram);
+    // Nothing left to lose: the app may stop waiting for the emulator's own
+    // shutdown (RPCS3's takes seconds).
+    send({ipc::Msg::Saved});
     m_audio.close();
     m_input.shutdownGamepads();
     m_core.unloadGame();
