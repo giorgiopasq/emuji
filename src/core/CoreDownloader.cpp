@@ -144,6 +144,28 @@ QString CoreDownloader::biosNeededFor(const QString &gamePath) const
     return SystemCatalog::biosProblem(*sys).isEmpty() ? QString() : sys->name;
 }
 
+namespace {
+
+// Sony's servers, over HTTPS when they answer it; plain HTTP only as a
+// fallback (the packages are signed by Sony and checked by the emulators,
+// and a file listed with a size must have exactly that size).
+QUrl withScheme(QUrl url, bool https)
+{
+    url.setScheme(https ? QStringLiteral("https") : QStringLiteral("http"));
+    return url;
+}
+
+bool sonyUrl(const QUrl &url)
+{
+    return url.isValid() && (url.scheme() == u"http" || url.scheme() == u"https")
+           && url.host().endsWith(u".playstation.net");
+}
+
+// A PS3 update is about 200 MB, the biggest Vita package 130 MB.
+constexpr qint64 kMaxFirmwareFile = qint64(1) << 30;
+
+} // namespace
+
 void CoreDownloader::downloadFirmware(const QString &systemId, const QString &context)
 {
     const SystemDef *sys = SystemCatalog::instance().byId(systemId);
@@ -159,21 +181,34 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
     m_firmwareTotal = m_firmwareDone = 0;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
+    fetchFirmwareList(true);
+}
 
+void CoreDownloader::fetchFirmwareList(bool https)
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+    if (!sys)
+        return done(false, {});
     // Sony's update list names the current files and their sizes.
-    qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << sys->firmwareList;
-    QNetworkRequest request{QUrl(sys->firmwareList)};
+    const QUrl listUrl = withScheme(QUrl(sys->firmwareList), https);
+    qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << listUrl.toString();
+    QNetworkRequest request(listUrl);
     request.setTransferTimeout(60000);
     m_reply = m_net->get(request);
-    connect(m_reply, &QNetworkReply::finished, this, [this, sys] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, sys, https] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
         if (reply->error() == QNetworkReply::OperationCanceledError) {
             done(false, tr("Download cancelled"));
             return;
         }
-        const QString list = QString::fromUtf8(reply->readAll());
+        const QString list = QString::fromUtf8(reply->read(1 << 20));
         if (reply->error() != QNetworkReply::NoError) {
+            if (https) {
+                qCWarning(lcCoreDl) << "Elenco Sony non raggiungibile in HTTPS:" << reply->errorString() << "- riprovo in HTTP";
+                fetchFirmwareList(false);
+                return;
+            }
             done(false, tr("Could not reach PlayStation's servers: %1").arg(reply->errorString()));
             return;
         }
@@ -187,26 +222,29 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
                 continue;
             const auto m = QRegularExpression(pattern).match(list);
             const QUrl url(m.captured(1).trimmed());
-            if (!m.hasMatch() || !url.isValid() || !url.host().endsWith(u".playstation.net")) {
+            if (!m.hasMatch() || !sonyUrl(url)) {
                 done(false, tr("PlayStation's servers no longer list %1: add it with Add BIOS").arg(name));
                 return;
             }
-            m_firmwareQueue.append({name, url});
-            // Sizes as the list gives them (Vita), for the progress bar.
-            const qsizetype at = m.capturedStart(1);
+            FirmwareFile f{name, url, 0};
+            // Sizes as the list gives them (Vita): progress, and a check.
             const QRegularExpression sizeRe(QStringLiteral("size=\"(\\d+)\"[^>]*>\\s*$"));
-            if (const auto s = sizeRe.match(list.left(at)); s.hasMatch())
-                m_firmwareTotal += s.captured(1).toLongLong();
+            if (const auto sz = sizeRe.match(list.left(m.capturedStart(1))); sz.hasMatch())
+                f.size = sz.captured(1).toLongLong();
+            if (f.size < 0 || f.size > kMaxFirmwareFile)
+                f.size = 0;
+            m_firmwareTotal += f.size;
+            m_firmwareQueue.append(f);
         }
         if (m_firmwareQueue.isEmpty()) {
             done(true, {});
             return;
         }
-        fetchFirmwareFile(0);
+        fetchFirmwareFile(0, true);
     });
 }
 
-void CoreDownloader::fetchFirmwareFile(int index)
+void CoreDownloader::fetchFirmwareFile(int index, bool https)
 {
     const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
     if (!sys)
@@ -216,7 +254,9 @@ void CoreDownloader::fetchFirmwareFile(int index)
         done(true, {});
         return;
     }
-    const auto [name, url] = m_firmwareQueue.at(index);
+    const FirmwareFile entry = m_firmwareQueue.at(index);
+    const QString name = entry.name;
+    const QUrl url = withScheme(entry.url, https);
     QDir().mkpath(Paths::biosDir(*sys));
     const QString target = QDir(Paths::biosDir(*sys)).filePath(name);
     auto *file = new QFile(target + QStringLiteral(".part"), this);
@@ -232,6 +272,8 @@ void CoreDownloader::fetchFirmwareFile(int index)
     const qint64 before = m_firmwareDone;
     connect(m_reply, &QNetworkReply::readyRead, file, [this, file] {
         file->write(m_reply->readAll());
+        if (file->size() > kMaxFirmwareFile)
+            m_reply->abort();
     });
     connect(m_reply, &QNetworkReply::downloadProgress, this, [this, before](qint64 got, qint64 total) {
         m_firmwareDone = before + got;
@@ -239,36 +281,50 @@ void CoreDownloader::fetchFirmwareFile(int index)
         m_progress = all > 0 ? qMin(1.0, double(m_firmwareDone) / double(all)) : -1;
         Q_EMIT progressChanged();
     });
-    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, name, index] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, entry, index, https, before] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
-        file->write(reply->readAll());
+        const bool tooBig = file->size() > kMaxFirmwareFile;
+        if (!tooBig)
+            file->write(reply->readAll());
         file->close();
         const QString part = file->fileName();
+        const qint64 got = QFileInfo(part).size();
         file->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) {
+        const QString name = entry.name;
+        if (reply->error() != QNetworkReply::NoError && !tooBig) {
             QFile::remove(part);
-            done(false, reply->error() == QNetworkReply::OperationCanceledError
-                            ? tr("Download cancelled")
-                            : tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
+            if (reply->error() == QNetworkReply::OperationCanceledError) {
+                done(false, tr("Download cancelled"));
+                return;
+            }
+            if (https) {
+                qCWarning(lcCoreDl) << name << "non scaricato in HTTPS:" << reply->errorString() << "- riprovo in HTTP";
+                m_firmwareDone = before;
+                fetchFirmwareFile(index, false);
+                return;
+            }
+            done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
             return;
         }
-        // A PlayStation update package starts with "SCEUF".
+        // A PlayStation update package starts with "SCEUF", and has the
+        // size Sony's list gives for it.
         QFile check(part);
-        if (!check.open(QIODevice::ReadOnly) || !check.read(5).startsWith("SCEUF")) {
-            check.close();
+        const bool header = check.open(QIODevice::ReadOnly) && check.read(5).startsWith("SCEUF");
+        check.close();
+        if (tooBig || !header || (entry.size > 0 && got != entry.size)) {
+            qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header;
             QFile::remove(part);
             done(false, tr("The system software downloaded is damaged: %1").arg(name));
             return;
         }
-        check.close();
         QFile::remove(target);
         if (!QFile::rename(part, target)) {
             QFile::remove(part);
             done(false, tr("Could not save the system software in %1").arg(QFileInfo(target).absolutePath()));
             return;
         }
-        fetchFirmwareFile(index + 1);
+        fetchFirmwareFile(index + 1, true);
     });
 }
 
@@ -483,6 +539,10 @@ void CoreDownloader::done(bool ok, const QString &error)
     Q_EMIT finished(ok, error, m_context);
 }
 
+// A small zip reader of our own, not libarchive as for "Add games": the
+// emulators' archives are checked in memory (SHA-256, then each entry's CRC
+// and size bounds) before anything touches the disk, and this keeps the code
+// that runs on downloaded data short enough to read in one go.
 bool CoreDownloader::unzipEach(const QByteArray &zip,
                                const std::function<bool(const QString &, const QByteArray &)> &fn,
                                QString *error)

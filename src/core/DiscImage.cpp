@@ -142,7 +142,10 @@ private:
             return false;
         }
         const chd_header *h = chd_get_header(m_chd);
-        if (!h || h->hunkbytes == 0 || h->unitbytes == 0 || h->hunkbytes % h->unitbytes != 0)
+        // Real hunks are a few KB to 1 MB; a crafted header asking for more
+        // is no disc we read.
+        if (!h || h->hunkbytes == 0 || h->hunkbytes > (16u << 20) || h->unitbytes == 0
+            || h->hunkbytes % h->unitbytes != 0)
             return false;
         m_hunkBytes = h->hunkbytes;
         m_unitBytes = h->unitbytes;
@@ -206,7 +209,9 @@ private:
         const bool plainFlag = raw & 0x80000000u;
         const qint64 pos = qint64(raw & 0x7FFFFFFFu) << m_align;
         const qint64 end = qint64(next & 0x7FFFFFFFu) << m_align;
-        if (end <= pos || !m_file.seek(pos))
+        // A stored block is at most the block size (plus alignment): a larger
+        // span is a crafted index, not data to allocate.
+        if (end <= pos || end - pos > qint64(m_blockSize) * 2 + (qint64(1) << m_align) || !m_file.seek(pos))
             return {};
         const QByteArray stored = m_file.read(end - pos);
         // v1: flag = stored as is. v2: flag = LZ4 (unsupported here), and a
@@ -575,6 +580,11 @@ QString vitaSfo(const QString &path)
                 if (e.fileName().compare(u"param.sfo", Qt::CaseInsensitive) == 0)
                     return e.absoluteFilePath();
     return {};
+}
+
+QString pbpTitle(const QString &path)
+{
+    return QString::fromUtf8(pbpParam(path, "TITLE")).simplified();
 }
 
 QString pkgSystem(const QString &path)

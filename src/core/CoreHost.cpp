@@ -88,7 +88,9 @@ QByteArray readState(const QString &path)
     const quint64 size = qFromLittleEndian<quint64>(file.constData() + kStateMagic.size());
     // Not one of ours after all (a raw state that happens to start with the
     // magic, or a damaged file): hand it over as it is, the core checks it.
-    if (size > quint64(1) << 31)
+    // The biggest real states (Wii) are around 100 MB; zlib can't expand
+    // more than about a thousand times. Anything beyond is not allocated.
+    if (size > quint64(512) << 20 || size > quint64(file.size()) * 1100)
         return file;
     QByteArray raw(qsizetype(size), Qt::Uninitialized);
     uLongf len = uLongf(size);

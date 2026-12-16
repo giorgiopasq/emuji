@@ -334,13 +334,22 @@ void Channel::close()
         d->out = nullptr;
     }
     if (d->thread) {
-        CancelSynchronousIo(d->thread);
-        // A read that starts just after the cancel: the handle closing below
-        // ends it, and the other side closes its end when it exits anyway.
-        if (WaitForSingleObject(d->thread, 200) == WAIT_TIMEOUT && d->in) {
-            CloseHandle(d->in);
-            d->in = nullptr;
-            WaitForSingleObject(d->thread, 2000);
+        // The reader blocks in ReadFile: cancel it, again if a new read began
+        // just after a cancel, until the thread is gone (the other side
+        // closing its end ends the read too).
+        bool ended = false;
+        for (int i = 0; i < 50 && !ended; ++i) {
+            CancelSynchronousIo(d->thread);
+            ended = WaitForSingleObject(d->thread, 100) == WAIT_OBJECT_0;
+        }
+        if (!ended) {
+            // Still reading after 5 s: its data stays allocated (a small,
+            // rare leak) rather than freed under the running thread.
+            qWarning("IPC reader thread did not stop: its channel is left allocated");
+            (void)d.release();
+            d.reset(new Impl);
+            d->closed = true;
+            return;
         }
         CloseHandle(d->thread);
         d->thread = nullptr;

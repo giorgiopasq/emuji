@@ -283,6 +283,25 @@ int main(int argc, char **argv)
                   && QFileInfo::exists(root + QStringLiteral("/home/secret.txt")),
               "PS3 game file in the home folder: nothing moved");
     }
+    {
+        // An EBOOT.PBP straight in the home folder: only it (and the files a
+        // PSP game keeps beside it) go, not everything else there.
+        const QByteArray param = sfo("Loose PSP", "ULES00001");
+        QByteArray pbp("\0PBP\x00\x00\x01\x00", 8);
+        for (int i = 0; i < 8; ++i) {
+            const quint32 off = i == 0 ? 40 : 40 + quint32(param.size());
+            pbp.append(reinterpret_cast<const char *>(&off), 4);
+        }
+        pbp += param + QByteArray(4096, 'e');
+        write(root + QStringLiteral("/home/EBOOT.PBP"), pbp);
+        write(root + QStringLiteral("/home/DOCUMENT.DAT"), "manual");
+        write(root + QStringLiteral("/home/notes.txt"), "mine");
+        const QVariantMap r = only(GameImporter::importNow({root + QStringLiteral("/home/EBOOT.PBP")}, games));
+        check(r.value("status") == "added", "EBOOT.PBP in the home folder: added");
+        check(QFileInfo::exists(root + QStringLiteral("/home/notes.txt")) && QFileInfo::exists(root + QStringLiteral("/home/secret.txt")),
+              "EBOOT.PBP in the home folder: the other files stay");
+        check(!QFileInfo::exists(root + QStringLiteral("/home/DOCUMENT.DAT")), "EBOOT.PBP in the home folder: its DOCUMENT.DAT goes with it");
+    }
 #endif
     // .pkg: the PS3 / PSP-Vita type in its header.
     write(dl + QStringLiteral("/game.pkg"), QByteArray("\x7FPKG\x00\x01\x00\x01", 8) + QByteArray(4096, 'p'));

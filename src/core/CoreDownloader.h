@@ -85,7 +85,8 @@ private:
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);
-    void fetchFirmwareFile(int index);
+    void fetchFirmwareList(bool https);
+    void fetchFirmwareFile(int index, bool https);
 
     QNetworkAccessManager *m_net;
     QPointer<QNetworkReply> m_reply;
@@ -95,7 +96,12 @@ private:
     QString m_systemId;
     QString m_context;
     bool m_firmware = false;
-    QList<QPair<QString, QUrl>> m_firmwareQueue; // file name -> Sony's address
+    struct FirmwareFile {
+        QString name;  // in Bios/<system>
+        QUrl url;      // Sony's address, from its update list
+        qint64 size;   // as the list gives it, 0 if it doesn't
+    };
+    QList<FirmwareFile> m_firmwareQueue;
     qint64 m_firmwareTotal = 0, m_firmwareDone = 0;
     QJsonObject m_entry; // the chosen core in index.json
     bool isOutdated(const SystemDef &system) const;

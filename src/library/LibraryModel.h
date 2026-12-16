@@ -96,6 +96,7 @@ public:
     };
 
 private:
+    int rowOf(const QString &path) const; // -1 if not in the library
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();
     void identifyGames(int generation);

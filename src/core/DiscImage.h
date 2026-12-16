@@ -38,5 +38,7 @@ QString vitaSfo(const QString &path);
 QString sfoText(const QString &sfoPath, const char *key);
 // "ps3", "psvita" or empty for a .pkg.
 QString pkgSystem(const QString &path);
+// TITLE of an EBOOT.PBP's PARAM.SFO, or empty.
+QString pbpTitle(const QString &path);
 
 } // namespace emuji::disc

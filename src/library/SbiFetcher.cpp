@@ -47,6 +47,32 @@ QString baseOf(const QString &name)
     return dot > 0 ? n.left(dot) : n;
 }
 
+// An .sbi: "SBI\0", then entries of a BCD time (3 bytes), a type and its
+// data (type 1: the 10-byte subchannel Q; 2, 3: a 3-byte time). Anything
+// else (a file damaged or replaced on the way) is not written beside a game.
+bool validSbi(const QByteArray &d)
+{
+    if (!d.startsWith(QByteArrayLiteral("SBI\0")) || d.size() < 8 || d.size() > 64 * 1024)
+        return false;
+    auto bcd = [](uchar c) { return (c >> 4) <= 9 && (c & 0x0F) <= 9; };
+    qsizetype at = 4;
+    int entries = 0;
+    while (at < d.size()) {
+        if (at + 4 > d.size())
+            return false;
+        for (int i = 0; i < 3; ++i)
+            if (!bcd(uchar(d[at + i])))
+                return false;
+        const uchar type = uchar(d[at + 3]);
+        const qsizetype len = type == 1 ? 10 : (type == 2 || type == 3) ? 3 : -1;
+        if (len < 0 || at + 4 + len > d.size())
+            return false;
+        at += 4 + len;
+        ++entries;
+    }
+    return entries > 0;
+}
+
 } // namespace
 
 SbiFetcher::SbiFetcher(QObject *parent)
@@ -117,8 +143,7 @@ QByteArray SbiFetcher::findInPack(const QByteArray &pack, const QStringList &nam
         }
         return true;
     }, &error);
-    // An .sbi starts with "SBI\0".
-    if (!result.startsWith(QByteArrayLiteral("SBI\0")))
+    if (!validSbi(result))
         result.clear();
     return result;
 }

@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QVariantMap>
 
@@ -34,7 +35,12 @@ namespace emuji {
 
 namespace {
 
-constexpr qint64 kMaxUnpacked = qint64(64) << 30; // nothing a game needs is larger
+constexpr qint64 kMaxUnpacked = qint64(64) << 30; // nothing a game needs is larger (a PS3 Blu-ray is 50 GB)
+constexpr int kMaxEntries = 100000;                // a PS3 game has some thousands of files
+// Games compress a few times at most; a zip bomb by thousands. Past 4 GB,
+// more than 20 times the archive's size is not a game.
+constexpr qint64 kRatioFrom = qint64(4) << 30;
+constexpr qint64 kMaxRatio = 20;
 
 bool isArchive(const QString &path)
 {
@@ -55,7 +61,11 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
         return false;
     }
     const QString root = QDir::cleanPath(QDir(dir).absolutePath()) + u'/';
+    const qint64 archiveSize = QFileInfo(archivePath).size();
+    // Never fill the disk: 1 GB stays free.
+    const qint64 room = QStorageInfo(dir).bytesAvailable() - (qint64(1) << 30);
     qint64 total = 0;
+    int entries = 0;
     bool ok = true;
     struct archive_entry *entry = nullptr;
     QByteArray buffer(1 << 20, Qt::Uninitialized);
@@ -65,6 +75,11 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
             break;
         if (r < ARCHIVE_WARN) {
             *error = QString::fromUtf8(archive_error_string(a));
+            ok = false;
+            break;
+        }
+        if (++entries > kMaxEntries) {
+            *error = QStringLiteral("archive with too many files");
             ok = false;
             break;
         }
@@ -93,8 +108,13 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
                 break;
             }
             total += n;
-            if (total > kMaxUnpacked) {
+            if (total > kMaxUnpacked || (total > kRatioFrom && total > archiveSize * kMaxRatio)) {
                 *error = QStringLiteral("archive too large");
+                ok = false;
+                break;
+            }
+            if (room > 0 && total > room) {
+                *error = QStringLiteral("not enough free disk space");
                 ok = false;
                 break;
             }
@@ -370,9 +390,32 @@ QList<Unit> unitsOf(const QStringList &files, bool fromArchive)
         if (taken.contains(f) || QFileInfo(f).fileName().compare(u"EBOOT.PBP", Qt::CaseInsensitive) != 0)
             continue;
         const QDir dir = QFileInfo(f).absoluteDir();
-        Unit u{f, {}, {}, {}, dir.dirName(), fromArchive};
-        for (const QString &x : dir.entryList(QDir::Files))
-            u.files << dir.absoluteFilePath(x);
+        Unit u{f, {f}, {}, {}, dir.dirName(), fromArchive};
+        // The PBP's own folder (NPUZ00001/...): what sits beside it goes with
+        // it, other games and archives excepted. In a folder like Downloads
+        // only the PBP and the files a PSP game keeps beside it go.
+        static const QStringList companions{QStringLiteral("DOCUMENT.DAT"), QStringLiteral("KEYS.BIN"),
+                                            QStringLiteral("PARAM.SFO"), QStringLiteral("ICON0.PNG"),
+                                            QStringLiteral("ICON1.PMF"), QStringLiteral("PIC0.PNG"),
+                                            QStringLiteral("PIC1.PNG"), QStringLiteral("SND0.AT3")};
+        const bool shared = protectedFolder(dir.absolutePath());
+        if (shared) {
+            const QString title = disc::pbpTitle(f);
+            u.title = title.isEmpty() ? QStringLiteral("PSP game") : title;
+        }
+        static const QStringList notCompanions{QStringLiteral("zip"), QStringLiteral("7z"), QStringLiteral("rar"),
+                                               QStringLiteral("bin"), QStringLiteral("img"), QStringLiteral("cue"),
+                                               QStringLiteral("pup"), QStringLiteral("sbi")};
+        for (const QString &x : dir.entryList(QDir::Files)) {
+            const QString path = dir.absoluteFilePath(x);
+            if (path == f || taken.contains(path))
+                continue;
+            if (shared ? !companions.contains(x, Qt::CaseInsensitive)
+                       : (notCompanions.contains(QFileInfo(x).suffix().toLower())
+                          || SystemCatalog::instance().forFile(path) != nullptr))
+                continue;
+            u.files << path;
+        }
         for (const QString &x : std::as_const(u.files))
             taken.insert(x);
         units << u;

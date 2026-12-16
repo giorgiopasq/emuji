@@ -145,82 +145,80 @@ QString LibraryModel::titleFor(const QString &gamePath) const
     return {};
 }
 
+int LibraryModel::rowOf(const QString &path) const
+{
+    for (int i = 0; i < m_entries.size(); ++i)
+        if (m_entries[i].path == path)
+            return i;
+    return -1;
+}
+
 void LibraryModel::retryCover(const QString &path)
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        Entry &e = m_entries[i];
-        if (e.path != path)
-            continue;
-        if (!e.customCover)
-            e.cover.clear();
-        e.officialTitle.clear();
-        Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
-        m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
+    const int i = rowOf(path);
+    if (i < 0)
         return;
-    }
+    Entry &e = m_entries[i];
+    if (!e.customCover)
+        e.cover.clear();
+    e.officialTitle.clear();
+    Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
+    m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
 }
 
 bool LibraryModel::hasCover(const QString &path) const
 {
-    for (const Entry &e : m_entries)
-        if (e.path == path)
-            return !e.cover.isEmpty();
-    return true;
+    const int i = rowOf(path);
+    return i < 0 || !m_entries[i].cover.isEmpty();
 }
 
 bool LibraryModel::setCustomCover(const QString &gamePath, const QUrl &image)
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        Entry &e = m_entries[i];
-        if (e.path != gamePath)
-            continue;
-        QImage img(image.isLocalFile() ? image.toLocalFile() : image.toString());
-        if (img.isNull())
-            return false;
-        if (img.height() > 1024)
-            img = img.scaledToHeight(1024, Qt::SmoothTransformation);
-        const QString target = Paths::customCoverPath(e.systemId, e.gameId);
-        QDir().mkpath(QFileInfo(target).absolutePath());
-        if (!img.save(target, "PNG"))
-            return false;
-        e.customCover = true;
-        // New URL each time so QML reloads the same file name.
-        e.cover = fileUrl(target) + QStringLiteral("?v=") + QString::number(QDateTime::currentMSecsSinceEpoch());
-        Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
-        return true;
-    }
-    return false;
+    const int i = rowOf(gamePath);
+    if (i < 0)
+        return false;
+    Entry &e = m_entries[i];
+    QImage img(image.isLocalFile() ? image.toLocalFile() : image.toString());
+    if (img.isNull())
+        return false;
+    if (img.height() > 1024)
+        img = img.scaledToHeight(1024, Qt::SmoothTransformation);
+    const QString target = Paths::customCoverPath(e.systemId, e.gameId);
+    QDir().mkpath(QFileInfo(target).absolutePath());
+    if (!img.save(target, "PNG"))
+        return false;
+    e.customCover = true;
+    // New URL each time so QML reloads the same file name.
+    e.cover = fileUrl(target) + QStringLiteral("?v=") + QString::number(QDateTime::currentMSecsSinceEpoch());
+    Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
+    return true;
 }
 
 void LibraryModel::resetCover(const QString &gamePath)
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        Entry &e = m_entries[i];
-        if (e.path != gamePath)
-            continue;
-        QFile::remove(Paths::customCoverPath(e.systemId, e.gameId));
-        e.customCover = false;
-        e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
-        Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
-        if (e.cover.isEmpty())
-            m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
+    const int i = rowOf(gamePath);
+    if (i < 0)
         return;
-    }
+    Entry &e = m_entries[i];
+    QFile::remove(Paths::customCoverPath(e.systemId, e.gameId));
+    e.customCover = false;
+    e.cover = fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
+    Q_EMIT dataChanged(index(i), index(i), {CoverRole, CustomCoverRole});
+    if (e.cover.isEmpty())
+        m_covers->retry({e.path, e.systemId, e.gameId, e.identityPath});
 }
 
 void LibraryModel::onCoverReady(const QString &path, const QString &cover, const QString &title)
 {
-    for (int i = 0; i < m_entries.size(); ++i) {
-        Entry &e = m_entries[i];
-        if (e.path != path)
-            continue;
-        if (!e.customCover)
-            e.cover = fileUrl(cover);
-        if (!title.isEmpty())
-            e.officialTitle = title;
-        Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
+    const int i = rowOf(path);
+    if (i < 0)
         return;
-    }
+    Entry &e = m_entries[i];
+    if (!e.customCover)
+        e.cover = fileUrl(cover);
+    if (!title.isEmpty())
+        e.officialTitle = title;
+    Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
 }
 
 LibraryModel::~LibraryModel()
@@ -554,8 +552,19 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                         up.cdUp();
                         t = up.dirName();
                     }
+                    // The title becomes a file and folder name (saves,
+                    // covers): nothing a path could be made of.
+                    static const QRegularExpression unsafe(QStringLiteral(R"([/\\:*?"<>|\x00-\x1f])"));
+                    t.replace(unsafe, QStringLiteral(" "));
+                    t = t.simplified();
+                    while (t.startsWith(u'.') || t.endsWith(u'.'))
+                        t = (t.startsWith(u'.') ? t.mid(1) : t.chopped(1)).trimmed();
+                    static const QRegularExpression reserved(QStringLiteral(R"(^(CON|PRN|AUX|NUL|COM\d|LPT\d)$)"),
+                                                             QRegularExpression::CaseInsensitiveOption);
+                    if (reserved.match(t).hasMatch())
+                        t += u'_';
                     if (!t.isEmpty())
-                        e.title = t.remove(u'/');
+                        e.title = t.left(120);
                 }
                 e.path = fi.absoluteFilePath();
                 e.systemId = sys->id;

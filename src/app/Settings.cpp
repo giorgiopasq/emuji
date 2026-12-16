@@ -408,14 +408,22 @@ QString Settings::defaultLocation() const
 
 void Settings::setLanguage(const QString &code)
 {
-    if (code == m_language)
+    bool known = false;
+    for (const auto &l : kLanguages)
+        known |= code == QLatin1String(l.code);
+    if (!known || code == m_language)
         return;
     QSettings().setValue(kLanguage, code);
     loadTranslator(code);
 }
 
-void Settings::loadTranslator(const QString &code)
+void Settings::loadTranslator(const QString &requested)
 {
+    // Only Emuji's languages: the code also names a file on disk (qt_<code>).
+    QString code = systemLanguage();
+    for (const auto &l : kLanguages)
+        if (requested == QLatin1String(l.code))
+            code = requested;
     for (auto *t : {&m_translator, &m_qtTranslator}) {
         if (*t) {
             QCoreApplication::removeTranslator(t->get());
@@ -478,23 +486,14 @@ bool Settings::setupFolders(const QString &location)
 
 bool Settings::completeOnboarding(const QString &location)
 {
-    const QString root = resolveRoot(location);
-    if (root.isEmpty())
-        return false;
-    QDir d;
-    bool ok = d.mkpath(sub(root, "Games")) && d.mkpath(sub(root, "Saves")) && d.mkpath(sub(root, "Bios"));
-    for (const QString &b : biosSubfolders())
-        ok = ok && d.mkpath(QDir(sub(root, "Bios")).filePath(b));
-    if (!ok)
+    if (!setupFolders(location))
         return false;
     QSettings s;
     s.remove(QStringLiteral("folders")); // drop the pre-0.5 layout keys
-    s.setValue(kRoot, root);
     s.setValue(kLanguage, m_language); // keep the choice even if the system language changes later
     s.setValue(kOnboarding, kOnboardingVersion);
     s.remove(QStringLiteral("onboarding/done"));
     s.sync();
-    applyPaths();
     Q_EMIT changed();
     return true;
 }

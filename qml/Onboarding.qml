@@ -268,7 +268,15 @@ Page {
             PillButton {
                 visible: page.step > 0
                 text: qsTr("Back")
-                onClicked: page.step--
+                onClicked: {
+                    // Back from the BIOS page: another folder may be chosen,
+                    // so the BIOS rows are checked again against it.
+                    if (page.step === 2) {
+                        page.biosState = { psx: "", ps2: "" }
+                        page.biosDetail = { psx: "", ps2: "" }
+                    }
+                    page.step--
+                }
             }
             PillButton {
                 highlighted: true

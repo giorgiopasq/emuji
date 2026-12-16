@@ -1,4 +1,20 @@
-Emuji **0.30.9**, public beta, for Linux and Windows.
+Emuji **0.30.10**, public beta, for Linux and Windows.
+
+### Fixed in 0.30.10 (security review)
+
+- A PS3 or Vita game's title (from its PARAM.SFO) can no longer name a path:
+  saves and covers stay in their folders whatever the title says.
+- Damaged or crafted disc images (CSO, CHD) and quick saves can't make
+  Emuji allocate huge amounts of memory.
+- PS3 and Vita system software is fetched over HTTPS when Sony's servers
+  answer it, with a size limit and, for the Vita, the exact size Sony lists.
+- A LibCrypt `.sbi` is written beside a game only if it is a well-formed one.
+- Importing an `EBOOT.PBP` from a folder like Downloads takes only the game,
+  not the other files there.
+- Archives: a limit on files, on compression ratio and on disk space, so a
+  "zip bomb" can't fill the disk.
+- Onboarding: going back from the BIOS page and choosing another folder
+  checks the BIOS again.
 
 ### New in 0.30.9
 
@@ -70,9 +86,9 @@ Emuji **0.30.9**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.9_amd64.deb`:
-  `sudo apt install ./emuji_0.30.9_amd64.deb`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.30.9-windows-x64.zip`: unpack it anywhere and
+- **Linux** (Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...): `emuji_0.30.10_amd64.deb`:
+  `sudo apt install ./emuji_0.30.10_amd64.deb`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.30.10-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. The program is not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
@@ -83,7 +99,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **Windows** build: same app, same folders, same automatic setup.
 - **PS3** (RPCS3) and **PS Vita** (Vita3K), *experimental*: their system
-  software comes from Sony's servers (see 0.30.9). No quick saves on these two systems (the games' own saves work).
+  software comes from Sony's servers (see 0.30.10). No quick saves on these two systems (the games' own saves work).
 - **Vulkan** support for emulators that use it.
 
 ### Beta
