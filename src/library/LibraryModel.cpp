@@ -17,6 +17,7 @@
 #include <QFileInfo>
 #include <QPointer>
 #include <QSet>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -506,6 +507,152 @@ void groupDiscs(QVector<LibraryModel::Entry> &found)
 }
 
 } // namespace
+
+namespace {
+
+// Track files a .cue / .ccd names (Redump: "Game (Track 2).bin"), beside it.
+QStringList cueTracks(const QString &cue)
+{
+    QStringList out;
+    QFile f(cue);
+    if (!f.open(QIODevice::ReadOnly) || f.size() > (1 << 20))
+        return out;
+    static const QRegularExpression fileRe(QStringLiteral(R"re(^\s*FILE\s+"?([^"]+?)"?\s+\S+\s*$)re"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    const QDir dir = QFileInfo(cue).absoluteDir();
+    for (const QByteArray &line : f.readAll().split('\n')) {
+        const auto m = fileRe.match(QString::fromUtf8(line).trimmed());
+        if (!m.hasMatch())
+            continue;
+        const QString name = QFileInfo(m.captured(1)).fileName(); // no paths out of the folder
+        for (const QString &e : dir.entryList(QDir::Files))
+            if (e.compare(name, Qt::CaseInsensitive) == 0)
+                out << dir.absoluteFilePath(e);
+    }
+    return out;
+}
+
+bool isInside(const QString &path, const QString &dir)
+{
+    return path.startsWith(dir + u'/', Qt::CaseInsensitive);
+}
+
+} // namespace
+
+QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir)
+{
+    const int row = rowOf(gamePath);
+    if (row < 0)
+        return tr("This game is no longer in the library.");
+    const Entry e = m_entries.at(row);
+    const QString root = QDir::cleanPath(QDir(gamesDir).absolutePath());
+
+    // The game's files: the file itself, or the discs of a multi-disc game
+    // (and the playlist, when it is the user's), with the tracks of each cue.
+    QStringList discs;
+    QString emujiPlaylist; // written by Emuji in its own data: just deleted
+    const QString clean = QDir::cleanPath(e.path);
+    if (QFileInfo(clean).suffix().compare(u"m3u", Qt::CaseInsensitive) == 0) {
+        discs = readPlaylist(clean);
+        if (isInside(clean, root))
+            discs << clean;
+        else
+            emujiPlaylist = clean;
+    } else {
+        discs << clean;
+    }
+    QStringList files = discs;
+    for (const QString &d : discs) {
+        const QString suffix = QFileInfo(d).suffix().toLower();
+        if (suffix == u"cue" || suffix == u"ccd")
+            files << cueTracks(d);
+    }
+    for (QString &f : files)
+        f = QDir::cleanPath(f);
+    files.removeDuplicates();
+    for (const QString &f : std::as_const(files))
+        if (!isInside(f, root))
+            return tr("Only games in the Games folder can be removed.");
+
+    // Every other game's files, so that a folder shared with them stays.
+    QStringList others;
+    for (const Entry &o : std::as_const(m_entries)) {
+        if (o.path == e.path)
+            continue;
+        others << QDir::cleanPath(o.path);
+        if (!o.identityPath.isEmpty())
+            others << QDir::cleanPath(o.identityPath);
+        if (QFileInfo(o.path).suffix().compare(u"m3u", Qt::CaseInsensitive) == 0)
+            others << readPlaylist(o.path);
+    }
+    auto holdsOthers = [&others](const QString &dir) {
+        return std::any_of(others.cbegin(), others.cend(), [&dir](const QString &o) { return isInside(o, dir); });
+    };
+
+    // For each disc, the highest folder (below the system's own folder,
+    // "Games/PlayStation") that holds this game only: a PS3 game, a cue
+    // with its tracks, a folder the importer made. A file loose in the
+    // system's folder goes alone, with the files of the same name beside it
+    // (its .sbi, its .cue).
+    QStringList targets;
+    for (const QString &d : std::as_const(discs)) {
+        const QStringList parts = QDir(root).relativeFilePath(QFileInfo(d).absolutePath()).split(u'/');
+        QString chosen;
+        for (int k = 2; k <= parts.size(); ++k) {
+            const QString dir = root + u'/' + parts.mid(0, k).join(u'/');
+            if (!holdsOthers(dir)) {
+                chosen = dir;
+                break;
+            }
+        }
+        if (!chosen.isEmpty()) {
+            targets << chosen;
+            continue;
+        }
+        targets << d;
+        const QFileInfo fi(d);
+        for (const QFileInfo &sib : fi.absoluteDir().entryInfoList(QDir::Files))
+            if (sib.completeBaseName().compare(fi.completeBaseName(), Qt::CaseInsensitive) == 0
+                && !others.contains(QDir::cleanPath(sib.absoluteFilePath())))
+                targets << QDir::cleanPath(sib.absoluteFilePath());
+    }
+    for (const QString &f : std::as_const(files))
+        if (std::none_of(targets.cbegin(), targets.cend(),
+                         [&f](const QString &t) { return f == t || isInside(f, t); }))
+            targets << f;
+    targets.removeDuplicates();
+    targets.erase(std::remove_if(targets.begin(), targets.end(),
+                                 [&targets](const QString &t) {
+                                     return std::any_of(targets.cbegin(), targets.cend(),
+                                                        [&t](const QString &o) { return isInside(t, o); });
+                                 }),
+                  targets.end());
+
+    // To the trash, never deleted: a mistake can be undone.
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+    // Qt needs the home trash to exist already: without it, it would put
+    // the files in a "files" folder of the current directory.
+    {
+        const QString trash = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash");
+        QDir().mkpath(trash + QStringLiteral("/files"));
+        QDir().mkpath(trash + QStringLiteral("/info"));
+    }
+#endif
+    QStringList failed;
+    for (const QString &t : std::as_const(targets)) {
+        if (!QFileInfo::exists(t))
+            continue;
+        if (QFile::moveToTrash(t))
+            qCInfo(lcLibrary) << "Gioco nel cestino:" << t;
+        else
+            failed << QFileInfo(t).fileName();
+    }
+    if (!emujiPlaylist.isEmpty() && failed.isEmpty())
+        QFile::remove(emujiPlaylist);
+    if (!failed.isEmpty())
+        return tr("These files could not be moved to the trash: %1").arg(failed.join(QStringLiteral(", ")));
+    return {};
+}
 
 void LibraryModel::rescan(const QString &folder, const QStringList &skip)
 {

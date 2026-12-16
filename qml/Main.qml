@@ -311,6 +311,7 @@ ApplicationWindow {
         biosComplete: root.biosComplete
         consoleMode: root.visibility === Window.FullScreen
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
+        onNotice: (text) => root.showToast(text)
     }
 
     // --- Game ----------------------------------------------------------------

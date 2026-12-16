@@ -397,7 +397,9 @@ opens the save states of the running game, each with a screenshot and a date:
   right-click one to load it, overwrite it, rename it or delete it.
 
 Right-click on a
-game in the list to play it, play it from the start, or show it in its folder.
+game in the list to play it, play it from the start, show it in its folder, or
+remove it: its files (its own folder, when it has one) go to the system trash,
+its saves stay.
 
 On the Nintendo DS and 3DS, you tap the lower screen with the mouse; on the 3DS
 the right stick is the C-stick.

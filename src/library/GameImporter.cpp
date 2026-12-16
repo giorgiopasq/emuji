@@ -883,6 +883,11 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             if (added > 0) {
                 // The game is in the library now; the archive goes to the
                 // trash, where it can still be taken back.
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+                // Qt needs the home trash to exist, or it uses ./files.
+                QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files"));
+                QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/info"));
+#endif
                 if (!QFile::moveToTrash(input))
                     qCInfo(lcImport) << "Archivio lasciato dov'era:" << input;
             } else if (results.isEmpty() || unknown.size()) {

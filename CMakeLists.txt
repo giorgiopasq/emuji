@@ -213,6 +213,11 @@ add_executable(vita_art_test EXCLUDE_FROM_ALL tests/vita_art_test.cpp
 target_include_directories(vita_art_test PRIVATE src)
 target_link_libraries(vita_art_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(vita_art_test "vita_art_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
+    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
+target_include_directories(remove_test PRIVATE src)
+target_link_libraries(remove_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
+qt_add_resources(remove_test "remove_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
     src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(rename_test PRIVATE src)
@@ -250,6 +255,10 @@ qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/s
 
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
+if (NOT WIN32)
+    add_test(NAME remove COMMAND remove_test)
+    set_tests_properties(remove PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+endif()
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
 # through the Vulkan frontend (needs a Vulkan driver: lavapipe in the CI).

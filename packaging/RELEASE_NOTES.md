@@ -23,6 +23,8 @@ The emulators are downloaded by Emuji the first time a system is used, from
   such instead of failing. Emuji's build of Azahar carries no console keys.
   The big top screen sits beside the touch screen, which you tap with the
   mouse; games speak Emuji's language where they can.
+- **Remove a game** from the library (right-click → Remove game…): its
+  files go to the trash, where they can still be taken back; saves stay.
 
 ### Fixed in 0.31.1
 

@@ -42,6 +42,7 @@ Rectangle {
     signal addGames()
     signal addBios()
     signal coverError()
+    signal notice(string text)
 
     color: Theme.background
 
@@ -94,6 +95,7 @@ Rectangle {
         property string path
         property string gameId
         property bool customCover
+        property string gameTitle
         MenuItem { text: qsTr("Play"); onTriggered: page.play(gameMenu.path, true, gameMenu.gameId) }
         MenuItem { text: qsTr("Play from the start"); onTriggered: page.play(gameMenu.path, false, gameMenu.gameId) }
         MenuSeparator {}
@@ -119,6 +121,68 @@ Rectangle {
         MenuItem {
             text: qsTr("Show in folder")
             onTriggered: page.settings.openFolder(gameMenu.path.substring(0, gameMenu.path.lastIndexOf("/")))
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Remove game…")
+            onTriggered: removeDialog.ask(gameMenu.path, gameMenu.gameTitle)
+        }
+    }
+
+    // Removing a game: its files go to the trash, its saves stay.
+    Dialog {
+        id: removeDialog
+        property string path
+        property string gameTitle
+
+        function ask(path, gameTitle) {
+            removeDialog.path = path
+            removeDialog.gameTitle = gameTitle
+            open()
+        }
+
+        title: qsTr("Remove “%1”?").arg(gameTitle)
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 48 : 520, 520)
+        padding: 20
+        onOpened: cancelButton.forceActiveFocus()
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 14
+
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("The game's files go to the trash, where you can still get them back. "
+                           + "Your saves stay: add the game again and you carry on where you were.")
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                PillButton {
+                    id: cancelButton
+                    text: qsTr("Cancel")
+                    onClicked: removeDialog.close()
+                    KeyNavigation.right: confirmRemove
+                }
+                PillButton {
+                    id: confirmRemove
+                    text: qsTr("Remove")
+                    highlighted: true
+                    KeyNavigation.left: cancelButton
+                    onClicked: {
+                        removeDialog.close()
+                        const error = page.library.removeGame(removeDialog.path, page.settings.gamesDir)
+                        page.rescan()
+                        page.notice(error !== "" ? error
+                                                 : qsTr("“%1” moved to the trash").arg(removeDialog.gameTitle))
+                    }
+                }
+            }
         }
     }
 
@@ -463,6 +527,7 @@ Rectangle {
                     gameMenu.path = cell.path
                     gameMenu.gameId = cell.gameId
                     gameMenu.customCover = cell.customCover
+                    gameMenu.gameTitle = cell.displayTitle
                     gameMenu.popup()
                 }
             }
