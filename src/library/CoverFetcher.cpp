@@ -848,12 +848,12 @@ QByteArray ownArt(const QString &systemId, const QString &gamePath)
     const QString ext = fi.suffix().toLower();
     if (ext == u"vpk")
         return fromVpk(gamePath, names);
-    if (ext == u"pkg") {
-        // Installed by the emulator into the console's storage, a folder
-        // named after the title id (Vita: ux0/app/<id>, PS3: dev_hdd0/game/<id>).
-        const QString id = pkgTitleId(gamePath);
-        const SystemDef *sys = SystemCatalog::instance().byId(systemId);
-        if (id.isEmpty() || !sys)
+    // Installed by the emulator into the console's storage, a folder
+    // named after the title id (Vita: ux0/app/<id>, PS3: dev_hdd0/game/<id>):
+    // plain files there, even when the game's own folder keeps them
+    // encrypted (a Vita dump with sce_pfs).
+    auto installed = [&](const QString &id) -> QByteArray {
+        if (id.isEmpty() || !QDir(Paths::saveDir(systemId)).exists())
             return {};
         QDirIterator it(Paths::saveDir(systemId), {id}, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
         while (it.hasNext()) {
@@ -866,7 +866,9 @@ QByteArray ownArt(const QString &systemId, const QString &gamePath)
                 return d;
         }
         return {};
-    }
+    };
+    if (ext == u"pkg")
+        return installed(pkgTitleId(gamePath));
     // A folder game: from its file upwards, a few folders.
     QDir dir = fi.isDir() ? QDir(gamePath) : fi.absoluteDir();
     for (int up = 0; up < 3; ++up) {
@@ -876,7 +878,9 @@ QByteArray ownArt(const QString &systemId, const QString &gamePath)
         if (!dir.cdUp())
             break;
     }
-    return {};
+    // Its images unreadable (encrypted): the emulator's installed copy.
+    const QString sfo = systemId == u"psvita" ? disc::vitaSfo(gamePath) : disc::ps3Sfo(gamePath);
+    return sfo.isEmpty() ? QByteArray() : installed(disc::sfoText(sfo, "TITLE_ID"));
 }
 
 } // namespace

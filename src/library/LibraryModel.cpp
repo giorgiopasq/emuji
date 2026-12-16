@@ -160,6 +160,14 @@ void LibraryModel::retryCover(const QString &path)
     }
 }
 
+bool LibraryModel::hasCover(const QString &path) const
+{
+    for (const Entry &e : m_entries)
+        if (e.path == path)
+            return !e.cover.isEmpty();
+    return true;
+}
+
 bool LibraryModel::setCustomCover(const QString &gamePath, const QUrl &image)
 {
     for (int i = 0; i < m_entries.size(); ++i) {

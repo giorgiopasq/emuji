@@ -14,6 +14,7 @@ ApplicationWindow {
     required property Settings settings
     required property LibraryModel library
     required property CoreDownloader coreDownloader
+    property string lastGamePath: ""
     required property SbiFetcher sbiFetcher
     required property var importer  // GameImporter: "Add games"
 
@@ -187,6 +188,7 @@ ApplicationWindow {
             return false
         }
         root.library.markPlayed(path, gameId)
+        root.lastGamePath = path
         view.forceActiveFocus()
         return true
     }
@@ -223,6 +225,10 @@ ApplicationWindow {
         function onMessage(text) { root.showToast(text) }
         function onFinished() {
             root.library.refreshResumeImages()
+            // PS3 / Vita: the emulator installed the game on its first start,
+            // and that copy may have the art the game's folder keeps encrypted.
+            if (root.lastGamePath !== "" && !root.library.hasCover(root.lastGamePath))
+                root.library.retryCover(root.lastGamePath)
             if (root.visibility === Window.FullScreen)
                 root.visibility = Window.Windowed
         }

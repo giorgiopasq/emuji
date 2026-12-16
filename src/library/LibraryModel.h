@@ -60,6 +60,7 @@ public:
     Q_INVOKABLE void refreshResumeImages();
     // Looks up the cover of one game again.
     Q_INVOKABLE void retryCover(const QString &path);
+    Q_INVOKABLE bool hasCover(const QString &path) const;
     // Uses an image chosen by the user as the cover (any format Qt reads).
     // Records that a game was just started (for "Recently played").
     Q_INVOKABLE void markPlayed(const QString &gamePath, const QString &gameId);
