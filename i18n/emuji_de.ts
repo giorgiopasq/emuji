@@ -82,7 +82,7 @@
     <name>LibraryPage</name>
     <message>
         <location filename="../qml/LibraryPage.qml" line="51"/>
-        <location filename="../qml/LibraryPage.qml" line="256"/>
+        <location filename="../qml/LibraryPage.qml" line="269"/>
         <source>Library</source>
         <translation>Bibliothek</translation>
     </message>
@@ -92,118 +92,128 @@
         <translation>Spiel entfernen…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="144"/>
+        <location filename="../qml/LibraryPage.qml" line="155"/>
         <source>Remove “%1”?</source>
         <translation>„%1“ entfernen?</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="157"/>
-        <source>The game&apos;s files go to the trash, where you can still get them back. Your saves stay: add the game again and you carry on where you were.</source>
-        <translation>Die Dateien des Spiels kommen in den Papierkorb, wo du sie noch zurückholen kannst. Deine Spielstände bleiben: Füge das Spiel wieder hinzu und du machst dort weiter, wo du warst.</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryPage.qml" line="168"/>
+        <location filename="../qml/LibraryPage.qml" line="180"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="174"/>
-        <source>Remove</source>
-        <translation>Entfernen</translation>
-    </message>
-    <message>
-        <location filename="../qml/LibraryPage.qml" line="182"/>
+        <location filename="../qml/LibraryPage.qml" line="146"/>
         <source>“%1” moved to the trash</source>
         <translation>„%1“ in den Papierkorb verschoben</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="222"/>
+        <location filename="../qml/LibraryPage.qml" line="168"/>
+        <source>Move the game&apos;s files to the trash, where you can still get them back, or delete them for good to free the space now. Your saves stay: add the game again and you carry on where you were.</source>
+        <translation>Verschiebe die Dateien des Spiels in den Papierkorb, wo du sie noch zurückholen kannst, oder lösche sie endgültig, um den Platz sofort freizugeben. Deine Spielstände bleiben: Füge das Spiel wieder hinzu und du machst dort weiter, wo du warst.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="186"/>
+        <source>Move to trash</source>
+        <translation>In den Papierkorb</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="193"/>
+        <source>Delete for good</source>
+        <translation>Endgültig löschen</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="235"/>
         <source>BETA</source>
         <translation>BETA</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="257"/>
+        <location filename="../qml/LibraryPage.qml" line="270"/>
         <source>Recently played</source>
         <translation>Zuletzt gespielt</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="260"/>
+        <location filename="../qml/LibraryPage.qml" line="273"/>
         <source>Quit</source>
         <translation>Beenden</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="322"/>
+        <location filename="../qml/LibraryPage.qml" line="335"/>
         <source>exp.</source>
         <translation>exp.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="383"/>
+        <location filename="../qml/LibraryPage.qml" line="396"/>
         <source>Experimental: many games don&apos;t work yet, and a powerful computer is needed</source>
         <translation>Experimentell: Viele Spiele laufen noch nicht, und es braucht einen leistungsstarken Computer</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="419"/>
+        <location filename="../qml/LibraryPage.qml" line="432"/>
         <source>+ Add BIOS</source>
         <translation>+ BIOS hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="422"/>
+        <location filename="../qml/LibraryPage.qml" line="435"/>
         <source>The console BIOS or system software files you have: Emuji recognises them and puts them where the emulators look</source>
         <translation>Die BIOS- oder Systemsoftware-Dateien deiner Konsolen: Emuji erkennt sie und legt sie dorthin, wo die Emulatoren sie suchen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="426"/>
-        <location filename="../qml/LibraryPage.qml" line="565"/>
+        <location filename="../qml/LibraryPage.qml" line="439"/>
+        <location filename="../qml/LibraryPage.qml" line="578"/>
         <source>+ Add games</source>
         <translation>+ Spiele hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="429"/>
+        <location filename="../qml/LibraryPage.qml" line="442"/>
         <source>Games you downloaded: they are put in the right place (Ctrl+O)</source>
         <translation>Heruntergeladene Spiele: Sie landen am richtigen Ort (Strg+O)</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="437"/>
+        <location filename="../qml/LibraryPage.qml" line="450"/>
         <source>Refresh</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="445"/>
+        <location filename="../qml/LibraryPage.qml" line="458"/>
         <source>Open folder</source>
         <translation>Ordner öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="454"/>
+        <location filename="../qml/LibraryPage.qml" line="467"/>
         <source>Light mode</source>
         <translation>Heller Modus</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="454"/>
+        <location filename="../qml/LibraryPage.qml" line="467"/>
         <source>Dark mode</source>
         <translation>Dunkler Modus</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="558"/>
+        <location filename="../qml/LibraryPage.qml" line="571"/>
         <source>No games yet. Add the games you downloaded: Emuji recognises them and puts them in the right place.</source>
         <translation>Noch keine Spiele. Füge deine heruntergeladenen Spiele hinzu: Emuji erkennt sie und legt sie an den richtigen Ort.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="259"/>
+        <location filename="../qml/LibraryPage.qml" line="272"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="555"/>
+        <location filename="../qml/LibraryPage.qml" line="145"/>
+        <source>“%1” deleted</source>
+        <translation>„%1“ gelöscht</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="568"/>
         <source>No games match &quot;%1&quot;.</source>
         <translation>Keine Spiele passen zu „%1“.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="556"/>
+        <location filename="../qml/LibraryPage.qml" line="569"/>
         <source>Games you play will appear here.</source>
         <translation>Hier erscheinen die Spiele, die du spielst.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="559"/>
+        <location filename="../qml/LibraryPage.qml" line="572"/>
         <source>No games for this system yet.</source>
         <translation>Noch keine Spiele für dieses System.</translation>
     </message>
@@ -1541,7 +1551,12 @@
         <translation>Nur Spiele im Ordner Games können entfernt werden.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="653"/>
+        <location filename="../src/library/LibraryModel.cpp" line="647"/>
+        <source>These files could not be deleted: %1</source>
+        <translation>Diese Dateien konnten nicht gelöscht werden: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/library/LibraryModel.cpp" line="673"/>
         <source>These files could not be moved to the trash: %1</source>
         <translation>Diese Dateien konnten nicht in den Papierkorb verschoben werden: %1</translation>
     </message>

@@ -36,6 +36,7 @@ int main(int argc, char **argv)
     touch(games + QStringLiteral("/Game Boy/Mario.gb"), QByteArray(32768, 'm'));
     touch(games + QStringLiteral("/NES/Metroid/Metroid.nes"), QByteArray(40976, 'n'));
     touch(games + QStringLiteral("/NES/Metroid/manual.pdf"));
+    touch(games + QStringLiteral("/NES/Kid Icarus/Kid Icarus.nes"), QByteArray(40976, 'k'));
     touch(games + QStringLiteral("/GBA/Pack/One.gba"), QByteArray(65536, '1'));
     touch(games + QStringLiteral("/GBA/Pack/Two.gba"), QByteArray(65536, '2'));
     touch(saves + QStringLiteral("/gb/Zelda.srm"));
@@ -62,6 +63,10 @@ int main(int argc, char **argv)
                       && !there("NES/Metroid") && there("NES"), "game in its own folder: the folder goes, NES/ stays");
             check(model.removeGame(games + QStringLiteral("/GBA/Pack/One.gba"), games).isEmpty()
                       && !there("GBA/Pack/One.gba") && there("GBA/Pack/Two.gba"), "shared folder: only that game goes");
+            check(model.removeGame(games + QStringLiteral("/NES/Kid Icarus/Kid Icarus.nes"), games, true).isEmpty()
+                      && !there("NES/Kid Icarus")
+                      && !QFileInfo::exists(root + QStringLiteral("/home/.local/share/Trash/files/Kid Icarus")),
+                  "deleted for good: gone, not in the trash");
             check(!model.removeGame(root + QStringLiteral("/elsewhere.gb"), games).isEmpty(), "unknown path refused");
             check(QFileInfo::exists(saves + QStringLiteral("/gb/Zelda.srm")), "saves stay");
             const QDir trash(root + QStringLiteral("/home/.local/share/Trash/files"));

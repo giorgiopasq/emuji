@@ -69,10 +69,11 @@ public:
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);
-    // Moves a game's files (its folder, when the folder holds this game
-    // only) to the system trash; saves and save states stay. Only games
-    // inside gamesDir. Empty on success, otherwise what went wrong.
-    Q_INVOKABLE QString removeGame(const QString &gamePath, const QString &gamesDir);
+    // Removes a game's files (its folder, when the folder holds this game
+    // only): to the system trash, or deleted for good when permanently is
+    // true. Saves and save states stay. Only games inside gamesDir. Empty on
+    // success, otherwise what went wrong.
+    Q_INVOKABLE QString removeGame(const QString &gamePath, const QString &gamesDir, bool permanently = false);
     // Automatic cover download (on by default).
     void setCoverFetching(bool on);
 

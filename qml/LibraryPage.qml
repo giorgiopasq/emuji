@@ -135,6 +135,17 @@ Rectangle {
         property string path
         property string gameTitle
 
+        function remove(permanently) {
+            removeDialog.close()
+            const error = page.library.removeGame(removeDialog.path, page.settings.gamesDir, permanently)
+            page.rescan()
+            if (error !== "")
+                page.notice(error)
+            else
+                page.notice(permanently ? qsTr("“%1” deleted").arg(removeDialog.gameTitle)
+                                        : qsTr("“%1” moved to the trash").arg(removeDialog.gameTitle))
+        }
+
         function ask(path, gameTitle) {
             removeDialog.path = path
             removeDialog.gameTitle = gameTitle
@@ -144,7 +155,7 @@ Rectangle {
         title: qsTr("Remove “%1”?").arg(gameTitle)
         modal: true
         anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - 48 : 520, 520)
+        width: Math.min(parent ? parent.width - 48 : 600, 600)
         padding: 20
         onOpened: cancelButton.forceActiveFocus()
 
@@ -154,7 +165,8 @@ Rectangle {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("The game's files go to the trash, where you can still get them back. "
+                text: qsTr("Move the game's files to the trash, where you can still get them back, "
+                           + "or delete them for good to free the space now. "
                            + "Your saves stay: add the game again and you carry on where you were.")
                 wrapMode: Text.WordWrap
             }
@@ -167,20 +179,21 @@ Rectangle {
                     id: cancelButton
                     text: qsTr("Cancel")
                     onClicked: removeDialog.close()
-                    KeyNavigation.right: confirmRemove
+                    KeyNavigation.right: trashButton
                 }
                 PillButton {
-                    id: confirmRemove
-                    text: qsTr("Remove")
-                    highlighted: true
+                    id: trashButton
+                    text: qsTr("Move to trash")
                     KeyNavigation.left: cancelButton
-                    onClicked: {
-                        removeDialog.close()
-                        const error = page.library.removeGame(removeDialog.path, page.settings.gamesDir)
-                        page.rescan()
-                        page.notice(error !== "" ? error
-                                                 : qsTr("“%1” moved to the trash").arg(removeDialog.gameTitle))
-                    }
+                    KeyNavigation.right: deleteButton
+                    onClicked: removeDialog.remove(false)
+                }
+                PillButton {
+                    id: deleteButton
+                    text: qsTr("Delete for good")
+                    highlighted: true
+                    KeyNavigation.left: trashButton
+                    onClicked: removeDialog.remove(true)
                 }
             }
         }

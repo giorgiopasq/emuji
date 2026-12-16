@@ -539,7 +539,7 @@ bool isInside(const QString &path, const QString &dir)
 
 } // namespace
 
-QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir)
+QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir, bool permanently)
 {
     const int row = rowOf(gamePath);
     if (row < 0)
@@ -628,7 +628,27 @@ QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDi
                                  }),
                   targets.end());
 
-    // To the trash, never deleted: a mistake can be undone.
+    // Deleted for good, if the user chose so.
+    if (permanently) {
+        QStringList failed;
+        for (const QString &t : std::as_const(targets)) {
+            const QFileInfo fi(t);
+            if (!fi.exists() && !fi.isSymLink())
+                continue;
+            const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(t).removeRecursively() : QFile::remove(t);
+            if (ok)
+                qCInfo(lcLibrary) << "Gioco eliminato:" << t;
+            else
+                failed << fi.fileName();
+        }
+        if (!emujiPlaylist.isEmpty() && failed.isEmpty())
+            QFile::remove(emujiPlaylist);
+        if (!failed.isEmpty())
+            return tr("These files could not be deleted: %1").arg(failed.join(QStringLiteral(", ")));
+        return {};
+    }
+
+    // Otherwise to the trash: a mistake can be undone.
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
     // Qt needs the home trash to exist already: without it, it would put
     // the files in a "files" folder of the current directory.
