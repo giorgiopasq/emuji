@@ -763,6 +763,21 @@ QStringList GameImporter::nameFilters() const
     return {tr("Games and archives (%1)").arg(exts.join(u' ')), tr("All files (*)")};
 }
 
+QVariantMap GameImporter::addBios(const QUrl &file, const QString &systemId, const QString &gamesDir)
+{
+    const QString path = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    const Bios b = biosOf(path);
+    if (b.systemId != systemId)
+        return {{QStringLiteral("status"), QStringLiteral("wrong")}, {QStringLiteral("name"), QFileInfo(path).fileName()}};
+    return placeBios(b, path, gamesDir);
+}
+
+bool GameImporter::biosPresent(const QString &systemId) const
+{
+    const SystemDef *sys = SystemCatalog::instance().byId(systemId);
+    return sys && SystemCatalog::biosProblem(*sys).isEmpty();
+}
+
 QStringList GameImporter::biosNameFilters() const
 {
     return {tr("BIOS and system software (%1)").arg(QStringLiteral("*.bin *.rom *.pup *.zip *.7z")), tr("All files (*)")};

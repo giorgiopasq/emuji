@@ -457,6 +457,25 @@ QString Settings::resolveRoot(const QString &location) const
     return dir.filePath(QStringLiteral("Emuji"));
 }
 
+bool Settings::setupFolders(const QString &location)
+{
+    const QString root = resolveRoot(location);
+    if (root.isEmpty())
+        return false;
+    QDir d;
+    bool ok = d.mkpath(sub(root, "Games")) && d.mkpath(sub(root, "Saves")) && d.mkpath(sub(root, "Bios"));
+    for (const QString &b : biosSubfolders())
+        ok = ok && d.mkpath(QDir(sub(root, "Bios")).filePath(b));
+    if (!ok)
+        return false;
+    QSettings s;
+    s.setValue(kRoot, root);
+    s.sync();
+    applyPaths();
+    Q_EMIT changed();
+    return true;
+}
+
 bool Settings::completeOnboarding(const QString &location)
 {
     const QString root = resolveRoot(location);

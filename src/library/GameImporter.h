@@ -33,6 +33,11 @@ public:
     // The name filters for the file dialog: games and archives.
     Q_INVOKABLE QStringList nameFilters() const;
     Q_INVOKABLE QStringList biosNameFilters() const;
+    // Onboarding: one BIOS file for one system ("psx", "ps2"). status:
+    // "bios" (placed), "biosExists", "wrong" (not that console's BIOS), "error".
+    Q_INVOKABLE QVariantMap addBios(const QUrl &file, const QString &systemId, const QString &gamesDir);
+    // A BIOS for this system is in place.
+    Q_INVOKABLE bool biosPresent(const QString &systemId) const;
     // Imports the files (and folders) into gamesDir, in the background; ends
     // with finished(results): one entry per game or file left out, with
     // "name", "system", "status" (added, exists, unknown, error) and "detail".

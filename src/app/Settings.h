@@ -128,6 +128,9 @@ public:
     // it already is an Emuji folder (named "Emuji" or holding Games/Saves),
     // otherwise <location>/Emuji.
     Q_INVOKABLE QString resolveRoot(const QString &location) const;
+    // Creates the Emuji folder and uses it, before the onboarding is complete
+    // (its BIOS page puts files into it).
+    Q_INVOKABLE bool setupFolders(const QString &location);
     // Creates the folder structure there and marks onboarding as done.
     Q_INVOKABLE bool completeOnboarding(const QString &location);
     // Turns a QML folder URL into a local path.

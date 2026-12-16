@@ -243,6 +243,7 @@ ApplicationWindow {
         z: 10
         sourceComponent: Onboarding {
             settings: root.settings
+            importer: root.importer
         }
     }
 

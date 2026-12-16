@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - first-run setup (language, Emuji folder). Later changes go
-// through the settings page.
+// Emuji - first-run setup (language, Emuji folder, PlayStation BIOS). Later
+// changes go through the settings page.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -11,6 +11,18 @@ Page {
     id: page
 
     required property Settings settings
+    required property var importer // GameImporter: the BIOS page
+
+    // BIOS page: per console "" (to do), "done" or "skipped".
+    property var biosState: ({ psx: "", ps2: "" })
+    property var biosDetail: ({ psx: "", ps2: "" })
+    property string biosPending: "" // the console whose file dialog is open
+    readonly property bool biosDecided: biosState.psx !== "" && biosState.ps2 !== ""
+
+    function setBios(system, state, detail) {
+        const s = Object.assign({}, biosState); s[system] = state; biosState = s
+        const d = Object.assign({}, biosDetail); d[system] = detail || ""; biosDetail = d
+    }
 
     property int step: 0
     property string location: ""
@@ -24,6 +36,54 @@ Page {
         title: qsTr("Where should the Emuji folder go?")
         currentFolder: "file://" + (page.location !== "" ? page.location : page.settings.defaultLocation)
         onAccepted: page.location = page.settings.urlToPath(selectedFolder)
+    }
+
+    FileDialog {
+        id: biosFileDialog
+        title: page.biosPending === "psx" ? qsTr("BIOS PS1") : qsTr("BIOS PS2")
+        fileMode: FileDialog.OpenFile
+        currentFolder: page.importer.downloadsFolder()
+        nameFilters: page.importer.biosNameFilters()
+        onAccepted: {
+            const system = page.biosPending
+            const r = page.importer.addBios(selectedFile, system, page.settings.gamesDir)
+            if (r.status === "bios" || r.status === "biosExists")
+                page.setBios(system, "done", qsTr("Added: %1").arg(r.name))
+            else if (r.status === "wrong")
+                page.setBios(system, page.biosState[system] === "skipped" ? "skipped" : "",
+                             qsTr("%1 is not a %2 BIOS").arg(r.name).arg(system === "psx" ? "PS1" : "PS2"))
+            else
+                page.setBios(system, page.biosState[system], qsTr("Could not add %1").arg(r.name))
+        }
+    }
+
+    Dialog {
+        id: skipDialog
+        property string system: "psx"
+        title: qsTr("BIOS %1 not added").arg(system === "psx" ? "PS1" : "PS2")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(page.width - 48, 460)
+        padding: 20
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 14
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: qsTr("You won't be able to start %1 games until this step is done. You can add the BIOS whenever you like with Add BIOS.")
+                      .arg(skipDialog.system === "psx" ? "PS1" : "PS2")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                PillButton {
+                    highlighted: true
+                    text: qsTr("Got it")
+                    onClicked: skipDialog.close()
+                }
+            }
+        }
     }
 
     ColumnLayout {
@@ -40,9 +100,9 @@ Page {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             opacity: 0.7
-            text: page.step === 0
-                ? qsTr("Step 1 of 2 · Language")
-                : qsTr("Step 2 of 2 · Where Emuji keeps your data")
+            text: page.step === 0 ? qsTr("Step 1 of 3 · Language")
+                : page.step === 1 ? qsTr("Step 2 of 3 · Where Emuji keeps your data")
+                : qsTr("Step 3 of 3 · Console BIOS")
         }
 
         StackLayout {
@@ -131,6 +191,67 @@ Page {
                     text: qsTr("Games are recognised from their file and the box art comes from the libretro-thumbnails archive.")
                 }
             }
+
+            // --- Step 3: PlayStation and PlayStation 2 BIOS -------------
+            ColumnLayout {
+                spacing: 12
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: qsTr("PlayStation and PlayStation 2 games need the console's BIOS. It is Sony's software: Emuji can't include it or download it. Add the one from your console.")
+                }
+
+                Repeater {
+                    model: [
+                        { system: "psx", label: "BIOS PS1", examples: "SCPH5502.bin, SCPH7502.bin, SCPH1001.bin" },
+                        { system: "ps2", label: "BIOS PS2", examples: "SCPH-70004.bin, SCPH-77004.bin, SCPH-39004.bin" }
+                    ]
+                    delegate: RowLayout {
+                        id: biosRow
+                        required property var modelData
+                        readonly property string rowState: page.biosState[modelData.system]
+                        readonly property string detail: page.biosDetail[modelData.system]
+                        Layout.fillWidth: true
+                        spacing: 12
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            Label { text: biosRow.modelData.label; font.weight: Font.DemiBold }
+                            Label {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                opacity: biosRow.detail !== "" || biosRow.rowState !== "" ? 1 : 0.7
+                                color: biosRow.rowState === "done" ? Theme.accent : palette.windowText
+                                text: biosRow.detail !== "" ? biosRow.detail
+                                      : biosRow.rowState === "skipped" ? qsTr("Skipped: %1 games won't start").arg(biosRow.modelData.system === "psx" ? "PS1" : "PS2")
+                                      : qsTr("Example: %1").arg(biosRow.modelData.examples)
+                            }
+                        }
+                        PillButton {
+                            highlighted: biosRow.rowState !== "done"
+                            text: biosRow.rowState === "done" ? qsTr("Change") : qsTr("Load")
+                            onClicked: { page.biosPending = biosRow.modelData.system; biosFileDialog.open() }
+                        }
+                        PillButton {
+                            visible: biosRow.rowState !== "done"
+                            text: qsTr("Skip")
+                            onClicked: {
+                                page.setBios(biosRow.modelData.system, "skipped", "")
+                                skipDialog.system = biosRow.modelData.system
+                                skipDialog.open()
+                            }
+                        }
+                    }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    opacity: 0.7
+                    text: qsTr("PS3 and PS Vita need nothing: Emuji downloads their system software from Sony the first time.")
+                }
+            }
         }
 
         Label {
@@ -151,14 +272,27 @@ Page {
             }
             PillButton {
                 highlighted: true
-                text: page.step === 0 ? qsTr("Next") : qsTr("Start playing")
-                enabled: page.step === 0 || page.foldersValid
+                text: page.step < 2 ? qsTr("Next") : qsTr("Start playing")
+                // The BIOS page goes on once each console is loaded or skipped.
+                enabled: page.step === 0 || (page.step === 1 && page.foldersValid) || (page.step === 2 && page.biosDecided)
                 onClicked: {
+                    errorLabel.text = ""
                     if (page.step === 0) {
                         page.step = 1
                         return
                     }
-                    errorLabel.text = ""
+                    if (page.step === 1) {
+                        if (!page.settings.setupFolders(page.location)) {
+                            errorLabel.text = qsTr("Could not create the folder. Check the path and the permissions.")
+                            return
+                        }
+                        // An Emuji folder that already has its BIOS.
+                        for (const system of ["psx", "ps2"])
+                            if (page.importer.biosPresent(system) && page.biosState[system] !== "done")
+                                page.setBios(system, "done", qsTr("Already in your Emuji folder"))
+                        page.step = 2
+                        return
+                    }
                     if (!page.settings.completeOnboarding(page.location))
                         errorLabel.text = qsTr("Could not create the folder. Check the path and the permissions.")
                 }
