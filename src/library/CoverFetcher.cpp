@@ -37,7 +37,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 7; // 3: PlayStation discs by game code; 4: box region by name, links; 7: USA+Europe dumps get the European box
+constexpr int kMatcherVersion = 8; // 3: PlayStation discs by game code; 4: box region by name, links; 7: USA+Europe dumps get the European box; 8: PS3/Vita fall back to the game's own art
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -745,10 +745,65 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
     });
 }
 
-void CoverFetcher::finish(const Job &job, const QString &coverPath, const QString &datName)
+// PS3 and PS Vita games carry their own art, which the thumbnail archive
+// mostly lacks: the Vita's start screen (sce_sys/pic0.png, else the
+// LiveArea background or the icon), the PS3's title icon (ICON0.PNG beside
+// PARAM.SFO). Looked for from the game's file upwards, a few folders.
+static QString ownArt(const QString &systemId, const QString &gamePath)
+{
+    QStringList wanted;
+    if (systemId == u"psvita")
+        wanted = {QStringLiteral("sce_sys/pic0.png"), QStringLiteral("sce_sys/livearea/contents/bg0.png"),
+                  QStringLiteral("sce_sys/icon0.png")};
+    else if (systemId == u"ps3")
+        wanted = {QStringLiteral("PS3_GAME/ICON0.PNG"), QStringLiteral("ICON0.PNG"), QStringLiteral("PS3_GAME/PIC1.PNG")};
+    else
+        return {};
+    QDir dir = QFileInfo(gamePath).isDir() ? QDir(gamePath) : QFileInfo(gamePath).absoluteDir();
+    for (int up = 0; up < 3; ++up) {
+        for (const QString &w : std::as_const(wanted)) {
+            // Case as found on the disc or in the folder.
+            QDir d = dir;
+            QString found;
+            const QStringList parts = w.split(u'/');
+            for (int i = 0; i < parts.size(); ++i) {
+                const QFileInfoList entries = d.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
+                QString match;
+                for (const QFileInfo &e : entries)
+                    if (e.fileName().compare(parts.at(i), Qt::CaseInsensitive) == 0)
+                        match = e.absoluteFilePath();
+                if (match.isEmpty())
+                    break;
+                if (i + 1 == parts.size())
+                    found = match;
+                else
+                    d = QDir(match);
+            }
+            if (!found.isEmpty() && QFileInfo(found).size() < (16 << 20)) {
+                QFile f(found);
+                if (f.open(QIODevice::ReadOnly) && f.peek(8).startsWith("\x89PNG"))
+                    return found;
+            }
+        }
+        if (!dir.cdUp())
+            break;
+    }
+    return {};
+}
+
+void CoverFetcher::finish(const Job &job, const QString &foundCover, const QString &datName)
 {
     const QString base = coverBase(job.req.systemId, job.req.gameId);
     QDir().mkpath(QFileInfo(base).absolutePath());
+    QString coverPath = foundCover;
+    // No box in the archive: the game's own art, if it has some.
+    if (coverPath.isEmpty()) {
+        if (const QString art = ownArt(job.req.systemId, job.req.path); !art.isEmpty()) {
+            QFile::remove(base + QStringLiteral(".png"));
+            if (QFile::copy(art, base + QStringLiteral(".png")))
+                coverPath = base + QStringLiteral(".png");
+        }
+    }
 
     // Official title without the release tags: "Super Mario World (USA)" -> "Super Mario World"
     QString title = datName;
