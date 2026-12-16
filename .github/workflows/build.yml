@@ -60,7 +60,7 @@ jobs:
           for sys in ps3 psvita; do
             QT_QPA_PLATFORM=offscreen timeout 900 build/emuji --fetch-firmware $sys
           done
-          find ~ -name '*.PUP' -size +1M -exec ls -l {} +
+          find ~ -name '*.PUP' -size +1M -exec ls -l {} + -exec sha256sum {} +
 
       - name: Package
         run: cd build && cpack -G DEB
