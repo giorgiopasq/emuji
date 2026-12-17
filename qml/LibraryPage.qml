@@ -137,10 +137,70 @@ Rectangle {
             text: qsTr("Show in folder")
             onTriggered: page.settings.openFolder(gameMenu.path.substring(0, gameMenu.path.lastIndexOf("/")))
         }
+        MenuItem {
+            text: qsTr("Rename…")
+            onTriggered: renameDialog.ask(gameMenu.path, gameMenu.gameTitle)
+        }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Remove game…")
             onTriggered: removeDialog.ask(gameMenu.path, gameMenu.gameTitle)
+        }
+    }
+
+    // Renaming: the name shown in the library, kept with the saves. Empty
+    // gives the automatic name back. The saves keep their own names.
+    Dialog {
+        id: renameDialog
+        property string path
+
+        function ask(path, current) {
+            renameDialog.path = path
+            nameField.text = current
+            open()
+        }
+        function save() {
+            page.library.renameGame(renameDialog.path, nameField.text)
+            close()
+        }
+
+        title: qsTr("Rename game")
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 48 : 520, 520)
+        padding: 20
+        onOpened: { nameField.forceActiveFocus(); nameField.selectAll() }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 14
+            TextField {
+                id: nameField
+                Layout.fillWidth: true
+                maximumLength: 200
+                onAccepted: renameDialog.save()
+                Keys.onEscapePressed: renameDialog.close()
+            }
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Leave it empty to go back to the automatic name.")
+                color: Theme.textDim
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Item { Layout.fillWidth: true }
+                PillButton {
+                    text: qsTr("Cancel")
+                    onClicked: renameDialog.close()
+                }
+                PillButton {
+                    text: qsTr("Save")
+                    highlighted: true
+                    onClicked: renameDialog.save()
+                }
+            }
         }
     }
 

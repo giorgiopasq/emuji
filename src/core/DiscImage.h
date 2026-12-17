@@ -34,6 +34,10 @@ QString nintendoDiscId(const QString &path);
 QString ps3Sfo(const QString &path);
 // The sce_sys/param.sfo next to a PS Vita eboot.bin, or empty.
 QString vitaSfo(const QString &path);
+// The title ID as the databases write it ("BLES-00783", "PCSB-00561"): from
+// PARAM.SFO for a game folder, from PS3_DISC.SFB for a PS3 disc image.
+QString ps3Serial(const QString &path);
+QString vitaSerial(const QString &path);
 // A text value (TITLE, TITLE_ID) of a PARAM.SFO file, or empty.
 QString sfoText(const QString &sfoPath, const char *key);
 // "ps3", "psvita" or empty for a .pkg.

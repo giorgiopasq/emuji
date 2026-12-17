@@ -115,6 +115,7 @@
       "hwSharedContext": true,
       "database": "no-intro/Nintendo - Nintendo 3DS",
       "keyboardProfile": "nintendo",
+      "keyboardStick": true,
       "languageOption": {
         "key": "citra_language_value",
         "values": {"en": "English", "it": "Italian", "fr": "French", "de": "German", "es": "Spanish"}

@@ -59,7 +59,10 @@ Item {
                 }
                 Image {
                     id: picture
-                    source: card.cover.toString() !== "" ? card.cover : card.resumeImage
+                    // Covers through the trimming provider (white margins cut).
+                    source: card.cover.toString() !== ""
+                            ? "image://cover/" + encodeURIComponent(card.cover.toString())
+                            : card.resumeImage
                     asynchronous: true
                     cache: card.cover.toString() !== ""
                     smooth: true

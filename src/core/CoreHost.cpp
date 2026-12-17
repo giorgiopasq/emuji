@@ -346,6 +346,7 @@ int Host::run(const QStringList &args)
         sendText(ipc::Msg::Error, QStringLiteral("Unknown system"));
         return 2;
     }
+    m_input.setKeyboardStick(m_system->keyboardStick);
     QDir().mkpath(m_stateDir);
     QDir().mkpath(arg("--save-dir"));
     QDir().mkpath(arg("--system-dir"));

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.32.2 LANGUAGES C CXX)
+project(emuji VERSION 0.33.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -86,6 +86,7 @@ qt_add_executable(emuji
     src/app/Settings.cpp src/app/Settings.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
+    src/library/CoverImageProvider.cpp src/library/CoverImageProvider.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
     src/library/SbiFetcher.cpp src/library/SbiFetcher.h
     src/library/GameImporter.cpp src/library/GameImporter.h
@@ -213,6 +214,9 @@ add_executable(vita_art_test EXCLUDE_FROM_ALL tests/vita_art_test.cpp
 target_include_directories(vita_art_test PRIVATE src)
 target_link_libraries(vita_art_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(vita_art_test "vita_art_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(cover_trim_test EXCLUDE_FROM_ALL tests/cover_trim_test.cpp src/library/CoverImageProvider.cpp)
+target_include_directories(cover_trim_test PRIVATE src)
+target_link_libraries(cover_trim_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
     src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(remove_test PRIVATE src)
@@ -257,6 +261,8 @@ enable_testing()
 add_test(NAME importer COMMAND importer_check)
 if (NOT WIN32)
     add_test(NAME remove COMMAND remove_test)
+    add_test(NAME cover_trim COMMAND cover_trim_test)
+    set_tests_properties(cover_trim PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     set_tests_properties(remove PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
 

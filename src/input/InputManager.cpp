@@ -194,6 +194,16 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
     }
 
     if (base == RETRO_DEVICE_ANALOG) {
+        // Arrow keys on the left stick, where asked (port 0, as the keyboard).
+        if (m_keyboardStick && port == 0 && index == RETRO_DEVICE_INDEX_ANALOG_LEFT && id <= RETRO_DEVICE_ID_ANALOG_Y) {
+            const uint32_t keys = m_keyboard.load(std::memory_order_relaxed);
+            auto has = [keys](unsigned b) { return (keys >> b) & 1u; };
+            const int dir = id == RETRO_DEVICE_ID_ANALOG_X
+                                ? int(has(RETRO_DEVICE_ID_JOYPAD_RIGHT)) - int(has(RETRO_DEVICE_ID_JOYPAD_LEFT))
+                                : int(has(RETRO_DEVICE_ID_JOYPAD_DOWN)) - int(has(RETRO_DEVICE_ID_JOYPAD_UP));
+            if (dir != 0)
+                return static_cast<int16_t>(dir * 0x7FFF);
+        }
         if (port >= m_pads.size())
             return 0;
         if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) {

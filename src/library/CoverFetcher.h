@@ -54,6 +54,8 @@ public:
     static QStringList namesForSerial(const QString &systemId, const QString &serial);
 
     void request(const Request &r);
+    // Only the official name (for games whose cover the user chose).
+    void requestTitle(const Request &r);
     // Forgets any cached result for this game and looks it up again.
     void retry(const Request &r);
     void cancelAll();
@@ -64,6 +66,7 @@ Q_SIGNALS:
     // The list of wrong boxes changed for these systems: their cached covers
     // were removed and should be requested again.
     void fixesChanged(const QStringList &systems);
+    void titleReady(const QString &path, const QString &title);
 
 public:
     // Parsed DAT: hash -> name, normalized title -> names.
@@ -80,6 +83,7 @@ private:
         int next = 0;
         int attempts = 0; // network failures so far
         bool followed = false; // the current name came from a link
+        bool titleOnly = false; // only the official name (the cover is the user's)
     };
 
     void pump();
@@ -87,6 +91,8 @@ private:
     void ensureIndex(const QString &systemId);
     void identify(Job job);
     void fetchNext(std::shared_ptr<Job> job);
+    void finishTitle(const Job &job);
+    static QString officialTitle(const QString &datName);
     void finish(const Job &job, const QString &coverPath, const QString &title);
 
     QNetworkAccessManager *m_net;

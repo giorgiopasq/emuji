@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QJsonObject>
+#include <QMap>
 #include <QSaveFile>
 #include <QDir>
 #include <QFile>
@@ -92,6 +93,13 @@ LibraryModel::LibraryModel(QObject *parent)
     , m_covers(new CoverFetcher(this))
 {
     connect(m_covers, &CoverFetcher::coverReady, this, &LibraryModel::onCoverReady);
+    connect(m_covers, &CoverFetcher::titleReady, this, [this](const QString &path, const QString &title) {
+        const int i = rowOf(path);
+        if (i < 0)
+            return;
+        m_entries[i].officialTitle = title;
+        Q_EMIT dataChanged(index(i), index(i), {DisplayTitleRole});
+    });
     connect(m_covers, &CoverFetcher::fixesChanged, this, [this](const QStringList &systems) {
         for (int i = 0; i < m_entries.size(); ++i) {
             Entry &e = m_entries[i];
@@ -171,17 +179,85 @@ void LibraryModel::setCoverFetching(bool on)
 
 void LibraryModel::requestCovers()
 {
-    for (const Entry &e : std::as_const(m_entries))
+    for (const Entry &e : std::as_const(m_entries)) {
         if (e.cover.isEmpty())
             m_covers->request({e.path, e.systemId, e.gameId, e.identityPath});
+        else if (e.officialTitle.isEmpty())
+            m_covers->requestTitle({e.path, e.systemId, e.gameId, e.identityPath});
+    }
 }
 
 QString LibraryModel::titleFor(const QString &gamePath) const
 {
     for (const Entry &e : m_entries)
         if (e.path == gamePath)
-            return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
+            return displayTitle(e);
     return {};
+}
+
+QString LibraryModel::cleanTitle(const QString &fileTitle)
+{
+    // "Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)" -> "Final Fantasy XIII"
+    static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
+    QString t = fileTitle;
+    t.remove(tags);
+    t = t.simplified();
+    // "Legend of Zelda, The - A Link to the Past" -> "The Legend of Zelda - A Link to the Past"
+    static const QRegularExpression article(QStringLiteral(R"(^(.*?), (The|A|An)( - .*|$))"));
+    if (const auto m = article.match(t); m.hasMatch())
+        t = m.captured(2) + u' ' + m.captured(1) + m.captured(3);
+    return t.isEmpty() ? fileTitle : t;
+}
+
+QString LibraryModel::displayTitle(const Entry &e)
+{
+    if (!e.userTitle.isEmpty())
+        return e.userTitle;
+    if (!e.officialTitle.isEmpty())
+        return e.officialTitle;
+    return cleanTitle(e.title);
+}
+
+static QString titlesFile()
+{
+    return Paths::dataRoot() + QStringLiteral("/titles.json");
+}
+
+static QJsonObject readTitles()
+{
+    QFile f(titlesFile());
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+void LibraryModel::renameGame(const QString &gamePath, const QString &title)
+{
+    const int i = rowOf(gamePath);
+    if (i < 0)
+        return;
+    Entry &e = m_entries[i];
+    const QString clean = title.simplified().left(200);
+    QJsonObject titles = readTitles();
+    const QString key = e.systemId + u'/' + e.gameId;
+    // The automatic name typed back: no override.
+    const QString automatic = e.officialTitle.isEmpty() ? cleanTitle(e.title) : e.officialTitle;
+    if (clean.isEmpty() || clean == automatic)
+        titles.remove(key);
+    else
+        titles.insert(key, clean);
+    QDir().mkpath(Paths::dataRoot());
+    QSaveFile f(titlesFile());
+    if (f.open(QIODevice::WriteOnly)) {
+        f.write(QJsonDocument(titles).toJson());
+        f.commit();
+    }
+    e.userTitle = titles.value(key).toString();
+    Q_EMIT dataChanged(index(i), index(i), {DisplayTitleRole});
+}
+
+bool LibraryModel::hasUserTitle(const QString &gamePath) const
+{
+    const int i = rowOf(gamePath);
+    return i >= 0 && !m_entries[i].userTitle.isEmpty();
 }
 
 int LibraryModel::rowOf(const QString &path) const
@@ -285,7 +361,7 @@ QVariant LibraryModel::data(const QModelIndex &index, int role) const
     case SystemNameRole: return e.systemName;
     case ResumeImageRole: return e.resumeImage;
     case CoverRole: return e.cover;
-    case DisplayTitleRole: return e.officialTitle.isEmpty() ? e.title : e.officialTitle;
+    case DisplayTitleRole: return displayTitle(e);
     case CustomCoverRole: return e.customCover;
     case DiscCountRole: return e.discCount;
     case DiscNumberRole: return e.discNumber;
@@ -817,6 +893,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 e.gameId = dir.dirName() + QStringLiteral(" - ") + e.title;
         }
         const QJsonObject recent = readRecent();
+        const QJsonObject titles = readTitles();
         // Games per folder: a folder below the system's own that holds one
         // game is that game's folder (its images are its cover).
         QHash<QString, int> perFolder;
@@ -824,6 +901,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
             ++perFolder[QFileInfo(e.identityPath.isEmpty() ? e.path : e.identityPath).absolutePath()];
         for (Entry &e : found) {
             e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
+            e.userTitle = titles.value(e.systemId + u'/' + e.gameId).toString();
             e.resumeImage = resumeImageFor(e.systemId, e.gameId);
             const QString dir = QFileInfo(e.identityPath.isEmpty() ? e.path : e.identityPath).absolutePath();
             const bool ownFolder = perFolder.value(dir) == 1
@@ -864,7 +942,8 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                            && a.cover == b.cover && a.customCover == b.customCover
                            && a.officialTitle == b.officialTitle && a.resumeImage == b.resumeImage
                            && a.lastPlayed == b.lastPlayed && a.discCount == b.discCount
-                           && a.discNumber == b.discNumber && a.title == b.title;
+                           && a.discNumber == b.discNumber && a.title == b.title
+                           && a.userTitle == b.userTitle && a.localCover == b.localCover;
                 };
                 const bool unchanged = self->m_entries.size() == found.size()
                                        && std::equal(found.cbegin(), found.cend(), self->m_entries.cbegin(), same);
@@ -874,6 +953,20 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                     self->endResetModel();
                 }
                 self->m_scanning = false;
+                // For bug reports: what the scan found, and how many covers.
+                {
+                    QMap<QString, QPair<int, int>> perSystem; // games, with a cover
+                    for (const Entry &e : std::as_const(self->m_entries)) {
+                        auto &n = perSystem[e.systemId];
+                        ++n.first;
+                        n.second += e.cover.isEmpty() ? 0 : 1;
+                    }
+                    QStringList parts;
+                    for (auto it = perSystem.cbegin(); it != perSystem.cend(); ++it)
+                        parts << QStringLiteral("%1 %2/%3").arg(it.key()).arg(it.value().second).arg(it.value().first);
+                    qCInfo(lcLibrary).noquote() << "Libreria:" << self->m_entries.size() << "giochi"
+                                                << (unchanged ? "(invariata)" : "") << "- copertine:" << parts.join(QStringLiteral(", "));
+                }
                 Q_EMIT self->scanningChanged();
                 if (unchanged)
                     return;
@@ -916,6 +1009,24 @@ void LibraryModel::identifyGames(int generation)
                     }
                 }
                 writeRecent(recent);
+                // The user's names follow the saves.
+                QJsonObject titles = readTitles();
+                bool moved = false;
+                for (const auto &r : renames) {
+                    const QString from = r.systemId + u'/' + r.from;
+                    if (titles.contains(from)) {
+                        titles.insert(r.systemId + u'/' + r.to, titles.value(from));
+                        titles.remove(from);
+                        moved = true;
+                    }
+                }
+                if (moved) {
+                    QSaveFile f(titlesFile());
+                    if (f.open(QIODevice::WriteOnly)) {
+                        f.write(QJsonDocument(titles).toJson());
+                        f.commit();
+                    }
+                }
             }
             if (!renames.isEmpty())
                 self->applyRenames(renames.size());
@@ -935,8 +1046,11 @@ void LibraryModel::applyRenames(int count)
         e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
     }
     const QJsonObject recent = readRecent();
-    for (Entry &e : m_entries)
+    const QJsonObject titles = readTitles();
+    for (Entry &e : m_entries) {
         e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
+        e.userTitle = titles.value(e.systemId + u'/' + e.gameId).toString();
+    }
     if (!m_entries.isEmpty())
         Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
     Q_EMIT gamesRenamed(count);

@@ -66,6 +66,11 @@ public:
     Q_INVOKABLE void markPlayed(const QString &gamePath, const QString &gameId);
     // Title shown for a game in the library, or empty if it isn't there.
     Q_INVOKABLE QString titleFor(const QString &gamePath) const;
+    // The user's own name for a game (kept with the saves, Saves/titles.json,
+    // so it survives updates and moves to other computers). Empty: back to
+    // the automatic name.
+    Q_INVOKABLE void renameGame(const QString &gamePath, const QString &title);
+    Q_INVOKABLE bool hasUserTitle(const QString &gamePath) const;
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);
@@ -103,7 +108,12 @@ public:
         int discNumber = 0;
         QString identityPath; // file that identifies the game (first disc of a group); empty = path
         QString localCover;   // an image the user put beside the game (its own folder), or empty
+        QString userTitle;    // the name the user gave the game, or empty
     };
+    // Title shown for a game: the user's, the database's, else the file
+    // name without its release tags ("Final Fantasy XIII (Europe) (En,Fr)").
+    static QString displayTitle(const Entry &e);
+    static QString cleanTitle(const QString &fileTitle);
 
 private:
     int rowOf(const QString &path) const; // -1 if not in the library

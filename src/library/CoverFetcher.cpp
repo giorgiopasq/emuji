@@ -283,6 +283,10 @@ QString headerSerial(const QString &path, const QString &systemId)
         return disc::gameCode(path); // disc ID: "GALE01" -> "GALE"
     if (systemId == QLatin1String("3ds"))
         return disc::ctrHeader(path).productCode; // "CTR-P-BZLP"
+    if (systemId == QLatin1String("ps3"))
+        return disc::ps3Serial(path); // "BLES-00783"
+    if (systemId == QLatin1String("psvita"))
+        return disc::vitaSerial(path); // "PCSB-00561"
     qint64 offset = -1;
     if (systemId == QLatin1String("nds"))
         offset = 0x0C;
@@ -360,6 +364,7 @@ CoverFetcher::CoverFetcher(QObject *parent)
     const int cached = versionFile.open(QIODevice::ReadOnly) ? versionFile.readAll().trimmed().toInt() : 0;
     versionFile.close();
     if (cached != kMatcherVersion) {
+        qCInfo(lcCovers) << "Riconoscimento copertine aggiornato:" << cached << "->" << kMatcherVersion;
         QDirIterator it(coversDir, {QStringLiteral("*.none")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext())
             QFile::remove(it.next());
@@ -472,7 +477,7 @@ void CoverFetcher::cancelAll()
 void CoverFetcher::retry(const Request &r)
 {
     const QString base = coverBase(r.systemId, r.gameId);
-    for (const char *ext : {".png", ".none", ".title"})
+    for (const char *ext : {".png", ".none", ".title", ".notitle"})
         QFile::remove(base + QLatin1String(ext));
     request(r);
 }
@@ -635,9 +640,12 @@ void CoverFetcher::identify(Job job)
                 candidates = names;
             }
         }
-        // 3. by name.
+        // 3. by name: the file's, then the game's own (PS3 and Vita games
+        // are named by their PARAM.SFO: "TALES OF HEARTS R").
         if (candidates.isEmpty())
             candidates = index->byTitle.values(normalizeTitle(fi.completeBaseName()));
+        if (candidates.isEmpty() && !job.req.gameId.isEmpty())
+            candidates = index->byTitle.values(normalizeTitle(job.req.gameId));
         // Which edition's box:
         // 1. a region written in the file name ("Digimon World (Italy)");
         // 2. a European disc: its own edition (the archive's "Italy" box of
@@ -669,7 +677,10 @@ void CoverFetcher::identify(Job job)
         QMetaObject::invokeMethod(qApp, [self, job, generation] {
             if (!self || generation != self->m_generation)
                 return;
-            self->fetchNext(std::make_shared<Job>(job));
+            if (job.titleOnly)
+                self->finishTitle(job);
+            else
+                self->fetchNext(std::make_shared<Job>(job));
         }, Qt::QueuedConnection);
     }).detach();
 }
@@ -889,6 +900,62 @@ QByteArray ownArt(const QString &systemId, const QString &gamePath)
 
 } // namespace
 
+QString CoverFetcher::officialTitle(const QString &datName)
+{
+    // Official title without the release tags: "Super Mario World (USA)" -> "Super Mario World"
+    QString title = datName;
+    static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
+    title.remove(tags);
+    title = title.trimmed();
+    // "Legend of Zelda, The - A Link to the Past" -> "The Legend of Zelda - A Link to the Past"
+    static const QRegularExpression article(QStringLiteral(R"(^(.*?), (The|A|An)( - .*|$))"));
+    if (const auto m = article.match(title); m.hasMatch())
+        title = m.captured(2) + u' ' + m.captured(1) + m.captured(3);
+    return title;
+}
+
+void CoverFetcher::requestTitle(const Request &r)
+{
+    // A cover chosen by the user: only the game's official name is wanted.
+    if (!m_enabled || m_inFlight.contains(r.path) || !cachedTitle(r.systemId, r.gameId).isEmpty())
+        return;
+    if (fresh(coverBase(r.systemId, r.gameId) + QStringLiteral(".notitle"), kNoCoverRetryDays))
+        return;
+    const SystemDef *sys = SystemCatalog::instance().byId(r.systemId);
+    if (!sys || sys->database.isEmpty())
+        return;
+    m_inFlight.insert(r.path);
+    Job job;
+    job.req = r;
+    job.titleOnly = true;
+    m_waiting.push_back(job);
+    ensureIndex(r.systemId);
+    pump();
+}
+
+void CoverFetcher::finishTitle(const Job &job)
+{
+    const QString base = coverBase(job.req.systemId, job.req.gameId);
+    QDir().mkpath(QFileInfo(base).absolutePath());
+    const QString title = officialTitle(job.candidates.value(0));
+    if (!title.isEmpty()) {
+        QSaveFile t(base + QStringLiteral(".title"));
+        if (t.open(QIODevice::WriteOnly)) {
+            t.write(title.toUtf8());
+            t.commit();
+        }
+    } else {
+        QFile none(base + QStringLiteral(".notitle"));
+        if (none.open(QIODevice::WriteOnly))
+            none.close();
+    }
+    --m_active;
+    m_inFlight.remove(job.req.path);
+    if (!title.isEmpty())
+        Q_EMIT titleReady(job.req.path, title);
+    pump();
+}
+
 void CoverFetcher::finish(const Job &job, const QString &foundCover, const QString &datName)
 {
     const QString base = coverBase(job.req.systemId, job.req.gameId);
@@ -907,15 +974,7 @@ void CoverFetcher::finish(const Job &job, const QString &foundCover, const QStri
         }
     }
 
-    // Official title without the release tags: "Super Mario World (USA)" -> "Super Mario World"
-    QString title = datName;
-    static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
-    title.remove(tags);
-    title = title.trimmed();
-    // "Legend of Zelda, The - A Link to the Past" -> "The Legend of Zelda - A Link to the Past"
-    static const QRegularExpression article(QStringLiteral(R"(^(.*?), (The|A|An)( - .*|$))"));
-    if (const auto m = article.match(title); m.hasMatch())
-        title = m.captured(2) + u' ' + m.captured(1) + m.captured(3);
+    const QString title = officialTitle(datName);
     if (!title.isEmpty()) {
         QSaveFile t(base + QStringLiteral(".title"));
         if (t.open(QIODevice::WriteOnly)) {

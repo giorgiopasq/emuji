@@ -47,6 +47,9 @@ public:
     // Keyboard joypad bits as a whole (sent between processes).
     uint32_t keyboardBits() const { return m_keyboard.load(); }
     void setKeyboardBits(uint32_t bits) { m_keyboard.store(bits); }
+    // The arrow keys also tilt the left stick (3DS Circle Pad): for systems
+    // whose games are steered with the stick, keyboard players included.
+    void setKeyboardStick(bool on) { m_keyboardStick = on; }
     // Pointer in libretro coordinates (-0x7fff..0x7fff), pressed?
     void setPointer(int x, int y, bool pressed);
 
@@ -69,6 +72,7 @@ private:
     bool m_sdlReady = false;
 
     std::atomic<uint32_t> m_keyboard{0};
+    bool m_keyboardStick = false;
     QHash<int, uint32_t> m_keyMap;
     std::atomic<int32_t> m_pointerX{0};
     std::atomic<int32_t> m_pointerY{0};

@@ -70,6 +70,15 @@ int main(int argc, char **argv)
                   "cover: the only image in the game's own folder");
             check(coverOf(games + QStringLiteral("/Game Boy/Kirby.gb")).endsWith(u"Kirby.png"), "cover: image of the same name");
             check(!coverOf(games + QStringLiteral("/Game Boy/Mario.gb")).contains(u"Kirby"), "cover: not another game's image");
+            // Names: release tags off the file name; the user's own name kept.
+            check(LibraryModel::cleanTitle(QStringLiteral("Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)"))
+                      == u"Final Fantasy XIII", "title: release tags dropped");
+            const QString kirby = games + QStringLiteral("/Game Boy/Kirby.gb");
+            model.renameGame(kirby, QStringLiteral("Kirby's Dream Land"));
+            check(model.titleFor(kirby) == u"Kirby's Dream Land" && model.hasUserTitle(kirby), "title: renamed by the user");
+            model.renameGame(kirby, QString());
+            check(model.titleFor(kirby) == u"Kirby" && !model.hasUserTitle(kirby), "title: empty gives the automatic name back");
+            model.renameGame(kirby, QStringLiteral("Kirby's Dream Land"));
             // Moved into a folder of its own behind Emuji's back.
             QDir().mkpath(games + QStringLiteral("/Game Boy/Mario"));
             QFile::rename(games + QStringLiteral("/Game Boy/Mario.gb"), games + QStringLiteral("/Game Boy/Mario/Mario.gb"));
@@ -79,6 +88,8 @@ int main(int argc, char **argv)
         if (step != 1)
             return;
         step = 2;
+        check(model.titleFor(games + QStringLiteral("/Game Boy/Kirby.gb")) == u"Kirby's Dream Land",
+              "title: the user's name survives a rescan");
         check(model.movedGame(games + QStringLiteral("/Game Boy/Mario.gb"), QStringLiteral("Mario"))
                   == games + QStringLiteral("/Game Boy/Mario/Mario.gb"), "moved game found in its new folder");
         QTimer::singleShot(500, &app, [&] {

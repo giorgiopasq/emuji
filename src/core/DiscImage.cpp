@@ -582,6 +582,31 @@ QString vitaSfo(const QString &path)
     return {};
 }
 
+QString ps3Serial(const QString &path)
+{
+    if (const QString sfo = ps3Sfo(path); !sfo.isEmpty())
+        return withDash(sfoText(sfo, "TITLE_ID").toLatin1());
+    if (QFileInfo(path).suffix().compare(u"iso", Qt::CaseInsensitive) != 0)
+        return {};
+    // A disc image: PS3_DISC.SFB in its root holds the title ID at 0x220.
+    Image img;
+    if (!img.open(path))
+        return {};
+    const Entry sfb = findInRoot(img, "PS3_DISC.SFB");
+    if (!sfb.found || sfb.size < 0x230)
+        return {};
+    const QByteArray data = img.read(qint64(sfb.lba) * kSector, 0x230);
+    if (data.size() < 0x230 || !data.startsWith(".SFB"))
+        return {};
+    return withDash(data.mid(0x220, 10));
+}
+
+QString vitaSerial(const QString &path)
+{
+    const QString sfo = vitaSfo(path);
+    return sfo.isEmpty() ? QString() : withDash(sfoText(sfo, "TITLE_ID").toLatin1());
+}
+
 QString pbpTitle(const QString &path)
 {
     return QString::fromUtf8(pbpParam(path, "TITLE")).simplified();

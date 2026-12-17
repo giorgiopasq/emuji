@@ -25,14 +25,15 @@
 #include <QTimer>
 
 #include <csignal>
+#include <QFile>
+#include <QMutex>
+#include <QStandardPaths>
+
 #include <cstdio>
 #ifndef _WIN32
 #include <sys/socket.h>
 #include <unistd.h>
 #else
-#include <QFile>
-#include <QMutex>
-#include <QStandardPaths>
 // Lean: windows.h's COM headers define "interface", a name Emuji uses.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -42,6 +43,7 @@
 
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
+#include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
@@ -56,22 +58,33 @@ using namespace emuji;
 
 namespace {
 
-#ifdef _WIN32
-// Windows: Emuji has no console, so Qt's messages go to a log file
-// (%LOCALAPPDATA%\emuji\emuji.log, new at each start) that a user can send,
-// and a start that fails says so in a message box instead of nothing.
+// A log file that a user can send with a bug report, new at each start:
+// emuji.log in Emuji's data folder (%LOCALAPPDATA%\\emuji on Windows,
+// ~/.local/share/emuji on Linux). On Windows Emuji has no console, so the log
+// is the only place for Qt's messages; elsewhere they also go to the terminal.
 QString g_logPath;
 QStringList g_warnings;
+QtMessageHandler g_previousHandler = nullptr;
 
-void logToFile(QtMsgType type, const QMessageLogContext &, const QString &msg)
+void logToFile(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
-    static QMutex mutex;
-    QMutexLocker lock(&mutex);
-    if (type != QtDebugMsg && g_warnings.size() < 12)
-        g_warnings << msg;
-    QFile f(g_logPath);
-    if (!g_logPath.isEmpty() && f.open(QIODevice::Append | QIODevice::Text))
-        f.write((msg + u'\n').toUtf8());
+    {
+        static QMutex mutex;
+        QMutexLocker lock(&mutex);
+        if (type != QtDebugMsg && g_warnings.size() < 12)
+            g_warnings << msg;
+        QFile f(g_logPath);
+        if (!g_logPath.isEmpty() && f.open(QIODevice::Append | QIODevice::Text)) {
+            const QString category = context.category && qstrcmp(context.category, "default") != 0
+                                         ? QString::fromLatin1(context.category) + QStringLiteral(": ")
+                                         : QString();
+            f.write((category + msg + u'\n').toUtf8());
+        }
+    }
+#ifndef _WIN32
+    if (g_previousHandler)
+        g_previousHandler(type, context, msg);
+#endif
     if (type == QtFatalMsg)
         abort();
 }
@@ -84,9 +97,10 @@ void startLog(const char *name = "emuji.log")
     QDir().mkpath(dir);
     g_logPath = dir + u'/' + QLatin1String(name);
     QFile::remove(g_logPath);
-    qInstallMessageHandler(logToFile);
+    g_previousHandler = qInstallMessageHandler(logToFile);
 }
 
+#ifdef _WIN32
 void startFailed()
 {
     if (qEnvironmentVariableIsSet("EMUJI_SMOKE_TEST"))
@@ -224,9 +238,7 @@ int main(int argc, char *argv[])
             QCoreApplication host(argc, argv);
             QCoreApplication::setOrganizationName(QStringLiteral("emuji"));
             QCoreApplication::setApplicationName(QStringLiteral("emuji"));
-#ifdef _WIN32
             startLog("emuji-core.log");
-#endif
             return runCoreHost(QCoreApplication::arguments());
         }
     }
@@ -248,10 +260,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
-#ifdef _WIN32
     startLog();
     qInfo("Emuji %s, Qt %s, %s", EMUJI_VERSION, qVersion(), qPrintable(QSysInfo::prettyProductName()));
-#endif
     // The interface font, shipped with Emuji: Outfit (SIL OFL 1.1, see
     // data/fonts/OFL.txt), as in Heroic 3. One file per weight, medium for
     // text, so the interface reads bolder than the desktop's.
@@ -456,6 +466,7 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });
     QQmlApplicationEngine engine;
+    engine.addImageProvider(QStringLiteral("cover"), new CoverImageProvider); // the engine owns it
     settings.attachEngine(&engine);
     engine.setInitialProperties({
         {QStringLiteral("emulator"), QVariant::fromValue(&emulator)},

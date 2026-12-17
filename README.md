@@ -386,7 +386,9 @@ computers) and then each system with its icon and number of games. At the
 top: search, a slider for the cover size, refresh, open folder, settings.
 
 Covers are drawn with rounded corners and a shadow when the GPU renders the
-interface; with software rendering they are shown plain.
+interface; with software rendering they are shown plain. White or transparent
+margins of a scan (up to 8% a side) are trimmed when it is shown, so the box
+fills its frame; the file itself is not changed.
 
 ## Saves
 
@@ -406,12 +408,20 @@ opens the save states of the running game, each with a screenshot and a date:
   right-click one to load it, overwrite it, rename it or delete it.
 
 Right-click on a
-game in the list to play it, play it from the start, show it in its folder, or
-remove it: its files (its own folder, when it has one) go to the system trash
-or are deleted for good, as you choose; its saves stay.
+game in the list to play it, play it from the start, show it in its folder,
+rename it, or remove it: its files (its own folder, when it has one) go to the
+system trash or are deleted for good, as you choose; its saves stay.
+
+A game is shown by its official name from the database ("Final Fantasy XIII",
+"Tales of Hearts R"), found by the code inside the game where it has one (PS3
+and Vita title IDs, 3DS product codes, ...) and also for games whose cover you
+chose yourself. Without a match, the file name without its release tags.
+**Rename…** gives it your own name instead; names live in `Saves/titles.json`,
+so they survive updates and follow the saves. Your saves keep their own names.
 
 On the Nintendo DS and 3DS, you tap the lower screen with the mouse; on the 3DS
-the right stick is the C-stick.
+the right stick is the C-stick, and the arrow keys move both the D-pad and the
+Circle Pad, so keyboard players can steer too.
 
 ## Build (TUXEDO OS / Ubuntu 24.04 / Debian)
 
@@ -422,7 +432,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.32.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.33.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -447,6 +457,11 @@ This runs the game for 600 frames without a window, writes the last frame,
 and checks that restoring a save state is deterministic.
 
 ## Notes
+
+Emuji writes `emuji.log` (and `emuji-core.log` for the running game) in its
+data folder, new at each start: `~/.local/share/emuji` on Linux (Flatpak:
+`~/.var/app/io.github.emuji.Emuji/data/emuji`), `%LOCALAPPDATA%\emuji` on
+Windows. Attach them to bug reports.
 
 Known rough edges and ideas to revisit are tracked in [docs/TODO.md](docs/TODO.md).
 
