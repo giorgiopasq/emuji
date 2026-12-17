@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.33.6 LANGUAGES C CXX)
+project(emuji VERSION 0.34.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -88,6 +88,7 @@ qt_add_executable(emuji
     src/input/GamepadNavigator.cpp src/input/GamepadNavigator.h src/input/PadNavigation.h
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
+    src/app/BugReport.cpp src/app/BugReport.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     src/library/LibraryModel.cpp src/library/LibraryModel.h
     src/library/CoverImageProvider.cpp src/library/CoverImageProvider.h
@@ -221,6 +222,12 @@ qt_add_resources(vita_art_test "vita_art_test_data" PREFIX /emuji FILES data/sys
 add_executable(cover_trim_test EXCLUDE_FROM_ALL tests/cover_trim_test.cpp src/library/CoverImageProvider.cpp)
 target_include_directories(cover_trim_test PRIVATE src)
 target_link_libraries(cover_trim_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+add_executable(bug_report_test EXCLUDE_FROM_ALL tests/bug_report_test.cpp src/app/BugReport.cpp src/app/Settings.cpp
+    src/core/VkRenderer.cpp src/core/Platform.cpp src/library/LibraryModel.cpp src/library/CoverFetcher.cpp
+    src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp)
+target_include_directories(bug_report_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(bug_report_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
+qt_add_resources(bug_report_test "bug_report_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
     src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(remove_test PRIVATE src)
@@ -266,6 +273,8 @@ add_test(NAME importer COMMAND importer_check)
 if (NOT WIN32)
     add_test(NAME remove COMMAND remove_test)
     add_test(NAME cover_trim COMMAND cover_trim_test)
+    add_test(NAME bug_report COMMAND bug_report_test)
+    set_tests_properties(bug_report PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     set_tests_properties(cover_trim PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     set_tests_properties(remove PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()

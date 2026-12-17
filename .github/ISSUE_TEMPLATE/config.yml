@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Ideas and questions
     url: https://github.com/giorgiopasq/emuji/discussions
-    about: Suggestions, questions and everything that isn't a bug.
+    about: Suggestions, questions about using Emuji, and everything that isn't a bug or a game report.

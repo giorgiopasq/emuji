@@ -1,0 +1,64 @@
+name: Game report
+description: How a game runs in Emuji, good or bad. These reports become the list of what works.
+labels: [game report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A short report per game helps everyone: what runs well is as useful to know as what doesn't.
+        If something is broken, a *Something doesn't work* report (with logs) lets us fix it.
+
+        **Please don't post links to games, BIOS files or keys.**
+  - type: dropdown
+    id: console
+    attributes:
+      label: System
+      options:
+        - Game Boy / Game Boy Color
+        - Game Boy Advance
+        - NES
+        - Super Nintendo
+        - Nintendo 64
+        - Nintendo DS
+        - Nintendo 3DS
+        - GameCube
+        - Wii
+        - PlayStation
+        - PlayStation 2
+        - PlayStation 3
+        - PlayStation Portable
+        - PlayStation Vita
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      description: Title, region and, if you know it, the code (SLES-01234, BLES00783, CTR-P-BZLP...).
+      placeholder: "Final Fantasy XIII-2 (Europe) BLES01427"
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: How it runs
+      options:
+        - Perfect, or close to it
+        - Playable, with small problems
+        - Starts, but not playable
+        - Doesn't start
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Problems you saw, where in the game, anything you changed.
+  - type: textarea
+    id: system
+    attributes:
+      label: Your computer
+      description: Emuji version and package, operating system, processor, graphics card. *Report a problem* in Emuji shows all of it, ready to copy.
+      render: text
+    validations:
+      required: true

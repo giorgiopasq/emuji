@@ -43,6 +43,7 @@
 
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
+#include "app/BugReport.h"
 #include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
 #include "core/CoreDownloader.h"
@@ -465,6 +466,7 @@ int main(int argc, char *argv[])
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });
+    BugReport bugReport(&settings, &library);
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("cover"), new CoverImageProvider); // the engine owns it
     settings.attachEngine(&engine);
@@ -476,6 +478,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
         {QStringLiteral("sbiFetcher"), QVariant::fromValue(&sbiFetcher)},
         {QStringLiteral("navigator"), QVariant::fromValue(&gamepadNavigator)},
+        {QStringLiteral("bugReport"), QVariant::fromValue(&bugReport)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

@@ -54,7 +54,7 @@ jobs:
 
       - name: Checks
         run: |
-          cmake --build build --target importer_check fakevk remove_test cover_trim_test
+          cmake --build build --target importer_check fakevk remove_test cover_trim_test bug_report_test
           ctest --test-dir build --output-on-failure
 
       # PS3 and PS Vita system software, from Sony's update servers, as the

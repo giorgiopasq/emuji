@@ -4,6 +4,7 @@
 #include <QByteArray>
 #include <QImage>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include <mutex>
@@ -43,6 +44,9 @@ public:
 
     // True when a Vulkan loader and at least one device can be found.
     static bool available();
+    // The Vulkan devices this computer offers, one line each ("NVIDIA GeForce
+    // RTX 5080 (discreta, Vulkan 1.4)"), for bug reports. Empty: no Vulkan.
+    static QStringList deviceNames();
 
     // SET_HW_RENDER with RETRO_HW_CONTEXT_VULKAN. The device is created
     // later, in contextReset, once the core has had its chance to set a

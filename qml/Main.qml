@@ -18,6 +18,7 @@ ApplicationWindow {
     required property SbiFetcher sbiFetcher
     required property GamepadNavigator navigator
     required property var importer  // GameImporter: "Add games"
+    required property var bugReport // BugReport: "Report a problem"
 
     property bool showSettings: false
 
@@ -290,6 +291,7 @@ ApplicationWindow {
         z: 10
         sourceComponent: SettingsPage {
             settings: root.settings
+            bugReport: root.bugReport
             biosComplete: root.biosComplete
             onAddBios: root.addBios()
             onClosed: {

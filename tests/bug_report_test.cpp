@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// "Report a problem": the user's name never leaves the computer, the zip
+// holds what it says, the GitHub address stays within GitHub's limit.
+#include <QDir>
+#include <QFile>
+#include <QGuiApplication>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QUrl>
+
+#include <cstdio>
+
+#include "app/BugReport.h"
+#include "app/Settings.h"
+
+using namespace emuji;
+
+int main(int argc, char **argv)
+{
+    QTemporaryDir tmp;
+    qputenv("HOME", QFile::encodeName(tmp.path() + QStringLiteral("/home/mario.rossi")));
+    qputenv("XDG_DATA_HOME", QFile::encodeName(tmp.path() + QStringLiteral("/home/mario.rossi/.local/share")));
+    QGuiApplication app(argc, argv);
+    int bad = 0;
+    auto check = [&bad](bool ok, const char *what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        bad += ok ? 0 : 1;
+    };
+    const QString home = QDir::homePath();
+    check(BugReport::anonymise(home + QStringLiteral("/Emuji/Games/x.iso")) == u"~/Emuji/Games/x.iso", "home folder becomes ~");
+    check(BugReport::anonymise(QStringLiteral("C:/Users/Giorgio Pasqualini/Emuji/Games/x.iso"))
+              == u"C:/Users/<user>/Emuji/Games/x.iso", "Windows user folder anonymised");
+    check(BugReport::anonymise(QStringLiteral("path=C:\\Users\\Giorgio Pasqualini\\AppData"))
+              == u"path=C:\\Users\\<user>\\AppData", "Windows backslashes too");
+    check(BugReport::anonymise(QStringLiteral("/home/someone/Games")) == u"/home/<user>/Games", "other homes too");
+
+    // A log as Emuji writes it.
+    const QString logs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/emuji");
+    QDir().mkpath(logs);
+    QFile core(logs + QStringLiteral("/emuji-core.log"));
+    core.open(QIODevice::WriteOnly);
+    for (int i = 0; i < 3000; ++i)
+        core.write(QStringLiteral("line %1 %2/Emuji/Games/game.iso\n").arg(i).arg(home).toUtf8());
+    core.close();
+
+    Settings settings;
+    BugReport report(&settings, nullptr);
+    const QString info = report.systemInfo();
+    check(info.contains(u"Emuji: ") && info.contains(u"OS: ") && info.contains(u"Vulkan: "), "system information");
+    const QString zip = report.writeZip(QStringLiteral("The game crashes"), true, tmp.path());
+    check(!zip.isEmpty() && QFile::exists(zip), "zip written");
+    QProcess unzip;
+    unzip.start(QStringLiteral("unzip"), {QStringLiteral("-p"), zip, QStringLiteral("emuji-core.log")});
+    unzip.waitForFinished();
+    const QByteArray inside = unzip.readAllStandardOutput();
+    check(inside.contains("line 2999 ~/Emuji/Games/game.iso") && !inside.contains("mario.rossi"),
+          "log in the zip, without the user's name");
+    const QString url = report.issueUrl(QStringLiteral("The game crashes"), QStringLiteral("emuji-report.zip"));
+    check(url.size() <= 7500 && url.contains(u"template=bug.yml") && url.contains(u"line%202999"),
+          "GitHub address within its limit, with the end of the log");
+    check(!QUrl::fromPercentEncoding(url.toUtf8()).contains(u"mario.rossi"), "no user name in the address");
+    return bad ? 1 : 0;
+}

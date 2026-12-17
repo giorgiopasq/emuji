@@ -367,6 +367,27 @@ int main(int argc, char **argv)
               "3DS: .cci belongs to the 3DS");
     }
 
+    {
+        // Libraries by bare name, as Emuji asks for the Vulkan driver: on
+        // Windows a wrong flag made every such load fail, and Vulkan was
+        // never offered to PS3 and Vita games (0.33.5).
+#ifdef _WIN32
+        const char *system = "kernel32.dll";
+        const QString full = QStringLiteral("C:/Windows/System32/kernel32.dll");
+#else
+        const char *system = "libc.so.6";
+        const QString full;
+#endif
+        void *lib = emuji::platform::openLibrary(QString::fromLatin1(system));
+        check(lib != nullptr, "system library by bare name");
+        emuji::platform::closeLibrary(lib);
+        if (!full.isEmpty()) {
+            void *byPath = emuji::platform::openLibrary(full);
+            check(byPath != nullptr, "system library by full path");
+            emuji::platform::closeLibrary(byPath);
+        }
+    }
+
     out << (failures ? QStringLiteral("%1 check(s) failed\n").arg(failures) : QStringLiteral("all checks passed\n"));
     return failures ? 1 : 0;
 }

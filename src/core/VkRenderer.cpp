@@ -144,6 +144,45 @@ bool VkRenderer::available()
     return cached == 1;
 }
 
+QStringList VkRenderer::deviceNames()
+{
+    QStringList names;
+    void *lib = openLoader();
+    if (!lib)
+        return names;
+    auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(platform::librarySymbol(lib, "vkGetInstanceProcAddr"));
+    auto create = gipa ? reinterpret_cast<PFN_vkCreateInstance>(gipa(VK_NULL_HANDLE, "vkCreateInstance")) : nullptr;
+    VkInstanceCreateInfo ci{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+    ci.pApplicationInfo = defaultAppInfo();
+    VkInstance inst = VK_NULL_HANDLE;
+    if (create && create(&ci, nullptr, &inst) == VK_SUCCESS) {
+        auto enumerate = reinterpret_cast<PFN_vkEnumeratePhysicalDevices>(gipa(inst, "vkEnumeratePhysicalDevices"));
+        auto props = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(gipa(inst, "vkGetPhysicalDeviceProperties"));
+        uint32_t n = 0;
+        if (enumerate && props && enumerate(inst, &n, nullptr) == VK_SUCCESS && n > 0) {
+            QVector<VkPhysicalDevice> devices(static_cast<int>(n));
+            if (enumerate(inst, &n, devices.data()) >= 0)
+                for (uint32_t i = 0; i < n; ++i) {
+                    VkPhysicalDeviceProperties p{};
+                    props(devices[int(i)], &p);
+                    // In English: the list goes into bug reports.
+                    const char *type = p.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU     ? "discrete"
+                                       : p.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? "integrated"
+                                       : p.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU            ? "software"
+                                                                                                  : "other";
+                    names << QStringLiteral("%1 (%2, Vulkan %3.%4)")
+                                 .arg(QString::fromUtf8(p.deviceName), QLatin1String(type))
+                                 .arg(VK_API_VERSION_MAJOR(p.apiVersion))
+                                 .arg(VK_API_VERSION_MINOR(p.apiVersion));
+                }
+        }
+        if (auto destroy = reinterpret_cast<PFN_vkDestroyInstance>(gipa(inst, "vkDestroyInstance")))
+            destroy(inst, nullptr);
+    }
+    platform::closeLibrary(lib);
+    return names;
+}
+
 bool VkRenderer::request(const retro_hw_render_callback *cb)
 {
     if (!cb || cb->context_type != RETRO_HW_CONTEXT_VULKAN || !available())

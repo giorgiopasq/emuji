@@ -1,54 +1,40 @@
 name: Something doesn't work
-description: A game that won't start, a crash, a picture or sound problem
+description: A game that won't start, a crash, a picture or sound problem, a button that does nothing
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
         Thanks for trying the Emuji beta!
+
+        **The easy way:** in Emuji, open *Settings → About Emuji → Report a problem*. It fills in this page for you and makes a zip of the logs, with your user name taken out of folder names.
+
         **Please don't post links to games, BIOS files or keys**, nor ask where to find them: such issues are closed.
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you did, what you expected, what you got instead.
+      description: What you did, what you expected, what you got instead. One problem per report.
     validations:
       required: true
   - type: input
     id: game
     attributes:
       label: System and game
-      placeholder: "PlayStation 2, Final Fantasy X-2 (SLES-51818)"
-  - type: input
-    id: version
-    attributes:
-      label: Emuji version
-      description: Settings → About Emuji
-    validations:
-      required: true
-  - type: input
+      description: With the region if you know it.
+      placeholder: "PlayStation Vita, Ys VIII - Lacrimosa of Dana (Europe)"
+  - type: textarea
     id: system
     attributes:
-      label: Distribution and desktop
-      placeholder: "TUXEDO OS 24.04, KDE Plasma 6.3"
+      label: Your computer
+      description: |
+        Filled in by Emuji's *Report a problem*. Otherwise: Emuji version and package (Windows zip, AppImage, Flatpak, deb, rpm), operating system, processor, graphics card and driver.
+      render: text
     validations:
       required: true
-  - type: dropdown
-    id: session
-    attributes:
-      label: Session
-      options: [Wayland, X11, "I don't know"]
-    validations:
-      required: true
-  - type: input
-    id: gpu
-    attributes:
-      label: Graphics card and driver
-      description: "Shown by: inxi -G  (or the KDE Info Center → Graphics)"
-      placeholder: "NVIDIA RTX 3050, driver 570"
   - type: textarea
     id: log
     attributes:
-      label: Log
-      description: Start Emuji from a terminal with `emuji`, reproduce the problem and paste what it prints.
-      render: text
+      label: Logs
+      description: |
+        Drag here the `emuji-report-….zip` made by *Report a problem*. Otherwise attach `emuji.log` and `emuji-core.log` from Emuji's data folder: `~/.local/share/emuji` (Flatpak: `~/.var/app/io.github.emuji.Emuji/data/emuji`), `%LOCALAPPDATA%\emuji` on Windows.

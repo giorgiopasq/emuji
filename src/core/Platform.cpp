@@ -250,4 +250,49 @@ FineTimers::FineTimers() = default;
 FineTimers::~FineTimers() = default;
 #endif
 
+#ifdef _WIN32
+QString cpuName()
+{
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", 0, KEY_READ, &key)
+        != ERROR_SUCCESS)
+        return {};
+    wchar_t buf[256] = {};
+    DWORD size = sizeof(buf);
+    const bool ok = RegQueryValueExW(key, L"ProcessorNameString", nullptr, nullptr, reinterpret_cast<LPBYTE>(buf), &size)
+                    == ERROR_SUCCESS;
+    RegCloseKey(key);
+    return ok ? QString::fromWCharArray(buf).trimmed() : QString();
+}
+
+qint64 totalMemoryMB()
+{
+    MEMORYSTATUSEX m{};
+    m.dwLength = sizeof(m);
+    return GlobalMemoryStatusEx(&m) ? qint64(m.ullTotalPhys / (1024 * 1024)) : 0;
+}
+#else
+QString cpuName()
+{
+    QFile f(QStringLiteral("/proc/cpuinfo"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    for (const QByteArray &line : f.readAll().split('\n'))
+        if (line.startsWith("model name"))
+            return QString::fromUtf8(line.mid(line.indexOf(':') + 1)).trimmed();
+    return {};
+}
+
+qint64 totalMemoryMB()
+{
+    QFile f(QStringLiteral("/proc/meminfo"));
+    if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return 0;
+    for (const QByteArray &line : f.readAll().split('\n'))
+        if (line.startsWith("MemTotal:"))
+            return line.mid(9).trimmed().split(' ').value(0).toLongLong() / 1024;
+    return 0;
+}
+#endif
+
 } // namespace emuji::platform
