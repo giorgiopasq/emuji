@@ -23,6 +23,9 @@
 
 #include "app/Settings.h"
 #include "core/Platform.h"
+#ifdef interface
+#undef interface // windows.h (pulled in by Qt's OpenGL headers) defines it
+#endif
 #include "core/VkRenderer.h"
 #include "library/LibraryModel.h"
 
