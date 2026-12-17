@@ -31,4 +31,15 @@ bool ensureLink(const QString &target, const QString &link, bool folder);
 // Where a link of ours points, or empty if `path` isn't one.
 QString linkTarget(const QString &path);
 
+// While alive, sleeps are precise to about 1 ms. Windows otherwise sleeps in
+// steps of ~15.6 ms: a frame loop waiting 0.5 ms for the audio queue would
+// make every frame up to a frame late (stutter, low frame rate, audio
+// breaking up), heavy games most of all. Elsewhere it does nothing.
+struct FineTimers {
+    FineTimers();
+    ~FineTimers();
+    FineTimers(const FineTimers &) = delete;
+    FineTimers &operator=(const FineTimers &) = delete;
+};
+
 } // namespace emuji::platform

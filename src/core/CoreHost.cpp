@@ -494,6 +494,11 @@ int Host::run(const QStringList &args)
     bool wasFast = false;
     bool wasVsync = false;
     int frameCounter = 0;
+    struct {
+        clock::time_point since = clock::now(), last = clock::now();
+        int frames = 0;
+        double worstGap = 0, runTotal = 0, worstRun = 0;
+    } perf;
     // Fast forward: the audio is squeezed by the speed the emulator really
     // reaches, up to kFastForwardSpeed. Squeezed by 4 while the game only
     // manages 1.5x, it runs out every second (sound comes and goes).
@@ -575,7 +580,29 @@ int Host::run(const QStringList &args)
         }
 
         m_input.poll();
+        const auto runStart = clock::now();
         m_core.run();
+        // For bug reports (emuji-core.log): every 10 s, the frame rate, the
+        // slowest frame, the time the emulator itself took and audio gaps.
+        {
+            const auto runEnd = clock::now();
+            const double runMs = std::chrono::duration<double, std::milli>(runEnd - runStart).count();
+            const double gapMs = std::chrono::duration<double, std::milli>(runEnd - perf.last).count();
+            perf.last = runEnd;
+            ++perf.frames;
+            perf.worstGap = std::max(perf.worstGap, gapMs);
+            perf.runTotal += runMs;
+            perf.worstRun = std::max(perf.worstRun, runMs);
+            const double span = std::chrono::duration<double>(runEnd - perf.since).count();
+            if (span >= 10.0) {
+                if (!m_fast)
+                    qCInfo(lcHost, "Prestazioni: %.1f fps, fotogramma piu' lento %.0f ms, emulatore %.1f ms in media (max %.0f), vuoti audio %d",
+                           perf.frames / span, perf.worstGap, perf.runTotal / perf.frames, perf.worstRun,
+                           m_audio.takeUnderruns());
+                perf = {};
+                perf.since = perf.last = runEnd;
+            }
+        }
 
         if (m_fast && audioOk) {
             ++ffFrames;
@@ -648,6 +675,8 @@ int Host::run(const QStringList &args)
 
 int runCoreHost(const QStringList &args)
 {
+    // The frame loop waits in 0.5 ms steps: sleeps must be that fine (Windows).
+    platform::FineTimers fineTimers;
     // UI language for the messages we send.
     const int li = args.indexOf(QStringLiteral("--language"));
     QTranslator translator;

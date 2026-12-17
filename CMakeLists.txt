@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.33.2 LANGUAGES C CXX)
+project(emuji VERSION 0.33.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,6 +35,10 @@ else()
         GIT_SHALLOW FALSE)
     FetchContent_MakeAvailable(libchdr)
     set(EMUJI_CHDR_TARGET chdr-static)
+endif()
+# Platform.cpp (in the app and in the tests) asks Windows for 1 ms timers.
+if(WIN32)
+    link_libraries(winmm)
 endif()
 find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 LinguistTools Network ShaderTools)
 qt_standard_project_setup()
@@ -144,7 +148,7 @@ target_link_libraries(emuji PRIVATE
 )
 if(WIN32)
     # WGL (opengl32: the context; gdi32: the pixel format). A window app: no console.
-    target_link_libraries(emuji PRIVATE opengl32 gdi32)
+    target_link_libraries(emuji PRIVATE opengl32 gdi32 winmm) # winmm: timeBeginPeriod
     set_target_properties(emuji PROPERTIES WIN32_EXECUTABLE TRUE)
     target_sources(emuji PRIVATE packaging/windows/emuji.rc)
     install(TARGETS emuji RUNTIME DESTINATION .)

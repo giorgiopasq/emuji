@@ -7,6 +7,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <timeapi.h>
 #include <winioctl.h>
 
 #include <cstring>
@@ -234,6 +235,14 @@ bool ensureLink(const QString &target, const QString &link, bool folder)
     return QFile::link(want, link);
 }
 
+#endif
+
+#ifdef _WIN32
+FineTimers::FineTimers() { timeBeginPeriod(1); }
+FineTimers::~FineTimers() { timeEndPeriod(1); }
+#else
+FineTimers::FineTimers() = default;
+FineTimers::~FineTimers() = default;
 #endif
 
 } // namespace emuji::platform
