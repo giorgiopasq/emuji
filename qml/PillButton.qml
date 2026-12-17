@@ -11,6 +11,10 @@ Button {
     rightPadding: 18
     font.weight: highlighted ? Font.DemiBold : Font.Normal
     property string shortcut: ""
+    // Menus: the green fill is the selection itself and moves with it (no
+    // ring around another button).
+    property bool selectionFill: false
+    highlighted: selectionFill && activeFocus
     // Return as well as Space: keyboards, and the controller's confirm.
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()
@@ -47,7 +51,8 @@ Button {
         color: control.highlighted
                ? (control.down ? Qt.darker(Theme.accent, 1.15) : Theme.accent)
                : (control.down ? Theme.border : (control.hovered ? Theme.surfaceHover : Theme.surface))
-        border.width: control.visualFocus ? 2 : (control.highlighted ? 0 : 1)
+        border.width: control.selectionFill ? (control.highlighted ? 0 : 1)
+                                            : (control.visualFocus ? 2 : (control.highlighted ? 0 : 1))
         border.color: control.visualFocus ? Theme.accent : Theme.border
         opacity: control.enabled ? 1 : 0.6
     }

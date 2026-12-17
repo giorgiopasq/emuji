@@ -90,7 +90,7 @@ ApplicationWindow {
     palette.mid: Theme.border
     palette.dark: Theme.darkShade
     palette.shadow: "#000000"
-    title: emulator.running ? emulator.gameTitle + " — Emuji" : "Emuji"
+    title: emulator.running ? (playingTitle !== "" ? playingTitle : emulator.gameTitle) + " — Emuji" : "Emuji"
 
     readonly property bool inGame: emulator.running && settings.onboardingDone && !showSettings
 
@@ -142,6 +142,7 @@ ApplicationWindow {
     }
     function leaveFullScreen() {
         escapeForGame = false
+        fullScreenForGame = false
         if (root.visibility === Window.FullScreen)
             root.visibility = Window.Windowed
     }
@@ -204,8 +205,37 @@ ApplicationWindow {
         root.startGame(path, resume, gameId)
     }
 
+    // The game's name as the library shows it (cleaned or renamed), for the
+    // pause menu; the emulator only knows the file's.
+    property string playingTitle: ""
+    property bool fullScreenForGame: false
+    function restoreWindowAfterGame() {
+        if (root.fullScreenForGame && root.visibility === Window.FullScreen)
+            root.visibility = Window.Windowed
+        root.fullScreenForGame = false
+    }
+    Connections {
+        target: root.emulator
+        function onRunningChanged() {
+            if (root.emulator.running) {
+                gameHint.opacity = 1
+                gameHintTimer.restart()
+            } else {
+                gameHint.opacity = 0
+                root.restoreWindowAfterGame()
+            }
+        }
+    }
     function startGame(path, resume, gameId) {
+        root.playingTitle = root.library.titleFor(path)
+        // Games start in full screen; back to the window when the game
+        // closes, if it was Emuji that went full screen.
+        if (root.visibility !== Window.FullScreen) {
+            root.fullScreenForGame = true
+            root.visibility = Window.FullScreen
+        }
         if (!root.emulator.start(path, resume, gameId)) {
+            root.restoreWindowAfterGame()
             root.showToast(root.emulator.errorString)
             return false
         }
@@ -464,7 +494,7 @@ ApplicationWindow {
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    text: root.emulator.gameTitle
+                    text: root.playingTitle !== "" ? root.playingTitle : root.emulator.gameTitle
                     color: "white"
                     font.pixelSize: Theme.px(26)
                     font.weight: Font.DemiBold
@@ -475,22 +505,23 @@ ApplicationWindow {
                     color: "#bdbdbd"
                 }
                 Item { Layout.preferredHeight: 8 }
-                PillButton { id: resumeButton; Layout.fillWidth: true; highlighted: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { id: resumeButton; Layout.fillWidth: true; selectionFill: true; text: qsTr("Resume"); shortcut: "Esc"; onClicked: { root.emulator.setPaused(false); view.forceActiveFocus() } }
                 // PS3 and PS Vita: the game saves itself, the emulator can't.
-                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
-                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }
-                PillButton { Layout.fillWidth: true; visible: root.emulator.saveStates; text: qsTr("Saves…"); shortcut: "Ctrl+Shift+S"; onClicked: saveStatesDialog.open() }
+                PillButton { Layout.fillWidth: true; selectionFill: true; visible: root.emulator.saveStates; text: qsTr("Quick save"); shortcut: "Ctrl+S"; onClicked: root.emulator.saveState(1) }
+                PillButton { Layout.fillWidth: true; selectionFill: true; visible: root.emulator.saveStates; text: qsTr("Load quick save"); shortcut: "Ctrl+L"; onClicked: root.emulator.loadState(1) }
+                PillButton { Layout.fillWidth: true; selectionFill: true; visible: root.emulator.saveStates; text: qsTr("Saves…"); shortcut: "Ctrl+Shift+S"; onClicked: saveStatesDialog.open() }
                 PillButton {
                     id: discButton
                     Layout.fillWidth: true
+                    selectionFill: true
                     visible: root.emulator.discLabels.length > 1
                     text: qsTr("Change disc")
                     shortcut: "Ctrl+D"
                     onClicked: discMenuPause.popup(discButton, 0, discButton.height)
                 }
-                PillButton { Layout.fillWidth: true; text: qsTr("Restart game"); shortcut: "Ctrl+R"; onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
-                PillButton { Layout.fillWidth: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); shortcut: "F11"; onClicked: root.toggleFullScreen() }
-                PillButton { Layout.fillWidth: true; text: qsTr("Close game"); shortcut: "Ctrl+W"; onClicked: root.emulator.stop() }
+                PillButton { Layout.fillWidth: true; selectionFill: true; text: qsTr("Restart game"); shortcut: "Ctrl+R"; onClicked: { root.emulator.reset(); root.emulator.setPaused(false); view.forceActiveFocus() } }
+                PillButton { Layout.fillWidth: true; selectionFill: true; text: root.visibility === Window.FullScreen ? qsTr("Exit full screen") : qsTr("Full screen"); shortcut: "F11"; onClicked: root.toggleFullScreen() }
+                PillButton { Layout.fillWidth: true; selectionFill: true; text: qsTr("Close game"); shortcut: "Ctrl+W"; onClicked: root.emulator.stop() }
             }
         }
     }
@@ -785,7 +816,39 @@ ApplicationWindow {
         }
     }
 
+    // At the start of every game: how to get out of it.
+    Rectangle {
+        id: gameHint
+        z: 19
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: 28
+        radius: Theme.radiusPill
+        color: "#ee23262d"
+        border.color: Theme.border
+        opacity: 0
+        visible: opacity > 0 && root.inGame
+        width: Math.min(gameHintLabel.implicitWidth + 40, root.width - 48)
+        height: gameHintLabel.implicitHeight + 22
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 400 } }
+        Label {
+            id: gameHintLabel
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, root.width - 80)
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            color: "white"
+            text: qsTr("F11: full screen on or off   ·   Esc, or Start + Select on a controller: Emuji's menu")
+        }
+        Timer {
+            id: gameHintTimer
+            interval: 6000
+            onTriggered: gameHint.opacity = 0
+        }
+    }
+
     // Toast
+
     Rectangle {
         id: toast
         z: 20
