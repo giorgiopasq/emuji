@@ -57,6 +57,33 @@ Item {
                     color: card.hovered ? Theme.surfaceHover : Theme.surface
                     radius: card.effects ? 0 : Theme.radius
                 }
+                // A picture far from a box's shape (a PS3 or Vita game's own
+                // wide art, a screenshot): fitted in the middle, the rest of the
+                // frame filled with the same picture enlarged, blurred and
+                // darkened, so every card is a full box.
+                readonly property bool offShape: picture.status === Image.Ready && !picture.close
+                Image {
+                    id: backdrop
+                    anchors.fill: parent
+                    source: content.offShape ? picture.source : ""
+                    asynchronous: true
+                    sourceSize.height: 128
+                    fillMode: Image.PreserveAspectCrop
+                    visible: content.offShape && !card.effects // no blur without shaders
+                    opacity: 0.5
+                }
+                FastBlur {
+                    anchors.fill: parent
+                    source: backdrop
+                    radius: 40
+                    visible: content.offShape && card.effects
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    color: "black"
+                    opacity: 0.35
+                    visible: content.offShape && card.effects
+                }
                 Image {
                     id: picture
                     // Covers through the trimming provider (white margins cut).

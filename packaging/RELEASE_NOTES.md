@@ -1,20 +1,27 @@
-Emuji **0.33.1**, public beta, for Linux and Windows.
+Emuji **0.33.2**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.33.1-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.33.1-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.33.1-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.33.2-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.33.2-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.33.2-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.33.1_amd64.deb`,
-  `sudo apt install ./emuji_0.33.1_amd64.deb`
-- **Linux, Fedora**: `emuji-0.33.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.33.1-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.33.1-windows-x64.zip`: unpack it anywhere and
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.33.2_amd64.deb`,
+  `sudo apt install ./emuji_0.33.2_amd64.deb`
+- **Linux, Fedora**: `emuji-0.33.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.33.2-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.33.2-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. Not signed yet: SmartScreen may ask for confirmation
   (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.33.2
+
+- **Every card is a full box.** A picture far from a box's shape (the wide
+  art of a PS3 or Vita game with no box in the archive, a screenshot) sits
+  in the middle and the rest of the frame is filled with the same picture,
+  blurred and darkened, instead of empty space.
 
 ### Fixed in 0.33.1
 
