@@ -46,6 +46,22 @@ jobs:
             qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
 
+      # Information, never blocking: whether Sony's PS3 and Vita update
+      # servers answer over HTTPS (Emuji tries HTTPS first, HTTP only if not).
+      - name: Sony update servers over HTTPS
+        continue-on-error: true
+        run: |
+          for u in https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt \
+                   https://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml; do
+            echo "== $u"
+            curl -sS -m 30 -o /tmp/list "$u" -w "HTTP %{http_code}, %{size_download} bytes\n" || echo "HTTPS failed"
+            head -c 600 /tmp/list 2>/dev/null; echo
+          done
+          curl -sS -m 30 -o /tmp/ps3 https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt || true
+          pup=$(grep -o 'CDN=http[^;]*PS3UPDAT.PUP' /tmp/ps3 | head -1 | sed 's/^CDN=//; s/^http:/https:/')
+          echo "== PUP over HTTPS: $pup"
+          [ -n "$pup" ] && curl -sS -m 60 -I "$pup" | head -5 || echo "no PUP URL"
+
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 

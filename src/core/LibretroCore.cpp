@@ -685,10 +685,13 @@ void LibretroCore::video(const void *data, unsigned width, unsigned height, size
     }
     if (width == 0 || height == 0)
         return;
-    // A frame no console makes, or lines shorter than the picture is wide:
+    // A frame no console makes, lines shorter than the picture is wide, or a
+    // line stride no frame needs (which would also overflow y * pitch):
     // dropped (and said once) rather than read past the core's buffer.
+    // libretro gives no buffer size: within these bounds the core's
+    // height * pitch is what is read, as every frontend does.
     const size_t bytesPerPixel = m_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? 4 : 2;
-    if (width > 4096 || height > 4096 || pitch < width * bytesPerPixel) {
+    if (width > 4096 || height > 4096 || pitch < width * bytesPerPixel || pitch > 4096 * 4 * 4) {
         static bool said = false;
         if (!said) {
             said = true;
