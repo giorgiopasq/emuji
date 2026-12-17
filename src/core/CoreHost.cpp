@@ -347,6 +347,7 @@ int Host::run(const QStringList &args)
         return 2;
     }
     m_input.setKeyboardStick(m_system->keyboardStick);
+    m_input.setStickToDpad(!m_system->analogStick);
     QDir().mkpath(m_stateDir);
     QDir().mkpath(arg("--save-dir"));
     QDir().mkpath(arg("--system-dir"));

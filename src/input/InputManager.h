@@ -50,6 +50,10 @@ public:
     // The arrow keys also tilt the left stick (3DS Circle Pad): for systems
     // whose games are steered with the stick, keyboard players included.
     void setKeyboardStick(bool on) { m_keyboardStick = on; }
+    // The left stick also presses the d-pad: for systems without a stick
+    // (Game Boy, NES, PS1 digital pad...). Off where games read the stick
+    // and use the d-pad for something else (Ys VIII on the Vita: its menus).
+    void setStickToDpad(bool on) { m_stickToDpad = on; }
     // Pointer in libretro coordinates (-0x7fff..0x7fff), pressed?
     void setPointer(int x, int y, bool pressed);
 
@@ -58,6 +62,7 @@ private:
         SDL_Gamepad *pad = nullptr;
         uint32_t id = 0;
         uint16_t buttons = 0;          // RETRO_DEVICE_ID_JOYPAD_* bitmask
+        uint16_t stickDpad = 0;        // the left stick read as a d-pad
         int16_t axes[2][2] = {};       // [stick L/R][x/y]
         bool guideWasDown = false;
         bool startSelectWasDown = false; // Select + Start: pause, where the system keeps the guide button
@@ -73,6 +78,7 @@ private:
 
     std::atomic<uint32_t> m_keyboard{0};
     bool m_keyboardStick = false;
+    bool m_stickToDpad = true;
     QHash<int, uint32_t> m_keyMap;
     std::atomic<int32_t> m_pointerX{0};
     std::atomic<int32_t> m_pointerY{0};

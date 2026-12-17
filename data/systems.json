@@ -74,6 +74,7 @@
     {
       "id": "n64",
       "name": "Nintendo 64",
+      "analogStick": true,
       "extensions": [
         "z64",
         "n64",
@@ -108,6 +109,7 @@
     {
       "id": "3ds",
       "name": "Nintendo 3DS",
+      "analogStick": true,
       "experimental": true,
       "extensions": ["3ds", "cci", "cxi", "3dsx"],
       "cores": ["azahar"],
@@ -129,6 +131,7 @@
     {
       "id": "gc",
       "name": "Nintendo GameCube",
+      "analogStick": true,
       "extensions": [
         "iso",
         "gcm",
@@ -158,6 +161,7 @@
     {
       "id": "wii",
       "name": "Nintendo Wii",
+      "analogStick": true,
       "extensions": [
         "iso",
         "wbfs",
@@ -220,6 +224,7 @@
     {
       "id": "psp",
       "name": "PlayStation Portable",
+      "analogStick": true,
       "extensions": [
         "iso",
         "cso",
@@ -246,6 +251,7 @@
     {
       "id": "ps2",
       "name": "PlayStation 2",
+      "analogStick": true,
       "extensions": [
         "iso",
         "chd",
@@ -309,6 +315,7 @@
     {
       "id": "ps3",
       "name": "PlayStation 3",
+      "analogStick": true,
       "experimental": true,
       "extensions": ["sfb", "sfo", "iso", "pkg"],
       "cores": ["rpcs3"],
@@ -337,6 +344,7 @@
     {
       "id": "psvita",
       "name": "PlayStation Vita",
+      "analogStick": true,
       "experimental": true,
       "extensions": ["vpk", "pkg"],
       "cores": ["vita3k"],

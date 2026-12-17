@@ -53,6 +53,7 @@ struct SystemDef {
     QStringList biosAnyOf; // at least one of these must be in the system folder
     QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     bool keyboardStick = false; // the arrow keys also move the left stick (3DS Circle Pad)
+    bool analogStick = false;   // games read the stick: it does not also press the d-pad
     QString biosFolder;    // subfolder of Bios/ for proprietary firmware, empty if none
     // Cores that look for the BIOS in a folder of their own inside the system
     // directory (LRPS2: "pcsx2/bios") get a system directory in the app's

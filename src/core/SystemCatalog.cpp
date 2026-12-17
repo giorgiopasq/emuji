@@ -86,6 +86,7 @@ SystemCatalog::SystemCatalog()
         s.assetsCheck = o.value(QStringLiteral("assetsCheck")).toString();
         s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
         s.keyboardStick = o.value(QStringLiteral("keyboardStick")).toBool();
+        s.analogStick = o.value(QStringLiteral("analogStick")).toBool();
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
         m_systems << s;

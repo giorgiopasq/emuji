@@ -151,12 +151,15 @@ void InputManager::poll()
         p.axes[1][0] = SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_RIGHTX);
         p.axes[1][1] = SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_RIGHTY);
 
-        // The left stick also drives the d-pad, so 2D systems are playable with it.
-        if (p.axes[0][0] < -kStickToDpadThreshold) b |= 1u << RETRO_DEVICE_ID_JOYPAD_LEFT;
-        if (p.axes[0][0] > kStickToDpadThreshold) b |= 1u << RETRO_DEVICE_ID_JOYPAD_RIGHT;
-        if (p.axes[0][1] < -kStickToDpadThreshold) b |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
-        if (p.axes[0][1] > kStickToDpadThreshold) b |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
+        // The left stick read as a d-pad: always for Emuji's menus, for the
+        // game only where the system has no stick (setStickToDpad).
+        uint16_t stick = 0;
+        if (p.axes[0][0] < -kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_LEFT;
+        if (p.axes[0][0] > kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_RIGHT;
+        if (p.axes[0][1] < -kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
+        if (p.axes[0][1] > kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
         p.buttons = b;
+        p.stickDpad = stick;
 
         // Guide (PS / Xbox / Home) toggles the pause overlay.
         const bool guide = SDL_GetGamepadButton(p.pad, SDL_GAMEPAD_BUTTON_GUIDE);
@@ -185,7 +188,7 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
     if (base == RETRO_DEVICE_JOYPAD) {
         uint32_t bits = 0;
         if (port < m_pads.size())
-            bits |= m_pads[port].buttons;
+            bits |= m_pads[port].buttons | (m_stickToDpad ? m_pads[port].stickDpad : 0u);
         if (port == 0)
             bits |= m_keyboard.load(std::memory_order_relaxed);
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
@@ -235,7 +238,8 @@ uint32_t InputManager::navigationBits() const
 {
     uint32_t nav = 0;
     for (const auto &p : m_pads) {
-        auto has = [&](unsigned id) { return (p.buttons >> id) & 1u; };
+        const uint32_t all = p.buttons | p.stickDpad;
+        auto has = [&](unsigned id) { return (all >> id) & 1u; };
         if (has(RETRO_DEVICE_ID_JOYPAD_UP)) nav |= PadNavigation::Up;
         if (has(RETRO_DEVICE_ID_JOYPAD_DOWN)) nav |= PadNavigation::Down;
         if (has(RETRO_DEVICE_ID_JOYPAD_LEFT)) nav |= PadNavigation::Left;
