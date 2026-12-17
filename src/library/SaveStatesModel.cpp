@@ -126,6 +126,7 @@ bool SaveStatesModel::remove(const QString &name)
     bool ok = QFile::remove(dir.filePath(name + QStringLiteral(".state")));
     QFile::remove(dir.filePath(name + QStringLiteral(".png")));
     QFile::remove(dir.filePath(name + QStringLiteral(".json")));
+    QFile::remove(dir.filePath(name + QStringLiteral(".core")));
     refresh();
     return ok;
 }

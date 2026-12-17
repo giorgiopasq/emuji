@@ -5,16 +5,25 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <algorithm>
+
 #ifdef _WIN32
 #include <windows.h>
 #include <timeapi.h>
 #include <winioctl.h>
 
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 #else
+#include <csignal>
+#include <cstdio>
+#include <cstring>
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <ucontext.h>
+#include <unistd.h>
 #endif
 
 namespace emuji::platform {
@@ -292,6 +301,109 @@ qint64 totalMemoryMB()
         if (line.startsWith("MemTotal:"))
             return line.mid(9).trimmed().split(' ').value(0).toLongLong() / 1024;
     return 0;
+}
+#endif
+
+namespace {
+// Read by the crash handler: fixed storage, no allocation there.
+char g_activity[200] = "-";
+} // namespace
+
+void setCrashActivity(const QString &what)
+{
+    const QByteArray utf8 = what.toUtf8().left(int(sizeof(g_activity)) - 1);
+    std::memcpy(g_activity, utf8.constData(), size_t(utf8.size()));
+    g_activity[utf8.size()] = 0;
+}
+
+#ifdef _WIN32
+namespace {
+HANDLE g_crashFile = INVALID_HANDLE_VALUE;
+
+LONG WINAPI crashFilter(EXCEPTION_POINTERS *ep)
+{
+    // Only exceptions nobody handled reach here (emulators that use them on
+    // purpose, as Dolphin and RPCS3 do, handle theirs first).
+    if (g_crashFile != INVALID_HANDLE_VALUE && ep && ep->ExceptionRecord) {
+        const EXCEPTION_RECORD *rec = ep->ExceptionRecord;
+        char module[MAX_PATH] = "?";
+        unsigned long long offset = reinterpret_cast<uintptr_t>(rec->ExceptionAddress);
+        HMODULE mod = nullptr;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               static_cast<LPCSTR>(rec->ExceptionAddress), &mod)) {
+            char path[MAX_PATH];
+            if (GetModuleFileNameA(mod, path, MAX_PATH)) {
+                const char *name = path;
+                for (const char *c = path; *c; ++c)
+                    if (*c == '\\' || *c == '/')
+                        name = c + 1;
+                lstrcpynA(module, name, MAX_PATH);
+            }
+            offset -= reinterpret_cast<uintptr_t>(mod);
+        }
+        char line[512];
+        const int n = std::snprintf(line, sizeof(line), "CRASH: eccezione 0x%08lX in %s+0x%llx, durante: %s\r\n",
+                                    static_cast<unsigned long>(rec->ExceptionCode), module, offset, g_activity);
+        DWORD written = 0;
+        if (n > 0)
+            WriteFile(g_crashFile, line, DWORD(std::min(n, int(sizeof(line)) - 1)), &written, nullptr);
+    }
+    return EXCEPTION_CONTINUE_SEARCH; // then die as before, with the same code
+}
+} // namespace
+
+void installCrashLog(const QString &logFile)
+{
+    g_crashFile = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(logFile).utf16()),
+                              FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                              OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    SetUnhandledExceptionFilter(crashFilter);
+}
+#else
+namespace {
+int g_crashFd = -1;
+
+void crashHandler(int sig, siginfo_t *, void *context)
+{
+    void *pc = nullptr;
+#if defined(__x86_64__)
+    pc = reinterpret_cast<void *>(static_cast<ucontext_t *>(context)->uc_mcontext.gregs[REG_RIP]);
+#elif defined(__aarch64__)
+    pc = reinterpret_cast<void *>(static_cast<ucontext_t *>(context)->uc_mcontext.pc);
+#else
+    (void)context;
+#endif
+    const char *module = "?";
+    unsigned long long offset = reinterpret_cast<uintptr_t>(pc);
+    Dl_info dl{};
+    if (pc && dladdr(pc, &dl) && dl.dli_fname) {
+        module = dl.dli_fname;
+        if (const char *slash = std::strrchr(module, '/'))
+            module = slash + 1;
+        offset -= reinterpret_cast<uintptr_t>(dl.dli_fbase);
+    }
+    if (g_crashFd >= 0) {
+        char line[512];
+        const int n = std::snprintf(line, sizeof(line), "CRASH: segnale %d (%s) in %s+0x%llx, durante: %s\n", sig,
+                                    sigabbrev_np(sig) ? sigabbrev_np(sig) : "?", module, offset, g_activity);
+        if (n > 0) {
+            [[maybe_unused]] const ssize_t w = write(g_crashFd, line, size_t(std::min(n, int(sizeof(line)) - 1)));
+        }
+    }
+    // SA_RESETHAND put the default action back: die as before.
+    raise(sig);
+}
+} // namespace
+
+void installCrashLog(const QString &logFile)
+{
+    g_crashFd = ::open(QFile::encodeName(logFile).constData(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
+    struct sigaction sa {};
+    sa.sa_sigaction = crashHandler;
+    sa.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
+    sigemptyset(&sa.sa_mask);
+    for (int sig : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT})
+        sigaction(sig, &sa, nullptr);
 }
 #endif
 

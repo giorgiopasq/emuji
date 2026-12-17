@@ -46,4 +46,14 @@ struct FineTimers {
     FineTimers &operator=(const FineTimers &) = delete;
 };
 
+// --- crashes -----------------------------------------------------------------
+//
+// A process that dies on a crash writes nothing more: these leave one line
+// in its log first, with the exception or signal, the module it happened in
+// (an emulator, Qt, a graphics driver...) and what the process was doing.
+// Install once, after the log file exists.
+void installCrashLog(const QString &logFile);
+// What the process is doing, for that line ("resuming", "fast forward"...).
+void setCrashActivity(const QString &what);
+
 } // namespace emuji::platform

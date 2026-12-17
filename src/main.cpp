@@ -46,6 +46,7 @@
 #include "app/BugReport.h"
 #include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
+#include "core/Platform.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
 #include "core/Emulator.h"
@@ -99,6 +100,8 @@ void startLog(const char *name = "emuji.log")
     g_logPath = dir + u'/' + QLatin1String(name);
     QFile::remove(g_logPath);
     g_previousHandler = qInstallMessageHandler(logToFile);
+    // A crash, in Emuji or in an emulator, leaves its last line here.
+    platform::installCrashLog(g_logPath);
 }
 
 #ifdef _WIN32

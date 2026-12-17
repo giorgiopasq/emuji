@@ -67,7 +67,8 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     switch (resume::check(dir, fi.absoluteFilePath())) {
     case resume::Status::None: break;
     case resume::Status::Valid: info[QStringLiteral("status")] = QStringLiteral("valid"); break;
-    case resume::Status::Changed: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
+    case resume::Status::Changed:
+    case resume::Status::OtherCore: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
     }
     const QFileInfo png(QDir(dir).filePath(QStringLiteral("auto.png")));
     if (png.exists()) {

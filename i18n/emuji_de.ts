@@ -1302,47 +1302,47 @@
         <translation>Was ist passiert? Bei welchem Spiel, und was hast du kurz davor gemacht?</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="457"/>
+        <location filename="../qml/SettingsPage.qml" line="463"/>
         <source>For example: Ys VIII (Vita) starts, but the characters are invisible.</source>
         <translation>Zum Beispiel: Ys VIII (Vita) startet, aber die Figuren sind unsichtbar.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="463"/>
+        <location filename="../qml/SettingsPage.qml" line="469"/>
         <source>Attach Emuji&apos;s logs</source>
         <translation>Emujis Protokolle anhängen</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="467"/>
+        <location filename="../qml/SettingsPage.qml" line="473"/>
         <source>Sent with it (your user name is taken out of folder names):</source>
         <translation>Wird mitgeschickt (dein Benutzername wird aus den Ordnernamen entfernt):</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="484"/>
+        <location filename="../qml/SettingsPage.qml" line="495"/>
         <source>The report opens on GitHub, in your browser: you need a free GitHub account to send it.</source>
         <translation>Die Meldung öffnet sich auf GitHub im Browser: Zum Senden brauchst du ein kostenloses GitHub-Konto.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="493"/>
+        <location filename="../qml/SettingsPage.qml" line="504"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="497"/>
+        <location filename="../qml/SettingsPage.qml" line="508"/>
         <source>Prepare the report</source>
         <translation>Meldung vorbereiten</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="517"/>
+        <location filename="../qml/SettingsPage.qml" line="528"/>
         <source>The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report&apos;s Logs box, then press Create.</source>
         <translation>Die Meldung ist im Browser geöffnet und schon ausgefüllt. Ziehe die Datei %1 aus dem gerade geöffneten Ordner in das Feld Logs der Meldung und drücke dann Create.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="519"/>
+        <location filename="../qml/SettingsPage.qml" line="530"/>
         <source>The report is open in your browser, already filled in: press Create to send it.</source>
         <translation>Die Meldung ist im Browser geöffnet und schon ausgefüllt: Drücke Create, um sie zu senden.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="525"/>
+        <location filename="../qml/SettingsPage.qml" line="536"/>
         <source>Done</source>
         <translation>Fertig</translation>
     </message>
@@ -1369,7 +1369,7 @@
     <name>emuji::CoreDownloader</name>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="395"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="492"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="503"/>
         <source>No downloadable emulator for %1</source>
         <translation>Kein herunterladbarer Emulator für %1</translation>
     </message>
@@ -1377,8 +1377,7 @@
         <location filename="../src/core/CoreDownloader.cpp" line="203"/>
         <location filename="../src/core/CoreDownloader.cpp" line="299"/>
         <location filename="../src/core/CoreDownloader.cpp" line="377"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="436"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="507"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="475"/>
         <source>Download cancelled</source>
         <translation>Download abgebrochen</translation>
     </message>
@@ -1415,7 +1414,7 @@
     </message>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="418"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="440"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="426"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht heruntergeladen werden: %2</translation>
     </message>
@@ -1425,40 +1424,39 @@
         <translation>nicht veröffentlicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="445"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="467"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="427"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="448"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Die von %1 benötigten Dateien sind beschädigt: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="445"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="516"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="484"/>
         <source>checksum mismatch</source>
         <translation>Prüfsumme stimmt nicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="472"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="453"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht in %2 gespeichert werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="511"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="509"/>
         <source>Could not download the emulator: %1</source>
         <translation>Der Emulator konnte nicht heruntergeladen werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="516"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="530"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="510"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="522"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>Der heruntergeladene Emulator ist beschädigt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="529"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="521"/>
         <source>not a library for this system</source>
         <translation>keine Bibliothek für dieses System</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="536"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="528"/>
         <source>Could not save the emulator in %1</source>
         <translation>Der Emulator konnte nicht in %1 gespeichert werden</translation>
     </message>
@@ -1466,27 +1464,27 @@
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="88"/>
+        <location filename="../src/core/Emulator.cpp" line="89"/>
         <source>File not found: %1</source>
         <translation>Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="93"/>
+        <location filename="../src/core/Emulator.cpp" line="94"/>
         <source>No system uses .%1 files</source>
         <translation>Kein System verwendet .%1-Dateien</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="103"/>
+        <location filename="../src/core/Emulator.cpp" line="104"/>
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Kein Emulator für %1 installiert (gesucht: %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="273"/>
+        <location filename="../src/core/Emulator.cpp" line="274"/>
         <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>Der Emulator wurde unerwartet beendet (%1). Deine Spielstände bis vor wenigen Sekunden sind sicher.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="276"/>
+        <location filename="../src/core/Emulator.cpp" line="277"/>
         <source>The emulator could not run this game.</source>
         <translation>Der Emulator konnte dieses Spiel nicht starten.</translation>
     </message>
@@ -1524,23 +1522,23 @@
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="260"/>
+        <location filename="../src/core/CoreHost.cpp" line="261"/>
         <source>Game restarted</source>
         <translation>Spiel neu gestartet</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="272"/>
+        <location filename="../src/core/CoreHost.cpp" line="273"/>
         <source>This system does not support quick saves</source>
         <translation>Dieses System unterstützt keine Schnellspeicherstände</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="283"/>
+        <location filename="../src/core/CoreHost.cpp" line="289"/>
         <source>Quick save %1 created</source>
         <translation>Schnellspeicherstand %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="281"/>
-        <location filename="../src/core/CoreHost.cpp" line="283"/>
+        <location filename="../src/core/CoreHost.cpp" line="287"/>
+        <location filename="../src/core/CoreHost.cpp" line="289"/>
         <source>Could not write the quick save</source>
         <translation>Der Schnellspeicherstand konnte nicht geschrieben werden</translation>
     </message>
@@ -1555,62 +1553,72 @@
         <translation>Disc %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="281"/>
+        <location filename="../src/core/CoreHost.cpp" line="287"/>
         <source>Save created</source>
         <translation>Spielstand erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="304"/>
+        <location filename="../src/core/CoreHost.cpp" line="310"/>
+        <source>This save was made with another version of the emulator and cannot be loaded</source>
+        <translation>Dieser Spielstand wurde mit einer anderen Version des Emulators erstellt und kann nicht geladen werden</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="322"/>
         <source>Save loaded</source>
         <translation>Spielstand geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="304"/>
+        <location filename="../src/core/CoreHost.cpp" line="322"/>
         <source>This save could not be loaded</source>
         <translation>Dieser Spielstand konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="306"/>
+        <location filename="../src/core/CoreHost.cpp" line="324"/>
         <source>Quick save %1 loaded</source>
         <translation>Schnellspeicherstand %1 geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="306"/>
+        <location filename="../src/core/CoreHost.cpp" line="324"/>
         <source>No quick save in slot %1</source>
         <translation>Kein Schnellspeicherstand in Platz %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="316"/>
+        <location filename="../src/core/CoreHost.cpp" line="335"/>
         <source>Disc %1 inserted</source>
         <translation>Disc %1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="317"/>
+        <location filename="../src/core/CoreHost.cpp" line="336"/>
         <source>%1 inserted</source>
         <translation>%1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="319"/>
+        <location filename="../src/core/CoreHost.cpp" line="338"/>
         <source>Could not change disc</source>
         <translation>Disc konnte nicht gewechselt werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="420"/>
+        <location filename="../src/core/CoreHost.cpp" line="441"/>
         <source>This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, plays only games dumped decrypted from your own console.</source>
         <translation>Dieses 3DS-Spiel ist verschlüsselt. Azahar, der Emulator, den Emuji für den 3DS nutzt, startet nur Spiele, die entschlüsselt von deiner eigenen Konsole ausgelesen wurden.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="472"/>
+        <location filename="../src/core/CoreHost.cpp" line="493"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Die Spieldateien haben sich geändert: Es beginnt von vorne</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="481"/>
+        <location filename="../src/core/CoreHost.cpp" line="496"/>
+        <source>The emulator was updated since you left: starting from the beginning</source>
+        <translation>Der Emulator wurde seit dem letzten Spiel aktualisiert: Es geht von vorne los</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="508"/>
         <source>Resumed where you left off</source>
         <translation>Dort fortgesetzt, wo du aufgehört hast</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="487"/>
+        <location filename="../src/core/CoreHost.cpp" line="515"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Die Grafikkarte konnte nicht verwendet werden (%1): Das Bild hat eine niedrige Auflösung.</translation>
     </message>
@@ -1618,22 +1626,22 @@
 <context>
     <name>emuji::LibraryModel</name>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="705"/>
+        <location filename="../src/library/LibraryModel.cpp" line="701"/>
         <source>This game is no longer in the library.</source>
         <translation>Dieses Spiel ist nicht mehr in der Bibliothek.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="734"/>
+        <location filename="../src/library/LibraryModel.cpp" line="730"/>
         <source>Only games in the Games folder can be removed.</source>
         <translation>Nur Spiele im Ordner Games können entfernt werden.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="806"/>
+        <location filename="../src/library/LibraryModel.cpp" line="802"/>
         <source>These files could not be deleted: %1</source>
         <translation>Diese Dateien konnten nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="832"/>
+        <location filename="../src/library/LibraryModel.cpp" line="828"/>
         <source>These files could not be moved to the trash: %1</source>
         <translation>Diese Dateien konnten nicht in den Papierkorb verschoben werden: %1</translation>
     </message>

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.34.2 LANGUAGES C CXX)
+project(emuji VERSION 0.35.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -268,8 +268,15 @@ target_include_directories(importer_check PRIVATE src)
 target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/systems.json)
 
+# A crash leaves its line in the log (Windows and Linux); resume points
+# say which emulator made them.
+add_executable(crash_log_test EXCLUDE_FROM_ALL tests/crash_log_test.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp)
+target_include_directories(crash_log_test PRIVATE src)
+target_link_libraries(crash_log_test PRIVATE Qt6::Core)
+
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
+add_test(NAME crash_log COMMAND crash_log_test)
 if (NOT WIN32)
     add_test(NAME remove COMMAND remove_test)
     add_test(NAME cover_trim COMMAND cover_trim_test)

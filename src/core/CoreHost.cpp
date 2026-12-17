@@ -205,6 +205,7 @@ private:
     bool m_stop = false;
     bool m_paused = false;
     bool m_fast = false;
+    QString m_coreTag; // "SwanStation 1.0.0 c79458a": which emulator made a state
     double m_displayHz = 0;
     int m_pendingTicks = 0;
     clock::time_point m_lastTick{};
@@ -276,7 +277,12 @@ void Host::handle(const ipc::Packet &p)
             // Screenshot first: the library refreshes when the state appears.
             if (!m_lastFrame.isNull())
                 m_lastFrame.save(base + QStringLiteral(".png"));
+            platform::setCrashActivity(QStringLiteral("salvataggio dello stato ") + name);
+            qCInfo(lcHost) << "Salvo lo stato" << name;
             ok = writeState(base + QStringLiteral(".state"), data);
+            if (ok)
+                writeFileAtomic(base + QStringLiteral(".core"), m_coreTag.toUtf8());
+            platform::setCrashActivity(QStringLiteral("gioco"));
             if (named)
                 sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
             else
@@ -296,8 +302,20 @@ void Host::handle(const ipc::Packet &p)
             qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
             break;
         }
+        // A state from another version of the emulator: refused, not loaded
+        // into this one (states without the note are older: still loaded).
+        const QString made = QString::fromUtf8(readFile(QDir(m_stateDir).filePath(name + QStringLiteral(".core")))).trimmed();
+        if (!made.isEmpty() && made != m_coreTag) {
+            qCWarning(lcHost) << "Stato" << name << "fatto con" << made << ", non con" << m_coreTag << ": non caricato";
+            sendText(ipc::Msg::Text, tr("This save was made with another version of the emulator and cannot be loaded"));
+            break;
+        }
+        platform::setCrashActivity(QStringLiteral("caricamento dello stato ") + name);
+        qCInfo(lcHost) << "Carico lo stato" << name;
         const QByteArray data = readState(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
+        qCInfo(lcHost) << (ok ? "Stato caricato" : "Stato non caricato");
+        platform::setCrashActivity(m_fast ? QStringLiteral("gioco, avanti veloce") : QStringLiteral("gioco"));
         if (ok)
             m_audio.clear();
         if (named)
@@ -308,6 +326,7 @@ void Host::handle(const ipc::Packet &p)
     }
     case ipc::Msg::Stop: m_stop = true; break;
     case ipc::Msg::SetDisc:
+        qCInfo(lcHost) << "Cambio disco:" << p.a + 1;
         if (m_core.setDisc(p.a)) {
             writeFileAtomic(discFile(), QByteArray::number(m_core.discIndex()));
             sendDiscs();
@@ -406,13 +425,15 @@ int Host::run(const QStringList &args)
     m_core.setOptionOverrides(options);
 
     QString error;
+    platform::setCrashActivity(QStringLiteral("caricamento dell'emulatore"));
     if (!m_core.load(arg("--core"), &error)) {
         sendText(ipc::Msg::Error, error);
         return 1;
     }
+    m_coreTag = (m_core.coreInfo().libraryName + u' ' + m_core.coreInfo().libraryVersion).trimmed();
     // Multi-disc game resumed: start on the disc that was in the console,
     // or the saved state would wake up with the wrong disc inserted.
-    if (wantResume && resume::check(m_stateDir, romPath) == resume::Status::Valid)
+    if (wantResume && resume::check(m_stateDir, romPath, m_coreTag) == resume::Status::Valid)
         m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
     // 3DS: Azahar plays decrypted dumps only; say so in plain words rather
     // than let the core fail with a technical message.
@@ -467,19 +488,26 @@ int Host::run(const QStringList &args)
     const QString autoState = resume::statePath(m_stateDir);
     // The app already checked the manifest; check again here, so that no
     // caller (tests, a stale command line) can load a state into other files.
-    const resume::Status resumeStatus = wantResume ? resume::check(m_stateDir, romPath) : resume::Status::None;
+    const resume::Status resumeStatus = wantResume ? resume::check(m_stateDir, romPath, m_coreTag) : resume::Status::None;
     if (resumeStatus == resume::Status::Changed)
         sendText(ipc::Msg::Text, tr("The game files have changed: starting from the beginning"));
+    if (resumeStatus == resume::Status::OtherCore) {
+        qCWarning(lcHost) << "Punto di ripresa fatto con un'altra versione dell'emulatore: si riparte dall'inizio";
+        sendText(ipc::Msg::Text, tr("The emulator was updated since you left: starting from the beginning"));
+    }
     if (resumeStatus == resume::Status::Valid) {
+        platform::setCrashActivity(QStringLiteral("ripresa dal punto automatico"));
         const QByteArray data = readState(autoState);
         bool ok = m_core.unserialize(data);
         if (!ok) {
             m_core.run();
             ok = m_core.unserialize(data);
         }
+        qCInfo(lcHost) << (ok ? "Ripreso dal punto automatico" : "Ripresa dal punto automatico non riuscita");
         if (ok)
             sendText(ipc::Msg::Text, tr("Resumed where you left off"));
     }
+    platform::setCrashActivity(QStringLiteral("gioco"));
 
     // Last, so that no other message covers it.
     if (m_core.hardwareRenderFailed()) {
@@ -542,6 +570,8 @@ int Host::run(const QStringList &args)
         }
 
         if (m_fast != wasFast) {
+            qCInfo(lcHost) << (m_fast ? "Avanti veloce attivo" : "Avanti veloce spento");
+            platform::setCrashActivity(m_fast ? QStringLiteral("gioco, avanti veloce") : QStringLiteral("gioco"));
             m_core.setFastForwarding(m_fast);
             ffTempo = kFastForwardSpeed;
             ffFrames = 0;
@@ -651,10 +681,11 @@ int Host::run(const QStringList &args)
     }
 
     // --- shutdown: never lose progress -----------------------------------
+    platform::setCrashActivity(QStringLiteral("chiusura del gioco"));
     const QByteArray state = loadedWithErrors ? QByteArray() : m_core.serialize();
     if (!state.isEmpty()) {
         writeState(autoState, state);
-        writeFileAtomic(resume::manifestPath(m_stateDir), resume::build(romPath));
+        writeFileAtomic(resume::manifestPath(m_stateDir), resume::build(romPath, m_coreTag));
         if (!m_lastFrame.isNull())
             m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
         if (m_core.discCount() > 1)

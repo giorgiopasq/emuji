@@ -21,16 +21,20 @@ enum class Status {
     None,    // no auto.state
     Valid,   // auto.state made from these very files
     Changed, // auto.state present, manifest missing or different
+    OtherCore, // made by another version of the emulator (when it is known)
 };
 
 // Absolute paths of every file the game is made of, launched file first.
 QStringList gameFiles(const QString &launched);
 
-// JSON manifest for these files.
-QByteArray build(const QString &launched);
+// JSON manifest for these files, and the emulator that made the state
+// ("SwanStation 1.0.0 c79458a": its name and version as it reports them).
+QByteArray build(const QString &launched, const QString &core = {});
 
-// Whether the resume point in `stateDir` may be used with `launched`.
-Status check(const QString &stateDir, const QString &launched);
+// Whether the resume point in `stateDir` may be used with `launched`, and
+// with `core` when given: a state from another version of an emulator may
+// crash it, or the game, later on.
+Status check(const QString &stateDir, const QString &launched, const QString &core = {});
 
 QString statePath(const QString &stateDir);    // <stateDir>/auto.state
 

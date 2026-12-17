@@ -116,15 +116,17 @@ QStringList gameFiles(const QString &launched)
     return out;
 }
 
-QByteArray build(const QString &launched)
+QByteArray build(const QString &launched, const QString &core)
 {
     QJsonObject root;
     root.insert(QStringLiteral("version"), kVersion);
+    if (!core.isEmpty())
+        root.insert(QStringLiteral("core"), core);
     root.insert(QStringLiteral("files"), describe(launched));
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
 
-Status check(const QString &stateDir, const QString &launched)
+Status check(const QString &stateDir, const QString &launched, const QString &core)
 {
     if (!QFileInfo::exists(statePath(stateDir)))
         return Status::None;
@@ -134,7 +136,13 @@ Status check(const QString &stateDir, const QString &launched)
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
     if (root.value(QStringLiteral("version")).toInt() != kVersion)
         return Status::Changed;
-    return root.value(QStringLiteral("files")).toArray() == describe(launched) ? Status::Valid : Status::Changed;
+    if (root.value(QStringLiteral("files")).toArray() != describe(launched))
+        return Status::Changed;
+    // Older resume points don't say which emulator made them: still used.
+    const QString made = root.value(QStringLiteral("core")).toString();
+    if (!core.isEmpty() && !made.isEmpty() && made != core)
+        return Status::OtherCore;
+    return Status::Valid;
 }
 
 bool isPlainName(const QString &name)
