@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.33.0 LANGUAGES C CXX)
+project(emuji VERSION 0.33.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -169,7 +169,7 @@ set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qt5compat-graphicaleffects, libqt6svg6, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
+    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qt5compat-graphicaleffects, libqt6svg6, qt6-image-formats-plugins, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
 # Emuji is itself a libretro frontend: distribution core packages
 # (libretro-*) depend on "retroarch | libretro-frontend", so without this
 # line apt would pull RetroArch in. No core is recommended: missing cores are
@@ -185,7 +185,7 @@ set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
 set(CPACK_RPM_PACKAGE_GROUP "Amusements/Games")
 set(CPACK_RPM_PACKAGE_URL "https://github.com/giorgiopasq/emuji")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "Emuji plays your Nintendo and Sony games on the desktop with nothing to set up: it recognises games, downloads the emulators it needs and their box art.")
-set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qt5compat, qt6-qtsvg")
+set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qt5compat, qt6-qtsvg, qt6-qtimageformats")
 set(CPACK_RPM_PACKAGE_PROVIDES "libretro-frontend")
 set(CPACK_RPM_PACKAGE_AUTOREQ ON)
 # Folders that belong to the filesystem package, not to Emuji.

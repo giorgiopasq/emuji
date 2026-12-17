@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoverImageProvider.h"
 
+#include <QDebug>
 #include <QUrl>
 
 namespace emuji {
@@ -75,7 +76,7 @@ QImage CoverImageProvider::requestImage(const QString &id, QSize *size, const QS
     const QUrl file(url);
     QImage image(file.isLocalFile() ? file.toLocalFile() : QString());
     if (image.isNull())
-        qWarning("Copertina non leggibile: %s", qPrintable(file.toLocalFile()));
+        qWarning().noquote() << "Copertina non leggibile:" << file.toLocalFile();
     image = trimmed(image);
     if (!image.isNull() && requestedSize.height() > 0 && image.height() > requestedSize.height())
         image = image.scaledToHeight(requestedSize.height(), Qt::SmoothTransformation);

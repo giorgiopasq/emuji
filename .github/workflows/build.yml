@@ -41,7 +41,7 @@ jobs:
             libvulkan-dev mesa-vulkan-drivers \
             libegl-dev libgl-dev libgles-dev libx11-dev libxext-dev libxkbcommon-dev \
             libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev \
-            qt6-wayland qml6-module-qt5compat-graphicaleffects libqt6svg6 qt6-svg-dev \
+            qt6-wayland qml6-module-qt5compat-graphicaleffects libqt6svg6 qt6-svg-dev qt6-image-formats-plugins \
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
@@ -91,6 +91,8 @@ jobs:
           ./linuxdeploy --appdir AppDir --plugin qt \
             --desktop-file AppDir/usr/share/applications/io.github.emuji.Emuji.desktop \
             --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/io.github.emuji.Emuji.png
+          # Covers that come as WebP (downloaded games often carry them).
+          ls AppDir/usr/plugins/imageformats/ && test -f AppDir/usr/plugins/imageformats/libqwebp.so
           ./linuxdeploy --appdir AppDir --output appimage
           mv Emuji-*.AppImage "Emuji-$version-x86_64.AppImage"
           ls -l *.AppImage
@@ -204,7 +206,7 @@ jobs:
           install: git zip
           pacboy: >-
             toolchain:p cmake:p ninja:p pkgconf:p
-            qt6-base:p qt6-declarative:p qt6-tools:p qt6-shadertools:p qt6-svg:p qt6-5compat:p
+            qt6-base:p qt6-declarative:p qt6-tools:p qt6-shadertools:p qt6-svg:p qt6-5compat:p qt6-imageformats:p
             sdl3:p soundtouch:p libarchive:p zlib:p vulkan-headers:p python:p
 
       - name: Checkout
@@ -242,6 +244,8 @@ jobs:
               [ -f "$dist/$(basename "$dll")" ] || cp "$dll" "$dist/"
             done
           done
+          # Covers that come as WebP (downloaded games often carry them).
+          ls "$dist/imageformats" && test -f "$dist/imageformats/qwebp.dll"
           # The Visual C++ runtime, for the cores built with MSVC (Vita3K,
           # Dolphin): redistributable, beside emuji.exe.
           for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll msvcp140_1.dll msvcp140_2.dll msvcp140_atomic_wait.dll concrt140.dll; do

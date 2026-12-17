@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
 #include <QTimer>
 
 #include <cstdio>
@@ -41,12 +42,26 @@ int main(int argc, char **argv)
     touch(games + QStringLiteral("/GBA/Pack/Two.gba"), QByteArray(65536, '2'));
     touch(saves + QStringLiteral("/gb/Zelda.srm"));
     touch(games + QStringLiteral("/Game Boy/Tetris/Tetris.gb"), QByteArray(32768, 't'));
-    touch(games + QStringLiteral("/Game Boy/Tetris/my scan.jpg"));   // the only image in its own folder
+    auto picture = [](const QString &path) {
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        QImage img(40, 60, QImage::Format_RGB32);
+        img.fill(Qt::darkBlue);
+        img.save(path);
+    };
+    picture(games + QStringLiteral("/Game Boy/Tetris/my scan.jpg"));   // the only image in its own folder
     touch(games + QStringLiteral("/Game Boy/Kirby.gb"), QByteArray(32768, 'k'));
-    touch(games + QStringLiteral("/Game Boy/Kirby.png"));            // same name, beside it
+    picture(games + QStringLiteral("/Game Boy/Kirby.png"));            // same name, beside it
+    // A downloaded box and an image that merely came with the game: the box.
+    touch(games + QStringLiteral("/Game Boy/Zelda DX/Zelda DX.gb"), QByteArray(32768, 'd'));
+    picture(games + QStringLiteral("/Game Boy/Zelda DX/whatever.png"));
+    // An image Qt cannot read (a broken or unsupported file): never the cover.
+    touch(games + QStringLiteral("/Game Boy/Wario/Wario.gb"), QByteArray(32768, 'w'));
+    touch(games + QStringLiteral("/Game Boy/Wario/box.webp"), "not really an image");
     Paths::configure(saves, {});
 
     LibraryModel model;
+    // (after the model: a new cover cache starts empty)
+    picture(root + QStringLiteral("/home/.cache/emuji/covers/gb/Zelda DX.png"));
     model.setCoverFetching(false);
     int step = 0;
     int bad = 0;
@@ -70,6 +85,9 @@ int main(int argc, char **argv)
                   "cover: the only image in the game's own folder");
             check(coverOf(games + QStringLiteral("/Game Boy/Kirby.gb")).endsWith(u"Kirby.png"), "cover: image of the same name");
             check(!coverOf(games + QStringLiteral("/Game Boy/Mario.gb")).contains(u"Kirby"), "cover: not another game's image");
+            check(coverOf(games + QStringLiteral("/Game Boy/Wario/Wario.gb")).isEmpty(), "cover: an unreadable image is not used");
+            check(coverOf(games + QStringLiteral("/Game Boy/Zelda DX/Zelda DX.gb")).endsWith(u"covers/gb/Zelda DX.png"),
+                  "cover: the downloaded box over an image that came with the game");
             // Names: release tags off the file name; the user's own name kept.
             check(LibraryModel::cleanTitle(QStringLiteral("Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)"))
                       == u"Final Fantasy XIII", "title: release tags dropped");

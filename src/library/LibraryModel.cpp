@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QLoggingCategory>
 #include <QJsonObject>
+#include <QImageReader>
 #include <QMap>
 #include <QSaveFile>
 #include <QDir>
@@ -52,11 +53,15 @@ static QString fileUrl(const QString &path)
 
 namespace {
 
-// A cover the user put beside the game: an image with the game's own name
-// ("Ys VIII.jpg" by "Ys VIII.iso"), or, in a folder that holds this game
-// only, "cover" / "folder" / "boxart" / "front", or its only image.
-QString localCoverFor(const LibraryModel::Entry &e, bool ownFolder)
+// A cover the user put beside the game. Named for it: an image with the
+// game's own name ("Ys VIII.jpg" by "Ys VIII.iso") or, in a folder that holds
+// this game only, "cover" / "folder" / "boxart" / "front": it wins over the
+// downloaded box. Merely there: the only image in the game's own folder
+// (often whatever came in the archive with the game): used only when no box
+// was downloaded. Only images Qt can actually read count.
+QString localCoverFor(const LibraryModel::Entry &e, bool ownFolder, bool *named)
 {
+    *named = false;
     static const QStringList kinds = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
                                       QStringLiteral("webp")};
     static const QStringList names = {QStringLiteral("cover"), QStringLiteral("folder"), QStringLiteral("boxart"),
@@ -64,16 +69,20 @@ QString localCoverFor(const LibraryModel::Entry &e, bool ownFolder)
     const QFileInfo game(e.identityPath.isEmpty() || QFileInfo(e.path).suffix() != u"m3u" ? e.path : e.identityPath);
     QStringList images;
     for (const QFileInfo &f : game.absoluteDir().entryInfoList(QDir::Files))
-        if (kinds.contains(f.suffix().toLower()))
+        if (kinds.contains(f.suffix().toLower()) && QImageReader(f.absoluteFilePath()).canRead())
             images << f.absoluteFilePath();
+    *named = true;
     for (const QString &i : std::as_const(images))
         if (QFileInfo(i).completeBaseName().compare(game.completeBaseName(), Qt::CaseInsensitive) == 0)
             return i;
-    if (!ownFolder)
+    if (!ownFolder) {
+        *named = false;
         return {};
+    }
     for (const QString &i : std::as_const(images))
         if (names.contains(QFileInfo(i).completeBaseName().toLower()))
             return i;
+    *named = false;
     return images.size() == 1 ? images.first() : QString();
 }
 
@@ -81,9 +90,11 @@ QString coverUrl(const LibraryModel::Entry &e, const QString &custom)
 {
     if (QFileInfo::exists(custom))
         return fileUrl(custom);
-    if (!e.localCover.isEmpty())
+    if (!e.localCover.isEmpty() && e.localCoverNamed)
         return fileUrl(e.localCover);
-    return fileUrl(CoverFetcher::cachedCover(e.systemId, e.gameId));
+    if (const QString box = CoverFetcher::cachedCover(e.systemId, e.gameId); !box.isEmpty())
+        return fileUrl(box);
+    return fileUrl(e.localCover);
 }
 
 } // namespace
@@ -180,7 +191,10 @@ void LibraryModel::setCoverFetching(bool on)
 void LibraryModel::requestCovers()
 {
     for (const Entry &e : std::as_const(m_entries)) {
-        if (e.cover.isEmpty())
+        // No cover, or only an image that happened to be in the folder: the box.
+        const bool onlyFolderImage = !e.customCover && !e.localCover.isEmpty() && !e.localCoverNamed
+                                     && e.cover == fileUrl(e.localCover);
+        if (e.cover.isEmpty() || onlyFolderImage)
             m_covers->request({e.path, e.systemId, e.gameId, e.identityPath});
         else if (e.officialTitle.isEmpty())
             m_covers->requestTitle({e.path, e.systemId, e.gameId, e.identityPath});
@@ -329,8 +343,16 @@ void LibraryModel::onCoverReady(const QString &path, const QString &cover, const
     if (i < 0)
         return;
     Entry &e = m_entries[i];
-    if (!e.customCover && (e.localCover.isEmpty() || e.cover.isEmpty()))
-        e.cover = fileUrl(cover);
+    if (!e.customCover) {
+        // A downloaded box replaces an image that merely sat in the folder,
+        // not one named for the game (unless that was just cleared by
+        // "Look for the cover again").
+        const bool namedShown = e.localCoverNamed && !e.cover.isEmpty();
+        if (!cover.isEmpty() && !namedShown)
+            e.cover = fileUrl(cover);
+        else if (e.cover.isEmpty() && !e.localCover.isEmpty())
+            e.cover = fileUrl(e.localCover);
+    }
     if (!title.isEmpty())
         e.officialTitle = title;
     Q_EMIT dataChanged(index(i), index(i), {CoverRole, DisplayTitleRole});
@@ -907,7 +929,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
             const bool ownFolder = perFolder.value(dir) == 1
                                    && QDir(rootClean).relativeFilePath(dir).count(u'/') >= 1;
             if (isInside(dir + u'/', rootClean) || dir == rootClean)
-                e.localCover = localCoverFor(e, ownFolder);
+                e.localCover = localCoverFor(e, ownFolder, &e.localCoverNamed);
             const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
             e.customCover = QFileInfo::exists(custom);
             e.cover = coverUrl(e, custom);

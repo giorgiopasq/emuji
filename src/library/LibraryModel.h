@@ -107,7 +107,8 @@ public:
         int discCount = 1;
         int discNumber = 0;
         QString identityPath; // file that identifies the game (first disc of a group); empty = path
-        QString localCover;   // an image the user put beside the game (its own folder), or empty
+        QString localCover;   // an image beside the game (its own folder), or empty
+        bool localCoverNamed = false; // named for the game (wins over the downloaded box)
         QString userTitle;    // the name the user gave the game, or empty
     };
     // Title shown for a game: the user's, the database's, else the file

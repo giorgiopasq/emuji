@@ -1,20 +1,29 @@
-Emuji **0.33.0**, public beta, for Linux and Windows.
+Emuji **0.33.1**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.33.0-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.33.0-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.33.0-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.33.1-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.33.1-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.33.1-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.33.0_amd64.deb`,
-  `sudo apt install ./emuji_0.33.0_amd64.deb`
-- **Linux, Fedora**: `emuji-0.33.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.33.0-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.33.0-windows-x64.zip`: unpack it anywhere and
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.33.1_amd64.deb`,
+  `sudo apt install ./emuji_0.33.1_amd64.deb`
+- **Linux, Fedora**: `emuji-0.33.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.33.1-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.33.1-windows-x64.zip`: unpack it anywhere and
   open `emuji.exe`. Not signed yet: SmartScreen may ask for confirmation
   (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.33.1
+
+- **Covers that disappeared** after a refresh (Game Boy, GBA, DS games that
+  came in archives): the archive's own picture, a WebP image in the game's
+  folder, was taken as the cover, and Emuji could not read WebP. Now Emuji
+  reads WebP (all packages), only images it can read are used, and a picture
+  that merely came with the game gives way to the downloaded box. An image
+  named for the game, or cover/folder/boxart/front, still wins.
 
 ### New in 0.33.0
 
