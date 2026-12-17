@@ -1,7 +1,7 @@
 ﻿; SPDX-License-Identifier: GPL-3.0-or-later
 ; Emuji for Windows: the installer (Inno Setup 6).
 ;
-; iscc /DAppVersion=0.35.2 /DSourceDir=<folder with emuji.exe> /DOutputDir=<dir> emuji.iss
+; iscc /DAppVersion=0.35.2 /DSourceDir=<folder with Emuji.exe> /DOutputDir=<dir> emuji.iss
 ;
 ; - For the current user by default, in %LOCALAPPDATA%\Programs\Emuji: no
 ;   administrator rights asked. "For all users" installs in Program Files.
@@ -42,7 +42,7 @@ MinVersion=10.0
 OutputDir={#OutputDir}
 OutputBaseFilename=Emuji-{#AppVersion}-windows-x64-setup
 SetupIconFile=emuji.ico
-UninstallDisplayIcon={app}\emuji.exe
+UninstallDisplayIcon={app}\Emuji.exe
 UninstallDisplayName=Emuji
 WizardStyle=modern
 Compression=lzma2/max
@@ -76,11 +76,11 @@ Type: filesandordirs; Name: "{app}\*"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Emuji"; Filename: "{app}\emuji.exe"
-Name: "{autodesktop}\Emuji"; Filename: "{app}\emuji.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Emuji"; Filename: "{app}\Emuji.exe"
+Name: "{autodesktop}\Emuji"; Filename: "{app}\Emuji.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\emuji.exe"; Description: "{cm:LaunchProgram,Emuji}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Emuji.exe"; Description: "{cm:LaunchProgram,Emuji}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

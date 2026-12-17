@@ -35,7 +35,7 @@ From [Releases](https://github.com/giorgiopasq/emuji/releases) (beta):
   if you like, on the desktop. Installing a newer version over it updates it;
   uninstalling (Settings, Apps) removes only the program: games, saves, BIOS
   and settings stay. Or `Emuji-<version>-windows-x64.zip`, the portable
-  version: unpack it anywhere and open `emuji.exe`. Not signed yet: Windows
+  version: unpack it anywhere and open `Emuji.exe`. Not signed yet: Windows
   SmartScreen may ask for confirmation (More info, Run anyway).
 
 Emuji downloads the emulators itself, the first time a system is used.
@@ -440,7 +440,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.35.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.35.3_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

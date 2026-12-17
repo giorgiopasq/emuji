@@ -487,7 +487,7 @@ int main(int argc, char *argv[])
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImportPath(QStringLiteral("qrc:/"));
 #ifdef _WIN32
-    // Qt's QML modules travel beside emuji.exe (qml\), wherever it is unpacked.
+    // Qt's QML modules travel beside Emuji.exe (qml\), wherever it is unpacked.
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/qml"));
 #endif
     engine.load(QUrl(QStringLiteral("qrc:/Emuji/qml/Main.qml")));

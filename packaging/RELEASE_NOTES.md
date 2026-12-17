@@ -1,22 +1,28 @@
-Emuji **0.35.2**, public beta, for Linux and Windows.
+Emuji **0.35.3**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.2-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.2-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.2-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.3-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.3-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.3-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.2_amd64.deb`,
-  `sudo apt install ./emuji_0.35.2_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.2-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.2-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.3_amd64.deb`,
+  `sudo apt install ./emuji_0.35.3_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.3-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.3-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.3-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.2-windows-x64.zip`, the portable version: unpack it
-  anywhere and open `emuji.exe`. Not signed yet: SmartScreen may ask for
+  needed), or `Emuji-0.35.3-windows-x64.zip`, the portable version: unpack it
+  anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.35.3
+
+- **Report a problem** is now in the sidebar, under Settings: it opens the
+  report straight away (it is still in Settings → About Emuji too).
+- Windows: the program is now **Emuji.exe**.
 
 ### New in 0.35.2
 

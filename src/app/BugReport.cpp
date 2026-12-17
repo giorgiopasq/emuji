@@ -49,7 +49,7 @@ QString package()
     if (qEnvironmentVariableIsSet("APPIMAGE"))
         return QStringLiteral("AppImage");
 #ifdef _WIN32
-    // The installer leaves its uninstaller beside emuji.exe.
+    // The installer leaves its uninstaller beside Emuji.exe.
     return QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/unins000.exe"))
                ? QStringLiteral("Windows installer")
                : QStringLiteral("Windows zip");

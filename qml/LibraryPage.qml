@@ -26,6 +26,10 @@ Rectangle {
             page.openSettings()
             return
         }
+        if (entry.id === "@report") {
+            page.reportProblem()
+            return
+        }
         if (entry.id === "@quit") {
             Qt.quit()
             return
@@ -39,6 +43,7 @@ Rectangle {
 
     signal play(string path, bool resume, string gameId)
     signal openSettings()
+    signal reportProblem()
     signal addGames()
     signal addBios()
     signal coverError()
@@ -345,6 +350,7 @@ Rectangle {
                 { id: "@recent", name: qsTr("Recently played"), count: -1, icon: "recent" },
                 // Actions, not lists: they open the settings or quit.
                 { id: "@settings", name: qsTr("Settings"), count: -1, icon: "settings" },
+                { id: "@report", name: qsTr("Report a problem"), count: -1, icon: "report" },
                 { id: "@quit", name: qsTr("Quit"), count: -1, icon: "quit" },
                 { id: "-", name: "", count: -1, icon: "" }
             ].filter(e => e.id !== "@quit" || page.consoleMode).concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id, experimental: s.experimental })))

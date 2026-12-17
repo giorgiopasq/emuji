@@ -191,7 +191,7 @@ jobs:
           path: Emuji-*.flatpak
           if-no-files-found: error
 
-  # Windows: MSYS2 (UCRT64) with its Qt 6; the zip holds emuji.exe, Qt and
+  # Windows: MSYS2 (UCRT64) with its Qt 6; the zip holds Emuji.exe, Qt and
   # every DLL it needs, ready to unpack and run; the installer (Inno Setup)
   # puts the same files in place with a Start menu entry. Not signed.
   windows:
@@ -235,8 +235,8 @@ jobs:
           version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           dist="Emuji-$version-windows-x64"
           mkdir -p "$dist"
-          cp build/emuji.exe "$dist/"
-          windeployqt6 --release --qmldir qml --no-compiler-runtime "$dist/emuji.exe"
+          cp build/Emuji.exe "$dist/"
+          windeployqt6 --release --qmldir qml --no-compiler-runtime "$dist/Emuji.exe"
           # The DLLs of MSYS2 that Emuji and Qt's plugins need, until none is missing.
           for pass in 1 2 3 4; do
             find "$dist" -name '*.exe' -o -name '*.dll' | while read -r f; do
@@ -248,13 +248,13 @@ jobs:
           # Covers that come as WebP (downloaded games often carry them).
           ls "$dist/imageformats" && test -f "$dist/imageformats/qwebp.dll"
           # The Visual C++ runtime, for the cores built with MSVC (Vita3K,
-          # Dolphin): redistributable, beside emuji.exe.
+          # Dolphin): redistributable, beside Emuji.exe.
           for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll msvcp140_1.dll msvcp140_2.dll msvcp140_atomic_wait.dll concrt140.dll; do
             cp "/c/Windows/System32/$f" "$dist/" 2>/dev/null || echo "no $f"
           done
           cp COPYING "$dist/LICENSE.txt" 2>/dev/null || cp LICENSE "$dist/LICENSE.txt" 2>/dev/null || true
           cp data/fonts/OFL.txt "$dist/OFL-Outfit.txt"
-          # Qt looks for its plugins and QML modules beside emuji.exe, not in
+          # Qt looks for its plugins and QML modules beside Emuji.exe, not in
           # MSYS2's layout.
           printf '[Paths]\nPrefix = .\nPlugins = .\nQmlImports = qml\n' > "$dist/qt.conf"
           zip -q -r -9 "$dist.zip" "$dist"
@@ -268,14 +268,14 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP "unpacked"
           Expand-Archive -Path "$($env:DIST).zip" -DestinationPath $dir -Force
-          $exe = Get-ChildItem -Path $dir -Recurse -Filter emuji.exe | Select-Object -First 1
+          $exe = Get-ChildItem -Path $dir -Recurse -Filter Emuji.exe | Select-Object -First 1
           $env:PATH = "C:\Windows\System32;C:\Windows"
           $env:EMUJI_SMOKE_TEST = "1"
           $p = Start-Process -FilePath $exe.FullName -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "emuji.exe did not quit" }
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Emuji.exe did not quit" }
           $log = Join-Path $env:LOCALAPPDATA "emuji\emuji.log"
           if (Test-Path $log) { Get-Content $log }
-          if ($p.ExitCode -ne 0) { throw "emuji.exe exited with $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) { throw "Emuji.exe exited with $($p.ExitCode)" }
           # Every emulator, downloaded from emuji-cores and loaded, as the first
           # game of each system would.
           $failed = @()
@@ -326,16 +326,16 @@ jobs:
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "installer did not finish" }
           if ($p.ExitCode -ne 0) { throw "installer exited with $($p.ExitCode)" }
           $app = Join-Path $env:LOCALAPPDATA "Programs\Emuji"
-          $exe = Join-Path $app "emuji.exe"
-          if (-not (Test-Path $exe)) { throw "emuji.exe not installed in $app" }
+          $exe = Join-Path $app "Emuji.exe"
+          if (-not (Test-Path $exe)) { throw "Emuji.exe not installed in $app" }
           $link = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Emuji.lnk"
           if (-not (Test-Path $link)) { throw "no Start menu entry" }
 
           $env:PATH = "C:\Windows\System32;C:\Windows"
           $env:EMUJI_SMOKE_TEST = "1"
           $p = Start-Process -FilePath $exe -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "installed emuji.exe did not quit" }
-          if ($p.ExitCode -ne 0) { throw "installed emuji.exe exited with $($p.ExitCode)" }
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "installed Emuji.exe did not quit" }
+          if ($p.ExitCode -ne 0) { throw "installed Emuji.exe exited with $($p.ExitCode)" }
 
           $data = Join-Path $env:LOCALAPPDATA "emuji"
           $marker = Join-Path $data "uninstall-check.txt"
@@ -343,7 +343,7 @@ jobs:
           $p = Start-Process -FilePath (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "uninstaller did not finish" }
           Start-Sleep -Seconds 5  # the uninstaller removes itself from a copy
-          if (Test-Path $exe) { throw "emuji.exe still there after uninstalling" }
+          if (Test-Path $exe) { throw "Emuji.exe still there after uninstalling" }
           if (Test-Path $link) { throw "Start menu entry still there after uninstalling" }
           if (-not (Test-Path $marker)) { throw "the uninstaller removed the user's data" }
           if (-not (Test-Path (Join-Path $data "cores"))) { throw "a silent uninstall removed the downloaded emulators" }

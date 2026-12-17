@@ -115,8 +115,15 @@ ApplicationWindow {
         }
     }
 
+    property bool reportOnly: false
     function openSettingsPage() {
         pausedBeforeMenu = true
+        reportOnly = false
+        showSettings = true
+    }
+    function openReport() {
+        pausedBeforeMenu = true
+        reportOnly = true
         showSettings = true
     }
 
@@ -322,6 +329,7 @@ ApplicationWindow {
         sourceComponent: SettingsPage {
             settings: root.settings
             bugReport: root.bugReport
+            reportOnly: root.reportOnly
             biosComplete: root.biosComplete
             onAddBios: root.addBios()
             onClosed: {
@@ -344,6 +352,7 @@ ApplicationWindow {
         settings: root.settings
         onPlay: (path, resume, gameId) => root.play(path, resume, gameId)
         onOpenSettings: root.openSettingsPage()
+        onReportProblem: root.openReport()
         onAddGames: root.addGames()
         onAddBios: root.addBios()
         biosComplete: root.biosComplete

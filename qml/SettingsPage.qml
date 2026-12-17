@@ -12,6 +12,9 @@ Rectangle {
 
     required property Settings settings
     signal closed()
+    // Opened from the sidebar's "Report a problem": the report only; closing
+    // it goes back to where the user was.
+    property bool reportOnly: false
     signal openControls()
     signal addBios()
     property bool biosComplete: false
@@ -21,7 +24,11 @@ Rectangle {
     color: Theme.background
 
     Keys.onEscapePressed: page.closed()
-    Component.onCompleted: forceActiveFocus()
+    Component.onCompleted: {
+        forceActiveFocus()
+        if (reportOnly)
+            Qt.callLater(() => reportDialog.open())
+    }
 
     FolderDialog {
         id: folderDialog
@@ -433,6 +440,7 @@ Rectangle {
             info = page.bugReport ? page.bugReport.systemInfo() : ""
         }
         onOpened: comment.forceActiveFocus()
+        onClosed: if (page.reportOnly) page.closed()
 
         ColumnLayout {
             anchors.fill: parent
