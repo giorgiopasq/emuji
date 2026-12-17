@@ -55,6 +55,7 @@ private:
     bool m_aborted = false;
     qint64 m_from = 0;
     bool m_checkedStatus = false;
+    qint64 m_logged = 0;
     QFile *m_file = nullptr;
     QPointer<QNetworkReply> m_reply;
 };

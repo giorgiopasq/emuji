@@ -62,29 +62,19 @@ jobs:
       # warning, not a failure: Sony's servers are not ours, and a new Sony
       # version means a new pin (see CoreDownloader::fetchFirmwareFile).
       - name: System software matches its pinned hash
+        timeout-minutes: 15
+        continue-on-error: true
         run: |
           for sys in ps3 psvita; do
             dir=$(mktemp -d)
-            if XDG_DATA_HOME="$dir" XDG_CONFIG_HOME="$dir" QT_QPA_PLATFORM=offscreen ./build/emuji --fetch-firmware $sys; then
+            if XDG_DATA_HOME="$dir" XDG_CONFIG_HOME="$dir" QT_QPA_PLATFORM=offscreen timeout 360 ./build/emuji --fetch-firmware $sys; then
               echo "$sys: downloaded and verified"
             else
-              grep -h "scartato\|firmware" "$dir/emuji/emuji.log" 2>/dev/null | tail -3
+              grep -h "coredownload\\|firmware" "$dir/emuji/emuji.log" 2>/dev/null | tail -8
               echo "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
             fi
             rm -rf "$dir"
           done
-
-      # PS3 and PS Vita system software, from Sony's update servers, as the
-      # first game of each would fetch it.
-      - name: Sony system software
-        run: |
-          # Sony's servers are not ours and drop downloads at times (from
-          # GitHub's machines more than once): reported, not blocking.
-          for sys in ps3 psvita; do
-            QT_QPA_PLATFORM=offscreen timeout 900 build/emuji --fetch-firmware $sys \
-              || echo "::warning::$sys system software not downloaded from Sony's servers"
-          done
-          find ~ -name '*.PUP' -size +1M -exec ls -l {} + -exec sha256sum {} +
 
       - name: Package
         run: cd build && cpack -G DEB
@@ -325,7 +315,12 @@ jobs:
           # machine (Windows, not the Linux build job) downloading it on its own.
           foreach ($sys in "ps3","psvita") {
             $p = Start-Process -FilePath $exe.FullName -ArgumentList "--fetch-firmware",$sys -PassThru
-            if (-not $p.WaitForExit(900000)) { $p.Kill(); "::warning::$sys system software: timed out"; continue }
+            if (-not $p.WaitForExit(360000)) {
+              $p.Kill()
+              Get-Content $log | Select-String -Pattern "coredownload" | Select-Object -Last 8
+              "::warning::$sys system software: still downloading after 6 minutes (Sony's servers slow?)"
+              continue
+            }
             if ($p.ExitCode -eq 0) { "$sys system software: downloaded and verified" }
             else {
               Get-Content $log | Select-String -Pattern "scartato|firmware|PUP"

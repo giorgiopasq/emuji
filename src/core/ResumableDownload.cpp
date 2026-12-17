@@ -75,7 +75,15 @@ void ResumableDownload::request(qint64 from)
             m_reply->abort();
     });
     connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        Q_EMIT progress(m_from + got, total > 0 ? m_from + total : -1);
+        // In the log every 32 MB: a slow server and a stuck one look alike
+        // otherwise.
+        const qint64 at = m_from + got;
+        if (at / (32 << 20) != m_logged) {
+            m_logged = at / (32 << 20);
+            qCInfo(lcResume) << "Ricevuti" << (at >> 20) << "MB" << (total > 0 ? "di" : "")
+                             << (total > 0 ? QString::number((m_from + total) >> 20) + QStringLiteral(" MB") : QString());
+        }
+        Q_EMIT progress(at, total > 0 ? m_from + total : -1);
     });
     connect(m_reply, &QNetworkReply::finished, this, &ResumableDownload::onFinished);
 }
