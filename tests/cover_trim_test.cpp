@@ -40,6 +40,30 @@ int main(int argc, char **argv)
     strip.fill(QColor(200, 30, 30));
     QPainter(&strip).fillRect(510, 0, 2, 512, Qt::white);
     check(CoverImageProvider::trimmed(strip).size() == QSize(510, 512), "thin strip trimmed");
+    // FIFA 99 (Italy) as scanned: on the right and at the bottom two white
+    // lines, then two of the scanner's light grey shadow, then the art.
+    QImage shadow(512, 512, QImage::Format_ARGB32);
+    shadow.fill(QColor(30, 40, 45));
+    {
+        QPainter p(&shadow);
+        p.fillRect(506, 0, 6, 512, QColor(200, 200, 200));
+        p.fillRect(0, 506, 512, 6, QColor(200, 200, 200));
+        p.fillRect(510, 0, 2, 512, Qt::white);
+        p.fillRect(0, 510, 512, 2, Qt::white);
+        p.fillRect(505, 0, 1, 506, QColor(120, 120, 120)); // the blend into the art
+        p.fillRect(0, 505, 505, 1, QColor(120, 120, 120));
+    }
+    const QImage s = CoverImageProvider::trimmed(shadow);
+    check(s.size() == QSize(512 - 7, 512 - 7), "scanner shadow trimmed with the white");
+    // Light art at the edge that varies along the line: kept.
+    QImage sky(512, 512, QImage::Format_ARGB32);
+    sky.fill(QColor(30, 60, 160));
+    {
+        QPainter p(&sky);
+        for (int x = 0; x < 512; x += 16)
+            p.fillRect(x, 0, 8, 20, QColor(250, 250, 250)), p.fillRect(x + 8, 0, 8, 20, QColor(170, 190, 230));
+    }
+    check(CoverImageProvider::trimmed(sky).size() == sky.size(), "light art that varies left alone");
 
     // Through QML, as the library asks for it: a name with spaces and a %.
     QTemporaryDir dir;
