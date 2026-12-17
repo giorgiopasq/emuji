@@ -320,6 +320,16 @@ QByteArray LibretroCore::saveRam() const
     return QByteArray(static_cast<const char *>(ptr), static_cast<qsizetype>(size));
 }
 
+void LibretroCore::setLanguage(const QString &code)
+{
+    static const QHash<QString, unsigned> languages{
+        {QStringLiteral("en"), RETRO_LANGUAGE_ENGLISH}, {QStringLiteral("it"), RETRO_LANGUAGE_ITALIAN},
+        {QStringLiteral("fr"), RETRO_LANGUAGE_FRENCH},  {QStringLiteral("de"), RETRO_LANGUAGE_GERMAN},
+        {QStringLiteral("es"), RETRO_LANGUAGE_SPANISH},
+    };
+    m_language = languages.value(code, RETRO_LANGUAGE_ENGLISH);
+}
+
 bool LibretroCore::setSaveRam(const QByteArray &data)
 {
     if (!m_gameLoaded)
@@ -422,7 +432,7 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         return true;
 
     case RETRO_ENVIRONMENT_GET_LANGUAGE:
-        *static_cast<unsigned *>(data) = RETRO_LANGUAGE_ENGLISH;
+        *static_cast<unsigned *>(data) = m_language;
         return true;
 
     case RETRO_ENVIRONMENT_GET_USERNAME:

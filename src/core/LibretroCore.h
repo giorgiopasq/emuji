@@ -107,6 +107,9 @@ public:
 
     void run();
     void setFastForwarding(bool on) { m_fastForwarding = on; }
+    // Emuji's language ("it", "fr"...), told to cores that ask for it
+    // (RETRO_ENVIRONMENT_GET_LANGUAGE): games in several languages start in it.
+    void setLanguage(const QString &code);
     void reset();
 
     CoreInfo coreInfo() const { return m_coreInfo; }
@@ -177,6 +180,7 @@ private:
 
     Host m_host;
     CoreInfo m_coreInfo;
+    unsigned m_language = RETRO_LANGUAGE_ENGLISH;
     AvInfo m_avInfo;
     retro_pixel_format m_pixelFormat = RETRO_PIXEL_FORMAT_0RGB1555;
 

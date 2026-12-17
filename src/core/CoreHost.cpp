@@ -398,6 +398,9 @@ int Host::run(const QStringList &args)
     m_core.setPreferVulkan(m_system->preferVulkan);
     m_core.setPortDevice(m_system->portDevice);
     m_core.setSaveDirectory(arg("--save-dir"));
+    // The game's language follows Emuji's: told to cores that ask, and set
+    // in the systems whose emulator has its own option (languageOption).
+    m_core.setLanguage(arg("--language"));
     // Curated options from systems.json, then those for this very game (by
     // the code on its disc), then the user's choices on top.
     QHash<QByteArray, QByteArray> options = m_system->options;
