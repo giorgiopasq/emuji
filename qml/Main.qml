@@ -216,6 +216,7 @@ ApplicationWindow {
     // pause menu; the emulator only knows the file's.
     property string playingTitle: ""
     property bool fullScreenForGame: false
+    property bool controllerAtStart: false
     function restoreWindowAfterGame() {
         if (root.fullScreenForGame && root.visibility === Window.FullScreen)
             root.visibility = Window.Windowed
@@ -235,6 +236,8 @@ ApplicationWindow {
     }
     function startGame(path, resume, gameId) {
         root.playingTitle = root.library.titleFor(path)
+        // Read before the game takes the controllers over.
+        root.controllerAtStart = root.navigator.controllers > 0
         // Games start in full screen; back to the window when the game
         // closes, if it was Emuji that went full screen.
         if (root.visibility !== Window.FullScreen) {
@@ -847,7 +850,11 @@ ApplicationWindow {
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
             color: "white"
-            text: qsTr("F11: full screen on or off   ·   Esc, or Start + Select on a controller: Emuji's menu")
+            // A controller in hand: the game is played like on a console, so
+            // only the controller's way to the menu. Otherwise the keyboard's.
+            text: root.controllerAtStart
+                  ? qsTr("Press Start + Select to open the Emuji menu.")
+                  : qsTr("Press F11 to exit full screen. Press Esc to open the Emuji menu.")
         }
         Timer {
             id: gameHintTimer

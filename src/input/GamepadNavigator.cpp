@@ -63,6 +63,15 @@ void GamepadNavigator::openAll()
                 m_pads.push_back({ids[i], pad});
         SDL_free(ids);
     }
+    countPads();
+}
+
+void GamepadNavigator::countPads()
+{
+    if (int(m_pads.size()) != m_controllers) {
+        m_controllers = int(m_pads.size());
+        Q_EMIT controllersChanged();
+    }
 }
 
 void GamepadNavigator::closeAll()
@@ -96,6 +105,7 @@ void GamepadNavigator::poll()
         }
     }
     SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+    countPads();
 
     uint32_t bits = 0;
     for (const auto &p : m_pads) {
