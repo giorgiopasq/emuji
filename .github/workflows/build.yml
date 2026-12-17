@@ -46,30 +46,6 @@ jobs:
             qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
             qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
 
-      # Information, never blocking: whether Sony's PS3 and Vita update
-      # servers answer over HTTPS (Emuji tries HTTPS first, HTTP only if not).
-      - name: Sony update servers over HTTPS
-        continue-on-error: true
-        run: |
-          set +e
-          check() { echo "== $1"; curl -sS -m 60 -o /dev/null -r 0-1023 "$1" -w "HTTP %{http_code}\n"; }
-          check https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt
-          check https://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml
-          curl -sS -m 30 -o /tmp/ps3 http://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt
-          curl -sS -m 30 -o /tmp/vita http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml
-          ps3=$(grep -o 'CDN=http[^;]*PS3UPDAT.PUP' /tmp/ps3 | head -1 | sed 's/^CDN=//')
-          vita=$(grep -o '<image[^>]*>[^<]*PSP2UPDAT[^<]*<' /tmp/vita | head -1 | sed 's/.*>\(http[^<]*\)<.*/\1/')
-          echo "PS3 PUP: $ps3"; echo "Vita PUP: $vita"
-          check "${ps3/http:/https:}"
-          check "${vita/http:/https:}"
-          # The PS3 file Emuji pins: its size and hashes, to compare with the
-          # ones published independently (PS3 Developer Wiki, Scoop).
-          curl -sS -m 600 -o /tmp/PS3UPDAT.PUP "$ps3" && {
-            stat -c "size %s" /tmp/PS3UPDAT.PUP
-            md5sum /tmp/PS3UPDAT.PUP; sha1sum /tmp/PS3UPDAT.PUP; sha256sum /tmp/PS3UPDAT.PUP
-          }
-          true
-
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
@@ -80,6 +56,23 @@ jobs:
         run: |
           cmake --build build --target importer_check fakevk remove_test cover_trim_test bug_report_test crash_log_test
           ctest --test-dir build --output-on-failure
+
+      # The system software Emuji downloads from Sony (plain HTTP: Sony has no
+      # working HTTPS) must match the SHA-256 pinned in systems.json. A
+      # warning, not a failure: Sony's servers are not ours, and a new Sony
+      # version means a new pin (see CoreDownloader::fetchFirmwareFile).
+      - name: System software matches its pinned hash
+        run: |
+          for sys in ps3 psvita; do
+            dir=$(mktemp -d)
+            if XDG_DATA_HOME="$dir" XDG_CONFIG_HOME="$dir" QT_QPA_PLATFORM=offscreen ./build/emuji --fetch-firmware $sys; then
+              echo "$sys: downloaded and verified"
+            else
+              grep -h "scartato\|firmware" "$dir/emuji/emuji.log" 2>/dev/null | tail -3
+              echo "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
+            fi
+            rm -rf "$dir"
+          done
 
       # PS3 and PS Vita system software, from Sony's update servers, as the
       # first game of each would fetch it.

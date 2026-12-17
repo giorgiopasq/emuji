@@ -1383,100 +1383,105 @@
 <context>
     <name>emuji::CoreDownloader</name>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="395"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="518"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="397"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="520"/>
         <source>No downloadable emulator for %1</source>
         <translation>Kein herunterladbarer Emulator für %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="203"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="299"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="377"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="490"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="204"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="295"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="379"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="492"/>
         <source>Download cancelled</source>
         <translation>Download abgebrochen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="213"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="209"/>
         <source>Could not reach PlayStation&apos;s servers: %1</source>
         <translation>Die PlayStation-Server sind nicht erreichbar: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="227"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="223"/>
         <source>PlayStation&apos;s servers no longer list %1: add it with Add BIOS</source>
         <translation>Die PlayStation-Server führen %1 nicht mehr: füge es mit „BIOS hinzufügen“ hinzu</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="266"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="344"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="262"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="346"/>
         <source>Could not save the system software in %1</source>
         <translation>Die Systemsoftware kann nicht in %1 gespeichert werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="316"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="306"/>
         <source>Could not download %1 from PlayStation&apos;s servers: %2</source>
         <translation>%1 kann nicht von den PlayStation-Servern geladen werden: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="338"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="336"/>
+        <source>PlayStation&apos;s servers now offer a version of %1 that this version of Emuji does not recognise yet, so it was not installed. Update Emuji, or add the file yourself with Add BIOS.</source>
+        <translation>Die PlayStation-Server bieten jetzt eine Version von %1 an, die diese Emuji-Version noch nicht kennt; sie wurde daher nicht installiert. Aktualisiere Emuji oder füge die Datei selbst mit „BIOS hinzufügen“ hinzu.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="340"/>
         <source>The system software downloaded is damaged: %1</source>
         <translation>Die heruntergeladene Systemsoftware ist beschädigt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="381"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="383"/>
         <source>Could not reach the list of emulators: %1</source>
         <translation>Die Emulatorliste ist nicht erreichbar: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="418"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="427"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="420"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="429"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht heruntergeladen werden: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="418"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="420"/>
         <source>not published</source>
         <translation>nicht veröffentlicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="428"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="449"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="430"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="451"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Die von %1 benötigten Dateien sind beschädigt: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="486"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="488"/>
         <source>larger than expected</source>
         <translation>größer als erwartet</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="499"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="501"/>
         <source>checksum mismatch</source>
         <translation>Prüfsumme stimmt nicht</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="454"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="456"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>Die von %1 benötigten Dateien konnten nicht in %2 gespeichert werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="525"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="527"/>
         <source>Could not download the emulator: %1</source>
         <translation>Der Emulator konnte nicht heruntergeladen werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="526"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="538"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="528"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="540"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>Der heruntergeladene Emulator ist beschädigt: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="537"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="539"/>
         <source>not a library for this system</source>
         <translation>keine Bibliothek für dieses System</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="544"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="546"/>
         <source>Could not save the emulator in %1</source>
         <translation>Der Emulator konnte nicht in %1 gespeichert werden</translation>
     </message>

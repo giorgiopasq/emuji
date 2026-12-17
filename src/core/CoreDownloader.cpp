@@ -182,7 +182,8 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
     m_firmwareRetried = false;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
-    fetchFirmwareList(true);
+    // HTTP: Sony has no working HTTPS for updates (see fetchFirmwareFile).
+    fetchFirmwareList(false);
 }
 
 void CoreDownloader::fetchFirmwareList(bool https)
@@ -196,7 +197,7 @@ void CoreDownloader::fetchFirmwareList(bool https)
     QNetworkRequest request(listUrl);
     request.setTransferTimeout(60000);
     m_reply = m_net->get(request);
-    connect(m_reply, &QNetworkReply::finished, this, [this, sys, https] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, sys] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
         if (reply->error() == QNetworkReply::OperationCanceledError) {
@@ -205,11 +206,6 @@ void CoreDownloader::fetchFirmwareList(bool https)
         }
         const QString list = QString::fromUtf8(reply->read(1 << 20));
         if (reply->error() != QNetworkReply::NoError) {
-            if (https) {
-                qCWarning(lcCoreDl) << "Elenco Sony non raggiungibile in HTTPS:" << reply->errorString() << "- riprovo in HTTP";
-                fetchFirmwareList(false);
-                return;
-            }
             done(false, tr("Could not reach PlayStation's servers: %1").arg(reply->errorString()));
             return;
         }
@@ -241,7 +237,7 @@ void CoreDownloader::fetchFirmwareList(bool https)
             done(true, {});
             return;
         }
-        fetchFirmwareFile(0, true);
+        fetchFirmwareFile(0, false);
     });
 }
 
@@ -282,7 +278,7 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
         m_progress = all > 0 ? qMin(1.0, double(m_firmwareDone) / double(all)) : -1;
         Q_EMIT progressChanged();
     });
-    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, entry, index, https, before] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, entry, index, before] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
         const bool tooBig = file->size() > kMaxFirmwareFile;
@@ -297,12 +293,6 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
             QFile::remove(part);
             if (reply->error() == QNetworkReply::OperationCanceledError) {
                 done(false, tr("Download cancelled"));
-                return;
-            }
-            if (https) {
-                qCWarning(lcCoreDl) << name << "non scaricato in HTTPS:" << reply->errorString() << "- riprovo in HTTP";
-                m_firmwareDone = before;
-                fetchFirmwareFile(index, false);
                 return;
             }
             // Sony's servers drop a connection now and then: once more.
@@ -321,21 +311,33 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
         QFile check(part);
         const bool header = check.open(QIODevice::ReadOnly) && check.read(5).startsWith("SCEUF");
         check.close();
-        // The Vita's last system software (3.74) has a known hash: checked,
-        // since Sony serves it over plain HTTP only.
-        bool hashOk = true;
-        if (const SystemDef *sys = SystemCatalog::instance().byId(m_systemId); sys && sys->firmwareSha256.contains(name)
-            && !tooBig && header) {
+        // Sony serves its updates over plain HTTP only (no valid certificate
+        // on any of its update servers, checked in the CI): what makes a file
+        // Sony's is its SHA-256, pinned in systems.json from a copy checked
+        // against hashes published independently (PS3 4.93: PS3 Developer
+        // Wiki's MD5 and SHA-1, Scoop's SHA-256). Every file needs one: a
+        // file with no pinned hash, or another one, is never installed.
+        const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+        const QString pinned = sys ? sys->firmwareSha256.value(name) : QString();
+        bool hashOk = false;
+        if (!pinned.isEmpty() && !tooBig && header) {
             QFile f(part);
             QCryptographicHash h(QCryptographicHash::Sha256);
-            hashOk = f.open(QIODevice::ReadOnly) && h.addData(&f)
-                     && QString::fromLatin1(h.result().toHex()) == sys->firmwareSha256.value(name);
+            hashOk = f.open(QIODevice::ReadOnly) && h.addData(&f) && QString::fromLatin1(h.result().toHex()) == pinned;
         }
-        if (tooBig || !header || !hashOk || (entry.size > 0 && got != entry.size)) {
+        const bool sizeOk = entry.size <= 0 || got == entry.size;
+        if (tooBig || !header || !sizeOk || !hashOk) {
             qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header
-                                << "hash" << hashOk;
+                                << "impronta" << (pinned.isEmpty() ? "non fissata" : hashOk ? "giusta" : "diversa");
             QFile::remove(part);
-            done(false, tr("The system software downloaded is damaged: %1").arg(name));
+            // A whole, well-formed package Emuji has no hash for: most likely
+            // a newer version from Sony, not a broken download.
+            if (!tooBig && header && sizeOk && !pinned.isEmpty() && !hashOk)
+                done(false, tr("PlayStation's servers now offer a version of %1 that this version of Emuji does not "
+                               "recognise yet, so it was not installed. Update Emuji, or add the file yourself with "
+                               "Add BIOS.").arg(name));
+            else
+                done(false, tr("The system software downloaded is damaged: %1").arg(name));
             return;
         }
         QFile::remove(target);
