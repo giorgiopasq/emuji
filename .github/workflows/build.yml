@@ -51,16 +51,18 @@ jobs:
       - name: Sony update servers over HTTPS
         continue-on-error: true
         run: |
-          for u in https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt \
-                   https://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml; do
-            echo "== $u"
-            curl -sS -m 30 -o /tmp/list "$u" -w "HTTP %{http_code}, %{size_download} bytes\n" || echo "HTTPS failed"
-            head -c 600 /tmp/list 2>/dev/null; echo
-          done
-          curl -sS -m 30 -o /tmp/ps3 https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt || true
-          pup=$(grep -o 'CDN=http[^;]*PS3UPDAT.PUP' /tmp/ps3 | head -1 | sed 's/^CDN=//; s/^http:/https:/')
-          echo "== PUP over HTTPS: $pup"
-          [ -n "$pup" ] && curl -sS -m 60 -I "$pup" | head -5 || echo "no PUP URL"
+          set +e
+          check() { echo "== $1"; curl -sS -m 60 -o /dev/null -r 0-1023 "$1" -w "HTTP %{http_code}\n"; }
+          check https://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt
+          check https://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml
+          curl -sS -m 30 -o /tmp/ps3 http://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt
+          curl -sS -m 30 -o /tmp/vita http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml
+          ps3=$(grep -o 'CDN=http[^;]*PS3UPDAT.PUP' /tmp/ps3 | head -1 | sed 's/^CDN=//')
+          vita=$(grep -o '<image[^>]*>[^<]*PSP2UPDAT[^<]*<' /tmp/vita | head -1 | sed 's/.*>\(http[^<]*\)<.*/\1/')
+          echo "PS3 PUP: $ps3"; echo "Vita PUP: $vita"
+          check "${ps3/http:/https:}"
+          check "${vita/http:/https:}"
+          true
 
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
