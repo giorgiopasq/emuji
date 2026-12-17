@@ -62,6 +62,12 @@ jobs:
           echo "PS3 PUP: $ps3"; echo "Vita PUP: $vita"
           check "${ps3/http:/https:}"
           check "${vita/http:/https:}"
+          # The PS3 file Emuji pins: its size and hashes, to compare with the
+          # ones published independently (PS3 Developer Wiki, Scoop).
+          curl -sS -m 600 -o /tmp/PS3UPDAT.PUP "$ps3" && {
+            stat -c "size %s" /tmp/PS3UPDAT.PUP
+            md5sum /tmp/PS3UPDAT.PUP; sha1sum /tmp/PS3UPDAT.PUP; sha256sum /tmp/PS3UPDAT.PUP
+          }
           true
 
       - name: Configure
