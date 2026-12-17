@@ -29,8 +29,13 @@ void *openLibrary(const QString &path, QString *error)
 {
     // The DLLs a core needs: from its own folder, Emuji's (the Visual C++
     // runtime ships there) and Windows'.
+    // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR takes full paths only: with a bare
+    // name ("vulkan-1.dll") the call fails outright, and Vulkan was never
+    // offered to a core on Windows. Bare names: Windows' own folders.
+    const bool fullPath = QDir::isAbsolutePath(path);
     HMODULE h = LoadLibraryExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()), nullptr,
-                               LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+                               fullPath ? LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
+                                        : LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (!h && error) {
         wchar_t *msg = nullptr;
         FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,

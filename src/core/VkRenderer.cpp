@@ -119,8 +119,10 @@ bool VkRenderer::available()
         return cached == 1;
     cached = 0;
     void *lib = openLoader();
-    if (!lib)
+    if (!lib) {
+        qCWarning(lcVk) << "Vulkan non disponibile: il driver Vulkan (loader) non si carica";
         return false;
+    }
     auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(platform::librarySymbol(lib, "vkGetInstanceProcAddr"));
     auto create = gipa ? reinterpret_cast<PFN_vkCreateInstance>(gipa(VK_NULL_HANDLE, "vkCreateInstance")) : nullptr;
     if (create) {
@@ -137,6 +139,8 @@ bool VkRenderer::available()
         }
     }
     platform::closeLibrary(lib);
+    if (cached != 1)
+        qCWarning(lcVk) << "Vulkan non disponibile: nessuna scheda video Vulkan";
     return cached == 1;
 }
 
