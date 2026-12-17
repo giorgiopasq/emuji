@@ -54,7 +54,7 @@ jobs:
 
       - name: Checks
         run: |
-          cmake --build build --target importer_check fakevk remove_test cover_trim_test bug_report_test crash_log_test
+          cmake --build build --target importer_check fakevk remove_test cover_trim_test bug_report_test crash_log_test zip_limits_test
           ctest --test-dir build --output-on-failure
 
       # The system software Emuji downloads from Sony (plain HTTP: Sony has no
@@ -244,7 +244,7 @@ jobs:
 
       - name: Checks
         run: |
-          cmake --build build --target importer_check crash_log_test
+          cmake --build build --target importer_check crash_log_test zip_limits_test
           ctest --test-dir build --output-on-failure
 
       - name: Package
@@ -321,6 +321,17 @@ jobs:
           Get-Content $log | Select-String -Pattern "SBI|sbi"
           # Redump is not ours and is down at times: reported, not blocking.
           if ($p.ExitCode -ne 0) { "::warning::the .sbi of a LibCrypt disc was not found (Redump unreachable?)" }
+          # System software from Sony, against the pinned hashes: a second
+          # machine (Windows, not the Linux build job) downloading it on its own.
+          foreach ($sys in "ps3","psvita") {
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList "--fetch-firmware",$sys -PassThru
+            if (-not $p.WaitForExit(900000)) { $p.Kill(); "::warning::$sys system software: timed out"; continue }
+            if ($p.ExitCode -eq 0) { "$sys system software: downloaded and verified" }
+            else {
+              Get-Content $log | Select-String -Pattern "scartato|firmware|PUP"
+              "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
+            }
+          }
 
       # The installer: built from the same folder as the zip, then installed,
       # started and uninstalled as a user would (silently, for the current

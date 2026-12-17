@@ -146,12 +146,12 @@ QString CoreDownloader::biosNeededFor(const QString &gamePath) const
 
 namespace {
 
-// Sony's servers, over HTTPS when they answer it; plain HTTP only as a
-// fallback (the packages are signed by Sony and checked by the emulators,
-// and a file listed with a size must have exactly that size).
-QUrl withScheme(QUrl url, bool https)
+// Sony's update servers have no working HTTPS (checked in the CI): plain
+// HTTP, with every file checked against its pinned SHA-256 (and, when the
+// list gives one, its exact size).
+QUrl overHttp(QUrl url)
 {
-    url.setScheme(https ? QStringLiteral("https") : QStringLiteral("http"));
+    url.setScheme(QStringLiteral("http"));
     return url;
 }
 
@@ -182,17 +182,16 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
     m_firmwareRetried = false;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
-    // HTTP: Sony has no working HTTPS for updates (see fetchFirmwareFile).
-    fetchFirmwareList(false);
+    fetchFirmwareList();
 }
 
-void CoreDownloader::fetchFirmwareList(bool https)
+void CoreDownloader::fetchFirmwareList()
 {
     const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
     if (!sys)
         return done(false, {});
     // Sony's update list names the current files and their sizes.
-    const QUrl listUrl = withScheme(QUrl(sys->firmwareList), https);
+    const QUrl listUrl = overHttp(QUrl(sys->firmwareList));
     qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << listUrl.toString();
     QNetworkRequest request(listUrl);
     request.setTransferTimeout(60000);
@@ -237,11 +236,11 @@ void CoreDownloader::fetchFirmwareList(bool https)
             done(true, {});
             return;
         }
-        fetchFirmwareFile(0, false);
+        fetchFirmwareFile(0);
     });
 }
 
-void CoreDownloader::fetchFirmwareFile(int index, bool https)
+void CoreDownloader::fetchFirmwareFile(int index)
 {
     const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
     if (!sys)
@@ -253,7 +252,7 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
     }
     const FirmwareFile entry = m_firmwareQueue.at(index);
     const QString name = entry.name;
-    const QUrl url = withScheme(entry.url, https);
+    const QUrl url = overHttp(entry.url);
     QDir().mkpath(Paths::biosDir(*sys));
     const QString target = QDir(Paths::biosDir(*sys)).filePath(name);
     auto *file = new QFile(target + QStringLiteral(".part"), this);
@@ -300,7 +299,7 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
                 qCWarning(lcCoreDl) << name << "interrotto:" << reply->errorString() << "- riprovo";
                 m_firmwareRetried = true;
                 m_firmwareDone = before;
-                fetchFirmwareFile(index, false);
+                fetchFirmwareFile(index);
                 return;
             }
             done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
@@ -347,7 +346,7 @@ void CoreDownloader::fetchFirmwareFile(int index, bool https)
             return;
         }
         m_firmwareRetried = false;
-        fetchFirmwareFile(index + 1, true);
+        fetchFirmwareFile(index + 1);
     });
 }
 
@@ -467,7 +466,13 @@ void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, qint64 siz
     // The download stays in memory until its checksum is checked: never more
     // than the size the list gives (with room for a list a little out of
     // date), or 2 GB when it gives none.
-    const qint64 limit = size > 0 ? size + size / 10 + (1 << 20) : qint64(2) << 30;
+    // A hard ceiling whatever the list says, checked before any arithmetic.
+    constexpr qint64 kMaxDownload = qint64(2) << 30;
+    if (size > kMaxDownload) {
+        done(false, damaged.arg(tr("larger than expected")));
+        return;
+    }
+    const qint64 limit = size > 0 ? qMin(kMaxDownload, size + size / 10 + (1 << 20)) : kMaxDownload;
     // Download, progress, cancel, and the checksum: the same for an emulator
     // and for its support files. `failed` and `damaged` take the reason.
     m_reply = m_net->get(QNetworkRequest(url));
@@ -596,8 +601,33 @@ bool CoreDownloader::unzipEach(const QByteArray &zip,
     }
     if (eocd < 0)
         return fail(QStringLiteral("not a zip file"));
+    // At most 65535 entries (the field is 16 bits; zip64 is refused). Each
+    // entry at most 1 GB, all of them together at most 4 GB once unpacked,
+    // whatever the compression: checked on the headers before unpacking.
+    constexpr quint64 kMaxEntry = quint64(1) << 30;
+    constexpr quint64 kMaxTotal = quint64(4) << 30;
     const quint16 entries = readLE<quint16>(zip, eocd + 10);
-    qsizetype cd = readLE<quint32>(zip, eocd + 16);
+    const qsizetype cdStart = readLE<quint32>(zip, eocd + 16);
+    {
+        // First pass, on the central directory only: the limits hold before
+        // anything is unpacked or allocated.
+        quint64 total = 0;
+        qsizetype at = cdStart;
+        for (quint16 n = 0; n < entries; ++n) {
+            if (at < 0 || at + 46 > zip.size() || readLE<quint32>(zip, at) != 0x02014b50)
+                return fail(QStringLiteral("bad central directory"));
+            const quint16 method = readLE<quint16>(zip, at + 10);
+            const quint32 compSize = readLE<quint32>(zip, at + 20);
+            const quint32 size = readLE<quint32>(zip, at + 24);
+            if (size > kMaxEntry || compSize > kMaxEntry || (method == 0 && compSize != size))
+                return fail(QStringLiteral("entry too large"));
+            total += size;
+            if (total > kMaxTotal)
+                return fail(QStringLiteral("archive too large once unpacked"));
+            at += 46 + readLE<quint16>(zip, at + 28) + readLE<quint16>(zip, at + 30) + readLE<quint16>(zip, at + 32);
+        }
+    }
+    qsizetype cd = cdStart;
 
     for (quint16 n = 0; n < entries; ++n) {
         if (cd + 46 > zip.size() || readLE<quint32>(zip, cd) != 0x02014b50)
@@ -629,10 +659,6 @@ bool CoreDownloader::unzipEach(const QByteArray &zip,
         if (method == 0) {
             out = zip.mid(dataOffset, compSize);
         } else if (method == 8) {
-            // The archive is checked by SHA-256 first; still, no 4 GB allocation
-            // on the word of a header.
-            if (size > 1024u * 1024 * 1024)
-                return fail(QStringLiteral("entry too large: %1").arg(name));
             out.resize(size);
             z_stream zs{};
             if (inflateInit2(&zs, -MAX_WBITS) != Z_OK)

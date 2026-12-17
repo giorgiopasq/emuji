@@ -9,8 +9,6 @@
 // over the distribution's ones.
 #pragma once
 
-#include <functional>
-#include <memory>
 
 #include <QByteArray>
 #include <QJsonObject>
@@ -91,8 +89,8 @@ private:
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);
-    void fetchFirmwareList(bool https);
-    void fetchFirmwareFile(int index, bool https);
+    void fetchFirmwareList();
+    void fetchFirmwareFile(int index);
 
     QNetworkAccessManager *m_net;
     QPointer<QNetworkReply> m_reply;

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.35.7 LANGUAGES C CXX)
+project(emuji VERSION 0.35.8 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -279,9 +279,17 @@ if (WIN32)
     set_target_properties(emuji PROPERTIES OUTPUT_NAME Emuji)
 endif()
 
+# The zip reader of downloaded emulators: its limits (Windows and Linux).
+add_executable(zip_limits_test EXCLUDE_FROM_ALL tests/zip_limits_test.cpp src/core/CoreDownloader.cpp
+    src/core/SystemCatalog.cpp src/core/Platform.cpp src/core/DiscImage.cpp)
+target_include_directories(zip_limits_test PRIVATE src)
+target_link_libraries(zip_limits_test PRIVATE Qt6::Core Qt6::Network Qt6::Qml PkgConfig::ARCHIVE ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+qt_add_resources(zip_limits_test "zip_limits_test_data" PREFIX /emuji FILES data/systems.json)
+
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
 add_test(NAME crash_log COMMAND crash_log_test)
+add_test(NAME zip_limits COMMAND zip_limits_test)
 if (NOT WIN32)
     add_test(NAME remove COMMAND remove_test)
     add_test(NAME cover_trim COMMAND cover_trim_test)

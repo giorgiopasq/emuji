@@ -388,6 +388,16 @@ int main(int argc, char **argv)
         }
     }
 
+    // Emuji's language reaches the emulators of these systems through their
+    // own option: each must have a value for every language Emuji offers.
+    for (const char *id : {"nds", "3ds", "gc", "wii", "psp", "ps3", "psvita"}) {
+        const emuji::SystemDef *sys = emuji::SystemCatalog::instance().byId(QString::fromLatin1(id));
+        bool complete = sys && !sys->languageKey.isEmpty();
+        for (const char *lang : {"en", "it", "fr", "de", "es"})
+            complete = complete && !sys->languageValues.value(QString::fromLatin1(lang)).isEmpty();
+        check(complete, QStringLiteral("language option for %1 covers every language").arg(QLatin1String(id)));
+    }
+
     out << (failures ? QStringLiteral("%1 check(s) failed\n").arg(failures) : QStringLiteral("all checks passed\n"));
     return failures ? 1 : 0;
 }
