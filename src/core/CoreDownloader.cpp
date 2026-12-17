@@ -20,6 +20,7 @@
 
 #include <zlib.h>
 
+#include "ResumableDownload.h"
 #include "SystemCatalog.h"
 
 Q_LOGGING_CATEGORY(lcCoreDl, "emuji.coredownload", QtInfoMsg)
@@ -255,54 +256,33 @@ void CoreDownloader::fetchFirmwareFile(int index)
     const QUrl url = overHttp(entry.url);
     QDir().mkpath(Paths::biosDir(*sys));
     const QString target = QDir(Paths::biosDir(*sys)).filePath(name);
-    auto *file = new QFile(target + QStringLiteral(".part"), this);
-    if (!file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        delete file;
-        done(false, tr("Could not save the system software in %1").arg(Paths::biosDir(*sys)));
-        return;
-    }
+    const QString part = target + QStringLiteral(".part");
     qCInfo(lcCoreDl) << "Scarico" << name << "da" << url.toString();
-    QNetworkRequest request(url);
-    request.setTransferTimeout(120000);
-    m_reply = m_net->get(request);
+    // Sony's servers drop connections now and then: the download resumes
+    // where it broke off, a few times (ResumableDownload).
+    auto *dl = new ResumableDownload(m_net, url, part, kMaxFirmwareFile, this);
+    m_firmwareDownload = dl;
     const qint64 before = m_firmwareDone;
-    connect(m_reply, &QNetworkReply::readyRead, file, [this, file] {
-        file->write(m_reply->readAll());
-        if (file->size() > kMaxFirmwareFile)
-            m_reply->abort();
-    });
-    connect(m_reply, &QNetworkReply::downloadProgress, this, [this, before](qint64 got, qint64 total) {
+    connect(dl, &ResumableDownload::progress, this, [this, before](qint64 got, qint64 total) {
         m_firmwareDone = before + got;
         const qint64 all = m_firmwareTotal > 0 ? m_firmwareTotal : total;
         m_progress = all > 0 ? qMin(1.0, double(m_firmwareDone) / double(all)) : -1;
         Q_EMIT progressChanged();
     });
-    connect(m_reply, &QNetworkReply::finished, this, [this, file, target, entry, index, before] {
-        QNetworkReply *reply = m_reply;
-        reply->deleteLater();
-        const bool tooBig = file->size() > kMaxFirmwareFile;
-        if (!tooBig)
-            file->write(reply->readAll());
-        file->close();
-        const QString part = file->fileName();
-        const qint64 got = QFileInfo(part).size();
-        file->deleteLater();
+    connect(dl, &ResumableDownload::finished, this, [this, dl, part, target, entry, index, before](bool ok, bool cancelled,
+                                                                                                const QString &error) {
+        dl->deleteLater();
         const QString name = entry.name;
-        if (reply->error() != QNetworkReply::NoError && !tooBig) {
+        const bool tooBig = !ok && error == u"larger than expected";
+        const qint64 got = QFileInfo(part).size();
+        if (cancelled) {
             QFile::remove(part);
-            if (reply->error() == QNetworkReply::OperationCanceledError) {
-                done(false, tr("Download cancelled"));
-                return;
-            }
-            // Sony's servers drop a connection now and then: once more.
-            if (!m_firmwareRetried) {
-                qCWarning(lcCoreDl) << name << "interrotto:" << reply->errorString() << "- riprovo";
-                m_firmwareRetried = true;
-                m_firmwareDone = before;
-                fetchFirmwareFile(index);
-                return;
-            }
-            done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, reply->errorString()));
+            done(false, tr("Download cancelled"));
+            return;
+        }
+        if (!ok && !tooBig) {
+            QFile::remove(part);
+            done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, error));
             return;
         }
         // A PlayStation update package starts with "SCEUF", and has the
@@ -329,6 +309,15 @@ void CoreDownloader::fetchFirmwareFile(int index)
             qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header
                                 << "impronta" << (pinned.isEmpty() ? "non fissata" : hashOk ? "giusta" : "diversa");
             QFile::remove(part);
+            // Pieced together from resumed connections and wrong: once more,
+            // in one piece, before calling it anything else.
+            if (dl->resumed() && !m_firmwareRetried) {
+                qCWarning(lcCoreDl) << name << "ripreso a pezzi e non valido: lo riscarico da capo";
+                m_firmwareRetried = true;
+                m_firmwareDone = before;
+                fetchFirmwareFile(index);
+                return;
+            }
             // A whole, well-formed package Emuji has no hash for: most likely
             // a newer version from Sony, not a broken download.
             if (!tooBig && header && sizeOk && !pinned.isEmpty() && !hashOk)
@@ -514,6 +503,8 @@ void CoreDownloader::cancel()
 {
     if (m_reply)
         m_reply->abort();
+    if (m_firmwareDownload)
+        m_firmwareDownload->abort();
 }
 
 void CoreDownloader::fetchCore()
