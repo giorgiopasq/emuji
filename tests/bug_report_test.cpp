@@ -34,6 +34,18 @@ int main(int argc, char **argv)
     check(BugReport::anonymise(QStringLiteral("path=C:\\Users\\Giorgio Pasqualini\\AppData"))
               == u"path=C:\\Users\\<user>\\AppData", "Windows backslashes too");
     check(BugReport::anonymise(QStringLiteral("/home/someone/Games")) == u"/home/<user>/Games", "other homes too");
+    check(BugReport::anonymise(QStringLiteral("/run/media/someone/Disk/Emuji")) == u"/run/media/<user>/Disk/Emuji",
+          "external disks (udisks) too");
+    check(BugReport::anonymise(QStringLiteral("/media/someone/Disk")) == u"/media/<user>/Disk", "/media too");
+    const QString me = QDir::home().dirName();
+    if (me.size() >= 3) {
+        check(BugReport::anonymise(QStringLiteral("/mnt/") + me + QStringLiteral("/Games\nD:\\") + me)
+                  == u"/mnt/<user>/Games\nD:\\<user>",
+              "user name as a folder anywhere");
+        check(BugReport::anonymise(QStringLiteral("/mnt/x") + me + QStringLiteral("y/Games"))
+                  == QStringLiteral("/mnt/x") + me + QStringLiteral("y/Games"),
+              "part of another folder name left alone");
+    }
 
     // A log as Emuji writes it.
     const QString logs = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/emuji");

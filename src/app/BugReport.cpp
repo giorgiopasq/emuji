@@ -103,9 +103,22 @@ QString BugReport::anonymise(const QString &text)
     for (const QString &h : {home, QDir::toNativeSeparators(home)})
         if (h.size() > 3)
             out.replace(h, QStringLiteral("~"), Qt::CaseInsensitive);
-    static const QRegularExpression users(QStringLiteral(R"(((?:[A-Za-z]:)?[/\\](?:Users|home)[/\\])[^/\\\n"']+)"),
-                                          QRegularExpression::CaseInsensitiveOption);
+    // Disks mounted for the user (/media/<user>, /run/media/<user>) too.
+    static const QRegularExpression users(
+        QStringLiteral(R"(((?:[A-Za-z]:)?[/\\](?:Users|home|media)[/\\])[^/\\\n"']+)"),
+        QRegularExpression::CaseInsensitiveOption);
     out.replace(users, QStringLiteral("\\1<user>"));
+    // And the user name wherever else it is a whole folder of a path.
+    QStringList names{QDir::home().dirName(), qEnvironmentVariable("USER"), qEnvironmentVariable("USERNAME")};
+    names.removeDuplicates();
+    for (const QString &name : names) {
+        if (name.size() < 3 || name == u"<user>")
+            continue;
+        const QRegularExpression folder(
+            QStringLiteral(R"((?<=[/\\])%1(?=[/\\]|$|[\s"':,;)]))").arg(QRegularExpression::escape(name)),
+            QRegularExpression::CaseInsensitiveOption | QRegularExpression::MultilineOption);
+        out.replace(folder, QStringLiteral("<user>"));
+    }
     return out;
 }
 

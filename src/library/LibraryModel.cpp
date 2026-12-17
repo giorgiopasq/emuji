@@ -155,11 +155,9 @@ void LibraryModel::markPlayed(const QString &gamePath, const QString &gameId)
     QJsonObject recent = readRecent();
     recent.insert(sys->id + u'/' + id, now);
     writeRecent(recent);
-    for (int i = 0; i < m_entries.size(); ++i) {
-        if (m_entries[i].path == gamePath) {
-            m_entries[i].lastPlayed = now;
-            Q_EMIT dataChanged(index(i), index(i), {LastPlayedRole});
-        }
+    if (const int i = rowOf(gamePath); i >= 0) {
+        m_entries[i].lastPlayed = now;
+        Q_EMIT dataChanged(index(i), index(i), {LastPlayedRole});
     }
 }
 
@@ -203,10 +201,8 @@ void LibraryModel::requestCovers()
 
 QString LibraryModel::titleFor(const QString &gamePath) const
 {
-    for (const Entry &e : m_entries)
-        if (e.path == gamePath)
-            return displayTitle(e);
-    return {};
+    const int i = rowOf(gamePath);
+    return i >= 0 ? displayTitle(m_entries[i]) : QString();
 }
 
 QString LibraryModel::cleanTitle(const QString &fileTitle)
@@ -1060,17 +1056,14 @@ void LibraryModel::identifyGames(int generation)
 void LibraryModel::applyRenames(int count)
 {
     // Saves moved to the new names: refresh what the cards show.
-    for (int i = 0; i < m_entries.size(); ++i) {
-        Entry &e = m_entries[i];
+    const QJsonObject recent = readRecent();
+    const QJsonObject titles = readTitles();
+    for (Entry &e : m_entries) {
         e.resumeImage = resumeImageFor(e.systemId, e.gameId);
         const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
         e.customCover = QFileInfo::exists(custom);
         e.cover = coverUrl(e, custom);
         e.officialTitle = CoverFetcher::cachedTitle(e.systemId, e.gameId);
-    }
-    const QJsonObject recent = readRecent();
-    const QJsonObject titles = readTitles();
-    for (Entry &e : m_entries) {
         e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
         e.userTitle = titles.value(e.systemId + u'/' + e.gameId).toString();
     }

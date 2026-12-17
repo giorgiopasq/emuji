@@ -423,28 +423,9 @@ void CoreDownloader::fetchAssets()
     m_progress = -1;
     Q_EMIT progressChanged();
 
-    m_reply = m_net->get(QNetworkRequest(url));
-    connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        m_progress = total > 0 ? double(got) / double(total) : -1;
-        Q_EMIT progressChanged();
-    });
-    connect(m_reply, &QNetworkReply::finished, this, [this] {
-        QNetworkReply *reply = m_reply;
-        reply->deleteLater();
+    fetchZip(url, assets.value(u"sha256").toString(), tr("Could not download the files %1 needs: %2").arg(m_systemName),
+             tr("The files %1 needs are damaged: %2").arg(m_systemName), [this](const QByteArray &zip) {
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            done(false, tr("Download cancelled"));
-            return;
-        }
-        if (reply->error() != QNetworkReply::NoError) {
-            done(false, tr("Could not download the files %1 needs: %2").arg(m_systemName, reply->errorString()));
-            return;
-        }
-        const QByteArray zip = reply->readAll();
-        if (!sha256Matches(zip, m_entry.value(u"assets").toObject().value(u"sha256").toString())) {
-            done(false, tr("The files %1 needs are damaged: %2").arg(m_systemName, tr("checksum mismatch")));
-            return;
-        }
         // Unpack next to the old copy, then swap: a half-written folder never
         // counts as installed.
         const QString dir = Paths::assetDir(*sys);
@@ -477,6 +458,36 @@ void CoreDownloader::fetchAssets()
     });
 }
 
+void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, const QString &failed, const QString &damaged,
+                              std::function<void(const QByteArray &)> use)
+{
+    // Download, progress, cancel, and the checksum: the same for an emulator
+    // and for its support files. `failed` and `damaged` take the reason.
+    m_reply = m_net->get(QNetworkRequest(url));
+    connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
+        m_progress = total > 0 ? double(got) / double(total) : -1;
+        Q_EMIT progressChanged();
+    });
+    connect(m_reply, &QNetworkReply::finished, this, [this, sha256, failed, damaged, use = std::move(use)] {
+        QNetworkReply *reply = m_reply;
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::OperationCanceledError) {
+            done(false, tr("Download cancelled"));
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            done(false, failed.arg(reply->errorString()));
+            return;
+        }
+        const QByteArray zip = reply->readAll();
+        if (!sha256Matches(zip, sha256)) {
+            done(false, damaged.arg(tr("checksum mismatch")));
+            return;
+        }
+        use(zip);
+    });
+}
+
 void CoreDownloader::cancel()
 {
     if (m_reply)
@@ -495,27 +506,8 @@ void CoreDownloader::fetchCore()
     qCInfo(lcCoreDl) << "Scarico" << m_entry.value(u"name").toString() << m_entry.value(u"version").toString()
                      << url.toString();
 
-    m_reply = m_net->get(QNetworkRequest(url));
-    connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        m_progress = total > 0 ? double(got) / double(total) : -1;
-        Q_EMIT progressChanged();
-    });
-    connect(m_reply, &QNetworkReply::finished, this, [this, library] {
-        QNetworkReply *reply = m_reply;
-        reply->deleteLater();
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            done(false, tr("Download cancelled"));
-            return;
-        }
-        if (reply->error() != QNetworkReply::NoError) {
-            done(false, tr("Could not download the emulator: %1").arg(reply->errorString()));
-            return;
-        }
-        const QByteArray zip = reply->readAll();
-        if (!sha256Matches(zip, m_entry.value(u"core").toObject().value(u"sha256").toString())) {
-            done(false, tr("The downloaded emulator is damaged: %1").arg(tr("checksum mismatch")));
-            return;
-        }
+    fetchZip(url, core.value(u"sha256").toString(), tr("Could not download the emulator: %1"),
+             tr("The downloaded emulator is damaged: %1"), [this, library](const QByteArray &zip) {
         QString name, error;
         const QByteArray so = unzipFirst(zip, &name, &error);
         // A shared library of this system: ELF on Linux, PE ("MZ") on Windows.

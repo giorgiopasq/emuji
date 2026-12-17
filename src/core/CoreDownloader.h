@@ -9,6 +9,8 @@
 // over the distribution's ones.
 #pragma once
 
+#include <functional>
+
 #include <QByteArray>
 #include <QJsonObject>
 #include <QObject>
@@ -82,6 +84,8 @@ Q_SIGNALS:
 private:
     void fetchIndex();
     void fetchCore();
+    void fetchZip(const QUrl &url, const QString &sha256, const QString &failed, const QString &damaged,
+                  std::function<void(const QByteArray &)> use);
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);
