@@ -10,6 +10,7 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 
 #include <QByteArray>
 #include <QJsonObject>
@@ -22,6 +23,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <functional>
+#include <memory>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -84,8 +86,8 @@ Q_SIGNALS:
 private:
     void fetchIndex();
     void fetchCore();
-    void fetchZip(const QUrl &url, const QString &sha256, const QString &failed, const QString &damaged,
-                  std::function<void(const QByteArray &)> use);
+    void fetchZip(const QUrl &url, const QString &sha256, qint64 size, const QString &failed,
+                  const QString &damaged, std::function<void(const QByteArray &)> use);
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);

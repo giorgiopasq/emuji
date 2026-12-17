@@ -423,7 +423,8 @@ void CoreDownloader::fetchAssets()
     m_progress = -1;
     Q_EMIT progressChanged();
 
-    fetchZip(url, assets.value(u"sha256").toString(), tr("Could not download the files %1 needs: %2").arg(m_systemName),
+    fetchZip(url, assets.value(u"sha256").toString(), qint64(assets.value(u"size").toDouble()),
+             tr("Could not download the files %1 needs: %2").arg(m_systemName),
              tr("The files %1 needs are damaged: %2").arg(m_systemName), [this](const QByteArray &zip) {
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
         // Unpack next to the old copy, then swap: a half-written folder never
@@ -458,19 +459,33 @@ void CoreDownloader::fetchAssets()
     });
 }
 
-void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, const QString &failed, const QString &damaged,
-                              std::function<void(const QByteArray &)> use)
+void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, qint64 size, const QString &failed,
+                              const QString &damaged, std::function<void(const QByteArray &)> use)
 {
+    // The download stays in memory until its checksum is checked: never more
+    // than the size the list gives (with room for a list a little out of
+    // date), or 2 GB when it gives none.
+    const qint64 limit = size > 0 ? size + size / 10 + (1 << 20) : qint64(2) << 30;
     // Download, progress, cancel, and the checksum: the same for an emulator
     // and for its support files. `failed` and `damaged` take the reason.
     m_reply = m_net->get(QNetworkRequest(url));
-    connect(m_reply, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
+    auto tooLarge = std::make_shared<bool>(false);
+    connect(m_reply, &QNetworkReply::downloadProgress, this, [this, limit, tooLarge](qint64 got, qint64 total) {
+        if ((got > limit || total > limit) && !*tooLarge) {
+            *tooLarge = true;
+            m_reply->abort();
+            return;
+        }
         m_progress = total > 0 ? double(got) / double(total) : -1;
         Q_EMIT progressChanged();
     });
-    connect(m_reply, &QNetworkReply::finished, this, [this, sha256, failed, damaged, use = std::move(use)] {
+    connect(m_reply, &QNetworkReply::finished, this, [this, sha256, failed, damaged, tooLarge, use = std::move(use)] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
+        if (*tooLarge) {
+            done(false, damaged.arg(tr("larger than expected")));
+            return;
+        }
         if (reply->error() == QNetworkReply::OperationCanceledError) {
             done(false, tr("Download cancelled"));
             return;
@@ -506,7 +521,8 @@ void CoreDownloader::fetchCore()
     qCInfo(lcCoreDl) << "Scarico" << m_entry.value(u"name").toString() << m_entry.value(u"version").toString()
                      << url.toString();
 
-    fetchZip(url, core.value(u"sha256").toString(), tr("Could not download the emulator: %1"),
+    fetchZip(url, core.value(u"sha256").toString(), qint64(core.value(u"size").toDouble()),
+             tr("Could not download the emulator: %1"),
              tr("The downloaded emulator is damaged: %1"), [this, library](const QByteArray &zip) {
         QString name, error;
         const QByteArray so = unzipFirst(zip, &name, &error);

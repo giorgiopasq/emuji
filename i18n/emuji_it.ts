@@ -1384,7 +1384,7 @@
     <name>emuji::CoreDownloader</name>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="395"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="503"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="518"/>
         <source>No downloadable emulator for %1</source>
         <translation>Nessun emulatore scaricabile per %1</translation>
     </message>
@@ -1392,7 +1392,7 @@
         <location filename="../src/core/CoreDownloader.cpp" line="203"/>
         <location filename="../src/core/CoreDownloader.cpp" line="299"/>
         <location filename="../src/core/CoreDownloader.cpp" line="377"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="475"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="490"/>
         <source>Download cancelled</source>
         <translation>Download annullato</translation>
     </message>
@@ -1429,7 +1429,7 @@
     </message>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="418"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="426"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="427"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>Impossibile scaricare i file necessari a %1: %2</translation>
     </message>
@@ -1439,39 +1439,44 @@
         <translation>non pubblicati</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="427"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="448"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="428"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="449"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>I file necessari a %1 sono danneggiati: %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="484"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="486"/>
+        <source>larger than expected</source>
+        <translation>più grande del previsto</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreDownloader.cpp" line="499"/>
         <source>checksum mismatch</source>
         <translation>l’impronta non corrisponde</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="453"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="454"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>Impossibile salvare i file necessari a %1 in %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="509"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="525"/>
         <source>Could not download the emulator: %1</source>
         <translation>Impossibile scaricare l&apos;emulatore: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="510"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="522"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="526"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="538"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>L&apos;emulatore scaricato è danneggiato: %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="521"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="537"/>
         <source>not a library for this system</source>
         <translation>non è una libreria per questo sistema</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="528"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="544"/>
         <source>Could not save the emulator in %1</source>
         <translation>Impossibile salvare l&apos;emulatore in %1</translation>
     </message>

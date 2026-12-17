@@ -328,6 +328,11 @@ bool LibretroCore::setSaveRam(const QByteArray &data)
     const size_t size = m_api.get_memory_size(RETRO_MEMORY_SAVE_RAM);
     if (!ptr || size == 0)
         return false;
+    // A save of another size (an emulator update that changed it): loaded as
+    // far as it goes, as RetroArch does, rather than lost; said in the log.
+    if (static_cast<size_t>(data.size()) != size)
+        qCWarning(lcCore) << "Salvataggio di" << data.size() << "byte, il core ne usa" << size
+                          << ": caricato per quanto possibile";
     std::memcpy(ptr, data.constData(), std::min(size, static_cast<size_t>(data.size())));
     return true;
 }
@@ -680,9 +685,22 @@ void LibretroCore::video(const void *data, unsigned width, unsigned height, size
     }
     if (width == 0 || height == 0)
         return;
+    // A frame no console makes, or lines shorter than the picture is wide:
+    // dropped (and said once) rather than read past the core's buffer.
+    const size_t bytesPerPixel = m_pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? 4 : 2;
+    if (width > 4096 || height > 4096 || pitch < width * bytesPerPixel) {
+        static bool said = false;
+        if (!said) {
+            said = true;
+            qCWarning(lcCore) << "Fotogramma non valido dal core:" << width << "x" << height << "pitch" << pitch;
+        }
+        return;
+    }
 
     if (m_frame.width() != int(width) || m_frame.height() != int(height))
         m_frame = QImage(int(width), int(height), QImage::Format_RGB32);
+    if (m_frame.isNull())
+        return;
 
     const auto *src = static_cast<const uint8_t *>(data);
     for (unsigned y = 0; y < height; ++y) {
