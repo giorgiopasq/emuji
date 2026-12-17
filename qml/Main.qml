@@ -478,6 +478,8 @@ ApplicationWindow {
             onVisibleChanged: if (visible) Qt.callLater(() => resumeButton.forceActiveFocus(Qt.TabFocusReason))
             function step(forward) {
                 const items = pauseColumn.children.filter(c => c.hasOwnProperty("shortcut") && c.visible)
+                if (!items.length)
+                    return // menu not shown (keys arriving as it closes)
                 let i = items.findIndex(c => c.activeFocus)
                 i = i < 0 ? 0 : (i + (forward ? 1 : items.length - 1)) % items.length
                 items[i].forceActiveFocus(Qt.TabFocusReason)

@@ -39,6 +39,11 @@ struct SystemDef {
     bool consoleStorage = false;
     QStringList firmwareLinks;    // paths inside the system folder, e.g. "vita3k/PSP2UPDAT.PUP"
     QString firmwareInstalled;    // path inside the system folder once the core installed it
+    // Files an emulator writes with absolute paths of the Emuji folder in
+    // them, which break when the folder moves (systems.json):
+    QStringList removeBeforeStart; // removed before each start; the core writes them again
+    QString storageNote;           // a file that must name the core's own folder...
+    QString storageNoteValue;      // ...<system dir>/<this>, rewritten before each start
     // Sony's own update list for the console, and the files Emuji fetches
     // from it into Bios/<biosFolder>: name -> regular expression whose first
     // group is the file's address in the list.
@@ -115,6 +120,10 @@ void configure(const QString &saveRoot, const QString &biosRoot);
 QString appDataDir();                                 // ~/.local/share/emuji
 QString dataRoot();                                   // <Emuji>/Saves
 QString systemDir(const SystemDef &system);           // the core's system directory
+// Before a game starts: what an emulator remembered of where the Emuji folder
+// was (absolute paths) set to where it is now, so that moving or copying the
+// folder breaks nothing (removeBeforeStart, storageNote).
+void prepareStart(const SystemDef &system);
 QString biosDir(const SystemDef &system);             // the user's Bios/<biosFolder>
 QString assetDir(const SystemDef &system);            // app-managed support files (PPSSPP assets)
 QString saveDir(const QString &systemId);

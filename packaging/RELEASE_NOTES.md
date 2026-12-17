@@ -1,22 +1,34 @@
-Emuji **0.35.9**, public beta, for Linux and Windows.
+Emuji **0.35.10**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.9-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.9-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.9-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.10-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.10-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.10-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.9_amd64.deb`,
-  `sudo apt install ./emuji_0.35.9_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.9-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.9-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.9-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.10_amd64.deb`,
+  `sudo apt install ./emuji_0.35.10_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.10-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.10-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.10-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.9-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.10-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.35.10
+
+- **Moving the Emuji folder no longer breaks PS3 and PS Vita games.** RPCS3
+  kept the folder's old location in its settings and, after a move, looked
+  for the PS3 system software there ("firmware missing"). Vita3K too
+  remembers where its data was, and, with an old copy of the folder still
+  around, could have moved data from that copy over newer saves. Before each
+  game Emuji now resets what they remembered to where the folder is now.
+- If the PS3 system software can't be found anyway, Emuji says so in plain
+  words instead of a technical error.
+- Game menu: arrow keys pressed while it closes no longer log errors.
 
 ### Fixed in 0.35.9
 

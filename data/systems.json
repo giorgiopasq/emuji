@@ -348,6 +348,7 @@
       "biosAnyOf": ["PS3UPDAT.PUP"],
       "firmwareLinks": ["PS3UPDAT.PUP"],
       "firmwareInstalled": "rpcs3/dev_flash/sys/external/liblv2.sprx",
+      "removeBeforeStart": ["rpcs3/config/vfs.yml", "rpcs3/vfs.yml"],
       "firmwareDownload": {
         "list": "http://fus01.ps3.update.playstation.net/update/ps3/list/eu/ps3-updatelist.txt",
         "files": [
@@ -382,6 +383,7 @@
       "biosAnyOf": ["PSP2UPDAT.PUP", "PSP2UPDAT_PREINST.PUP"],
       "firmwareLinks": ["vita3k/PSP2UPDAT.PUP", "vita3k/PSP2UPDAT_PREINST.PUP", "vita3k/PSP2UPDAT_FONT.PUP"],
       "firmwareInstalled": "vita3k/vs0/sys/external",
+      "storageNote": {"file": "vita3k/storage_location.txt", "value": "vita3k"},
       "firmwareDownload": {
         "list": "http://fus01.psp2.update.playstation.net/update/psp2/list/eu/psp2-updatelist.xml",
         "files": [

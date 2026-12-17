@@ -10,7 +10,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QCoreApplication>
+#include <QLoggingCategory>
+#include <QSaveFile>
 #include <QStandardPaths>
+
+Q_LOGGING_CATEGORY(lcCatalog, "emuji.catalog")
 
 namespace emuji {
 
@@ -64,6 +68,11 @@ SystemCatalog::SystemCatalog()
         for (const auto &f : o.value(QStringLiteral("firmwareLinks")).toArray())
             s.firmwareLinks << f.toString();
         s.firmwareInstalled = o.value(QStringLiteral("firmwareInstalled")).toString();
+        for (const QJsonValue &v : o.value(QStringLiteral("removeBeforeStart")).toArray())
+            s.removeBeforeStart << v.toString();
+        const QJsonObject note = o.value(QStringLiteral("storageNote")).toObject();
+        s.storageNote = note.value(QStringLiteral("file")).toString();
+        s.storageNoteValue = note.value(QStringLiteral("value")).toString();
         {
             const QJsonObject dl = o.value(QStringLiteral("firmwareDownload")).toObject();
             s.firmwareList = dl.value(QStringLiteral("list")).toString();
@@ -348,6 +357,38 @@ QString biosDir(const SystemDef &system)
     else
         root = dataRoot() + QStringLiteral("/Bios");
     return ensure(system.biosFolder.isEmpty() ? root : root + u'/' + system.biosFolder);
+}
+
+void prepareStart(const SystemDef &system)
+{
+    const QString dir = systemDir(system);
+    // RPCS3's config/vfs.yml holds the folder it was given the first time
+    // ($(EmulatorDir)); kept, a moved Emuji folder has it look for the
+    // firmware, and write saves, where the folder used to be. Without the
+    // file, the core writes it again with the folder it is given now.
+    for (const QString &rel : system.removeBeforeStart) {
+        const QString path = dir + u'/' + rel;
+        if (QFileInfo(path).isFile() && !QFile::remove(path))
+            qCWarning(lcCatalog) << "Non riesco a togliere" << path;
+    }
+    // Vita3K's storage_location.txt names the folder it last used: another
+    // one and it moves "its" data from there at the start, over what is in
+    // the folder now (a copy of the Emuji folder left behind would overwrite
+    // newer saves). It must name the folder it is given now.
+    if (!system.storageNote.isEmpty()) {
+        const QString note = dir + u'/' + system.storageNote;
+        const QByteArray value = (dir + u'/' + system.storageNoteValue).toUtf8() + '\n';
+        QFile current(note);
+        if (!(current.open(QIODevice::ReadOnly) && current.readAll() == value)) {
+            current.close();
+            QDir().mkpath(QFileInfo(note).absolutePath());
+            QSaveFile out(note);
+            if (!(out.open(QIODevice::WriteOnly) && out.write(value) == value.size() && out.commit()))
+                qCWarning(lcCatalog) << "Non riesco a scrivere" << note;
+            else
+                qCInfo(lcCatalog) << "Posizione dei dati dell'emulatore aggiornata:" << note;
+        }
+    }
 }
 
 QString systemDir(const SystemDef &system)

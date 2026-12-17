@@ -106,6 +106,9 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         return false;
     }
 
+    // Paths an emulator remembered from where the Emuji folder used to be.
+    Paths::prepareStart(*system);
+
     m_front = 2; // the producer starts with 0, the middle is 1 (HostProcess::start)
     m_frame = QImage();
 

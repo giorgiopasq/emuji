@@ -175,7 +175,12 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
 
     if (!m_api.load_game(&game)) {
         if (error)
-            *error = m_missingSbi
+            *error = m_lastLoggedError.contains(u"firmware_missing")
+                // RPCS3 found no installed system software where it looked.
+                ? QCoreApplication::translate("LibretroCore", "The PlayStation 3 system software could not be found. "
+                                                              "Start the game again; if this keeps happening, add "
+                                                              "PS3UPDAT.PUP with Add BIOS.")
+                : m_missingSbi
                 ? QCoreApplication::translate("LibretroCore", "This game has LibCrypt copy protection and needs its .sbi file, named like the disc: add it with Add games and Emuji puts it next to the game")
                 : m_lastLoggedError.isEmpty()
                 ? QCoreApplication::translate("LibretroCore", "The core refused the game (unsupported format or missing BIOS?)")
