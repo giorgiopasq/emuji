@@ -40,7 +40,7 @@ namespace {
 constexpr int kMaxActive = 3;
 constexpr qint64 kMaxHashBytes = 1024LL * 1024 * 1024; // cartridges only; discs are matched by name
 // Bump when identification improves: forgotten misses are looked up again.
-constexpr int kMatcherVersion = 9; // 3: PlayStation discs by game code; 4: box region by name, links; 7: USA+Europe dumps get the European box; 8-9: PS3/Vita fall back to the game's own art (9: .vpk, installed .pkg)
+constexpr int kMatcherVersion = 10; // 3: PlayStation discs by game code; 4: box region by name, links; 7: USA+Europe dumps get the European box; 8-9: PS3/Vita fall back to the game's own art (9: .vpk, installed .pkg); 10: DLC/themes last, ".dec" dumps
 constexpr int kDatMaxAgeDays = 30;
 constexpr int kNoCoverRetryDays = 7;
 
@@ -325,9 +325,21 @@ bool fresh(const QString &path, int days)
 
 } // namespace
 
+QString stripDumpSuffix(const QString &name)
+{
+    // What dumping tools add to a file name: "Final Fantasy XIII.dec",
+    // "Game_decrypted", "Game (Decrypted)".
+    static const QRegularExpression suffix(
+        QStringLiteral(R"((?:[\s._-]+[\(\[]?|[\(\[])(dec|decrypted|decr|3k3y)[\)\]]?$)"),
+        QRegularExpression::CaseInsensitiveOption);
+    QString s = name;
+    s.remove(suffix);
+    return s.trimmed().isEmpty() ? name : s.trimmed();
+}
+
 QString normalizeTitle(const QString &name)
 {
-    QString s = name;
+    QString s = stripDumpSuffix(name);
     // Drop (Region), [!], (Rev 1)...
     static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
     s.remove(tags);
@@ -376,6 +388,15 @@ CoverFetcher::CoverFetcher(QObject *parent)
         if (cached < 7)
             for (const char *sys : {"gb", "gbc", "gba", "nes", "snes", "n64", "nds"})
                 QDir(coversDir + u'/' + QLatin1String(sys)).removeRecursively();
+        // 10: PS3 and Vita names looked up again (a DLC's name was taken for
+        // the game's, a ".dec" dump went unrecognised). Covers stay.
+        if (cached < 10)
+            for (const char *sys : {"ps3", "psvita"}) {
+                QDirIterator names(coversDir + u'/' + QLatin1String(sys), {QStringLiteral("*.title"), QStringLiteral("*.notitle")},
+                                   QDir::Files);
+                while (names.hasNext())
+                    QFile::remove(names.next());
+            }
         QDir().mkpath(coversDir);
         if (versionFile.open(QIODevice::WriteOnly))
             versionFile.write(QByteArray::number(kMatcherVersion));
@@ -671,6 +692,13 @@ void CoverFetcher::identify(Job job)
         if (!exactMatch)
             std::stable_sort(candidates.begin(), candidates.end(),
                              [&score](const QString &a, const QString &b) { return score(a) < score(b); });
+        // Add-ons share the game's code in the databases (Vita, PS3): the
+        // game itself first, its DLC, themes, avatars, demos and updates last.
+        static const QRegularExpression addOn(
+            QStringLiteral(R"(\((DLC|Theme|Avatar|Avatars|Demo|Trial|Update|Patch|Kiosk|Beta)\))"),
+            QRegularExpression::CaseInsensitiveOption);
+        std::stable_partition(candidates.begin(), candidates.end(),
+                              [](const QString &n) { return !addOn.match(n).hasMatch(); });
         candidates.removeDuplicates();
         job.candidates = candidates;
 

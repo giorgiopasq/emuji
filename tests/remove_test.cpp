@@ -91,6 +91,10 @@ int main(int argc, char **argv)
             // Names: release tags off the file name; the user's own name kept.
             check(LibraryModel::cleanTitle(QStringLiteral("Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)"))
                       == u"Final Fantasy XIII", "title: release tags dropped");
+            check(LibraryModel::cleanTitle(QStringLiteral("Final Fantasy XIII.dec")) == u"Final Fantasy XIII"
+                      && LibraryModel::cleanTitle(QStringLiteral("Game (Decrypted)")) == u"Game"
+                      && LibraryModel::cleanTitle(QStringLiteral("Codec")) == u"Codec",
+                  "title: what dumping tools add dropped, words left alone");
             const QString kirby = games + QStringLiteral("/Game Boy/Kirby.gb");
             model.renameGame(kirby, QStringLiteral("Kirby's Dream Land"));
             check(model.titleFor(kirby) == u"Kirby's Dream Land" && model.hasUserTitle(kirby), "title: renamed by the user");

@@ -107,6 +107,8 @@ private:
 
 // Exposed for tests.
 QString normalizeTitle(const QString &name);
+// The name without what dumping tools add ("Final Fantasy XIII.dec" -> "Final Fantasy XIII").
+QString stripDumpSuffix(const QString &name);
 QString thumbnailFileName(const QString &datName);
 
 } // namespace emuji

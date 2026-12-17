@@ -213,8 +213,9 @@ QString LibraryModel::cleanTitle(const QString &fileTitle)
 {
     // "Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)" -> "Final Fantasy XIII"
     static const QRegularExpression tags(QStringLiteral(R"(\s*[\(\[][^\)\]]*[\)\]])"));
-    QString t = fileTitle;
+    QString t = stripDumpSuffix(fileTitle);
     t.remove(tags);
+    t = stripDumpSuffix(t.trimmed());
     t = t.simplified();
     // "Legend of Zelda, The - A Link to the Past" -> "The Legend of Zelda - A Link to the Past"
     static const QRegularExpression article(QStringLiteral(R"(^(.*?), (The|A|An)( - .*|$))"));
