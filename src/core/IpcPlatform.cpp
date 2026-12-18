@@ -65,8 +65,10 @@ int Channel::receive(Packet *p, int timeoutMs)
         if (r <= 0)
             return 0; // nothing yet (or EINTR)
         const ssize_t n = ::recv(d->fd, p, sizeof *p, MSG_DONTWAIT);
-        if (n == ssize_t(sizeof *p))
+        if (n == ssize_t(sizeof *p)) {
+            p->text[sizeof p->text - 1] = 0; // the other process's text, always ended here
             return 1;
+        }
         if (n == 0)
             return -1; // the other side closed
         if (n < 0) {
@@ -307,6 +309,7 @@ int Channel::receive(Packet *p, int timeoutMs)
     if (!d->queue.empty()) {
         *p = d->queue.front();
         d->queue.pop_front();
+        p->text[sizeof p->text - 1] = 0; // the other process's text, always ended here
         return 1;
     }
     return d->closed ? -1 : 0;

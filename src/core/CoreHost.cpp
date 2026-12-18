@@ -250,7 +250,16 @@ void Host::handle(const ipc::Packet &p)
     }
     case ipc::Msg::Keys: m_input.setKeyboardBits(uint32_t(p.a)); break;
     case ipc::Msg::Pointer: m_input.setPointer(p.a, p.b, p.c != 0); break;
-    case ipc::Msg::Pause: m_paused = p.a != 0; break;
+    case ipc::Msg::Pause:
+        m_paused = p.a != 0;
+        // The in-game save on disk as soon as the game is paused (as well as
+        // every ~5 s while it changes): the menu is where people stop.
+        if (m_paused) {
+            const QByteArray sram = m_core.saveRam();
+            if (!sram.isEmpty() && sram != m_lastSram && writeFileAtomic(m_sramPath, sram))
+                m_lastSram = sram;
+        }
+        break;
     case ipc::Msg::FastForward: m_fast = p.a != 0; break;
     case ipc::Msg::DisplayRate:
         m_displayHz = p.d;

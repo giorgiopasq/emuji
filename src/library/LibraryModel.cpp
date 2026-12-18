@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LibraryModel.h"
+#include "core/Background.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -837,7 +838,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
 
     QPointer<LibraryModel> self(this);
     auto gen = m_generation;
-    std::thread([self, gen, generation, folder, skip] {
+    background::run([self, gen, generation, folder, skip] {
         QVector<Entry> found;
         QStringList skipClean;
         for (const QString &s : skip)
@@ -994,7 +995,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 self->identifyGames(generation);
             },
             Qt::QueuedConnection);
-    }).detach();
+    });
 }
 
 void LibraryModel::identifyGames(int generation)
@@ -1005,7 +1006,7 @@ void LibraryModel::identifyGames(int generation)
         games.append({e.identityPath.isEmpty() ? e.path : e.identityPath, e.systemId, e.gameId});
     QPointer<LibraryModel> self(this);
     auto gen = m_generation;
-    std::thread([self, gen, generation, games] {
+    background::run([self, gen, generation, games] {
         QList<std::tuple<QString, QString, QString>> identified; // fingerprint, system, name
         for (const auto &[path, sys, name] : games) {
             if (gen->load() != generation)
@@ -1050,7 +1051,7 @@ void LibraryModel::identifyGames(int generation)
             if (!renames.isEmpty())
                 self->applyRenames(renames.size());
         }, Qt::QueuedConnection);
-    }).detach();
+    });
 }
 
 void LibraryModel::applyRenames(int count)

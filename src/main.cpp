@@ -5,6 +5,8 @@
 //   emuji --selftest game [-n N] [-o frame.png]
 //                                headless check: runs N frames, writes the
 //                                last frame, verifies save-state determinism
+#include <cstdlib>
+#include <QSettings>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
@@ -46,6 +48,7 @@
 #include "app/BugReport.h"
 #include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
+#include "core/Background.h"
 #include "core/Platform.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
@@ -531,5 +534,15 @@ int main(int argc, char *argv[])
             window->grabWindow().save(parts.value(1));
         });
     }
-    return app.exec();
+    const int rc = app.exec();
+    // Scans, imports and cover lookups run on threads of their own and post
+    // their results to the app: let them finish before it goes away. One
+    // still busy after a few seconds (a big archive being unpacked): leave
+    // at once, settings saved, rather than destroy what it still uses.
+    if (!background::waitAll(3000)) {
+        qWarning() << "Lavori in background ancora in corso: chiusura immediata";
+        QSettings().sync();
+        std::_Exit(rc);
+    }
+    return rc;
 }

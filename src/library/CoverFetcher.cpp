@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoverFetcher.h"
+#include "core/Background.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -534,7 +535,7 @@ void CoverFetcher::ensureIndex(const QString &systemId)
     QPointer<CoverFetcher> self(this);
 
     auto parseInBackground = [self, systemId, file, generation] {
-        std::thread([self, systemId, file, generation] {
+        background::run([self, systemId, file, generation] {
             QFile f(file);
             auto index = f.open(QIODevice::ReadOnly) ? parseDat(f.readAll())
                                                      : std::make_shared<const Index>();
@@ -547,7 +548,7 @@ void CoverFetcher::ensureIndex(const QString &systemId)
                 if (generation == self->m_generation)
                     self->pump();
             }, Qt::QueuedConnection);
-        }).detach();
+        });
     };
 
     if (fresh(file, kDatMaxAgeDays)) {
@@ -598,7 +599,7 @@ void CoverFetcher::identify(Job job)
     const int generation = m_generation;
     QPointer<CoverFetcher> self(this);
 
-    std::thread([self, job, index, generation]() mutable {
+    background::run([self, job, index, generation]() mutable {
         // A multi-disc game is looked up by its first disc (the database
         // lists discs: "Final Fantasy VII (Europe) (Disc 1)").
         const QString file = job.req.lookup.isEmpty() ? job.req.path : job.req.lookup;
@@ -710,7 +711,7 @@ void CoverFetcher::identify(Job job)
             else
                 self->fetchNext(std::make_shared<Job>(job));
         }, Qt::QueuedConnection);
-    }).detach();
+    });
 }
 
 void CoverFetcher::fetchNext(std::shared_ptr<Job> job)

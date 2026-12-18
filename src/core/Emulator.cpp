@@ -517,9 +517,18 @@ QImage Emulator::currentFrame()
         return m_frame;
     auto *header = static_cast<ipc::FramesHeader *>(m_frames);
     if (header->middle.load(std::memory_order_acquire) & ipc::kDirty) {
-        m_front = header->middle.exchange(m_front, std::memory_order_acq_rel) & 3u;
+        const unsigned taken = header->middle.exchange(m_front, std::memory_order_acq_rel) & 3u;
+        // The shared memory comes from the core's process: a core that
+        // corrupts it must not make Emuji read outside it. Three buffers
+        // (0-2): anything else keeps the last good frame (and the buffer we
+        // had, so the producer still finds one free).
+        if (taken > 2)
+            return m_frame;
+        m_front = taken;
         const ipc::FrameMeta meta = header->meta[m_front];
-        if (meta.width && meta.height && meta.width <= ipc::kMaxWidth && meta.height <= ipc::kMaxHeight) {
+        if (meta.width && meta.height && meta.width <= ipc::kMaxWidth && meta.height <= ipc::kMaxHeight
+            && meta.stride >= meta.width * 4 && meta.stride % 4 == 0
+            && quint64(meta.stride) * meta.height <= ipc::kBufferBytes) {
             // Copy out of shared memory: the producer reuses the buffer later.
             const QImage view(ipc::bufferAt(m_frames, m_front), int(meta.width), int(meta.height),
                               int(meta.stride), QImage::Format_RGB32);

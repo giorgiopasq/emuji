@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "GameImporter.h"
+#include "core/Background.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -956,7 +957,7 @@ void GameImporter::importFiles(const QList<QUrl> &urls, const QString &gamesDir)
     m_busy = true;
     Q_EMIT busyChanged();
     QPointer<GameImporter> self(this);
-    std::thread([self, paths, gamesDir] {
+    background::run([self, paths, gamesDir] {
         auto progress = [self](const QString &text) {
             QMetaObject::invokeMethod(qApp, [self, text] {
                 if (self) {
@@ -975,7 +976,7 @@ void GameImporter::importFiles(const QList<QUrl> &urls, const QString &gamesDir)
             Q_EMIT self->busyChanged();
             Q_EMIT self->finished(results);
         }, Qt::QueuedConnection);
-    }).detach();
+    });
 }
 
 } // namespace emuji
