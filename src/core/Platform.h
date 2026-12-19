@@ -28,6 +28,10 @@ QString coreSuffix();
 // another place is replaced; a real file or folder there is the user's and
 // left alone (returns false). An empty target removes a link of ours.
 bool ensureLink(const QString &target, const QString &link, bool folder);
+// A second name for a file on the same disk (a hard link): no space used,
+// the original untouched. False where the disk can't (FAT, exFAT, another
+// drive): copy instead.
+bool hardLink(const QString &target, const QString &link);
 // Where a link of ours points, or empty if `path` isn't one.
 QString linkTarget(const QString &path);
 

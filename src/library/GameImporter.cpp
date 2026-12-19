@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "GameImporter.h"
 #include "core/Background.h"
+#include "core/Platform.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -527,16 +529,21 @@ const SystemDef *systemOf(const Unit &u)
     return nullptr;
 }
 
+// What is still being copied into the library carries this suffix: the
+// library doesn't list it, and it becomes the real name only once complete
+// (a rename, instant), so a copy cut short - Emuji closed, the power gone -
+// never looks like a game already added. Leftovers go at the next import.
+const QString kPart = QStringLiteral(".emuji-part");
+
 bool moveFile(const QString &from, const QString &to)
 {
     if (QFile::rename(from, to))
         return true;
-    // Another file system: copy, then remove. A copy cut short (disk full)
-    // must not stay behind, or the game would look already added next time.
-    const bool existed = QFileInfo::exists(to);
-    if (!QFile::copy(from, to)) {
-        if (!existed)
-            QFile::remove(to);
+    // Another file system: copy beside, then rename, then remove the original.
+    const QString part = to + kPart;
+    QFile::remove(part);
+    if (!QFile::copy(from, part) || !QFile::rename(part, to)) {
+        QFile::remove(part);
         return false;
     }
     QFile::remove(from);
@@ -558,21 +565,38 @@ bool moveFolder(const QString &from, const QString &to)
 {
     if (QDir().rename(from, to))
         return true;
+    // Another file system: copied into <to>.emuji-part, renamed when whole.
+    const QString part = to + kPart;
+    QDir(part).removeRecursively();
     const QDir src(from);
-    QStringList copied;
-    bool ok = QDir().mkpath(to);
+    bool ok = QDir().mkpath(part);
     QDirIterator it(from, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
     while (ok && it.hasNext()) {
         const QString f = it.next();
-        const QString t = QDir(to).filePath(src.relativeFilePath(f));
+        const QString t = QDir(part).filePath(src.relativeFilePath(f));
         ok = QDir().mkpath(QFileInfo(t).absolutePath()) && QFile::copy(f, t);
     }
-    if (!ok) {
-        QDir(to).removeRecursively();
+    if (!ok || !QDir().rename(part, to)) {
+        QDir(part).removeRecursively();
         return false;
     }
     QDir(from).removeRecursively();
     return true;
+}
+
+// A game of several files (a cue and its tracks): gathered in
+// <folder>.emuji-part, which becomes <folder> once everything is in it. When
+// <folder> is already there (other games' files), the files go in one by
+// one from there: renames on one disk, nothing left half-copied.
+bool finishFolder(const QString &part, const QString &dest)
+{
+    if (!QFileInfo::exists(dest))
+        return QDir().rename(part, dest);
+    const QDir p(part);
+    for (const QString &name : p.entryList(QDir::Files | QDir::Hidden))
+        if (!QFile::rename(p.filePath(name), QDir(dest).filePath(name)))
+            return false;
+    return QDir(part).removeRecursively();
 }
 
 QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
@@ -604,11 +628,26 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
         if (QFileInfo::exists(t))
             return result(u.title, sys.name, QStringLiteral("exists"), shown);
 
-    if (!QDir().mkpath(destDir))
+    // One file goes straight in: moveFile is all or nothing. Several are
+    // gathered in <folder>.emuji-part as second names of the originals (or
+    // copies, on another disk), which stay where they are until the game is
+    // complete: cut short at any point, nothing of the user's is lost, and
+    // the half-gathered folder is never listed and goes at the next import.
+    const QString workDir = ownFolder ? destDir + kPart : destDir;
+    if (ownFolder)
+        QDir(workDir).removeRecursively();
+    if (!QDir().mkpath(workDir))
         return result(u.title, sys.name, QStringLiteral("error"), shown);
+    auto undo = [&] {
+        if (ownFolder)
+            QDir(workDir).removeRecursively();
+    };
     for (const QString &f : u.files) {
-        if (!moveFile(f, QDir(destDir).filePath(QFileInfo(f).fileName()))) {
+        const QString t = QDir(workDir).filePath(QFileInfo(f).fileName());
+        const bool ok = ownFolder ? (platform::hardLink(f, t) || QFile::copy(f, t)) : moveFile(f, t);
+        if (!ok) {
             qCWarning(lcImport) << "Non riesco a spostare" << f << "in" << destDir;
+            undo();
             return result(u.title, sys.name, QStringLiteral("error"), shown);
         }
     }
@@ -616,7 +655,7 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
     // ("TEKKEN.BIN" for Tekken.bin): rewritten with the real names, or the
     // emulator wouldn't find them here.
     if (u.cueText.isEmpty() && QFileInfo(u.main).suffix().compare(u"cue", Qt::CaseInsensitive) == 0) {
-        const QString cuePath = QDir(destDir).filePath(QFileInfo(u.main).fileName());
+        const QString cuePath = QDir(workDir).filePath(QFileInfo(u.main).fileName());
         QFile cue(cuePath);
         if (cue.open(QIODevice::ReadOnly)) {
             QString text = QString::fromUtf8(cue.readAll());
@@ -641,15 +680,33 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
                 last = m.capturedEnd();
             }
             fixed += text.mid(last);
-            if (changed && cue.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                cue.write(fixed.toUtf8());
+            // A new file, not a write into this one: it may be a second name
+            // of the user's own cue sheet (a hard link), still theirs.
+            if (changed) {
+                QFile::remove(cuePath);
+                if (cue.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    cue.write(fixed.toUtf8());
+            }
         }
     }
     if (!u.cueText.isEmpty()) {
-        QFile cue(QDir(destDir).filePath(u.cueName));
-        if (!cue.open(QIODevice::WriteOnly) || cue.write(u.cueText.toUtf8()) < 0)
+        QFile cue(QDir(workDir).filePath(u.cueName));
+        const QByteArray text = u.cueText.toUtf8();
+        if (!cue.open(QIODevice::WriteOnly) || cue.write(text) != text.size()) {
+            cue.close();
+            undo();
             return result(u.title, sys.name, QStringLiteral("error"), shown);
+        }
     }
+    if (ownFolder && !finishFolder(workDir, destDir)) {
+        qCWarning(lcImport) << "Non riesco a completare" << destDir;
+        undo();
+        return result(u.title, sys.name, QStringLiteral("error"), shown);
+    }
+    // Complete in the library: now the originals go (they were moved).
+    if (ownFolder)
+        for (const QString &f : u.files)
+            QFile::remove(f);
     qCInfo(lcImport) << "Aggiunto" << u.title << "(" << sys.id << ") in" << destDir;
     return result(u.title, sys.name, QStringLiteral("added"), shown);
 }
@@ -830,6 +887,28 @@ QStringList GameImporter::biosNameFilters() const
 QVariantList GameImporter::importNow(const QStringList &paths, const QString &gamesDir,
                                      const std::function<void(const QString &)> &progress)
 {
+    // What a previous import left when it was cut short: copies never
+    // finished (*.emuji-part, never listed) and unpacked archives
+    // (.emuji-import-*, beside the Games folder). One import runs at a time.
+    {
+        QDirIterator it(gamesDir, {QStringLiteral("*") + kPart}, QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot,
+                        QDirIterator::Subdirectories);
+        QStringList stale;
+        while (it.hasNext())
+            stale << it.next();
+        for (const QString &p : std::as_const(stale)) {
+            qCInfo(lcImport) << "Tolgo una copia rimasta a metà:" << p;
+            if (QFileInfo(p).isDir())
+                QDir(p).removeRecursively();
+            else
+                QFile::remove(p);
+        }
+        const QDir root(QDir(gamesDir).absoluteFilePath(QStringLiteral("..")));
+        for (const QFileInfo &d : root.entryInfoList({QStringLiteral(".emuji-import-*")}, QDir::Dirs | QDir::Hidden))
+            if (d.lastModified().secsTo(QDateTime::currentDateTime()) > 3600)
+                QDir(d.absoluteFilePath()).removeRecursively();
+    }
+
     QVariantList results;
     QDir().mkpath(gamesDir);
     for (const QString &input : paths) {

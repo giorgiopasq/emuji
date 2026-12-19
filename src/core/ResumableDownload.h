@@ -56,6 +56,7 @@ private:
     qint64 m_from = 0;
     bool m_checkedStatus = false;
     qint64 m_logged = 0;
+    QString m_writeError; // set when the disk refused a write
     QFile *m_file = nullptr;
     QPointer<QNetworkReply> m_reply;
 };

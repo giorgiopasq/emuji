@@ -251,6 +251,17 @@ bool ensureLink(const QString &target, const QString &link, bool folder)
 
 #endif
 
+bool hardLink(const QString &target, const QString &link)
+{
+#ifdef _WIN32
+    return CreateHardLinkW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(link).utf16()),
+                           reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(target).utf16()), nullptr)
+           != 0;
+#else
+    return ::link(QFile::encodeName(target).constData(), QFile::encodeName(link).constData()) == 0;
+#endif
+}
+
 #ifdef _WIN32
 FineTimers::FineTimers() { timeBeginPeriod(1); }
 FineTimers::~FineTimers() { timeEndPeriod(1); }

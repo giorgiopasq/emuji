@@ -170,6 +170,23 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(dl + QStringLiteral("/again/Tekken.bin")), "duplicate: the new files stay in Downloads");
     }
 
+    // 3b. An import cut short (Emuji closed, power gone) leaves only a
+    // <folder>.emuji-part: the game is not taken as already added, the next
+    // import completes it and the leftover goes; the originals go only once
+    // the game is whole in the library.
+    QDir().mkpath(psx + QStringLiteral("/Crash.emuji-part"));
+    write(psx + QStringLiteral("/Crash.emuji-part/Crash.bin"), "half");
+    write(dl + QStringLiteral("/Crash.bin"), ps1Track());
+    write(dl + QStringLiteral("/Crash.cue"), "FILE \"Crash.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+    {
+        const QVariantMap r = only(GameImporter::importNow({dl + QStringLiteral("/Crash.cue")}, games));
+        check(r.value("status") == "added", "after an import cut short: the game is added, not \"already there\"");
+        check(read(psx + QStringLiteral("/Crash/Crash.bin")) == ps1Track(), "after an import cut short: the whole game");
+        check(!QFileInfo::exists(psx + QStringLiteral("/Crash.emuji-part")), "after an import cut short: the leftover is gone");
+        check(!QFileInfo::exists(dl + QStringLiteral("/Crash.bin")) && !QFileInfo::exists(dl + QStringLiteral("/Crash.cue")),
+              "several files: the originals go once the game is whole");
+    }
+
     // 4. Tracks without a cue, in a zip with an entry trying to leave the folder.
     writeZip(dl + QStringLiteral("/game.zip"),
              {{QStringLiteral("Game (Track 01).bin"), ps1Track()},

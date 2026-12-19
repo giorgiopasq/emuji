@@ -78,6 +78,12 @@ int main(int argc, char **argv)
     QObject::connect(&model, &LibraryModel::scanningChanged, &app, [&] {
         if (model.scanning())
             return;
+        static bool partChecked = false;
+        if (!partChecked) {
+            partChecked = true;
+            check(coverOf(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb")) == u"(not in the library)",
+                  "a game still being copied in (.emuji-part) is not listed");
+        }
         if (step == 0) {
             step = 1;
             check(coverOf(games + QStringLiteral("/Game Boy/Tetris/Tetris.gb")).endsWith(u"my%20scan.jpg")
@@ -134,6 +140,12 @@ int main(int argc, char **argv)
             app.exit(bad ? 1 : 0);
         });
     });
+    picture(games + QStringLiteral("/Game Boy/Half.emuji-part/unused.png")); // makes the folder
+    {
+        QFile half(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb"));
+        half.open(QIODevice::WriteOnly);
+        half.write("half");
+    }
     model.rescan(games);
     return app.exec();
 }

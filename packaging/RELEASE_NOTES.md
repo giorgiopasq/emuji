@@ -1,22 +1,33 @@
-Emuji **0.35.11**, public beta, for Linux and Windows.
+Emuji **0.35.12**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.11-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.11-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.11-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.12-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.12-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.12-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.11_amd64.deb`,
-  `sudo apt install ./emuji_0.35.11_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.11-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.11-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.11-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.12_amd64.deb`,
+  `sudo apt install ./emuji_0.35.12_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.12-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.12-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.12-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.11-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.12-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.35.12
+
+- **An import cut short no longer leaves a half-copied game.** A game made
+  of several files (a cue sheet and its tracks) is now gathered aside and
+  appears in the library only once it is complete; your original files are
+  removed only then. If Emuji closes, or the power goes, in the middle, the
+  next import of that game works normally and the leftovers are cleaned up.
+- A full disk while downloading system software is now reported as such,
+  at once, instead of as a damaged download.
+- Archives of emulator support files are limited to 20,000 files.
 
 ### Fixed in 0.35.11
 

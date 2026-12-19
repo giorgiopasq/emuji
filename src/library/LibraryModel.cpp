@@ -853,6 +853,9 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 if (std::any_of(skipClean.begin(), skipClean.end(),
                                 [&](const QString &s) { return path.startsWith(s); }))
                     continue;
+                // Still being copied in by the importer (*.emuji-part).
+                if (path.contains(u".emuji-part"))
+                    continue;
                 const QFileInfo fi = it.fileInfo();
                 const SystemDef *sys = SystemCatalog::instance().forFile(path);
                 if (!sys)

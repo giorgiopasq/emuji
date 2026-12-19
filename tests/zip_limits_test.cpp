@@ -86,6 +86,13 @@ int main(int argc, char **argv)
     check(refused && error.contains(u"too large once unpacked") && t.elapsed() < 500,
           "over 4 GB in all: refused before unpacking");
 
+    QList<Entry> many;
+    for (int i = 0; i < 20001; ++i)
+        many.append({QByteArray("f") + QByteArray::number(i), "x", 0});
+    error.clear();
+    check(CoreDownloader::unzipFirst(makeZip(many), &name, &error).isEmpty() && error.contains(u"too many files"),
+          "over 20000 files: refused");
+
     QTemporaryDir dir;
     error.clear();
     check(!CoreDownloader::unzipTo(makeZip({{"../escape.txt", "no", 0}}), dir.path(), &error)

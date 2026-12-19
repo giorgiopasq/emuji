@@ -282,7 +282,10 @@ void CoreDownloader::fetchFirmwareFile(int index)
         }
         if (!ok && !tooBig) {
             QFile::remove(part);
-            done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, error));
+            if (error.startsWith(u"cannot write to disk"))
+                done(false, tr("Could not save %1: the disk is full or can't be written to.").arg(name));
+            else
+                done(false, tr("Could not download %1 from PlayStation's servers: %2").arg(name, error));
             return;
         }
         // A PlayStation update package starts with "SCEUF", and has the
@@ -592,12 +595,17 @@ bool CoreDownloader::unzipEach(const QByteArray &zip,
     }
     if (eocd < 0)
         return fail(QStringLiteral("not a zip file"));
-    // At most 65535 entries (the field is 16 bits; zip64 is refused). Each
+    // At most 65535 entries in the format (16 bits; zip64 is refused). Each
     // entry at most 1 GB, all of them together at most 4 GB once unpacked,
     // whatever the compression: checked on the headers before unpacking.
     constexpr quint64 kMaxEntry = quint64(1) << 30;
     constexpr quint64 kMaxTotal = quint64(4) << 30;
+    // And at most 20000 files: Dolphin's support files, the most today,
+    // are 2727; the format's 65535 is no limit for a folder to fill.
+    constexpr quint16 kMaxEntries = 20000;
     const quint16 entries = readLE<quint16>(zip, eocd + 10);
+    if (entries > kMaxEntries)
+        return fail(QStringLiteral("too many files in the archive"));
     const qsizetype cdStart = readLE<quint32>(zip, eocd + 16);
     {
         // First pass, on the central directory only: the limits hold before

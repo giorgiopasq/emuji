@@ -52,6 +52,7 @@ void ResumableDownload::request(qint64 from)
     }
     m_from = from;
     m_checkedStatus = false;
+    m_writeError.clear();
     QNetworkRequest req(m_url);
     req.setTransferTimeout(120000);
     if (from > 0)
@@ -70,7 +71,14 @@ void ResumableDownload::request(qint64 from)
                 m_from = 0;
             }
         }
-        m_file->write(m_reply->readAll());
+        const QByteArray chunk = m_reply->readAll();
+        // Disk full, or no longer writable: stop at once, and say so (not
+        // a damaged download, not something another try would mend).
+        if (m_file->write(chunk) != chunk.size()) {
+            m_writeError = m_file->errorString();
+            m_reply->abort();
+            return;
+        }
         if (m_file->size() > m_maxSize)
             m_reply->abort();
     });
@@ -93,11 +101,20 @@ void ResumableDownload::onFinished()
     QNetworkReply *reply = m_reply;
     reply->deleteLater();
     const bool tooBig = m_file->size() > m_maxSize;
-    if (!tooBig && reply->error() == QNetworkReply::NoError)
-        m_file->write(reply->readAll());
-    m_file->flush();
+    if (m_writeError.isEmpty() && !tooBig && reply->error() == QNetworkReply::NoError) {
+        const QByteArray rest = reply->readAll();
+        if (m_file->write(rest) != rest.size())
+            m_writeError = m_file->errorString();
+    }
+    if (m_writeError.isEmpty() && !m_file->flush())
+        m_writeError = m_file->errorString();
     const qint64 have = m_file->size();
     m_file->close();
+    if (!m_writeError.isEmpty()) {
+        qCWarning(lcResume) << "Download fermato: non riesco a scrivere" << m_path << m_writeError;
+        Q_EMIT finished(false, false, QStringLiteral("cannot write to disk (%1)").arg(m_writeError));
+        return;
+    }
 
     if (m_aborted) {
         Q_EMIT finished(false, true, QStringLiteral("cancelled"));

@@ -98,7 +98,7 @@ Result run(FlakyServer &server, const QString &path, int attempts = 5, bool abor
     loop.exec();
     r.resumed = dl.resumed();
     QFile f(path);
-    if (f.open(QIODevice::ReadOnly))
+    if (!path.startsWith(u"/dev/") && f.open(QIODevice::ReadOnly)) // /dev/full reads as endless zeros
         r.data = f.readAll();
     return r;
 }
@@ -169,5 +169,18 @@ int main(int argc, char **argv)
         const Result r = run(server, stale.fileName());
         check(r.ok && r.data == body && !r.resumed, "a .part left from before is not resumed: started over");
     }
+#ifdef __linux__
+    {
+        // A disk that refuses every write (/dev/full: "no space left"): the
+        // download stops at once with a disk error, and no other try.
+        FlakyServer server;
+        server.listen(QHostAddress::LocalHost);
+        server.body = body;
+        server.drops = 0;
+        const Result r = run(server, QStringLiteral("/dev/full"));
+        check(!r.ok && !r.cancelled && r.error.startsWith(u"cannot write to disk") && server.requests == 1,
+              "disk full: stopped with a disk error, not tried again");
+    }
+#endif
     return bad ? 1 : 0;
 }
