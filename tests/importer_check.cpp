@@ -316,6 +316,43 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(dl + QStringLiteral("/mixed.zip")), "archive with a file not recognised: not moved to the trash");
     }
 
+    // 3h. An archive with a game and a BIOS that can't be placed (its folder
+    // taken by a file): the archive stays where it was.
+    {
+        const QString biosDir = root + QStringLiteral("/Emuji/Bios");
+        QDir().mkpath(biosDir);
+        write(biosDir + QStringLiteral("/ps1"), "in the way");
+        writeZip(dl + QStringLiteral("/withbios.zip"),
+                 {{QStringLiteral("Biosgame.cue"), QByteArray("FILE \"Biosgame.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n")},
+                  {QStringLiteral("Biosgame.bin"), ps1Track()},
+                  {QStringLiteral("scph.bin"), ps1Bios(true)}});
+        const QVariantList rs = GameImporter::importNow({dl + QStringLiteral("/withbios.zip")}, games);
+        bool added = false, biosFailed = false;
+        for (const QVariant &v : rs) {
+            added |= v.toMap().value("status") == "added";
+            biosFailed |= v.toMap().value("status") == "error";
+        }
+        check(added && biosFailed && QFileInfo::exists(dl + QStringLiteral("/withbios.zip")),
+              "archive with a BIOS that can't be placed: the game added, the archive kept");
+        QFile::remove(biosDir + QStringLiteral("/ps1"));
+    }
+    // 3i. Taking over a part folder of 0.35.12-0.35.16 cut short halfway
+    // (one file already in data/, one still at the top, no mark yet): the
+    // next import goes on from there and finishes it.
+    {
+        const QString game = psx + QStringLiteral("/Halfway");
+        write(game + QStringLiteral("/Halfway (Disc 1).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/data/Halfway (Disc 2).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/Halfway (Disc 3).bin"), ps1Track(301));
+        write(game + QStringLiteral(".emuji-part/.emuji-moving"), "");
+        write(dl + QStringLiteral("/unrelated6.bin"), "x");
+        GameImporter::importNow({dl + QStringLiteral("/unrelated6.bin")}, games);
+        check(read(game + QStringLiteral("/Halfway (Disc 2).bin")) == ps1Track()
+                  && read(game + QStringLiteral("/Halfway (Disc 3).bin")) == ps1Track(301)
+                  && !QFileInfo::exists(game + QStringLiteral(".emuji-part")),
+              "taking over an earlier version's part folder, cut short halfway: finished");
+    }
+
     // 4. Tracks without a cue, in a zip with an entry trying to leave the folder.
     writeZip(dl + QStringLiteral("/game.zip"),
              {{QStringLiteral("Game (Track 01).bin"), ps1Track()},

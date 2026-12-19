@@ -117,7 +117,9 @@ public:
         QString userTitle;    // the name the user gave the game, or empty
         QString sortName;     // the user's "Sort as", or empty
     };
-    static QString sortKey(const Entry &e) { return e.sortName.isEmpty() ? displayTitle(e) : e.sortName; }
+    // The user's "Sort as", else the game's place in its series
+    // (data/series.json), else its title.
+    static QString sortKey(const Entry &e);
     // Title shown for a game: the user's, the database's, else the file
     // name without its release tags ("Final Fantasy XIII (Europe) (En,Fr)").
     static QString displayTitle(const Entry &e);

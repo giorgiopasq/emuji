@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "NaturalSort.h"
 
+#include <QFile>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QList>
+#include <QMutex>
+#include <QRegularExpression>
 
 namespace emuji {
 
@@ -103,6 +110,86 @@ int naturalCompare(const QString &a, const QString &b)
     if (ta.size() != tb.size())
         return ta.size() < tb.size() ? -1 : 1; // "Crash Bandicoot" before "Crash Bandicoot 2"
     return QString::localeAwareCompare(a, b);
+}
+
+namespace {
+
+struct SeriesGame {
+    QRegularExpression match;
+    QString rank;
+};
+struct Series {
+    QString name;
+    QRegularExpression series, exclude;
+    QList<SeriesGame> games;
+};
+
+// Without accents and in lower case: "Pokémon" and "Pokemon", "Grüne" and
+// "Grune" are the same to the patterns.
+QString folded(const QString &title)
+{
+    const QString d = title.normalized(QString::NormalizationForm_D);
+    QString out;
+    out.reserve(d.size());
+    for (const QChar c : d)
+        if (c.category() != QChar::Mark_NonSpacing)
+            out += c;
+    return out.toCaseFolded().replace(u'\u00df', QStringLiteral("ss")).simplified();
+}
+
+const QList<Series> &allSeries()
+{
+    static const QList<Series> list = [] {
+        QList<Series> out;
+        QFile f(QStringLiteral(":/emuji/data/series.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            return out; // not bundled (some test programs): no series
+        const auto opts = QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption;
+        for (const QJsonValue &v : QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("series")).toArray()) {
+            const QJsonObject o = v.toObject();
+            Series s;
+            s.name = o.value(QStringLiteral("name")).toString();
+            s.series = QRegularExpression(o.value(QStringLiteral("series")).toString(), opts);
+            const QString ex = o.value(QStringLiteral("exclude")).toString();
+            if (!ex.isEmpty())
+                s.exclude = QRegularExpression(ex, opts);
+            for (const QJsonValue &g : o.value(QStringLiteral("games")).toArray())
+                s.games.append({QRegularExpression(g.toObject().value(QStringLiteral("match")).toString(), opts),
+                                g.toObject().value(QStringLiteral("rank")).toString()});
+            out.append(s);
+        }
+        return out;
+    }();
+    return list;
+}
+
+} // namespace
+
+QString seriesKey(const QString &title)
+{
+    // Asked over and over while sorting, from the library's thread too.
+    static QMutex lock;
+    static QHash<QString, QString> known;
+    {
+        QMutexLocker l(&lock);
+        if (const auto it = known.constFind(title); it != known.cend())
+            return *it;
+    }
+    const QString t = folded(title);
+    QString key;
+    for (const Series &s : allSeries()) {
+        if (!s.series.match(t).hasMatch() || (!s.exclude.pattern().isEmpty() && s.exclude.match(t).hasMatch()))
+            continue;
+        for (const SeriesGame &g : s.games)
+            if (g.match.match(t).hasMatch()) {
+                key = s.name + u' ' + g.rank;
+                break;
+            }
+        break;
+    }
+    QMutexLocker l(&lock);
+    known.insert(title, key);
+    return key;
 }
 
 } // namespace emuji

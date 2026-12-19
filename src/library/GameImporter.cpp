@@ -581,22 +581,48 @@ void dropPart(const QString &part)
     QDir().rmdir(part);
 }
 
+// Byte for byte: a size alone doesn't say two files are the same.
+bool sameContent(const QString &a, const QString &b)
+{
+    QFile fa(a), fb(b);
+    if (!QFileInfo(a).isFile() || !QFileInfo(b).isFile() || fa.size() != fb.size() || !fa.open(QIODevice::ReadOnly)
+        || !fb.open(QIODevice::ReadOnly))
+        return false;
+    while (!fa.atEnd()) {
+        const QByteArray x = fa.read(1 << 20), y = fb.read(1 << 20);
+        if (x.isEmpty() || x != y)
+            return false;
+    }
+    return fb.atEnd();
+}
+
 // Part folders of Emuji 0.35.12 to 0.35.16 had no mark and kept the files
 // at their top. The one kind that can be told from a folder of the user's
 // is one with the note (a name only Emuji writes) beside a game folder of
 // the same name: it is given the mark and today's layout, then finished
 // like any other. One without the note can't be told apart: left alone.
+// Cut short halfway (some files already in data/), it goes on from there
+// the next time; the mark comes last, once nothing is left at the top -
+// before that, Emuji's clean-up would throw away what is still there.
 bool adoptLegacyPart(const QString &part)
 {
     const QDir p(part);
-    if (!QFileInfo(p.filePath(kMoving)).isFile() || !QFileInfo(part.chopped(kPart.size())).isDir()
-        || QFileInfo::exists(payload(part)))
+    if (!QFileInfo(p.filePath(kMoving)).isFile() || !QFileInfo(part.chopped(kPart.size())).isDir())
         return false;
     if (!QDir().mkpath(payload(part)))
         return false;
-    for (const QString &name : p.entryList(QDir::Files | QDir::Hidden))
-        if (name != kMoving && !QFile::rename(p.filePath(name), QDir(payload(part)).filePath(name)))
+    for (const QString &name : p.entryList(QDir::Files | QDir::Hidden)) {
+        if (name == kMoving)
+            continue;
+        const QString to = QDir(payload(part)).filePath(name);
+        // Already moved by an earlier try, the same bytes: this one is extra.
+        if (QFileInfo::exists(to) && sameContent(p.filePath(name), to)) {
+            QFile::remove(p.filePath(name));
+            continue;
+        }
+        if (!QFile::rename(p.filePath(name), to))
             return false;
+    }
     qCInfo(lcImport) << "Importazione interrotta di una versione precedente, la riprendo:" << part;
     return writeChecked(p.filePath(kMark), "emuji\n");
 }
@@ -692,20 +718,6 @@ bool moveFolder(const QString &from, const QString &to)
 // folder away, so no game is left half in the library. The file the
 // library lists (the cue) goes in last.
 
-// Byte for byte: a size alone doesn't say two files are the same.
-bool sameContent(const QString &a, const QString &b)
-{
-    QFile fa(a), fb(b);
-    if (!QFileInfo(a).isFile() || !QFileInfo(b).isFile() || fa.size() != fb.size() || !fa.open(QIODevice::ReadOnly)
-        || !fb.open(QIODevice::ReadOnly))
-        return false;
-    while (!fa.atEnd()) {
-        const QByteArray x = fa.read(1 << 20), y = fb.read(1 << 20);
-        if (x.isEmpty() || x != y)
-            return false;
-    }
-    return fb.atEnd();
-}
 
 bool finishMoves(const QString &part, const QString &dest, const QString &last = QString())
 {
@@ -986,10 +998,14 @@ QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDi
         return result(b.name, sys->name, QStringLiteral("biosExists"), shown);
     if (!QDir().mkpath(dir) || !moveFile(path, target))
         return result(b.name, sys->name, QStringLiteral("error"), shown);
+    // Its companion files (PS2: .erom, .nvm…): one that can't be moved is
+    // an error too, so what came with it isn't thrown away.
     for (const QString &e : b.extra) {
         const QString t = QDir(dir).filePath(QFileInfo(e).fileName());
-        if (!QFileInfo::exists(t))
-            moveFile(e, t);
+        if (!QFileInfo::exists(t) && !moveFile(e, t)) {
+            qCWarning(lcImport) << "Non riesco a spostare" << e << "->" << t;
+            return result(b.name, sys->name, QStringLiteral("error"), shown);
+        }
     }
     qCInfo(lcImport) << "BIOS" << sys->id << "->" << target;
     return result(b.name, sys->name, QStringLiteral("bios"), shown);
@@ -1108,6 +1124,9 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                     continue;
                 const QVariantMap r = placeBios(b, f, gamesDir);
                 added += r.value(QStringLiteral("status")) == QStringLiteral("bios");
+                // A BIOS that couldn't be placed keeps the archive, like a game.
+                failed += r.value(QStringLiteral("status")) == QStringLiteral("error")
+                          || r.value(QStringLiteral("status")) == QStringLiteral("unknown");
                 results << r;
                 inside.removeAll(f);
                 for (const QString &e : b.extra)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.35.19 LANGUAGES C CXX)
+project(emuji VERSION 0.35.20 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -131,7 +131,7 @@ qt_add_translations(emuji
 
 qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
-    FILES data/fonts/Outfit-Medium.ttf data/fonts/Outfit-SemiBold.ttf data/fonts/Outfit-Bold.ttf data/systems.json data/cover-fixes.json data/icons/io.github.emuji.Emuji-256.png data/icons/io.github.emuji.Emuji.svg
+    FILES data/fonts/Outfit-Medium.ttf data/fonts/Outfit-SemiBold.ttf data/fonts/Outfit-Bold.ttf data/systems.json data/cover-fixes.json data/series.json data/icons/io.github.emuji.Emuji-256.png data/icons/io.github.emuji.Emuji.svg
         data/icons/systems/library.svg data/icons/systems/recent.svg data/icons/systems/gb.svg data/icons/systems/gbc.svg data/icons/systems/gba.svg data/icons/systems/nes.svg data/icons/systems/snes.svg data/icons/systems/nds.svg data/icons/systems/3ds.svg data/icons/systems/psx.svg data/icons/systems/psp.svg data/icons/systems/ps2.svg data/icons/systems/ps3.svg data/icons/systems/psvita.svg data/icons/systems/n64.svg data/icons/systems/gc.svg data/icons/systems/wii.svg data/icons/systems/default.svg
         data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg data/icons/systems/sun.svg data/icons/systems/quit.svg data/icons/systems/accessibility.svg data/icons/systems/moon.svg
         data/icons/systems/general.svg data/icons/systems/display.svg data/icons/systems/keyboard.svg data/icons/systems/info.svg data/icons/systems/report.svg data/icons/systems/support.svg data/icons/systems/donate.svg data/icons/systems/tip.svg
@@ -309,6 +309,7 @@ target_link_libraries(background_test PRIVATE Qt6::Core)
 add_executable(natural_sort_test EXCLUDE_FROM_ALL tests/natural_sort_test.cpp src/library/NaturalSort.cpp)
 target_include_directories(natural_sort_test PRIVATE src)
 target_link_libraries(natural_sort_test PRIVATE Qt6::Core)
+qt_add_resources(natural_sort_test "natural_sort_test_data" PREFIX /emuji FILES data/series.json)
 
 enable_testing()
 add_test(NAME importer COMMAND importer_check)

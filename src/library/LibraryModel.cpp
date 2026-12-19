@@ -222,6 +222,15 @@ QString LibraryModel::cleanTitle(const QString &fileTitle)
     return t.isEmpty() ? fileTitle : t;
 }
 
+QString LibraryModel::sortKey(const Entry &e)
+{
+    if (!e.sortName.isEmpty())
+        return e.sortName;
+    const QString title = displayTitle(e);
+    const QString series = seriesKey(title);
+    return series.isEmpty() ? title : series;
+}
+
 QString LibraryModel::displayTitle(const Entry &e)
 {
     if (!e.userTitle.isEmpty())

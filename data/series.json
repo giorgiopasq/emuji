@@ -1,0 +1,102 @@
+{
+    "_about": [
+        "The order of games in a series, where neither the title nor the year gives it.",
+        "A title (accents and case ignored) that matches 'series' and not 'exclude' gets the rank",
+        "of the first game whose pattern it matches, in the order they are written here: the more",
+        "specific patterns come first. It is then ordered as '<name> <rank>', so 'Final Fantasy 7 1'",
+        "(Crisis Core) comes right after 'Final Fantasy 7'. A title that matches no game keeps its",
+        "own name and comes after the numbered ones. The user's 'Sort as' always wins."
+    ],
+    "series": [
+        {
+            "name": "Pokemon",
+            "series": "^(pokemon|pocket monsters)\\b",
+            "exclude": "mystery dungeon|pinball|ranger|stadium|snap|trading card|puzzle|\\bdash\\b|trozei|\\blink\\b|channel|colosseum|\\bxd\\b|\\bbox\\b|battle revolution|rumble|conquest|picross|shuffle|art academy|typing|play it|learn|card gb|tretta",
+            "games": [
+                { "rank": "28", "match": "ultra ?sun|ultrasole|ultra-soleil|ultrasonne|ultrasol" },
+                { "rank": "29", "match": "ultra ?moon|ultraluna|ultra-lune|ultramond" },
+                { "rank": "26", "match": "\\b(sun|sole|soleil|sonne|sol)\\b" },
+                { "rank": "27", "match": "\\b(moon|luna|lune|mond)\\b" },
+                { "rank": "24", "match": "omega ?rub(y|ino|is|in|i)|rub(y|ino|is|in|i) omega" },
+                { "rank": "25", "match": "alpha ?(sapphire|saphir)|(zaffiro|saphir) alpha|zafiro alfa" },
+                { "rank": "22", "match": "^pokemon x$" },
+                { "rank": "23", "match": "^pokemon y$" },
+                { "rank": "20", "match": "\\b(black|nera|noire|schwarze|negra)( version| edition)? 2\\b" },
+                { "rank": "21", "match": "\\b(white|bianca|blanche|weisse|blanca)( version| edition)? 2\\b" },
+                { "rank": "18", "match": "\\b(black|nera|noire|schwarze|negra)\\b" },
+                { "rank": "19", "match": "\\b(white|bianca|blanche|weisse|blanca)\\b" },
+                { "rank": "16", "match": "heart ?gold" },
+                { "rank": "17", "match": "soul ?silver" },
+                { "rank": "15", "match": "\\b(platinum|platino|platine|platin)\\b" },
+                { "rank": "13", "match": "\\b(diamond|diamante|diamant)\\b" },
+                { "rank": "14", "match": "\\b(pearl|perla|perle)\\b" },
+                { "rank": "11", "match": "fire ?red|rosso fuoco|rouge feu|feuerrote|rojo fuego" },
+                { "rank": "12", "match": "leaf ?green|verde foglia|vert feuille|blattgrune|verde hoja" },
+                { "rank": "10", "match": "\\b(emerald|smeraldo|emeraude|smaragd|esmeralda)\\b" },
+                { "rank": "8", "match": "\\b(ruby|rubino|rubis|rubin|rubi)\\b" },
+                { "rank": "9", "match": "\\b(sapphire|zaffiro|saphir|zafiro)\\b" },
+                { "rank": "7", "match": "\\b(crystal|cristallo|cristal|kristall)\\b" },
+                { "rank": "5", "match": "\\b(gold|oro|or|goldene|kin)\\b" },
+                { "rank": "6", "match": "\\b(silver|argento|argent|silberne|plata|gin)\\b" },
+                { "rank": "4", "match": "\\b(yellow|gialla|jaune|gelbe|amarilla|pikachu)\\b" },
+                { "rank": "1", "match": "\\b(red|rossa|rouge|rote|roja|aka)\\b" },
+                { "rank": "2", "match": "\\b(green|verde|verte|grune|midori)\\b" },
+                { "rank": "3", "match": "\\b(blue|blu|bleue|blaue|azul|ao)\\b" }
+            ]
+        },
+        {
+            "name": "Final Fantasy",
+            "series": "\\bfinal fantasy\\b",
+            "exclude": "",
+            "games": [
+                { "rank": "7 1", "match": "crisis core" },
+                { "rank": "7 2", "match": "dirge of cerberus" },
+                { "rank": "10", "match": "final fantasy (x|10) ?[/|&+] ?(x|10)-?2" },
+                { "rank": "10 2", "match": "final fantasy (x|10)-2\\b" },
+                { "rank": "13 2", "match": "final fantasy (xiii|13)-2\\b" },
+                { "rank": "13 3", "match": "lightning returns" },
+                { "rank": "15", "match": "final fantasy (xv|15)\\b" },
+                { "rank": "14", "match": "final fantasy (xiv|14)\\b" },
+                { "rank": "13", "match": "final fantasy (xiii|13)\\b" },
+                { "rank": "12", "match": "final fantasy (xii|12)\\b" },
+                { "rank": "11", "match": "final fantasy (xi|11)\\b" },
+                { "rank": "10", "match": "final fantasy (x|10)\\b" },
+                { "rank": "9", "match": "final fantasy (ix|9)\\b" },
+                { "rank": "8", "match": "final fantasy (viii|8)\\b" },
+                { "rank": "7", "match": "final fantasy (vii|7)\\b" },
+                { "rank": "6", "match": "final fantasy (vi|6)\\b" },
+                { "rank": "5", "match": "final fantasy (v|5)\\b" },
+                { "rank": "4", "match": "final fantasy (iv|4)\\b" },
+                { "rank": "3", "match": "final fantasy (iii|3)\\b" },
+                { "rank": "2", "match": "final fantasy (ii|2)\\b" },
+                { "rank": "1", "match": "final fantasy (i|1)\\b|dawn of souls|final fantasy origins" },
+                { "rank": "4", "match": "final fantasy anthology.*europ" },
+                { "rank": "5", "match": "final fantasy anthology" },
+                { "rank": "1", "match": "^final fantasy( -.*)?$" }
+            ]
+        },
+        {
+            "name": "Crash Bandicoot",
+            "series": "^(crash|ctr)\\b",
+            "exclude": "",
+            "games": [
+                { "rank": "4", "match": "crash team racing|^ctr\\b" },
+                { "rank": "5", "match": "^crash bash" },
+                { "rank": "6", "match": "wrath of cortex" },
+                { "rank": "3", "match": "^crash bandicoot (3|iii)\\b|warped" },
+                { "rank": "2", "match": "^crash bandicoot (2|ii)\\b|cortex strikes back" },
+                { "rank": "1", "match": "^crash bandicoot$" }
+            ]
+        },
+        {
+            "name": "Spyro",
+            "series": "^spyro\\b",
+            "exclude": "",
+            "games": [
+                { "rank": "3", "match": "year of the dragon|^spyro 3\\b" },
+                { "rank": "2", "match": "ripto'?s rage|gateway to glimmer|^spyro 2\\b" },
+                { "rank": "1", "match": "^spyro the dragon$|^spyro$" }
+            ]
+        }
+    ]
+}

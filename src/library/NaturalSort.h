@@ -16,4 +16,9 @@ int naturalCompare(const QString &a, const QString &b);
 // Only I, V and X: "DX", "CD", "MIX" in titles are not numbers.
 int romanValue(const QString &word);
 
+// Where a title stands in its series when the title alone doesn't say it
+// (data/series.json): "Pokemon 10" for Pokémon Emerald, "Final Fantasy 1"
+// for Final Fantasy Origins. Empty when the title isn't in a listed series.
+QString seriesKey(const QString &title);
+
 } // namespace emuji
