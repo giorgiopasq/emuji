@@ -599,6 +599,21 @@ bool moveFolder(const QString &from, const QString &to)
 // library lists (the cue) goes in last.
 const QString kMoving = QStringLiteral(".emuji-moving");
 
+// Byte for byte: a size alone doesn't say two files are the same.
+bool sameContent(const QString &a, const QString &b)
+{
+    QFile fa(a), fb(b);
+    if (!QFileInfo(a).isFile() || !QFileInfo(b).isFile() || fa.size() != fb.size() || !fa.open(QIODevice::ReadOnly)
+        || !fb.open(QIODevice::ReadOnly))
+        return false;
+    while (!fa.atEnd()) {
+        const QByteArray x = fa.read(1 << 20), y = fb.read(1 << 20);
+        if (x.isEmpty() || x != y)
+            return false;
+    }
+    return fb.atEnd();
+}
+
 bool finishMoves(const QString &part, const QString &dest, const QString &last = QString())
 {
     const QDir p(part);
@@ -608,8 +623,14 @@ bool finishMoves(const QString &part, const QString &dest, const QString &last =
         names << last;
     for (const QString &name : std::as_const(names)) {
         const QString to = QDir(dest).filePath(name);
-        // Already there from a move cut short: the same file (one more name of it).
-        if (QFileInfo::exists(to) && QFileInfo(to).size() == QFileInfo(p.filePath(name)).size()) {
+        // A move is a rename, so a file is never in both places after a cut.
+        // One of that name already there is not taken for ours unless its
+        // bytes are the same; otherwise everything stops, nothing removed.
+        if (QFileInfo::exists(to)) {
+            if (!sameContent(p.filePath(name), to)) {
+                qCWarning(lcImport) << "C'è già un altro file con quel nome:" << to;
+                return false;
+            }
             QFile::remove(p.filePath(name));
             continue;
         }
@@ -741,7 +762,10 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
     }
     if (ownFolder && !finishFolder(workDir, destDir, QFileInfo(u.cueText.isEmpty() ? u.main : u.cueName).fileName())) {
         qCWarning(lcImport) << "Non riesco a completare" << destDir;
-        undo();
+        // With the note written, part of it may be in the library already:
+        // the folder and its note stay, the next import finishes it.
+        if (!QFileInfo::exists(QDir(workDir).filePath(kMoving)))
+            undo();
         return result(u.title, sys.name, QStringLiteral("error"), shown);
     }
     // Complete in the library: now the originals go (they were moved).
@@ -944,8 +968,9 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                 QFile note(QDir(p).filePath(kMoving));
                 const QString last = note.open(QIODevice::ReadOnly) ? QString::fromUtf8(note.readAll()) : QString();
                 note.close();
-                if (finishMoves(p, dest, last))
-                    continue;
+                if (!finishMoves(p, dest, last))
+                    qCWarning(lcImport) << "Non riesco ancora a completarla: resta per la prossima volta" << p;
+                continue; // never thrown away once noted
             }
             qCInfo(lcImport) << "Tolgo una copia rimasta a metà:" << p;
             if (QFileInfo(p).isDir())

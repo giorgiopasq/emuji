@@ -1,22 +1,29 @@
-Emuji **0.35.13**, public beta, for Linux and Windows.
+Emuji **0.35.14**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.13-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.13-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.13-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.14-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.14-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.14-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.13_amd64.deb`,
-  `sudo apt install ./emuji_0.35.13_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.13-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.13-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.13-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.14_amd64.deb`,
+  `sudo apt install ./emuji_0.35.14_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.14-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.14-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.14-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.13-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.14-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.35.14
+
+- **Support us**, in the sidebar: opens Emuji's Liberapay page.
+- An interrupted import that can't be finished right away is kept and
+  finished at a later import, never thrown away halfway; a file already in
+  the library with the same name is compared byte for byte, not by size.
 
 ### Fixed in 0.35.13
 

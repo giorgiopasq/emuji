@@ -158,6 +158,11 @@
         <translation>Segnala un problema</translation>
     </message>
     <message>
+        <location filename="../qml/LibraryPage.qml" line="353"/>
+        <source>Support us</source>
+        <translation>Supportaci</translation>
+    </message>
+    <message>
         <location filename="../qml/LibraryPage.qml" line="354"/>
         <source>Quit</source>
         <translation>Esci</translation>

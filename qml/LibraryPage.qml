@@ -30,6 +30,10 @@ Rectangle {
             page.reportProblem()
             return
         }
+        if (entry.id === "@support") {
+            Qt.openUrlExternally("https://liberapay.com/giorgiopasq")
+            return
+        }
         if (entry.id === "@quit") {
             Qt.quit()
             return
@@ -351,6 +355,7 @@ Rectangle {
                 // Actions, not lists: they open the settings or quit.
                 { id: "@settings", name: qsTr("Settings"), count: -1, icon: "settings" },
                 { id: "@report", name: qsTr("Report a problem"), count: -1, icon: "report" },
+                { id: "@support", name: qsTr("Support us"), count: -1, icon: "support" },
                 { id: "@quit", name: qsTr("Quit"), count: -1, icon: "quit" },
                 { id: "-", name: "", count: -1, icon: "" }
             ].filter(e => e.id !== "@quit" || page.consoleMode).concat(page.library.systems.map(s => ({ id: s.id, name: s.name, count: s.count, icon: s.id, experimental: s.experimental })))
