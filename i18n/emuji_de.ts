@@ -81,6 +81,26 @@
 <context>
     <name>LibraryPage</name>
     <message>
+        <location filename="../qml/LibraryPage.qml" line="1"/>
+        <source>Sort as…</source>
+        <translation>Sortieren als…</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="1"/>
+        <source>Sort as</source>
+        <translation>Sortieren als</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="1"/>
+        <source>The library is put in order by this name instead of the title, which stays as it is: &quot;Final Fantasy 1&quot; puts Final Fantasy Origins before Final Fantasy II. Leave it empty to order by the title.</source>
+        <translation>Die Bibliothek wird nach diesem Namen statt nach dem Titel sortiert, der Titel bleibt gleich: „Final Fantasy 1“ setzt Final Fantasy Origins vor Final Fantasy II. Leer lassen, um nach dem Titel zu sortieren.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="1"/>
+        <source>e.g. Final Fantasy 1</source>
+        <translation>z. B. Final Fantasy 1</translation>
+    </message>
+    <message>
         <location filename="../qml/LibraryPage.qml" line="56"/>
         <location filename="../qml/LibraryPage.qml" line="349"/>
         <source>Library</source>

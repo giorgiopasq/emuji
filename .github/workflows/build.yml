@@ -54,7 +54,7 @@ jobs:
 
       - name: Checks
         run: |
-          cmake --build build --target importer_check fakevk remove_test rename_test collision_test cover_trim_test bug_report_test crash_log_test zip_limits_test resumable_download_test folder_move_test background_test
+          cmake --build build --target importer_check fakevk remove_test rename_test collision_test cover_trim_test bug_report_test crash_log_test zip_limits_test resumable_download_test folder_move_test background_test natural_sort_test
           ctest --test-dir build --output-on-failure
 
       # The system software Emuji downloads from Sony (plain HTTP: Sony has no
@@ -234,7 +234,7 @@ jobs:
 
       - name: Checks
         run: |
-          cmake --build build --target importer_check crash_log_test zip_limits_test resumable_download_test folder_move_test background_test
+          cmake --build build --target importer_check crash_log_test zip_limits_test resumable_download_test folder_move_test background_test natural_sort_test
           ctest --test-dir build --output-on-failure
 
       - name: Package

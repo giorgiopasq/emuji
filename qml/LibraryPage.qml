@@ -147,6 +147,10 @@ Rectangle {
             text: qsTr("Rename…")
             onTriggered: renameDialog.ask(gameMenu.path, gameMenu.gameTitle)
         }
+        MenuItem {
+            text: qsTr("Sort as…")
+            onTriggered: renameDialog.askSort(gameMenu.path)
+        }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Remove game…")
@@ -160,17 +164,30 @@ Rectangle {
         id: renameDialog
         property string path
 
+        // The same dialog sets "Sort as": a name used only for the order.
+        property bool sorting: false
+
         function ask(path, current) {
             renameDialog.path = path
+            renameDialog.sorting = false
             nameField.text = current
             open()
         }
+        function askSort(path) {
+            renameDialog.path = path
+            renameDialog.sorting = true
+            nameField.text = page.library.sortNameFor(path)
+            open()
+        }
         function save() {
-            page.library.renameGame(renameDialog.path, nameField.text)
+            if (renameDialog.sorting)
+                page.library.setSortName(renameDialog.path, nameField.text)
+            else
+                page.library.renameGame(renameDialog.path, nameField.text)
             close()
         }
 
-        title: qsTr("Rename game")
+        title: sorting ? qsTr("Sort as") : qsTr("Rename game")
         modal: true
         anchors.centerIn: parent
         width: Math.min(parent ? parent.width - 48 : 520, 520)
@@ -183,13 +200,18 @@ Rectangle {
             TextField {
                 id: nameField
                 Layout.fillWidth: true
+                placeholderText: renameDialog.sorting ? qsTr("e.g. Final Fantasy 1") : ""
                 maximumLength: 200
                 onAccepted: renameDialog.save()
                 Keys.onEscapePressed: renameDialog.close()
             }
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Leave it empty to go back to the automatic name.")
+                text: renameDialog.sorting
+                      ? qsTr("The library is put in order by this name instead of the title, which stays as it is: "
+                             + "\"Final Fantasy 1\" puts Final Fantasy Origins before Final Fantasy II. "
+                             + "Leave it empty to order by the title.")
+                      : qsTr("Leave it empty to go back to the automatic name.")
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
             }

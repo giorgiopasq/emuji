@@ -40,7 +40,8 @@ public:
         GameIdRole,       // name of the game's saves
         LastPlayedRole,   // msecs since epoch, 0 = never
         DiscCountRole,    // > 1: several discs grouped into one game
-        DiscNumberRole    // a lone disc of a multi-disc game ("Disc 2"), else 0
+        DiscNumberRole,   // a lone disc of a multi-disc game ("Disc 2"), else 0
+        SortKeyRole       // what the library is ordered by: the user's "Sort as", else the title
     };
 
     explicit LibraryModel(QObject *parent = nullptr);
@@ -71,6 +72,10 @@ public:
     // the automatic name.
     Q_INVOKABLE void renameGame(const QString &gamePath, const QString &title);
     Q_INVOKABLE bool hasUserTitle(const QString &gamePath) const;
+    // "Sort as": a name used only for the order ("Final Fantasy 1" for
+    // Final Fantasy Origins); the title shown doesn't change. Empty: none.
+    Q_INVOKABLE void setSortName(const QString &gamePath, const QString &name);
+    Q_INVOKABLE QString sortNameFor(const QString &gamePath) const;
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);
@@ -110,7 +115,9 @@ public:
         QString localCover;   // an image beside the game (its own folder), or empty
         bool localCoverNamed = false; // named for the game (wins over the downloaded box)
         QString userTitle;    // the name the user gave the game, or empty
+        QString sortName;     // the user's "Sort as", or empty
     };
+    static QString sortKey(const Entry &e) { return e.sortName.isEmpty() ? displayTitle(e) : e.sortName; }
     // Title shown for a game: the user's, the database's, else the file
     // name without its release tags ("Final Fantasy XIII (Europe) (En,Fr)").
     static QString displayTitle(const Entry &e);

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.35.17 LANGUAGES C CXX)
+project(emuji VERSION 0.35.18 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -99,7 +99,7 @@ qt_add_executable(emuji
     src/library/GameImporter.cpp src/library/GameImporter.h
     src/library/GameIdentity.cpp src/library/GameIdentity.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
-    src/library/LibraryFilter.cpp src/library/LibraryFilter.h
+    src/library/LibraryFilter.cpp src/library/LibraryFilter.h src/library/NaturalSort.cpp src/library/NaturalSort.h
 )
 
 # Shaders for the picture (compiled to .qsb, every graphics API Qt supports).
@@ -208,7 +208,7 @@ add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp 
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
 add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(library_cover_test PRIVATE src)
 target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
@@ -217,7 +217,7 @@ target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(vita_art_test EXCLUDE_FROM_ALL tests/vita_art_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(vita_art_test PRIVATE src)
 target_link_libraries(vita_art_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(vita_art_test "vita_art_test_data" PREFIX /emuji FILES data/systems.json)
@@ -225,23 +225,23 @@ add_executable(cover_trim_test EXCLUDE_FROM_ALL tests/cover_trim_test.cpp src/li
 target_include_directories(cover_trim_test PRIVATE src)
 target_link_libraries(cover_trim_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
 add_executable(bug_report_test EXCLUDE_FROM_ALL tests/bug_report_test.cpp src/app/BugReport.cpp src/app/Settings.cpp
-    src/core/VkRenderer.cpp src/core/Platform.cpp src/library/LibraryModel.cpp src/library/CoverFetcher.cpp
+    src/core/VkRenderer.cpp src/core/Platform.cpp src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp
     src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Background.cpp)
 target_include_directories(bug_report_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(bug_report_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(bug_report_test "bug_report_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(remove_test PRIVATE src)
 target_link_libraries(remove_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(remove_test "remove_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(rename_test PRIVATE src)
 target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
-    src/library/LibraryModel.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(collision_test PRIVATE src)
 target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)
@@ -305,6 +305,11 @@ add_executable(background_test EXCLUDE_FROM_ALL tests/background_test.cpp src/co
 target_include_directories(background_test PRIVATE src)
 target_link_libraries(background_test PRIVATE Qt6::Core)
 
+# The library's order: VI, VII, VIII, IX; 2 before 10 (Windows and Linux).
+add_executable(natural_sort_test EXCLUDE_FROM_ALL tests/natural_sort_test.cpp src/library/NaturalSort.cpp)
+target_include_directories(natural_sort_test PRIVATE src)
+target_link_libraries(natural_sort_test PRIVATE Qt6::Core)
+
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
 add_test(NAME crash_log COMMAND crash_log_test)
@@ -312,6 +317,7 @@ add_test(NAME zip_limits COMMAND zip_limits_test)
 add_test(NAME resumable_download COMMAND resumable_download_test)
 add_test(NAME folder_move COMMAND folder_move_test)
 add_test(NAME background COMMAND background_test)
+add_test(NAME natural_sort COMMAND natural_sort_test)
 if (NOT WIN32)
     add_test(NAME remove COMMAND remove_test)
     # Saves follow their game when it is renamed, and two games never share
