@@ -109,8 +109,10 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     int bad = 0;
-    auto check = [&bad](bool ok, const char *what) {
-        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+    QString lastError; // printed with a failure: why it went that way
+    auto check = [&bad, &lastError](bool ok, const char *what) {
+        std::printf("%s %s%s\n", ok ? "ok  " : "FAIL", what,
+                    ok || lastError.isEmpty() ? "" : qPrintable(QStringLiteral(" (error: %1)").arg(lastError)));
         bad += ok ? 0 : 1;
     };
     QTemporaryDir dir;
@@ -125,6 +127,7 @@ int main(int argc, char **argv)
         server.drops = 2;
         server.cut = 1 << 20;
         const Result r = run(server, dir.filePath(QStringLiteral("a.part")));
+        lastError = r.error;
         check(r.ok && r.data == body, "dropped twice, server resumes: the file is whole and exact");
         check(r.resumed && server.rangesAsked.size() == 2 && server.rangesAsked.first().endsWith("bytes=1048576-"),
               "it asked for the rest only, from where it broke off");
@@ -137,6 +140,7 @@ int main(int argc, char **argv)
         server.cut = 1 << 20;
         server.ranges = false;
         const Result r = run(server, dir.filePath(QStringLiteral("b.part")));
+        lastError = r.error;
         check(r.ok && r.data == body, "server ignores Range: the file starts over, nothing appended twice");
     }
     {
@@ -146,6 +150,7 @@ int main(int argc, char **argv)
         server.drops = 100;
         server.cut = 1000;
         const Result r = run(server, dir.filePath(QStringLiteral("c.part")), 3);
+        lastError = r.error;
         check(!r.ok && !r.cancelled && !r.error.isEmpty() && server.requests == 3,
               "always dropped: gives up after the tries it has, with the reason");
     }
@@ -155,6 +160,7 @@ int main(int argc, char **argv)
         server.body = body;
         server.drops = 0;
         const Result r = run(server, dir.filePath(QStringLiteral("d.part")), 5, true);
+        lastError = r.error;
         check(!r.ok && r.cancelled, "cancelled: says so");
     }
     {
@@ -167,6 +173,7 @@ int main(int argc, char **argv)
         stale.write("left over from another time");
         stale.close();
         const Result r = run(server, stale.fileName());
+        lastError = r.error;
         check(r.ok && r.data == body && !r.resumed, "a .part left from before is not resumed: started over");
     }
 #ifdef __linux__
@@ -178,6 +185,7 @@ int main(int argc, char **argv)
         server.body = body;
         server.drops = 0;
         const Result r = run(server, QStringLiteral("/dev/full"));
+        lastError = r.error;
         check(!r.ok && !r.cancelled && r.error.startsWith(u"cannot write to disk") && server.requests == 1,
               "disk full: stopped with a disk error, not tried again");
     }

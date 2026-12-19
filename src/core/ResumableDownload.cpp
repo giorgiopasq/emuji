@@ -44,9 +44,11 @@ void ResumableDownload::request(qint64 from)
 {
     delete m_file;
     m_file = new QFile(m_path);
-    // From the start: a new file. Resuming: append to what arrived.
-    if (!m_file->open(from > 0 ? QIODevice::Append : QIODevice::WriteOnly | QIODevice::Truncate)
-        || (from > 0 && m_file->size() != from)) {
+    // From the start: a new file. Resuming: written on from what arrived,
+    // at an explicit position (not Append, which on Windows won't let the
+    // file be cut back to nothing when the server sends it all again).
+    if (!m_file->open(from > 0 ? QIODevice::ReadWrite : QIODevice::WriteOnly | QIODevice::Truncate)
+        || (from > 0 && (m_file->size() != from || !m_file->seek(from)))) {
         Q_EMIT finished(false, false, QStringLiteral("cannot write %1").arg(m_path));
         return;
     }
@@ -66,8 +68,11 @@ void ResumableDownload::request(qint64 from)
             const int status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (m_from > 0 && status != 206) {
                 qCWarning(lcResume) << "Il server non riprende i download: riparto da zero";
-                m_file->resize(0);
-                m_file->seek(0);
+                if (!m_file->resize(0) || !m_file->seek(0)) {
+                    m_writeError = m_file->errorString();
+                    m_reply->abort();
+                    return;
+                }
                 m_from = 0;
             }
         }
