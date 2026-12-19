@@ -49,7 +49,7 @@ void ResumableDownload::request(qint64 from)
     // file be cut back to nothing when the server sends it all again).
     if (!m_file->open(from > 0 ? QIODevice::ReadWrite : QIODevice::WriteOnly | QIODevice::Truncate)
         || (from > 0 && (m_file->size() != from || !m_file->seek(from)))) {
-        Q_EMIT finished(false, false, QStringLiteral("cannot write %1").arg(m_path));
+        Q_EMIT finished(false, false, QStringLiteral("cannot write to disk (%1: %2)").arg(m_path, m_file->errorString()));
         return;
     }
     m_from = from;

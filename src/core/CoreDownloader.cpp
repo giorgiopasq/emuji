@@ -321,12 +321,13 @@ void CoreDownloader::fetchFirmwareFile(int index)
                 fetchFirmwareFile(index);
                 return;
             }
-            // A whole, well-formed package Emuji has no hash for: most likely
-            // a newer version from Sony, not a broken download.
+            // A whole, well-formed package that isn't the one Emuji knows: a
+            // newer version from Sony, or a file changed on the way (plain
+            // HTTP). Which, Emuji can't tell; either way it isn't installed.
             if (!tooBig && header && sizeOk && !pinned.isEmpty() && !hashOk)
-                done(false, tr("PlayStation's servers now offer a version of %1 that this version of Emuji does not "
-                               "recognise yet, so it was not installed. Update Emuji, or add the file yourself with "
-                               "Add BIOS.").arg(name));
+                done(false, tr("The %1 downloaded is not the version this Emuji knows: it may be a newer version "
+                               "from Sony, or the file was altered on the way. It was not installed. Update Emuji, or "
+                               "add the file yourself with Add BIOS.").arg(name));
             else
                 done(false, tr("The system software downloaded is damaged: %1").arg(name));
             return;

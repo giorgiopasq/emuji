@@ -854,8 +854,14 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                                 [&](const QString &s) { return path.startsWith(s); }))
                     continue;
                 // Still being copied in by the importer (*.emuji-part).
-                if (path.contains(u".emuji-part"))
-                    continue;
+                // A folder of the path that *ends* in it, not any name with it
+                // inside ("My.emuji-parts" is someone's own folder).
+                if (path.contains(u".emuji-part")) {
+                    const QStringList parts = path.split(u'/');
+                    if (std::any_of(parts.cbegin(), parts.cend(),
+                                    [](const QString &c) { return c.endsWith(u".emuji-part"); }))
+                        continue;
+                }
                 const QFileInfo fi = it.fileInfo();
                 const SystemDef *sys = SystemCatalog::instance().forFile(path);
                 if (!sys)

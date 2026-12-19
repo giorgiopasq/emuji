@@ -170,6 +170,30 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(dl + QStringLiteral("/again/Tekken.bin")), "duplicate: the new files stay in Downloads");
     }
 
+    // 3c. Cut short while adding a disc to a game folder already there: the
+    // note says everything was gathered, so the next import finishes it.
+    {
+        const QString game = psx + QStringLiteral("/Saga");
+        QDir().mkpath(game + QStringLiteral(".emuji-part"));
+        write(game + QStringLiteral("/Saga (Disc 1).bin"), ps1Track());
+        write(game + QStringLiteral("/Saga (Disc 1).cue"), "FILE \"Saga (Disc 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+        write(game + QStringLiteral("/Saga (Disc 2).bin"), ps1Track()); // moved before the cut
+        write(game + QStringLiteral(".emuji-part/Saga (Disc 2).cue"), "FILE \"Saga (Disc 2).bin\" BINARY\n");
+        write(game + QStringLiteral(".emuji-part/.emuji-moving"), "Saga (Disc 2).cue");
+        write(dl + QStringLiteral("/unrelated.bin"), "x");
+        GameImporter::importNow({dl + QStringLiteral("/unrelated.bin")}, games);
+        check(QFileInfo::exists(game + QStringLiteral("/Saga (Disc 2).cue")) && QFileInfo::exists(game + QStringLiteral("/Saga (Disc 2).bin")),
+              "cut short adding to a folder already there: finished at the next import");
+        check(!QFileInfo::exists(game + QStringLiteral(".emuji-part")), "cut short adding to a folder already there: no leftover");
+        // Gathered but not noted: thrown away, the folder already there untouched.
+        QDir().mkpath(psx + QStringLiteral("/Saga.emuji-part"));
+        write(psx + QStringLiteral("/Saga.emuji-part/Saga (Disc 3).bin"), ps1Track());
+        write(dl + QStringLiteral("/unrelated2.bin"), "x");
+        GameImporter::importNow({dl + QStringLiteral("/unrelated2.bin")}, games);
+        check(!QFileInfo::exists(game + QStringLiteral("/Saga (Disc 3).bin")) && !QFileInfo::exists(psx + QStringLiteral("/Saga.emuji-part")),
+              "gathered without the note: thrown away, nothing half in the library");
+    }
+
     // 3b. An import cut short (Emuji closed, power gone) leaves only a
     // <folder>.emuji-part: the game is not taken as already added, the next
     // import completes it and the leftover goes; the originals go only once

@@ -1428,8 +1428,8 @@
     </message>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="327"/>
-        <source>PlayStation&apos;s servers now offer a version of %1 that this version of Emuji does not recognise yet, so it was not installed. Update Emuji, or add the file yourself with Add BIOS.</source>
-        <translation>I server PlayStation offrono ora una versione di %1 che questa versione di Emuji non riconosce ancora, quindi non è stata installata. Aggiorna Emuji, oppure aggiungi il file tu stesso con Aggiungi BIOS.</translation>
+        <source>The %1 downloaded is not the version this Emuji knows: it may be a newer version from Sony, or the file was altered on the way. It was not installed. Update Emuji, or add the file yourself with Add BIOS.</source>
+        <translation>Il file %1 scaricato non è la versione che questa Emuji conosce: potrebbe essere una versione più recente di Sony, oppure il file è stato alterato durante il download. Non è stato installato. Aggiorna Emuji, oppure aggiungi il file tu stesso con Aggiungi BIOS.</translation>
     </message>
     <message>
         <location filename="../src/core/CoreDownloader.cpp" line="331"/>

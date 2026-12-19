@@ -83,6 +83,8 @@ int main(int argc, char **argv)
             partChecked = true;
             check(coverOf(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb")) == u"(not in the library)",
                   "a game still being copied in (.emuji-part) is not listed");
+            check(coverOf(games + QStringLiteral("/Game Boy/My.emuji-parts/Own.gb")) != u"(not in the library)",
+                  "a folder of the user's with .emuji-part inside its name is listed");
         }
         if (step == 0) {
             step = 1;
@@ -145,6 +147,12 @@ int main(int argc, char **argv)
         QFile half(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb"));
         half.open(QIODevice::WriteOnly);
         half.write("half");
+    }
+    {
+        QDir().mkpath(games + QStringLiteral("/Game Boy/My.emuji-parts"));
+        QFile own(games + QStringLiteral("/Game Boy/My.emuji-parts/Own.gb"));
+        own.open(QIODevice::WriteOnly);
+        own.write("own");
     }
     model.rescan(games);
     return app.exec();

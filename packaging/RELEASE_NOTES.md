@@ -1,22 +1,37 @@
-Emuji **0.35.12**, public beta, for Linux and Windows.
+Emuji **0.35.13**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.12-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.12-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.12-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.13-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.13-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.13-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.12_amd64.deb`,
-  `sudo apt install ./emuji_0.35.12_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.12-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.12-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.12-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.13_amd64.deb`,
+  `sudo apt install ./emuji_0.35.13_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.13-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.13-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.13-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.12-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.13-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.35.13
+
+- **Adding a disc to a game already in the library is safe to interrupt.**
+  If Emuji is closed halfway, the next import completes it instead of
+  leaving the game half there.
+- **A cue sheet that can't be written stops the import**, and your original
+  files stay where they are.
+- **A library folder with ".emuji-part" inside its name is no longer
+  ignored**: only Emuji's own unfinished copies are.
+- **Archives are not unpacked when less than 1 GB is free**: before, the
+  check switched itself off exactly in that case.
+- A PlayStation system update that doesn't match the known version is
+  reported as "newer version or altered file", not as a newer version for
+  sure; a download that can't be saved is reported as a disk problem.
 
 ### Fixed in 0.35.12
 

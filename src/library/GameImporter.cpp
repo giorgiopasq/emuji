@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
+#include <QSaveFile>
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QVariantMap>
@@ -65,8 +66,12 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
     }
     const QString root = QDir::cleanPath(QDir(dir).absolutePath()) + u'/';
     const qint64 archiveSize = QFileInfo(archivePath).size();
-    // Never fill the disk: 1 GB stays free.
-    const qint64 room = QStorageInfo(dir).bytesAvailable() - (qint64(1) << 30);
+    // Never fill the disk: 1 GB stays free. With less than that already,
+    // nothing is unpacked; only when the system can't tell how much is free
+    // (room < 0) does it go by the write errors alone.
+    const QStorageInfo disk(dir);
+    const qint64 avail = disk.isValid() && disk.isReady() ? disk.bytesAvailable() : -1;
+    const qint64 room = avail < 0 ? -1 : std::max<qint64>(0, avail - (qint64(1) << 30));
     qint64 total = 0;
     int entries = 0;
     bool ok = true;
@@ -116,7 +121,7 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
                 ok = false;
                 break;
             }
-            if (room > 0 && total > room) {
+            if (room >= 0 && total > room) {
                 *error = QStringLiteral("not enough free disk space");
                 ok = false;
                 break;
@@ -585,18 +590,45 @@ bool moveFolder(const QString &from, const QString &to)
 }
 
 // A game of several files (a cue and its tracks): gathered in
-// <folder>.emuji-part, which becomes <folder> once everything is in it. When
-// <folder> is already there (other games' files), the files go in one by
-// one from there: renames on one disk, nothing left half-copied.
-bool finishFolder(const QString &part, const QString &dest)
+// <folder>.emuji-part, which becomes <folder> once everything is in it (one
+// rename). When <folder> is already there (another disc of the same game),
+// the files go in one by one: first a note, kMoving, is written in the
+// part folder, saying that everything is gathered. Cut short after it, the
+// next import finishes the moves (finishMoves) instead of throwing the
+// folder away, so no game is left half in the library. The file the
+// library lists (the cue) goes in last.
+const QString kMoving = QStringLiteral(".emuji-moving");
+
+bool finishMoves(const QString &part, const QString &dest, const QString &last = QString())
+{
+    const QDir p(part);
+    QStringList names = p.entryList(QDir::Files | QDir::Hidden);
+    names.removeAll(kMoving);
+    if (!last.isEmpty() && names.removeAll(last) > 0)
+        names << last;
+    for (const QString &name : std::as_const(names)) {
+        const QString to = QDir(dest).filePath(name);
+        // Already there from a move cut short: the same file (one more name of it).
+        if (QFileInfo::exists(to) && QFileInfo(to).size() == QFileInfo(p.filePath(name)).size()) {
+            QFile::remove(p.filePath(name));
+            continue;
+        }
+        if (!QFile::rename(p.filePath(name), to))
+            return false;
+    }
+    return QDir(part).removeRecursively();
+}
+
+bool finishFolder(const QString &part, const QString &dest, const QString &last)
 {
     if (!QFileInfo::exists(dest))
         return QDir().rename(part, dest);
-    const QDir p(part);
-    for (const QString &name : p.entryList(QDir::Files | QDir::Hidden))
-        if (!QFile::rename(p.filePath(name), QDir(dest).filePath(name)))
-            return false;
-    return QDir(part).removeRecursively();
+    QSaveFile note(QDir(part).filePath(kMoving));
+    // The note keeps the name to move last, for finishing it later too.
+    const QByteArray l = last.toUtf8();
+    if (!note.open(QIODevice::WriteOnly) || note.write(l) != l.size() || !note.commit())
+        return false;
+    return finishMoves(part, dest, last);
 }
 
 QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
@@ -682,10 +714,19 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
             fixed += text.mid(last);
             // A new file, not a write into this one: it may be a second name
             // of the user's own cue sheet (a hard link), still theirs.
+            // Checked: a cue that couldn't be written stops the import here,
+            // before the originals go.
             if (changed) {
-                QFile::remove(cuePath);
-                if (cue.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                    cue.write(fixed.toUtf8());
+                const QByteArray bytes = fixed.toUtf8();
+                bool written = QFile::remove(cuePath) && cue.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                               && cue.write(bytes) == bytes.size();
+                written = cue.flush() && written;
+                cue.close();
+                if (!written || cue.error() != QFileDevice::NoError) {
+                    qCWarning(lcImport) << "Non riesco a scrivere" << cuePath << cue.errorString();
+                    undo();
+                    return result(u.title, sys.name, QStringLiteral("error"), shown);
+                }
             }
         }
     }
@@ -698,7 +739,7 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
             return result(u.title, sys.name, QStringLiteral("error"), shown);
         }
     }
-    if (ownFolder && !finishFolder(workDir, destDir)) {
+    if (ownFolder && !finishFolder(workDir, destDir, QFileInfo(u.cueText.isEmpty() ? u.main : u.cueName).fileName())) {
         qCWarning(lcImport) << "Non riesco a completare" << destDir;
         undo();
         return result(u.title, sys.name, QStringLiteral("error"), shown);
@@ -897,6 +938,15 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
         while (it.hasNext())
             stale << it.next();
         for (const QString &p : std::as_const(stale)) {
+            const QString dest = p.chopped(kPart.size());
+            if (QFileInfo::exists(QDir(p).filePath(kMoving)) && QFileInfo(dest).isDir()) {
+                qCInfo(lcImport) << "Completo un'importazione interrotta:" << dest;
+                QFile note(QDir(p).filePath(kMoving));
+                const QString last = note.open(QIODevice::ReadOnly) ? QString::fromUtf8(note.readAll()) : QString();
+                note.close();
+                if (finishMoves(p, dest, last))
+                    continue;
+            }
             qCInfo(lcImport) << "Tolgo una copia rimasta a metà:" << p;
             if (QFileInfo(p).isDir())
                 QDir(p).removeRecursively();
