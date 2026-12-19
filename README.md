@@ -14,7 +14,7 @@ KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 > Tested so far on few computers: [reports from yours](https://github.com/giorgiopasq/emuji/issues/new/choose)
 > (other GPUs, laptops, handhelds, Wayland or X11) are the most useful help.
 > See [CONTRIBUTING.md](CONTRIBUTING.md) for pull requests.
-> Emuji is free, with no ads: you can [support it on Liberapay](https://liberapay.com/giorgiopasq).
+> Emuji is free, with no ads: you can support it on [Liberapay](https://liberapay.com/giorgiopasq) (recurring) or [Ko-fi](https://ko-fi.com/giorgiopasq) (one-time).
 
 ## Download
 
@@ -440,7 +440,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.35.15_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.35.16_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

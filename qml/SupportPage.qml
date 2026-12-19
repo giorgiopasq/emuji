@@ -18,8 +18,25 @@ Item {
             tag: qsTr("Recurring"),
             description: qsTr("A weekly, monthly or yearly donation, through a non-profit platform."),
             url: "https://liberapay.com/giorgiopasq"
+        },
+        {
+            name: "Ko-fi",
+            icon: "tip",
+            tag: qsTr("One-time"),
+            description: qsTr("A single donation, of the amount you choose."),
+            url: "https://ko-fi.com/giorgiopasq"
         }
     ]
+
+    // Cards side by side are as tall as the tallest, buttons in one line.
+    property real cardHeight: 0
+    function fitCards() {
+        let h = 0
+        for (let i = 0; i < cards.count; ++i)
+            if (cards.itemAt(i))
+                h = Math.max(h, cards.itemAt(i).natural)
+        cardHeight = h
+    }
 
     function focusFirst() {
         const first = cards.itemAt(0)
@@ -114,7 +131,10 @@ Item {
                         function focusButton() { open.forceActiveFocus(Qt.TabFocusReason) }
 
                         width: Math.min(column.width, Math.max(280, (column.width - 36) / 3))
-                        implicitHeight: body.implicitHeight + 56
+                        readonly property real natural: body.implicitHeight + 56
+                        onNaturalChanged: support.fitCards()
+                        Component.onCompleted: support.fitCards()
+                        implicitHeight: Math.max(natural, support.cardHeight)
                         radius: Theme.radius
                         color: Theme.surface
                         border.width: 1
@@ -172,6 +192,7 @@ Item {
                                 color: Theme.textDim
                                 font.pixelSize: Theme.px(15)
                             }
+                            Item { Layout.fillHeight: true }
                             PillButton {
                                 id: open
                                 Layout.fillWidth: true

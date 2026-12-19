@@ -44,4 +44,4 @@ maintainer.
 
 ## Supporting Emuji
 
-If you'd like to support the work: [Liberapay](https://liberapay.com/giorgiopasq).
+If you'd like to support the work: [Liberapay](https://liberapay.com/giorgiopasq) or [Ko-fi](https://ko-fi.com/giorgiopasq).

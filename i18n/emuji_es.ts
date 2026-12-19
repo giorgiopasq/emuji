@@ -1303,8 +1303,8 @@
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="406"/>
-        <source>Emuji is free, with no ads and no tracking. If you&apos;d like to support its development, you can donate through Liberapay.</source>
-        <translation>Emuji es gratuito, sin publicidad ni rastreo. Si quieres apoyar su desarrollo, puedes donar a través de Liberapay.</translation>
+        <source>Emuji is free, with no ads and no tracking. If you&apos;d like to support its development, you can donate through Liberapay (recurring) or Ko-fi (one-time).</source>
+        <translation>Emuji es gratuito, sin publicidad ni rastreo. Si quieres apoyar su desarrollo, puedes donar a través de Liberapay (recurrente) o Ko-fi (puntual).</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="408"/>
@@ -1374,6 +1374,16 @@
 </context>
 <context>
     <name>SupportPage</name>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>One-time</source>
+        <translation>Puntual</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>A single donation, of the amount you choose.</source>
+        <translation>Una donación única, de la cantidad que elijas.</translation>
+    </message>
     <message>
         <location filename="../qml/SupportPage.qml" line="1"/>
         <source>Recurring</source>

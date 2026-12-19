@@ -403,10 +403,17 @@ Rectangle {
                     }
                     SettingRow {
                         title: qsTr("Support Emuji")
-                        description: qsTr("Emuji is free, with no ads and no tracking. If you'd like to support its development, you can donate through Liberapay.")
-                        PillButton {
-                            text: qsTr("Donate")
-                            onClicked: Qt.openUrlExternally("https://liberapay.com/giorgiopasq")
+                        description: qsTr("Emuji is free, with no ads and no tracking. If you'd like to support its development, you can donate through Liberapay (recurring) or Ko-fi (one-time).")
+                        Row {
+                            spacing: 8
+                            PillButton {
+                                text: "Liberapay"
+                                onClicked: Qt.openUrlExternally("https://liberapay.com/giorgiopasq")
+                            }
+                            PillButton {
+                                text: "Ko-fi"
+                                onClicked: Qt.openUrlExternally("https://ko-fi.com/giorgiopasq")
+                            }
                         }
                     }
                     SettingRow {
