@@ -265,6 +265,57 @@ int main(int argc, char **argv)
         check(!QFileInfo::exists(psx + QStringLiteral("/Mine")), "the part folder's name taken: nothing half in the library");
     }
 
+    // 3e. An import of 0.35.12-0.35.16 cut short while adding to a game folder
+    // already there (no mark, files at the top, the note): finished now.
+    {
+        const QString game = psx + QStringLiteral("/Legacy");
+        write(game + QStringLiteral("/Legacy (Disc 1).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/Legacy (Disc 2).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/.emuji-moving"), "");
+        write(dl + QStringLiteral("/unrelated4.bin"), "x");
+        GameImporter::importNow({dl + QStringLiteral("/unrelated4.bin")}, games);
+        check(read(game + QStringLiteral("/Legacy (Disc 2).bin")) == ps1Track() && !QFileInfo::exists(game + QStringLiteral(".emuji-part")),
+              "an import of an earlier version cut short (with its note): finished");
+    }
+    // 3f. A noted part folder that can't be finished yet is never reused or
+    // dropped by a new import of the same game.
+    {
+        const QString game = psx + QStringLiteral("/Pending");
+        write(game + QStringLiteral("/Pending (Disc 1).cue"), "FILE \"Pending (Disc 1).bin\" BINARY\n");
+        write(game + QStringLiteral("/Pending (Disc 1).bin"), ps1Track());
+        mark(game + QStringLiteral(".emuji-part"));
+        write(game + QStringLiteral(".emuji-part/data/Pending (Disc 2).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/.emuji-moving"), "");
+        QDir().mkpath(game + QStringLiteral("/Pending (Disc 2).bin")); // in the way: finishing fails
+        write(dl + QStringLiteral("/Pending (Disc 3).bin"), ps1Track());
+        write(dl + QStringLiteral("/Pending (Disc 3).cue"), "FILE \"Pending (Disc 3).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+        GameImporter::importNow({dl + QStringLiteral("/Pending (Disc 3).cue")}, games);
+        check(QFileInfo::exists(game + QStringLiteral(".emuji-part/.emuji-moving"))
+                  && read(game + QStringLiteral(".emuji-part/data/Pending (Disc 2).bin")) == ps1Track(),
+              "a part folder still to finish: kept with its note through a new import of the same game");
+        QDir(game + QStringLiteral("/Pending (Disc 2).bin")).removeRecursively();
+        write(dl + QStringLiteral("/unrelated5.bin"), "x");
+        GameImporter::importNow({dl + QStringLiteral("/unrelated5.bin")}, games);
+        check(read(game + QStringLiteral("/Pending (Disc 2).bin")) == ps1Track() && !QFileInfo::exists(game + QStringLiteral(".emuji-part")),
+              "a part folder still to finish: finished once the way is clear");
+    }
+    // 3g. An archive with a game and a file not recognised: the game is
+    // added, the file reported by name, the archive stays where it was.
+    {
+        writeZip(dl + QStringLiteral("/mixed.zip"), {{QStringLiteral("Mixed.cue"), QByteArray("FILE \"Mixed.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n")},
+                  {QStringLiteral("Mixed.bin"), ps1Track()},
+                  {QStringLiteral("Mystery.xyz"), QByteArray("??")}});
+        const QVariantList rs = GameImporter::importNow({dl + QStringLiteral("/mixed.zip")}, games);
+        bool added = false, reported = false;
+        for (const QVariant &v : rs) {
+            const QVariantMap r = v.toMap();
+            added |= r.value("status") == "added";
+            reported |= r.value("status") == "unknown" && r.value("name").toString() == u"Mystery.xyz";
+        }
+        check(added && reported, "archive with a file not recognised: the game added, the file reported by name");
+        check(QFileInfo::exists(dl + QStringLiteral("/mixed.zip")), "archive with a file not recognised: not moved to the trash");
+    }
+
     // 4. Tracks without a cue, in a zip with an entry trying to leave the folder.
     writeZip(dl + QStringLiteral("/game.zip"),
              {{QStringLiteral("Game (Track 01).bin"), ps1Track()},

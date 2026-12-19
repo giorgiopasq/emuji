@@ -544,6 +544,9 @@ const SystemDef *systemOf(const Unit &u)
 // subfolder, beside the mark.
 const QString kPart = QStringLiteral(".emuji-part");
 const QString kMark = QStringLiteral(".emuji-temporary");
+// In a part folder: everything was gathered and is being moved into a game
+// folder already there (see finishFolder).
+const QString kMoving = QStringLiteral(".emuji-moving");
 
 bool isOurs(const QString &dir)
 {
@@ -578,6 +581,26 @@ void dropPart(const QString &part)
     QDir().rmdir(part);
 }
 
+// Part folders of Emuji 0.35.12 to 0.35.16 had no mark and kept the files
+// at their top. The one kind that can be told from a folder of the user's
+// is one with the note (a name only Emuji writes) beside a game folder of
+// the same name: it is given the mark and today's layout, then finished
+// like any other. One without the note can't be told apart: left alone.
+bool adoptLegacyPart(const QString &part)
+{
+    const QDir p(part);
+    if (!QFileInfo(p.filePath(kMoving)).isFile() || !QFileInfo(part.chopped(kPart.size())).isDir()
+        || QFileInfo::exists(payload(part)))
+        return false;
+    if (!QDir().mkpath(payload(part)))
+        return false;
+    for (const QString &name : p.entryList(QDir::Files | QDir::Hidden))
+        if (name != kMoving && !QFile::rename(p.filePath(name), QDir(payload(part)).filePath(name)))
+            return false;
+    qCInfo(lcImport) << "Importazione interrotta di una versione precedente, la riprendo:" << part;
+    return writeChecked(p.filePath(kMark), "emuji\n");
+}
+
 // A fresh part folder for <dest>, or empty when the name is taken by
 // something that isn't Emuji's (left alone, the import stops).
 QString makePart(const QString &dest)
@@ -586,6 +609,12 @@ QString makePart(const QString &dest)
     if (QFileInfo::exists(part)) {
         if (!isOurs(part)) {
             qCWarning(lcImport) << "C'è già qualcosa con quel nome, non di Emuji: non lo tocco" << part;
+            return {};
+        }
+        // Half moved into the library and still to be finished: neither
+        // reused nor dropped, whatever is imported now.
+        if (QFileInfo::exists(QDir(part).filePath(kMoving))) {
+            qCWarning(lcImport) << "Un'importazione precedente è ancora da completare: non la tocco" << part;
             return {};
         }
         dropPart(part);
@@ -662,7 +691,6 @@ bool moveFolder(const QString &from, const QString &to)
 // next import finishes the moves (finishMoves) instead of throwing the
 // folder away, so no game is left half in the library. The file the
 // library lists (the cue) goes in last.
-const QString kMoving = QStringLiteral(".emuji-moving");
 
 // Byte for byte: a size alone doesn't say two files are the same.
 bool sameContent(const QString &a, const QString &b)
@@ -1026,7 +1054,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
         for (const QFileInfo &sysDir : QDir(gamesDir).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
             for (const QFileInfo &p : QDir(sysDir.absoluteFilePath())
                                           .entryInfoList({QStringLiteral("*") + kPart}, QDir::Dirs | QDir::Hidden))
-                if (isOurs(p.absoluteFilePath()))
+                if (isOurs(p.absoluteFilePath()) || adoptLegacyPart(p.absoluteFilePath()))
                     stale << p.absoluteFilePath();
         for (const QString &p : std::as_const(stale)) {
             const QString dest = p.chopped(kPart.size());
@@ -1069,9 +1097,11 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                 results << result(fi.fileName(), {}, QStringLiteral("error"), error);
                 continue;
             }
-            int added = 0;
+            int added = 0, failed = 0;
+            const qsizetype reported = results.size(); // what earlier inputs gave
             QVariantList unknown;
             QStringList inside = filesBelow(tmp.path());
+            inside.removeAll(QDir::cleanPath(QDir(tmp.path()).filePath(kMark))); // listed on Windows
             for (const QString &f : QStringList(inside)) {
                 const Bios b = biosOf(f);
                 if (b.systemId.isEmpty())
@@ -1088,6 +1118,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                 if (!sys && QFileInfo(u.main).suffix().compare(u"sbi", Qt::CaseInsensitive) == 0) {
                     const QVariantMap r = placeSbi(u.main, gamesDir);
                     added += r.value(QStringLiteral("status")) == QStringLiteral("added");
+                    failed += r.value(QStringLiteral("status")) == QStringLiteral("error");
                     results << r;
                     continue;
                 }
@@ -1100,9 +1131,15 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                     progress(tr("Adding %1…").arg(u.title));
                 const QVariantMap r = place(u, *sys, gamesDir);
                 added += r.value(QStringLiteral("status")) == QStringLiteral("added");
+                failed += r.value(QStringLiteral("status")) == QStringLiteral("error");
                 results << r;
             }
-            if (added > 0) {
+            // Each file not recognised is reported by name, and the archive
+            // goes to the trash only when nothing in it was left behind.
+            results += unknown;
+            if (added > 0 && (failed > 0 || !unknown.isEmpty())) {
+                qCInfo(lcImport) << "Archivio lasciato dov'era: non tutto quello che contiene è stato aggiunto" << input;
+            } else if (added > 0) {
                 // The game is in the library now; the archive goes to the
                 // trash, where it can still be taken back.
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
@@ -1112,7 +1149,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
 #endif
                 if (!QFile::moveToTrash(input))
                     qCInfo(lcImport) << "Archivio lasciato dov'era:" << input;
-            } else if (results.isEmpty() || unknown.size()) {
+            } else if (results.size() == reported) {
                 results << result(fi.fileName(), {}, QStringLiteral("unknown"));
             }
             continue;

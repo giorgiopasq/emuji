@@ -903,8 +903,10 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                     bool importing = false;
                     for (qsizetype i = 0; i + 1 < parts.size() && !importing; ++i)
                         if (parts[i].endsWith(u".emuji-part"))
-                            importing = QFileInfo::exists(parts.mid(0, i + 1).join(u'/')
-                                                          + QStringLiteral("/.emuji-temporary"));
+                            // Emuji's mark, or the note of an import of 0.35.12-0.35.16
+                            // cut short (a name only Emuji writes).
+                            importing = QFileInfo::exists(parts.mid(0, i + 1).join(u'/') + QStringLiteral("/.emuji-temporary"))
+                                        || QFileInfo::exists(parts.mid(0, i + 1).join(u'/') + QStringLiteral("/.emuji-moving"));
                     if (importing)
                         continue;
                 }
