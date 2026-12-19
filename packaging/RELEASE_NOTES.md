@@ -1,22 +1,31 @@
-Emuji **0.35.16**, public beta, for Linux and Windows.
+Emuji **0.35.17**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.16-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.16-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.16-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.17-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.17-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.17-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.16_amd64.deb`,
-  `sudo apt install ./emuji_0.35.16_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.16-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.16-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.16-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.17_amd64.deb`,
+  `sudo apt install ./emuji_0.35.17_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.17-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.17-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.17-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.16-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.17-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.35.17
+
+- **Folders of yours named "….emuji-part" are never touched.** Emuji now
+  recognises its own temporary folders by a mark it puts inside them, not by
+  the name, and only looks for them where it makes them.
+- A cue sheet Emuji writes for an archive is checked to the end before your
+  files are removed.
+- The Support us cards share the whole width.
 
 ### New in 0.35.16
 

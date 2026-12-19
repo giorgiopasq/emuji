@@ -44,6 +44,12 @@ void write(const QString &path, const QByteArray &data)
         qFatal("cannot write %s", qPrintable(path));
 }
 
+// What Emuji leaves when cut short: a part folder with its mark.
+void mark(const QString &part)
+{
+    write(part + QStringLiteral("/.emuji-temporary"), "emuji\n");
+}
+
 QByteArray read(const QString &path)
 {
     QFile f(path);
@@ -174,11 +180,11 @@ int main(int argc, char **argv)
     // note says everything was gathered, so the next import finishes it.
     {
         const QString game = psx + QStringLiteral("/Saga");
-        QDir().mkpath(game + QStringLiteral(".emuji-part"));
+        mark(game + QStringLiteral(".emuji-part"));
         write(game + QStringLiteral("/Saga (Disc 1).bin"), ps1Track());
         write(game + QStringLiteral("/Saga (Disc 1).cue"), "FILE \"Saga (Disc 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
         write(game + QStringLiteral("/Saga (Disc 2).bin"), ps1Track()); // moved before the cut
-        write(game + QStringLiteral(".emuji-part/Saga (Disc 2).cue"), "FILE \"Saga (Disc 2).bin\" BINARY\n");
+        write(game + QStringLiteral(".emuji-part/data/Saga (Disc 2).cue"), "FILE \"Saga (Disc 2).bin\" BINARY\n");
         write(game + QStringLiteral(".emuji-part/.emuji-moving"), "Saga (Disc 2).cue");
         write(dl + QStringLiteral("/unrelated.bin"), "x");
         GameImporter::importNow({dl + QStringLiteral("/unrelated.bin")}, games);
@@ -187,15 +193,16 @@ int main(int argc, char **argv)
         check(!QFileInfo::exists(game + QStringLiteral(".emuji-part")), "cut short adding to a folder already there: no leftover");
         // Finishing fails halfway (a folder in the way of the cue): what is
         // still to move and the note stay, and a later import finishes it.
-        write(game + QStringLiteral(".emuji-part/Saga (Disc 4).bin"), ps1Track());
-        write(game + QStringLiteral(".emuji-part/Saga (Disc 4).cue"), "FILE \"Saga (Disc 4).bin\" BINARY\n");
+        mark(game + QStringLiteral(".emuji-part"));
+        write(game + QStringLiteral(".emuji-part/data/Saga (Disc 4).bin"), ps1Track());
+        write(game + QStringLiteral(".emuji-part/data/Saga (Disc 4).cue"), "FILE \"Saga (Disc 4).bin\" BINARY\n");
         write(game + QStringLiteral(".emuji-part/.emuji-moving"), "Saga (Disc 4).cue");
         QDir().mkpath(game + QStringLiteral("/Saga (Disc 4).cue"));
         write(dl + QStringLiteral("/unrelated3.bin"), "x");
         GameImporter::importNow({dl + QStringLiteral("/unrelated3.bin")}, games);
         check(QFileInfo::exists(game + QStringLiteral("/Saga (Disc 4).bin")), "finishing fails halfway: what could move is in");
         check(QFileInfo::exists(game + QStringLiteral(".emuji-part/.emuji-moving"))
-                  && QFileInfo::exists(game + QStringLiteral(".emuji-part/Saga (Disc 4).cue")),
+                  && QFileInfo::exists(game + QStringLiteral(".emuji-part/data/Saga (Disc 4).cue")),
               "finishing fails halfway: the note and the rest stay for another try");
         QDir(game + QStringLiteral("/Saga (Disc 4).cue")).removeRecursively();
         GameImporter::importNow({dl + QStringLiteral("/unrelated3.bin")}, games);
@@ -204,16 +211,17 @@ int main(int argc, char **argv)
         // A file of that name already there, same size, other bytes: not
         // taken for ours, neither one removed.
         write(game + QStringLiteral("/Saga (Disc 5).bin"), QByteArray(ps1Track()).replace(0, 1, "Z"));
-        write(game + QStringLiteral(".emuji-part/Saga (Disc 5).bin"), ps1Track());
+        mark(game + QStringLiteral(".emuji-part"));
+        write(game + QStringLiteral(".emuji-part/data/Saga (Disc 5).bin"), ps1Track());
         write(game + QStringLiteral(".emuji-part/.emuji-moving"), "");
         GameImporter::importNow({dl + QStringLiteral("/unrelated3.bin")}, games);
-        check(read(game + QStringLiteral(".emuji-part/Saga (Disc 5).bin")) == ps1Track()
+        check(read(game + QStringLiteral(".emuji-part/data/Saga (Disc 5).bin")) == ps1Track()
                   && read(game + QStringLiteral("/Saga (Disc 5).bin")).startsWith("Z"),
               "same name and size, other bytes: both kept, nothing taken for ours");
         QDir(game + QStringLiteral(".emuji-part")).removeRecursively();
         // Gathered but not noted: thrown away, the folder already there untouched.
-        QDir().mkpath(psx + QStringLiteral("/Saga.emuji-part"));
-        write(psx + QStringLiteral("/Saga.emuji-part/Saga (Disc 3).bin"), ps1Track());
+        mark(psx + QStringLiteral("/Saga.emuji-part"));
+        write(psx + QStringLiteral("/Saga.emuji-part/data/Saga (Disc 3).bin"), ps1Track());
         write(dl + QStringLiteral("/unrelated2.bin"), "x");
         GameImporter::importNow({dl + QStringLiteral("/unrelated2.bin")}, games);
         check(!QFileInfo::exists(game + QStringLiteral("/Saga (Disc 3).bin")) && !QFileInfo::exists(psx + QStringLiteral("/Saga.emuji-part")),
@@ -224,8 +232,8 @@ int main(int argc, char **argv)
     // <folder>.emuji-part: the game is not taken as already added, the next
     // import completes it and the leftover goes; the originals go only once
     // the game is whole in the library.
-    QDir().mkpath(psx + QStringLiteral("/Crash.emuji-part"));
-    write(psx + QStringLiteral("/Crash.emuji-part/Crash.bin"), "half");
+    mark(psx + QStringLiteral("/Crash.emuji-part"));
+    write(psx + QStringLiteral("/Crash.emuji-part/data/Crash.bin"), "half");
     write(dl + QStringLiteral("/Crash.bin"), ps1Track());
     write(dl + QStringLiteral("/Crash.cue"), "FILE \"Crash.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
     {
@@ -235,6 +243,26 @@ int main(int argc, char **argv)
         check(!QFileInfo::exists(psx + QStringLiteral("/Crash.emuji-part")), "after an import cut short: the leftover is gone");
         check(!QFileInfo::exists(dl + QStringLiteral("/Crash.bin")) && !QFileInfo::exists(dl + QStringLiteral("/Crash.cue")),
               "several files: the originals go once the game is whole");
+    }
+
+    // 3d. Folders of the user's that end in .emuji-part (no mark): never
+    // emptied, removed or taken for a leftover, at the top of a system
+    // folder or deeper, and an import whose part folder name is taken by
+    // one of them stops instead of touching it.
+    {
+        write(psx + QStringLiteral("/Extra.emuji-part/notes.txt"), "mine");
+        write(psx + QStringLiteral("/Some Game/Bonus.emuji-part/art.png"), "mine too");
+        write(psx + QStringLiteral("/Mine.emuji-part/keep.txt"), "taken");
+        write(dl + QStringLiteral("/Mine.bin"), ps1Track());
+        write(dl + QStringLiteral("/Mine.cue"), "FILE \"Mine.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+        const QVariantMap r = only(GameImporter::importNow({dl + QStringLiteral("/Mine.cue")}, games));
+        check(read(psx + QStringLiteral("/Extra.emuji-part/notes.txt")) == "mine"
+                  && read(psx + QStringLiteral("/Some Game/Bonus.emuji-part/art.png")) == "mine too",
+              "a user's folder named *.emuji-part survives an import");
+        check(r.value("status") == "error" && read(psx + QStringLiteral("/Mine.emuji-part/keep.txt")) == "taken"
+                  && QFileInfo::exists(dl + QStringLiteral("/Mine.bin")) && QFileInfo::exists(dl + QStringLiteral("/Mine.cue")),
+              "the part folder's name taken by the user's: import stopped, theirs and the originals untouched");
+        check(!QFileInfo::exists(psx + QStringLiteral("/Mine")), "the part folder's name taken: nothing half in the library");
     }
 
     // 4. Tracks without a cue, in a zip with an entry trying to leave the folder.

@@ -853,13 +853,17 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                 if (std::any_of(skipClean.begin(), skipClean.end(),
                                 [&](const QString &s) { return path.startsWith(s); }))
                     continue;
-                // Still being copied in by the importer (*.emuji-part).
-                // A folder of the path that *ends* in it, not any name with it
-                // inside ("My.emuji-parts" is someone's own folder).
+                // Still being copied in by the importer: inside a folder
+                // ending in .emuji-part that carries Emuji's mark. A folder
+                // of the user's with that name (no mark) is listed as usual.
                 if (path.contains(u".emuji-part")) {
                     const QStringList parts = path.split(u'/');
-                    if (std::any_of(parts.cbegin(), parts.cend(),
-                                    [](const QString &c) { return c.endsWith(u".emuji-part"); }))
+                    bool importing = false;
+                    for (qsizetype i = 0; i + 1 < parts.size() && !importing; ++i)
+                        if (parts[i].endsWith(u".emuji-part"))
+                            importing = QFileInfo::exists(parts.mid(0, i + 1).join(u'/')
+                                                          + QStringLiteral("/.emuji-temporary"));
+                    if (importing)
                         continue;
                 }
                 const QFileInfo fi = it.fileInfo();

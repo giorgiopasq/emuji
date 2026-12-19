@@ -130,7 +130,10 @@ Item {
                         required property int index
                         function focusButton() { open.forceActiveFocus(Qt.TabFocusReason) }
 
-                        width: Math.min(column.width, Math.max(280, (column.width - 36) / 3))
+                        // As many side by side as there are ways, sharing the
+                        // whole width; one under the other when that's under 280.
+                        readonly property real shared: (column.width - 18 * (cards.count - 1)) / Math.max(1, cards.count)
+                        width: shared >= 280 ? shared : column.width
                         readonly property real natural: body.implicitHeight + 56
                         onNaturalChanged: support.fitCards()
                         Component.onCompleted: support.fitCards()

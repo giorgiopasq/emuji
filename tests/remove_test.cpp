@@ -81,10 +81,12 @@ int main(int argc, char **argv)
         static bool partChecked = false;
         if (!partChecked) {
             partChecked = true;
-            check(coverOf(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb")) == u"(not in the library)",
+            check(coverOf(games + QStringLiteral("/Game Boy/Half.emuji-part/data/Half.gb")) == u"(not in the library)",
                   "a game still being copied in (.emuji-part) is not listed");
             check(coverOf(games + QStringLiteral("/Game Boy/My.emuji-parts/Own.gb")) != u"(not in the library)",
                   "a folder of the user's with .emuji-part inside its name is listed");
+            check(coverOf(games + QStringLiteral("/Game Boy/Old.emuji-part/Old.gb")) != u"(not in the library)",
+                  "a folder of the user's named *.emuji-part (no mark of Emuji's) is listed");
         }
         if (step == 0) {
             step = 1;
@@ -142,13 +144,23 @@ int main(int argc, char **argv)
             app.exit(bad ? 1 : 0);
         });
     });
-    picture(games + QStringLiteral("/Game Boy/Half.emuji-part/unused.png")); // makes the folder
+    picture(games + QStringLiteral("/Game Boy/Half.emuji-part/data/unused.png")); // makes the folder
     {
-        QFile half(games + QStringLiteral("/Game Boy/Half.emuji-part/Half.gb"));
+        QFile mark(games + QStringLiteral("/Game Boy/Half.emuji-part/.emuji-temporary"));
+        mark.open(QIODevice::WriteOnly);
+        mark.write("emuji\n");
+    }
+    {
+        QFile half(games + QStringLiteral("/Game Boy/Half.emuji-part/data/Half.gb"));
         half.open(QIODevice::WriteOnly);
         half.write("half");
     }
     {
+        QDir().mkpath(games + QStringLiteral("/Game Boy/Old.emuji-part"));
+        QFile old(games + QStringLiteral("/Game Boy/Old.emuji-part/Old.gb"));
+        old.open(QIODevice::WriteOnly);
+        old.write("old");
+        old.close();
         QDir().mkpath(games + QStringLiteral("/Game Boy/My.emuji-parts"));
         QFile own(games + QStringLiteral("/Game Boy/My.emuji-parts/Own.gb"));
         own.open(QIODevice::WriteOnly);
