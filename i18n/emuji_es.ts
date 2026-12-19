@@ -1373,6 +1373,49 @@
     </message>
 </context>
 <context>
+    <name>SupportPage</name>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Recurring</source>
+        <translation>Recurrente</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>A weekly, monthly or yearly donation, through a non-profit platform.</source>
+        <translation>Una donación semanal, mensual o anual, a través de una plataforma sin ánimo de lucro.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Support us</source>
+        <translation>Apóyanos</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Help us make Emuji even better</source>
+        <translation>Ayúdanos a hacer Emuji aún mejor</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Emuji is free and open source, with no ads and no tracking, and always will be. Your support gives its development more time: fixing problems, trying it on more hardware, and building what people ask for.</source>
+        <translation>Emuji es libre y de código abierto, sin anuncios ni rastreo, y siempre lo será. Tu apoyo da más tiempo a su desarrollo: corregir problemas, probarlo en más hardware y crear lo que la gente pide.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Donations</source>
+        <translation>Donaciones</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Choose how you&apos;d like to support Emuji&apos;s development.</source>
+        <translation>Elige cómo quieres apoyar el desarrollo de Emuji.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SupportPage.qml" line="1"/>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+</context>
+<context>
     <name>SystemCatalog</name>
     <message>
         <location filename="../src/core/SystemCatalog.cpp" line="280"/>

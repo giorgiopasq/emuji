@@ -30,10 +30,6 @@ Rectangle {
             page.reportProblem()
             return
         }
-        if (entry.id === "@support") {
-            Qt.openUrlExternally("https://liberapay.com/giorgiopasq")
-            return
-        }
         if (entry.id === "@quit") {
             Qt.quit()
             return
@@ -55,7 +51,8 @@ Rectangle {
 
     color: Theme.background
 
-    // Sidebar selection: "" = every game, "@recent" = recently played, else a system id.
+    // Sidebar selection: "" = every game, "@recent" = recently played,
+    // "@support" = the Support us page, else a system id.
     property string selectedSystem: ""
     property string selectedName: qsTr("Library")
     property bool selectedExperimental: false
@@ -348,7 +345,15 @@ Rectangle {
             Keys.onDownPressed: move(1)
             Keys.onReturnPressed: page.activateRow(currentIndex)
             Keys.onEnterPressed: page.activateRow(currentIndex)
-            Keys.onRightPressed: { grid.forceActiveFocus(Qt.TabFocusReason); if (grid.currentIndex < 0 && grid.count > 0) grid.currentIndex = 0 }
+            Keys.onRightPressed: {
+                if (page.selectedSystem === "@support") {
+                    supportPage.focusFirst()
+                    return
+                }
+                grid.forceActiveFocus(Qt.TabFocusReason)
+                if (grid.currentIndex < 0 && grid.count > 0)
+                    grid.currentIndex = 0
+            }
             model: [
                 { id: "", name: qsTr("Library"), count: page.library.count, icon: "library" },
                 { id: "@recent", name: qsTr("Recently played"), count: -1, icon: "recent" },
@@ -454,6 +459,7 @@ Rectangle {
     // --- header --------------------------------------------------------------
     Item {
         id: header
+        visible: page.selectedSystem !== "@support"
         anchors.top: parent.top
         anchors.left: sidebar.right
         anchors.right: parent.right
@@ -558,6 +564,7 @@ Rectangle {
     // --- grid ----------------------------------------------------------------
     GridView {
         id: grid
+        visible: page.selectedSystem !== "@support"
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         anchors.left: sidebar.right
@@ -633,11 +640,22 @@ Rectangle {
         }
     }
 
+    // --- Support us: a page of its own in place of the games -----------------
+    SupportPage {
+        id: supportPage
+        visible: page.selectedSystem === "@support"
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: sidebar.right
+        anchors.right: parent.right
+        onLeave: systemList.forceActiveFocus(Qt.TabFocusReason)
+    }
+
     // --- empty states --------------------------------------------------------
     ColumnLayout {
         anchors.centerIn: grid
         width: Math.min(grid.width - 48, 520)
-        visible: filtered.count === 0 && !page.library.scanning
+        visible: filtered.count === 0 && !page.library.scanning && page.selectedSystem !== "@support"
         spacing: 14
         Image {
             Layout.alignment: Qt.AlignHCenter
