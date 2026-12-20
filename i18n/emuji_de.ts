@@ -958,6 +958,64 @@
     </message>
 </context>
 <context>
+    <name>ReportDialog</name>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Report a problem</source>
+        <translation>Problem melden</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>What happened? Which game, and what did you do just before?</source>
+        <translation>Was ist passiert? Bei welchem Spiel, und was hast du kurz davor gemacht?</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>For example: Ys VIII (Vita) starts, but the characters are invisible.</source>
+        <translation>Zum Beispiel: Ys VIII (Vita) startet, aber die Figuren sind unsichtbar.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Attach Emuji&apos;s logs</source>
+        <translation>Emujis Protokolle anhängen</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Sent with it (your user name is taken out of folder names):</source>
+        <translation>Wird mitgeschickt (dein Benutzername wird aus den Ordnernamen entfernt):</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>The report opens on GitHub, in your browser: you need a free GitHub account to send it.</source>
+        <translation>Die Meldung öffnet sich auf GitHub im Browser: Zum Senden brauchst du ein kostenloses GitHub-Konto.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Prepare the report</source>
+        <translation>Meldung vorbereiten</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report&apos;s Logs box, then press Create.</source>
+        <translation>Die Meldung ist im Browser geöffnet und schon ausgefüllt. Ziehe die Datei %1 aus dem gerade geöffneten Ordner in das Feld Logs der Meldung und drücke dann Create.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>The report is open in your browser, already filled in: press Create to send it.</source>
+        <translation>Die Meldung ist im Browser geöffnet und schon ausgefüllt: Drücke Create, um sie zu senden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+</context>
+<context>
     <name>SettingsPage</name>
     <message>
         <location filename="../qml/SettingsPage.qml" line="35"/>

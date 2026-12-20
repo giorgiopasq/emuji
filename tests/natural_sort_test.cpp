@@ -86,10 +86,54 @@ int main(int argc, char **argv)
     inOrder({QStringLiteral("Final Fantasy"), QStringLiteral("Final Fantasy II"), QStringLiteral("Final Fantasy III"),
              QStringLiteral("Final Fantasy IV - The Complete Collection"), QStringLiteral("Crisis Core - Final Fantasy VII")},
             "Final Fantasy on PSP: I, II, III, IV, then Crisis Core after VII");
-    inOrder({QStringLiteral("Final Fantasy I & II - Dawn of Souls"), QStringLiteral("Final Fantasy IV Advance"),
-             QStringLiteral("Final Fantasy V Advance"), QStringLiteral("Final Fantasy VI Advance"),
-             QStringLiteral("Final Fantasy Tactics Advance")},
-            "Final Fantasy on Game Boy Advance: Dawn of Souls first, Tactics after the numbered ones");
+    inOrder({QStringLiteral("Final Fantasy Tactics Advance"), QStringLiteral("Final Fantasy I & II - Dawn of Souls"),
+             QStringLiteral("Final Fantasy IV Advance"), QStringLiteral("Final Fantasy V Advance"),
+             QStringLiteral("Final Fantasy VI Advance")},
+            "Final Fantasy on Game Boy Advance: Tactics Advance, then Dawn of Souls, IV, V, VI");
+    // Games inside a compilation, shown as that game and ordered as it.
+    auto shown = [&bad](const char *official, const char *expected) {
+        const QString got = emuji::shownTitle(QString::fromUtf8(official));
+        const bool ok = got == QString::fromUtf8(expected);
+        std::printf("%s shown as \"%s\" (got \"%s\")\n", ok ? "ok  " : "FAIL", expected, qPrintable(got));
+        bad += ok ? 0 : 1;
+    };
+    shown("Final Fantasy Origins - Final Fantasy", "Final Fantasy (Origins)");
+    shown("Final Fantasy Origins - Final Fantasy II", "Final Fantasy II (Origins)");
+    shown("Final Fantasy Anthology - European Edition - Final Fantasy IV", "Final Fantasy IV (Anthology)");
+    shown("Final Fantasy Anthology - European Edition - Final Fantasy V", "Final Fantasy V (Anthology)");
+    shown("Final Fantasy Anthology - Final Fantasy VI", "Final Fantasy VI (Anthology)");
+    shown("Final Fantasy - 20th Anniversary Edition", "Final Fantasy");
+    // One cartridge, every language: shown in Emuji's.
+    auto inLang = [&bad](const char *official, const char *lang, const char *expected) {
+        const QString got = emuji::shownTitle(QString::fromUtf8(official), QString::fromUtf8(lang));
+        const bool ok = got == QString::fromUtf8(expected);
+        std::printf("%s %s in \"%s\": \"%s\" (got \"%s\")\n", ok ? "ok  " : "FAIL", official, lang, expected, qPrintable(got));
+        bad += ok ? 0 : 1;
+    };
+    inLang("Pokemon Ultra Sun", "it", "Pokemon Ultrasole");
+    inLang("Pokemon Omega Ruby", "it", "Pokemon Rubino Omega");
+    inLang("Pokemon Alpha Sapphire", "fr", "Pokemon Saphir Alpha");
+    inLang("Pokemon Moon", "de", "Pokemon Mond");
+    inLang("Pokemon Sun", "es", "Pokemon Sol");
+    inLang("Pokemon Ultra Moon", "en", "Pokemon Ultra Moon");
+    inLang("Pokemon X", "it", "Pokemon X");
+    inOrder({QStringLiteral("Pokemon X"), QStringLiteral("Pokemon Y"), QStringLiteral("Pokemon Rubino Omega"),
+             QStringLiteral("Pokemon Zaffiro Alpha"), QStringLiteral("Pokemon Sole"), QStringLiteral("Pokemon Luna"),
+             QStringLiteral("Pokemon Ultrasole"), QStringLiteral("Pokemon Ultraluna")},
+            "Pokemon on 3DS with the Italian names: X to Ultra Moon");
+    inOrder({QStringLiteral("Pokemon Rubis Omega"), QStringLiteral("Pokemon Saphir Alpha"), QStringLiteral("Pokemon Soleil"),
+             QStringLiteral("Pokemon Lune"), QStringLiteral("Pokemon Ultra-Soleil"), QStringLiteral("Pokemon Ultra-Lune")},
+            "Pokemon on 3DS with the French names");
+    shown("Final Fantasy IV - The Complete Collection", "Final Fantasy IV (Complete Collection)");
+    shown("Final Fantasy Origins", "Final Fantasy Origins");
+    shown("Final Fantasy VII", "Final Fantasy VII");
+    inOrder({QStringLiteral("Final Fantasy (Origins)"), QStringLiteral("Final Fantasy II (Origins)"),
+             QStringLiteral("Final Fantasy IV (Anthology)"), QStringLiteral("Final Fantasy V (Anthology)"),
+             QStringLiteral("Final Fantasy VI"), QStringLiteral("Final Fantasy VII")},
+            "Final Fantasy on PlayStation with the compilation discs renamed: I, II, IV, V, VI, VII");
+    inOrder({QStringLiteral("Final Fantasy"), QStringLiteral("Final Fantasy II"), QStringLiteral("Final Fantasy III"),
+             QStringLiteral("Final Fantasy IV (Complete Collection)"), QStringLiteral("Crisis Core - Final Fantasy VII")},
+            "Final Fantasy on PSP with the names shown: I, II, III, IV, Crisis Core");
     inOrder({QStringLiteral("Final Fantasy X"), QStringLiteral("Final Fantasy X-2"), QStringLiteral("Final Fantasy XII")},
             "Final Fantasy X-2 between X and XII");
     inOrder({QStringLiteral("Crash Bandicoot"), QStringLiteral("Crash Bandicoot 2 - Cortex Strikes Back"),

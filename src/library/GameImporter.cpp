@@ -994,19 +994,32 @@ QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDi
     const QString dir = QDir::cleanPath(QDir(gamesDir).absoluteFilePath(QStringLiteral("../Bios/")) + u'/' + sys->biosFolder);
     const QString shown = QStringLiteral("Bios/") + sys->biosFolder;
     const QString target = QDir(dir).filePath(b.name);
-    if (QFileInfo::exists(target))
-        return result(b.name, sys->name, QStringLiteral("biosExists"), shown);
-    if (!QDir().mkpath(dir) || !moveFile(path, target))
+    if (!QDir().mkpath(dir))
         return result(b.name, sys->name, QStringLiteral("error"), shown);
-    // Its companion files (PS2: .erom, .nvm…): one that can't be moved is
-    // an error too, so what came with it isn't thrown away.
+    // Its companion files (PS2: .erom, .nvm…) go first, then the BIOS: one
+    // that can't be moved stops it before the BIOS is there, so a later try
+    // does it all again. They are completed when the BIOS is already there
+    // too. One already there is kept as it is, never replaced: the .nvm is
+    // where the console keeps its settings, so it differs from a fresh one
+    // as soon as it's used.
+    bool completed = false;
     for (const QString &e : b.extra) {
         const QString t = QDir(dir).filePath(QFileInfo(e).fileName());
-        if (!QFileInfo::exists(t) && !moveFile(e, t)) {
+        if (QFileInfo(t).isFile())
+            continue;
+        if (QFileInfo::exists(t) || !moveFile(e, t)) { // something else by that name: stop
             qCWarning(lcImport) << "Non riesco a spostare" << e << "->" << t;
             return result(b.name, sys->name, QStringLiteral("error"), shown);
         }
+        completed = true;
     }
+    if (QFileInfo::exists(target)) {
+        if (completed)
+            qCInfo(lcImport) << "BIOS" << sys->id << "già presente, completati i file che lo accompagnano";
+        return result(b.name, sys->name, completed ? QStringLiteral("bios") : QStringLiteral("biosExists"), shown);
+    }
+    if (!moveFile(path, target))
+        return result(b.name, sys->name, QStringLiteral("error"), shown);
     qCInfo(lcImport) << "BIOS" << sys->id << "->" << target;
     return result(b.name, sys->name, QStringLiteral("bios"), shown);
 }

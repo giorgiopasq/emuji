@@ -115,16 +115,14 @@ ApplicationWindow {
         }
     }
 
-    property bool reportOnly: false
     function openSettingsPage() {
         pausedBeforeMenu = true
-        reportOnly = false
         showSettings = true
     }
+    // "Report a problem", from the sidebar or Settings: over the page the
+    // user is on.
     function openReport() {
-        pausedBeforeMenu = true
-        reportOnly = true
-        showSettings = true
+        reportDialog.open()
     }
 
     function toggleFullScreen() {
@@ -324,6 +322,11 @@ ApplicationWindow {
         }
     }
 
+    ReportDialog {
+        id: reportDialog
+        bugReport: root.bugReport
+    }
+
     // --- Settings --------------------------------------------------------------
     Loader {
         anchors.fill: parent
@@ -332,7 +335,7 @@ ApplicationWindow {
         sourceComponent: SettingsPage {
             settings: root.settings
             bugReport: root.bugReport
-            reportOnly: root.reportOnly
+            onReportProblem: root.openReport()
             biosComplete: root.biosComplete
             onAddBios: root.addBios()
             onClosed: {

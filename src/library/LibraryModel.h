@@ -76,6 +76,9 @@ public:
     // Final Fantasy Origins); the title shown doesn't change. Empty: none.
     Q_INVOKABLE void setSortName(const QString &gamePath, const QString &name);
     Q_INVOKABLE QString sortNameFor(const QString &gamePath) const;
+    // Emuji's language changed: titles shown in it (one cartridge, every
+    // language) and the order that follows them are asked again.
+    void languageChanged();
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);

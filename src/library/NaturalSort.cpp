@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
+#include <QLocale>
 #include <QMutex>
 #include <QRegularExpression>
 
@@ -118,6 +119,11 @@ struct SeriesGame {
     QRegularExpression match;
     QString rank;
 };
+struct TitleRule {
+    QRegularExpression match;
+    QString show;
+    QJsonObject inLanguage; // "it": "...", "fr": "..."
+};
 struct Series {
     QString name;
     QRegularExpression series, exclude;
@@ -135,6 +141,25 @@ QString folded(const QString &title)
         if (c.category() != QChar::Mark_NonSpacing)
             out += c;
     return out.toCaseFolded().replace(u'\u00df', QStringLiteral("ss")).simplified();
+}
+
+QJsonObject seriesFile()
+{
+    QFile f(QStringLiteral(":/emuji/data/series.json"));
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
+const QList<TitleRule> &titleRules()
+{
+    static const QList<TitleRule> list = [] {
+        QList<TitleRule> out;
+        for (const QJsonValue &v : seriesFile().value(QStringLiteral("titles")).toArray())
+            out.append({QRegularExpression(v.toObject().value(QStringLiteral("match")).toString(),
+                                           QRegularExpression::CaseInsensitiveOption),
+                        v.toObject().value(QStringLiteral("show")).toString(), v.toObject()});
+        return out;
+    }();
+    return list;
 }
 
 const QList<Series> &allSeries()
@@ -164,6 +189,21 @@ const QList<Series> &allSeries()
 }
 
 } // namespace
+
+QString shownTitle(const QString &official, const QString &language)
+{
+    for (const TitleRule &r : titleRules()) {
+        const QRegularExpressionMatch m = r.match.match(official);
+        if (!m.hasMatch())
+            continue;
+        const QString lang = language.isEmpty() ? QLocale().name().left(2) : language;
+        QString out = r.inLanguage.value(lang).toString(r.show);
+        for (int i = m.lastCapturedIndex(); i >= 1; --i)
+            out.replace(QStringLiteral("\\%1").arg(i), m.captured(i));
+        return out;
+    }
+    return official;
+}
 
 QString seriesKey(const QString &title)
 {

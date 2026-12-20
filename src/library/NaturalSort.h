@@ -21,4 +21,10 @@ int romanValue(const QString &word);
 // for Final Fantasy Origins. Empty when the title isn't in a listed series.
 QString seriesKey(const QString &title);
 
+// How an official title is shown (data/series.json, "titles"): "Final
+// Fantasy Origins - Final Fantasy II" -> "Final Fantasy II (Origins)", and
+// "Pokemon Ultra Sun" -> "Pokemon Ultrasole" when Emuji is in Italian
+// (language: "it", "fr"…; empty = Emuji's). Unchanged when no rule applies.
+QString shownTitle(const QString &official, const QString &language = QString());
+
 } // namespace emuji

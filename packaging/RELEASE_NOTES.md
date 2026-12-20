@@ -1,22 +1,40 @@
-Emuji **0.35.20**, public beta, for Linux and Windows.
+Emuji **0.35.21**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.20-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.20-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.20-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.21-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.21-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.21-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.20_amd64.deb`,
-  `sudo apt install ./emuji_0.35.20_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.20-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.20-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.20-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.21_amd64.deb`,
+  `sudo apt install ./emuji_0.35.21_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.21-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.21-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.21-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.20-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.21-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.35.21
+
+- **Games inside a compilation are named as the game**: Final Fantasy
+  (Origins), Final Fantasy II (Origins), Final Fantasy IV (Anthology), Final
+  Fantasy V (Anthology); the PSP ones as Final Fantasy and Final Fantasy IV
+  (Complete Collection).
+- **Pokémon on 3DS in Emuji's language** (one cartridge holds them all):
+  Ultrasole, Ultraluna, Rubino Omega, Zaffiro Alpha… in Italian, and the
+  official names in French, German and Spanish.
+- Final Fantasy Tactics Advance comes before Dawn of Souls.
+- **Report a problem opens over the page you're on**, not over Settings.
+
+### Fixed in 0.35.21
+
+- A PS2 BIOS whose companion files couldn't all be moved can be imported
+  again: they go first, and missing ones are added when the BIOS is already
+  there. A .nvm already there (the console's settings) is never replaced.
 
 ### New in 0.35.20
 

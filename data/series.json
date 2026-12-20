@@ -5,7 +5,23 @@
         "of the first game whose pattern it matches, in the order they are written here: the more",
         "specific patterns come first. It is then ordered as '<name> <rank>', so 'Final Fantasy 7 1'",
         "(Crisis Core) comes right after 'Final Fantasy 7'. A title that matches no game keeps its",
-        "own name and comes after the numbered ones. The user's 'Sort as' always wins."
+        "own name and comes after the numbered ones. The user's 'Sort as' always wins.",
+        "'titles': how some official titles are shown, so a game inside a compilation reads",
+        "as that game ('Final Fantasy II (Origins)'), and a game whose one cartridge holds every",
+        "language in the language Emuji is in ('it': ..., 'fr': ...; 'show' for any other).",
+        "Not applied to a name the user gave."
+    ],
+    "titles": [
+        { "match": "^Final Fantasy Origins - (Final Fantasy\\b.*)$", "show": "\\1 (Origins)" },
+        { "match": "^Final Fantasy Anthology - (?:European Edition - )?(Final Fantasy\\b.*)$", "show": "\\1 (Anthology)" },
+        { "match": "^Pokemon Omega Ruby$", "show": "Pokemon Omega Ruby", "it": "Pokemon Rubino Omega", "fr": "Pokemon Rubis Omega", "de": "Pokemon Omega Rubin", "es": "Pokemon Rubi Omega" },
+        { "match": "^Pokemon Alpha Sapphire$", "show": "Pokemon Alpha Sapphire", "it": "Pokemon Zaffiro Alpha", "fr": "Pokemon Saphir Alpha", "de": "Pokemon Alpha Saphir", "es": "Pokemon Zafiro Alfa" },
+        { "match": "^Pokemon Sun$", "show": "Pokemon Sun", "it": "Pokemon Sole", "fr": "Pokemon Soleil", "de": "Pokemon Sonne", "es": "Pokemon Sol" },
+        { "match": "^Pokemon Moon$", "show": "Pokemon Moon", "it": "Pokemon Luna", "fr": "Pokemon Lune", "de": "Pokemon Mond", "es": "Pokemon Luna" },
+        { "match": "^Pokemon Ultra Sun$", "show": "Pokemon Ultra Sun", "it": "Pokemon Ultrasole", "fr": "Pokemon Ultra-Soleil", "de": "Pokemon Ultrasonne", "es": "Pokemon Ultrasol" },
+        { "match": "^Pokemon Ultra Moon$", "show": "Pokemon Ultra Moon", "it": "Pokemon Ultraluna", "fr": "Pokemon Ultra-Lune", "de": "Pokemon Ultramond", "es": "Pokemon Ultraluna" },
+        { "match": "^Final Fantasy - 20th Anniversary Edition$", "show": "Final Fantasy" },
+        { "match": "^Final Fantasy IV - The Complete Collection$", "show": "Final Fantasy IV (Complete Collection)" }
     ],
     "series": [
         {
@@ -49,6 +65,7 @@
             "series": "\\bfinal fantasy\\b",
             "exclude": "",
             "games": [
+                { "rank": "0", "match": "final fantasy tactics advance" },
                 { "rank": "7 1", "match": "crisis core" },
                 { "rank": "7 2", "match": "dirge of cerberus" },
                 { "rank": "10", "match": "final fantasy (x|10) ?[/|&+] ?(x|10)-?2" },
@@ -69,7 +86,7 @@
                 { "rank": "4", "match": "final fantasy (iv|4)\\b" },
                 { "rank": "3", "match": "final fantasy (iii|3)\\b" },
                 { "rank": "2", "match": "final fantasy (ii|2)\\b" },
-                { "rank": "1", "match": "final fantasy (i|1)\\b|dawn of souls|final fantasy origins" },
+                { "rank": "1", "match": "final fantasy (i|1)\\b|dawn of souls|final fantasy origins|^final fantasy \\(origins\\)$" },
                 { "rank": "4", "match": "final fantasy anthology.*europ" },
                 { "rank": "5", "match": "final fantasy anthology" },
                 { "rank": "1", "match": "^final fantasy( -.*)?$" }

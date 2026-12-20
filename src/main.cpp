@@ -464,6 +464,7 @@ int main(int argc, char *argv[])
     }
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
+    QObject::connect(&settings, &Settings::languageChanged, &library, &LibraryModel::languageChanged);
     CoreDownloader coreDownloader;
     SbiFetcher sbiFetcher;
     GamepadNavigator gamepadNavigator;

@@ -235,9 +235,8 @@ QString LibraryModel::displayTitle(const Entry &e)
 {
     if (!e.userTitle.isEmpty())
         return e.userTitle;
-    if (!e.officialTitle.isEmpty())
-        return e.officialTitle;
-    return cleanTitle(e.title);
+    // A game inside a compilation shown as that game (data/series.json).
+    return shownTitle(e.officialTitle.isEmpty() ? cleanTitle(e.title) : e.officialTitle);
 }
 
 static QString titlesFile()
@@ -308,6 +307,12 @@ void LibraryModel::setSortName(const QString &gamePath, const QString &name)
     }
     e.sortName = names.value(key).toString();
     Q_EMIT dataChanged(index(i), index(i), {DisplayTitleRole, SortKeyRole});
+}
+
+void LibraryModel::languageChanged()
+{
+    if (!m_entries.isEmpty())
+        Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1), {DisplayTitleRole, SortKeyRole});
 }
 
 QString LibraryModel::sortNameFor(const QString &gamePath) const

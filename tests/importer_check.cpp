@@ -336,6 +336,37 @@ int main(int argc, char **argv)
               "archive with a BIOS that can't be placed: the game added, the archive kept");
         QFile::remove(biosDir + QStringLiteral("/ps1"));
     }
+    // 3j. A PS2 BIOS whose companion file can't be moved: nothing placed,
+    // the archive kept; the next try places it all. With the BIOS already
+    // there, missing companions are completed and one already there kept.
+    {
+        QByteArray ps2(4 * 1024 * 1024, '\0');
+        ps2.replace(0x2000, 6, QByteArray("RESET\0", 6));
+        ps2.replace(0x2010, 7, QByteArray("ROMDIR\0", 7));
+        const QString ps2Dir = root + QStringLiteral("/Emuji/Bios/ps2");
+        QDir().mkpath(ps2Dir + QStringLiteral("/SCPH-70004.nvm")); // in the way
+        writeZip(dl + QStringLiteral("/ps2bios.zip"), {{QStringLiteral("SCPH-70004.bin"), ps2},
+                                                       {QStringLiteral("SCPH-70004.nvm"), QByteArray("nvm")},
+                                                       {QStringLiteral("SCPH-70004.mec"), QByteArray("mec")}});
+        GameImporter::importNow({dl + QStringLiteral("/ps2bios.zip")}, games);
+        check(!QFileInfo::exists(ps2Dir + QStringLiteral("/SCPH-70004.bin")) && QFileInfo::exists(dl + QStringLiteral("/ps2bios.zip")),
+              "PS2 BIOS with a companion that can't be moved: the BIOS not placed, the archive kept");
+        QDir(ps2Dir + QStringLiteral("/SCPH-70004.nvm")).removeRecursively();
+        GameImporter::importNow({dl + QStringLiteral("/ps2bios.zip")}, games);
+        check(read(ps2Dir + QStringLiteral("/SCPH-70004.bin")) == ps2 && read(ps2Dir + QStringLiteral("/SCPH-70004.nvm")) == "nvm"
+                  && read(ps2Dir + QStringLiteral("/SCPH-70004.mec")) == "mec",
+              "PS2 BIOS, tried again: the BIOS and its companions placed");
+        QFile::remove(ps2Dir + QStringLiteral("/SCPH-70004.mec"));
+        write(ps2Dir + QStringLiteral("/SCPH-70004.nvm"), "used: the console's settings");
+        writeZip(dl + QStringLiteral("/ps2bios2.zip"), {{QStringLiteral("SCPH-70004.bin"), ps2},
+                                                        {QStringLiteral("SCPH-70004.nvm"), QByteArray("nvm")},
+                                                        {QStringLiteral("SCPH-70004.mec"), QByteArray("mec")}});
+        GameImporter::importNow({dl + QStringLiteral("/ps2bios2.zip")}, games);
+        check(read(ps2Dir + QStringLiteral("/SCPH-70004.mec")) == "mec"
+                  && read(ps2Dir + QStringLiteral("/SCPH-70004.nvm")) == "used: the console's settings",
+              "PS2 BIOS already there: a missing companion completed, the used .nvm kept");
+    }
+
     // 3i. Taking over a part folder of 0.35.12-0.35.16 cut short halfway
     // (one file already in data/, one still at the top, no mark yet): the
     // next import goes on from there and finishes it.

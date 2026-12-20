@@ -12,9 +12,8 @@ Rectangle {
 
     required property Settings settings
     signal closed()
-    // Opened from the sidebar's "Report a problem": the report only; closing
-    // it goes back to where the user was.
-    property bool reportOnly: false
+    // "Report a problem" here opens the same window as the sidebar's.
+    signal reportProblem()
     signal openControls()
     signal addBios()
     property bool biosComplete: false
@@ -24,11 +23,7 @@ Rectangle {
     color: Theme.background
 
     Keys.onEscapePressed: page.closed()
-    Component.onCompleted: {
-        forceActiveFocus()
-        if (reportOnly)
-            Qt.callLater(() => reportDialog.open())
-    }
+    Component.onCompleted: forceActiveFocus()
 
     FolderDialog {
         id: folderDialog
@@ -398,7 +393,7 @@ Rectangle {
                         description: qsTr("Emuji is in beta: telling us about a game that won't start, a crash or a wrong picture on your computer helps make it better for everyone.")
                         PillButton {
                             text: qsTr("Report")
-                            onClicked: reportDialog.open()
+                            onClicked: page.reportProblem()
                         }
                     }
                     SettingRow {
@@ -423,137 +418,6 @@ Rectangle {
                 }
             }
             Item { Layout.preferredHeight: 24 }
-        }
-    }
-
-    // "Report a problem": the user says what happened; Emuji adds what the
-    // computer is and its logs (names taken out), in a zip in Downloads, and
-    // opens the GitHub page already filled in.
-    Dialog {
-        id: reportDialog
-        property string info
-        property string zip
-        property bool sent: false
-
-        title: qsTr("Report a problem")
-        modal: true
-        anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - 48 : 640, 640)
-        padding: 20
-        onAboutToShow: {
-            sent = false
-            zip = ""
-            comment.text = ""
-            info = page.bugReport ? page.bugReport.systemInfo() : ""
-        }
-        onOpened: comment.forceActiveFocus()
-        onClosed: if (page.reportOnly) page.closed()
-
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 12
-
-            // Before: what happened, and what will be sent.
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: !reportDialog.sent
-                spacing: 12
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("What happened? Which game, and what did you do just before?")
-                    wrapMode: Text.WordWrap
-                }
-                ScrollView {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 120
-                    TextArea {
-                        id: comment
-                        wrapMode: TextArea.Wrap
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: Theme.surface
-                            border.color: comment.activeFocus ? Theme.accent : Theme.border
-                            border.width: 1
-                        }
-                        placeholderText: qsTr("For example: Ys VIII (Vita) starts, but the characters are invisible.")
-                    }
-                }
-                CheckBox {
-                    id: withLogs
-                    checked: true
-                    text: qsTr("Attach Emuji's logs")
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("Sent with it (your user name is taken out of folder names):")
-                    color: Theme.textDim
-                    wrapMode: Text.WordWrap
-                }
-                ScrollView {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 110
-                    TextArea {
-                        readOnly: true
-                        text: reportDialog.info
-                        background: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: Theme.surface
-                            opacity: 0.6
-                        }
-                        font.family: "monospace"
-                        font.pixelSize: 11
-                        wrapMode: TextArea.Wrap
-                    }
-                }
-                Label {
-                    Layout.fillWidth: true
-                    text: qsTr("The report opens on GitHub, in your browser: you need a free GitHub account to send it.")
-                    color: Theme.textDim
-                    wrapMode: Text.WordWrap
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    Item { Layout.fillWidth: true }
-                    PillButton {
-                        text: qsTr("Cancel")
-                        onClicked: reportDialog.close()
-                    }
-                    PillButton {
-                        text: qsTr("Prepare the report")
-                        highlighted: true
-                        enabled: comment.text.trim() !== ""
-                        onClicked: {
-                            reportDialog.zip = page.bugReport.send(comment.text, withLogs.checked)
-                            reportDialog.sent = true
-                        }
-                    }
-                }
-            }
-
-            // After: what to do in the browser.
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: reportDialog.sent
-                spacing: 12
-                Label {
-                    Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    text: reportDialog.zip !== ""
-                          ? qsTr("The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report's Logs box, then press Create.")
-                                .arg(reportDialog.zip.substring(reportDialog.zip.lastIndexOf("/") + 1))
-                          : qsTr("The report is open in your browser, already filled in: press Create to send it.")
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Item { Layout.fillWidth: true }
-                    PillButton {
-                        text: qsTr("Done")
-                        highlighted: true
-                        onClicked: reportDialog.close()
-                    }
-                }
-            }
         }
     }
 }
