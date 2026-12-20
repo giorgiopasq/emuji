@@ -57,7 +57,7 @@ int main(int argc, char **argv)
         bad += ok ? 0 : 1;
     };
     inOrder({QStringLiteral("Pokemon - Versione Rossa"), QStringLiteral("Pokemon - Versione Blu"),
-             QStringLiteral("Pokemon - Versione Gialla - Speciale Edizione Pikachu")},
+             QStringLiteral("Pokemon - Versione Gialla")},
             "Pokemon on Game Boy: Red, Blue, Yellow");
     inOrder({QStringLiteral("Pokemon - Versione Oro"), QStringLiteral("Pokemon - Versione Argento"),
              QStringLiteral("Pokemon - Versione Cristallo")},
@@ -103,6 +103,9 @@ int main(int argc, char **argv)
     shown("Final Fantasy Anthology - European Edition - Final Fantasy V", "Final Fantasy V (Anthology)");
     shown("Final Fantasy Anthology - Final Fantasy VI", "Final Fantasy VI (Anthology)");
     shown("Final Fantasy - 20th Anniversary Edition", "Final Fantasy");
+    shown("Pokemon - Versione Gialla - Speciale Edizione Pikachu", "Pokemon - Versione Gialla");
+    shown("Pokemon - Yellow Version - Special Pikachu Edition", "Pokemon - Yellow Version");
+    shown("Pokemon - Version Jaune - Edition Speciale Pikachu", "Pokemon - Version Jaune");
     // One cartridge, every language: shown in Emuji's.
     auto inLang = [&bad](const char *official, const char *lang, const char *expected) {
         const QString got = emuji::shownTitle(QString::fromUtf8(official), QString::fromUtf8(lang));

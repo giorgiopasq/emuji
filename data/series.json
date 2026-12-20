@@ -20,6 +20,7 @@
         { "match": "^Pokemon Moon$", "show": "Pokemon Moon", "it": "Pokemon Luna", "fr": "Pokemon Lune", "de": "Pokemon Mond", "es": "Pokemon Luna" },
         { "match": "^Pokemon Ultra Sun$", "show": "Pokemon Ultra Sun", "it": "Pokemon Ultrasole", "fr": "Pokemon Ultra-Soleil", "de": "Pokemon Ultrasonne", "es": "Pokemon Ultrasol" },
         { "match": "^Pokemon Ultra Moon$", "show": "Pokemon Ultra Moon", "it": "Pokemon Ultraluna", "fr": "Pokemon Ultra-Lune", "de": "Pokemon Ultramond", "es": "Pokemon Ultraluna" },
+        { "match": "^(Pokemon - .+?) - (Special Pikachu Edition|Speciale Edizione Pikachu|Edition Speciale Pikachu|Edicion Especial Pikachu)$", "show": "\\1" },
         { "match": "^Final Fantasy - 20th Anniversary Edition$", "show": "Final Fantasy" },
         { "match": "^Final Fantasy IV - The Complete Collection$", "show": "Final Fantasy IV (Complete Collection)" }
     ],
