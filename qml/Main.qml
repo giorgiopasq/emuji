@@ -478,7 +478,16 @@ ApplicationWindow {
             // Keyboard and controller: the menu takes the focus, Resume first,
             // up and down move along it (wrapping); Esc (B on a controller)
             // resumes, through the window's Esc handling.
-            onVisibleChanged: if (visible) Qt.callLater(() => resumeButton.forceActiveFocus(Qt.TabFocusReason))
+            // Closed (Esc, the controller, a button): the keys go back to the
+            // game. Since Qt 6.12 a hidden button keeps the focus, so Space -
+            // fast forward - pressed the menu's last button again (another
+            // quick save, another load).
+            onVisibleChanged: {
+                if (visible)
+                    Qt.callLater(() => resumeButton.forceActiveFocus(Qt.TabFocusReason))
+                else if (root.inGame && !root.emulator.paused) // not a window opened over it
+                    view.forceActiveFocus()
+            }
             function step(forward) {
                 const items = pauseColumn.children.filter(c => c.hasOwnProperty("shortcut") && c.visible)
                 if (!items.length)
