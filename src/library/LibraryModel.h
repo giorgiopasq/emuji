@@ -123,6 +123,8 @@ public:
     // The user's "Sort as", else the game's place in its series
     // (data/series.json), else its title.
     static QString sortKey(const Entry &e);
+    // The title Emuji gives a game by itself (no name of the user's).
+    static QString automaticTitle(const Entry &e);
     // Title shown for a game: the user's, the database's, else the file
     // name without its release tags ("Final Fantasy XIII (Europe) (En,Fr)").
     static QString displayTitle(const Entry &e);

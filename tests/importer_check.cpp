@@ -367,6 +367,32 @@ int main(int argc, char **argv)
               "PS2 BIOS already there: a missing companion completed, the used .nvm kept");
     }
 
+    // 3k. A .sbi in an archive with no game of its own: reported, and the
+    // archive kept even though the game beside it was added.
+    {
+        writeZip(dl + QStringLiteral("/withsbi.zip"),
+                 {{QStringLiteral("Sbigame.cue"), QByteArray("FILE \"Sbigame.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n")},
+                  {QStringLiteral("Sbigame.bin"), ps1Track()},
+                  {QStringLiteral("Nobody.sbi"), QByteArray("SBI\0", 4)}});
+        const QVariantList rs = GameImporter::importNow({dl + QStringLiteral("/withsbi.zip")}, games);
+        bool added = false;
+        for (const QVariant &v : rs)
+            added |= v.toMap().value("status") == "added";
+        check(added && QFileInfo::exists(dl + QStringLiteral("/withsbi.zip")),
+              "archive with a .sbi of no game in the library: the game added, the archive kept");
+    }
+    // 3l. A folder where the BIOS should go: an error, not "already there".
+    {
+        QByteArray ps2(4 * 1024 * 1024, '\0');
+        ps2.replace(0x2000, 6, QByteArray("RESET\0", 6));
+        ps2.replace(0x2010, 7, QByteArray("ROMDIR\0", 7));
+        QDir().mkpath(root + QStringLiteral("/Emuji/Bios/ps2/SCPH-77777.bin"));
+        write(dl + QStringLiteral("/SCPH-77777.bin"), ps2);
+        const QVariantMap r = only(GameImporter::importNow({dl + QStringLiteral("/SCPH-77777.bin")}, games));
+        check(r.value("status") == "error" && QFileInfo(dl + QStringLiteral("/SCPH-77777.bin")).isFile(),
+              "a folder in the BIOS's place: an error, the file left where it was");
+    }
+
     // 3i. Taking over a part folder of 0.35.12-0.35.16 cut short halfway
     // (one file already in data/, one still at the top, no mark yet): the
     // next import goes on from there and finishes it.

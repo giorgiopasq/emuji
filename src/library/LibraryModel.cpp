@@ -235,7 +235,13 @@ QString LibraryModel::displayTitle(const Entry &e)
 {
     if (!e.userTitle.isEmpty())
         return e.userTitle;
-    // A game inside a compilation shown as that game (data/series.json).
+    return automaticTitle(e);
+}
+
+QString LibraryModel::automaticTitle(const Entry &e)
+{
+    // A game inside a compilation shown as that game, a cartridge with every
+    // language in Emuji's (data/series.json).
     return shownTitle(e.officialTitle.isEmpty() ? cleanTitle(e.title) : e.officialTitle);
 }
 
@@ -259,9 +265,11 @@ void LibraryModel::renameGame(const QString &gamePath, const QString &title)
     const QString clean = title.simplified().left(200);
     QJsonObject titles = readTitles();
     const QString key = e.systemId + u'/' + e.gameId;
-    // The automatic name typed back: no override.
-    const QString automatic = e.officialTitle.isEmpty() ? cleanTitle(e.title) : e.officialTitle;
-    if (clean.isEmpty() || clean == automatic)
+    // The automatic name confirmed or typed back - as shown now, or as it
+    // comes (another language) - is no name of the user's: the title keeps
+    // following Emuji's rules and language.
+    const QString official = e.officialTitle.isEmpty() ? cleanTitle(e.title) : e.officialTitle;
+    if (clean.isEmpty() || clean == automaticTitle(e) || clean == official)
         titles.remove(key);
     else
         titles.insert(key, clean);

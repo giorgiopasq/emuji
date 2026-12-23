@@ -1,22 +1,37 @@
-Emuji **0.35.22**, public beta, for Linux and Windows.
+Emuji **0.35.23**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.22-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.22-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.22-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.23-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.35.23-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.23-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.22_amd64.deb`,
-  `sudo apt install ./emuji_0.35.22_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.22-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.22-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.22-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.23_amd64.deb`,
+  `sudo apt install ./emuji_0.35.23_amd64.deb`
+- **Linux, Fedora**: `emuji-0.35.23-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.23-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.35.23-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.22-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.35.23-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.35.23
+
+- **PlayStation 2 on AMD graphics cards under Windows: no more black
+  screen.** Emuji now asks Windows for the newest OpenGL the card has; with
+  exactly the version PCSX2 asks for, AMD's driver refused its shaders.
+- **Report a problem respects "Attach Emuji's logs"**: switched off, not
+  even the last lines of the log go into the GitHub address.
+- If the browser can't be opened, the report window shows the address to
+  copy.
+- An archive is kept when a .sbi inside it matches no game in the library.
+- A folder where a BIOS should go is an error, not "BIOS already there".
+- Confirming a game's shown name unchanged in Rename no longer fixes it:
+  it keeps following Emuji's language.
+- Titles written "Pokémon", with the accent, follow the same rules.
 
 ### New in 0.35.22
 

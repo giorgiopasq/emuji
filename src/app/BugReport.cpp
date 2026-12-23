@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "BugReport.h"
 
+#include <QVariantMap>
+
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -165,7 +167,7 @@ QString BugReport::logText(const char *name) const
     return anonymise(QString::fromUtf8(f.readAll()));
 }
 
-QString BugReport::issueUrl(const QString &comment, const QString &zipName) const
+QString BugReport::issueUrl(const QString &comment, const QString &zipName, bool withLogs) const
 {
     QString firstLine = comment.trimmed().section(u'\n', 0, 0).left(70);
     QUrlQuery query;
@@ -176,9 +178,10 @@ QString BugReport::issueUrl(const QString &comment, const QString &zipName) cons
     QString logs = zipName.isEmpty() ? QStringLiteral("(no logs attached)")
                                      : QStringLiteral("Attach %1 here (drag it into this box).").arg(zipName);
     QUrl url(QString::fromLatin1(kIssues));
-    // The end of the game's log, as long as the address allows.
-    const QString core = logText("emuji-core.log");
-    if (!zipName.isEmpty() && !core.isEmpty()) {
+    // The end of the game's log, as long as the address allows - only when
+    // the user chose to send the logs: otherwise not even read.
+    const QString core = withLogs ? logText("emuji-core.log") : QString();
+    if (withLogs && !zipName.isEmpty() && !core.isEmpty()) {
         QStringList tail = core.split(u'\n', Qt::SkipEmptyParts);
         for (int n = std::min<int>(40, int(tail.size())); n > 0; n -= 5) {
             const QString text = logs + QStringLiteral("\n\nLast lines of emuji-core.log:\n")
@@ -227,16 +230,18 @@ QString BugReport::writeZip(const QString &comment, bool withLogs, const QString
     return path;
 }
 
-QString BugReport::send(const QString &comment, bool withLogs)
+QVariantMap BugReport::send(const QString &comment, bool withLogs)
 {
     QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if (folder.isEmpty() || !QDir().mkpath(folder))
         folder = QDir::homePath();
     const QString zip = writeZip(comment, withLogs, folder);
-    QDesktopServices::openUrl(QUrl(issueUrl(comment, zip.isEmpty() ? QString() : QFileInfo(zip).fileName())));
+    const QString url = issueUrl(comment, zip.isEmpty() ? QString() : QFileInfo(zip).fileName(), withLogs);
+    // Whether the browser opened: if not, the window shows the address to copy.
+    const bool opened = QDesktopServices::openUrl(QUrl(url));
     if (!zip.isEmpty())
         QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-    return zip;
+    return {{QStringLiteral("zip"), zip}, {QStringLiteral("opened"), opened}, {QStringLiteral("url"), url}};
 }
 
 } // namespace emuji

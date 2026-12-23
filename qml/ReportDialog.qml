@@ -14,6 +14,8 @@ Dialog {
     property string info
     property string zip
     property bool sent: false
+    property bool opened: true // the browser opened the report
+    property string url        // to copy by hand when it didn't
 
     title: qsTr("Report a problem")
     modal: true
@@ -25,6 +27,8 @@ Dialog {
     onAboutToShow: {
         sent = false
         zip = ""
+        opened = true
+        url = ""
         comment.text = ""
         info = dialog.bugReport ? dialog.bugReport.systemInfo() : ""
     }
@@ -105,7 +109,10 @@ Dialog {
                     highlighted: true
                     enabled: comment.text.trim() !== ""
                     onClicked: {
-                        dialog.zip = dialog.bugReport.send(comment.text, withLogs.checked)
+                        const r = dialog.bugReport.send(comment.text, withLogs.checked)
+                        dialog.zip = r.zip
+                        dialog.opened = r.opened
+                        dialog.url = r.url
                         dialog.sent = true
                     }
                 }
@@ -120,10 +127,35 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
+                visible: dialog.opened
                 text: dialog.zip !== ""
                       ? qsTr("The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report's Logs box, then press Create.")
                             .arg(dialog.zip.substring(dialog.zip.lastIndexOf("/") + 1))
                       : qsTr("The report is open in your browser, already filled in: press Create to send it.")
+            }
+            // The browser didn't open: the address, to copy into one.
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: !dialog.opened
+                text: qsTr("The browser couldn't be opened. Copy this address into your browser to open the report, already filled in:")
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !dialog.opened
+                TextField {
+                    id: address
+                    Layout.fillWidth: true
+                    readOnly: true
+                    text: dialog.url
+                }
+                PillButton {
+                    text: qsTr("Copy")
+                    onClicked: {
+                        address.selectAll()
+                        address.copy()
+                    }
+                }
             }
             RowLayout {
                 Layout.fillWidth: true

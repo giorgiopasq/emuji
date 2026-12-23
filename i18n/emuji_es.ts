@@ -961,6 +961,16 @@
     <name>ReportDialog</name>
     <message>
         <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>The browser couldn&apos;t be opened. Copy this address into your browser to open the report, already filled in:</source>
+        <translation>No se ha podido abrir el navegador. Copia esta dirección en tu navegador para abrir el informe, ya rellenado:</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="1"/>
         <source>Report a problem</source>
         <translation>Informar de un problema</translation>
     </message>

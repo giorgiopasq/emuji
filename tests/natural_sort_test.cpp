@@ -120,6 +120,9 @@ int main(int argc, char **argv)
     inLang("Pokemon Sun", "es", "Pokemon Sol");
     inLang("Pokemon Ultra Moon", "en", "Pokemon Ultra Moon");
     inLang("Pokemon X", "it", "Pokemon X");
+    // Written with the accent: recognised, and the accent kept.
+    inLang("Pokémon Moon", "it", "Pokémon Luna");
+    inLang("Pokémon - Versione Gialla - Speciale Edizione Pikachu", "it", "Pokémon - Versione Gialla");
     inOrder({QStringLiteral("Pokemon X"), QStringLiteral("Pokemon Y"), QStringLiteral("Pokemon Rubino Omega"),
              QStringLiteral("Pokemon Zaffiro Alpha"), QStringLiteral("Pokemon Sole"), QStringLiteral("Pokemon Luna"),
              QStringLiteral("Pokemon Ultrasole"), QStringLiteral("Pokemon Ultraluna")},

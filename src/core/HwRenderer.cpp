@@ -585,7 +585,28 @@ bool HwRenderer::createWglContext(retro_hw_context_type type, unsigned major, un
         if (debug)
             attrs.insert(attrs.end(), {kWglFlags, kWglDebugBit});
         attrs.push_back(0);
-        ctx = createAttribs(dc, nullptr, attrs.data());
+        // A core profile: the highest the driver has, down to the one asked.
+        // A newer core profile does all an older one does, and cores look at
+        // what the card offers rather than at the version they asked for:
+        // PCSX2 asks for 3.3, sees storage buffers and writes its shaders
+        // with them, which only 4.3 accepts. NVIDIA's driver hands out its
+        // highest anyway, AMD's on Windows exactly what is asked (black
+        // screen, every shader refused).
+        if (type == RETRO_HW_CONTEXT_OPENGL_CORE && major >= 3) {
+            static const int versions[][2] = {{4, 6}, {4, 5}, {4, 4}, {4, 3}, {4, 2}, {4, 1}, {4, 0}, {3, 3}, {3, 2}};
+            for (const auto &v : versions) {
+                if (v[0] < int(major) || (v[0] == int(major) && v[1] < int(minor)))
+                    break;
+                std::vector<int> high = {kWglMajor, v[0], kWglMinor, v[1], kWglProfile, kWglCoreBit};
+                if (debug)
+                    high.insert(high.end(), {kWglFlags, kWglDebugBit});
+                high.push_back(0);
+                if ((ctx = createAttribs(dc, nullptr, high.data())))
+                    break;
+            }
+        }
+        if (!ctx)
+            ctx = createAttribs(dc, nullptr, attrs.data());
         if (!ctx && type == RETRO_HW_CONTEXT_OPENGL_CORE && major == 0) {
             // No version asked: the highest core profile the driver gives.
             const int core[] = {kWglMajor, 4, kWglMinor, 6, kWglProfile, kWglCoreBit, 0};

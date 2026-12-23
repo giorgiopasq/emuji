@@ -12,17 +12,17 @@
         "Not applied to a name the user gave."
     ],
     "titles": [
-        { "match": "^Final Fantasy Origins - (Final Fantasy\\b.*)$", "show": "\\1 (Origins)" },
-        { "match": "^Final Fantasy Anthology - (?:European Edition - )?(Final Fantasy\\b.*)$", "show": "\\1 (Anthology)" },
-        { "match": "^Pokemon Omega Ruby$", "show": "Pokemon Omega Ruby", "it": "Pokemon Rubino Omega", "fr": "Pokemon Rubis Omega", "de": "Pokemon Omega Rubin", "es": "Pokemon Rubi Omega" },
-        { "match": "^Pokemon Alpha Sapphire$", "show": "Pokemon Alpha Sapphire", "it": "Pokemon Zaffiro Alpha", "fr": "Pokemon Saphir Alpha", "de": "Pokemon Alpha Saphir", "es": "Pokemon Zafiro Alfa" },
-        { "match": "^Pokemon Sun$", "show": "Pokemon Sun", "it": "Pokemon Sole", "fr": "Pokemon Soleil", "de": "Pokemon Sonne", "es": "Pokemon Sol" },
-        { "match": "^Pokemon Moon$", "show": "Pokemon Moon", "it": "Pokemon Luna", "fr": "Pokemon Lune", "de": "Pokemon Mond", "es": "Pokemon Luna" },
-        { "match": "^Pokemon Ultra Sun$", "show": "Pokemon Ultra Sun", "it": "Pokemon Ultrasole", "fr": "Pokemon Ultra-Soleil", "de": "Pokemon Ultrasonne", "es": "Pokemon Ultrasol" },
-        { "match": "^Pokemon Ultra Moon$", "show": "Pokemon Ultra Moon", "it": "Pokemon Ultraluna", "fr": "Pokemon Ultra-Lune", "de": "Pokemon Ultramond", "es": "Pokemon Ultraluna" },
-        { "match": "^(Pokemon - .+?) - (Special Pikachu Edition|Speciale Edizione Pikachu|Edition Speciale Pikachu|Edicion Especial Pikachu)$", "show": "\\1" },
-        { "match": "^Final Fantasy - 20th Anniversary Edition$", "show": "Final Fantasy" },
-        { "match": "^Final Fantasy IV - The Complete Collection$", "show": "Final Fantasy IV (Complete Collection)" }
+        {"match": "^Final Fantasy Origins - (Final Fantasy\\b.*)$", "show": "\\1 (Origins)"},
+        {"match": "^Final Fantasy Anthology - (?:European Edition - )?(Final Fantasy\\b.*)$", "show": "\\1 (Anthology)"},
+        {"match": "^(Pok[eé]mon) Omega Ruby$", "show": "\\1 Omega Ruby", "it": "\\1 Rubino Omega", "fr": "\\1 Rubis Omega", "de": "\\1 Omega Rubin", "es": "\\1 Rubi Omega"},
+        {"match": "^(Pok[eé]mon) Alpha Sapphire$", "show": "\\1 Alpha Sapphire", "it": "\\1 Zaffiro Alpha", "fr": "\\1 Saphir Alpha", "de": "\\1 Alpha Saphir", "es": "\\1 Zafiro Alfa"},
+        {"match": "^(Pok[eé]mon) Sun$", "show": "\\1 Sun", "it": "\\1 Sole", "fr": "\\1 Soleil", "de": "\\1 Sonne", "es": "\\1 Sol"},
+        {"match": "^(Pok[eé]mon) Moon$", "show": "\\1 Moon", "it": "\\1 Luna", "fr": "\\1 Lune", "de": "\\1 Mond", "es": "\\1 Luna"},
+        {"match": "^(Pok[eé]mon) Ultra Sun$", "show": "\\1 Ultra Sun", "it": "\\1 Ultrasole", "fr": "\\1 Ultra-Soleil", "de": "\\1 Ultrasonne", "es": "\\1 Ultrasol"},
+        {"match": "^(Pok[eé]mon) Ultra Moon$", "show": "\\1 Ultra Moon", "it": "\\1 Ultraluna", "fr": "\\1 Ultra-Lune", "de": "\\1 Ultramond", "es": "\\1 Ultraluna"},
+        {"match": "^(Pok[eé]mon - .+?) - (Special Pikachu Edition|Speciale Edizione Pikachu|[EÉ]dition Sp[eé]ciale Pikachu|Edici[oó]n Especial Pikachu)$", "show": "\\1"},
+        {"match": "^Final Fantasy - 20th Anniversary Edition$", "show": "Final Fantasy"},
+        {"match": "^Final Fantasy IV - The Complete Collection$", "show": "Final Fantasy IV (Complete Collection)"}
     ],
     "series": [
         {

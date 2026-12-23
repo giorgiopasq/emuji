@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QObject>
+#include <QVariantMap>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
@@ -27,14 +28,16 @@ public:
     // with logs, the anonymised logs) to Downloads; opens the GitHub issue
     // page filled in and the folder with the zip. Returns the zip's path, or
     // empty if it could not be written (the page still opens).
-    Q_INVOKABLE QString send(const QString &comment, bool withLogs);
+    // {zip, opened (the browser), url (to copy when it didn't open)}.
+    Q_INVOKABLE QVariantMap send(const QString &comment, bool withLogs);
 
     // The user's name out of a text: home folders become ~.
     static QString anonymise(const QString &text);
     // The zip alone, in folder: its path, or empty.
     QString writeZip(const QString &comment, bool withLogs, const QString &folder) const;
     // The GitHub page, filled in (zipName: the file to attach, or empty).
-    QString issueUrl(const QString &comment, const QString &zipName) const;
+    // The end of emuji-core.log goes in only with withLogs.
+    QString issueUrl(const QString &comment, const QString &zipName, bool withLogs = true) const;
 
 private:
     QString logText(const char *name) const;

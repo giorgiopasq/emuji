@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.35.22 LANGUAGES C CXX)
+project(emuji VERSION 0.35.23 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -234,7 +234,7 @@ add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
     src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(remove_test PRIVATE src)
 target_link_libraries(remove_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
-qt_add_resources(remove_test "remove_test_data" PREFIX /emuji FILES data/systems.json)
+qt_add_resources(remove_test "remove_test_data" PREFIX /emuji FILES data/systems.json data/series.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
     src/library/LibraryModel.cpp src/library/NaturalSort.cpp src/library/CoverFetcher.cpp src/library/GameIdentity.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(rename_test PRIVATE src)

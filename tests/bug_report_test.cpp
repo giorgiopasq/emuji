@@ -3,6 +3,7 @@
 // holds what it says, the GitHub address stays within GitHub's limit.
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
 #include <QStandardPaths>
@@ -72,5 +73,18 @@ int main(int argc, char **argv)
     check(url.size() <= 7500 && url.contains(u"template=bug.yml") && url.contains(u"line%202999"),
           "GitHub address within its limit, with the end of the log");
     check(!QUrl::fromPercentEncoding(url.toUtf8()).contains(u"mario.rossi"), "no user name in the address");
+    // "Attach Emuji's logs" off: no line of a log in the zip or the address.
+    QDir().mkpath(tmp.path() + QStringLiteral("/nologs"));
+    const QString zip2 = report.writeZip(QStringLiteral("The game crashes"), false, tmp.path() + QStringLiteral("/nologs"));
+    QProcess list;
+    list.start(QStringLiteral("unzip"), {QStringLiteral("-p"), zip2});
+    list.waitForFinished();
+    const QByteArray all = list.readAllStandardOutput();
+    check(!zip2.isEmpty() && !all.contains("line 2999") && all.contains("The game crashes"),
+          "logs off: the zip has the comment and the system, no log");
+    const QString urlNoLogs = report.issueUrl(QStringLiteral("The game crashes"), QFileInfo(zip2).fileName(), false);
+    check(!QUrl::fromPercentEncoding(urlNoLogs.toUtf8()).contains(u"line 2999")
+              && !QUrl::fromPercentEncoding(urlNoLogs.toUtf8()).contains(u"emuji-core.log"),
+          "logs off: no line of the log in the GitHub address");
     return bad ? 1 : 0;
 }

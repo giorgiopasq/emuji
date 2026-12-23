@@ -1013,6 +1013,12 @@ QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDi
         }
         completed = true;
     }
+    // Something by the BIOS's name that isn't a file (a folder): an error,
+    // not "already there".
+    if (QFileInfo::exists(target) && !QFileInfo(target).isFile()) {
+        qCWarning(lcImport) << "Al posto del BIOS c'è qualcos'altro:" << target;
+        return result(b.name, sys->name, QStringLiteral("error"), shown);
+    }
     if (QFileInfo::exists(target)) {
         if (completed)
             qCInfo(lcImport) << "BIOS" << sys->id << "già presente, completati i file che lo accompagnano";
@@ -1129,18 +1135,22 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             int added = 0, failed = 0;
             const qsizetype reported = results.size(); // what earlier inputs gave
             QVariantList unknown;
+            // One place says what each outcome means for the archive: added
+            // (a game, a BIOS, a .sbi), or left behind (an error, or nothing
+            // it belongs to) - which keeps the archive. "exists" is neither.
+            auto tally = [&](const QVariantMap &r) {
+                const QString st = r.value(QStringLiteral("status")).toString();
+                added += st == u"added" || st == u"bios";
+                failed += st == u"error" || st == u"unknown";
+                results << r;
+            };
             QStringList inside = filesBelow(tmp.path());
             inside.removeAll(QDir::cleanPath(QDir(tmp.path()).filePath(kMark))); // listed on Windows
             for (const QString &f : QStringList(inside)) {
                 const Bios b = biosOf(f);
                 if (b.systemId.isEmpty())
                     continue;
-                const QVariantMap r = placeBios(b, f, gamesDir);
-                added += r.value(QStringLiteral("status")) == QStringLiteral("bios");
-                // A BIOS that couldn't be placed keeps the archive, like a game.
-                failed += r.value(QStringLiteral("status")) == QStringLiteral("error")
-                          || r.value(QStringLiteral("status")) == QStringLiteral("unknown");
-                results << r;
+                tally(placeBios(b, f, gamesDir));
                 inside.removeAll(f);
                 for (const QString &e : b.extra)
                     inside.removeAll(e);
@@ -1148,10 +1158,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
             for (const Unit &u : unitsOf(inside, true)) {
                 const SystemDef *sys = systemOf(u);
                 if (!sys && QFileInfo(u.main).suffix().compare(u"sbi", Qt::CaseInsensitive) == 0) {
-                    const QVariantMap r = placeSbi(u.main, gamesDir);
-                    added += r.value(QStringLiteral("status")) == QStringLiteral("added");
-                    failed += r.value(QStringLiteral("status")) == QStringLiteral("error");
-                    results << r;
+                    tally(placeSbi(u.main, gamesDir));
                     continue;
                 }
                 if (!sys) {
@@ -1161,10 +1168,7 @@ QVariantList GameImporter::importNow(const QStringList &paths, const QString &ga
                 }
                 if (progress)
                     progress(tr("Adding %1…").arg(u.title));
-                const QVariantMap r = place(u, *sys, gamesDir);
-                added += r.value(QStringLiteral("status")) == QStringLiteral("added");
-                failed += r.value(QStringLiteral("status")) == QStringLiteral("error");
-                results << r;
+                tally(place(u, *sys, gamesDir));
             }
             // Each file not recognised is reported by name, and the archive
             // goes to the trash only when nothing in it was left behind.

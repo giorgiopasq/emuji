@@ -3,6 +3,7 @@
 // moved into another folder found again, a cover image beside the game used.
 #include <QDir>
 #include <QFile>
+#include <QLocale>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
@@ -35,6 +36,7 @@ int main(int argc, char **argv)
     touch(games + QStringLiteral("/Game Boy/Zelda.gb"), QByteArray(32768, 'z'));
     touch(games + QStringLiteral("/Game Boy/Zelda.txt"));            // same name: goes with it
     touch(games + QStringLiteral("/Game Boy/Mario.gb"), QByteArray(32768, 'm'));
+    touch(games + QStringLiteral("/Game Boy/Pokemon Ultra Sun.gb"), QByteArray(32768, 'p')); // a title shown in Emuji's language
     touch(games + QStringLiteral("/NES/Metroid/Metroid.nes"), QByteArray(40976, 'n'));
     touch(games + QStringLiteral("/NES/Metroid/manual.pdf"));
     touch(games + QStringLiteral("/NES/Kid Icarus/Kid Icarus.nes"), QByteArray(40976, 'k'));
@@ -111,6 +113,20 @@ int main(int argc, char **argv)
             model.renameGame(kirby, QString());
             check(model.titleFor(kirby) == u"Kirby" && !model.hasUserTitle(kirby), "title: empty gives the automatic name back");
             model.renameGame(kirby, QStringLiteral("Kirby's Dream Land"));
+            // The automatic name, shown in Emuji's language, confirmed in
+            // Rename unchanged: not a name of the user's, so it still follows
+            // the language.
+            {
+                const QString pokemon = games + QStringLiteral("/Game Boy/Pokemon Ultra Sun.gb");
+                QLocale::setDefault(QLocale(QStringLiteral("it_IT")));
+                model.languageChanged();
+                check(model.titleFor(pokemon) == u"Pokemon Ultrasole", "title: shown in Emuji's language (Italian)");
+                model.renameGame(pokemon, QStringLiteral("Pokemon Ultrasole"));
+                check(!model.hasUserTitle(pokemon), "title: the shown name confirmed unchanged is not the user's");
+                QLocale::setDefault(QLocale(QStringLiteral("en_US")));
+                model.languageChanged();
+                check(model.titleFor(pokemon) == u"Pokemon Ultra Sun", "title: still follows the language after that");
+            }
             // Moved into a folder of its own behind Emuji's back.
             QDir().mkpath(games + QStringLiteral("/Game Boy/Mario"));
             QFile::rename(games + QStringLiteral("/Game Boy/Mario.gb"), games + QStringLiteral("/Game Boy/Mario/Mario.gb"));
