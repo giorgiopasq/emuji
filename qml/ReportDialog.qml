@@ -14,7 +14,7 @@ Dialog {
     property string info
     property string zip
     property bool sent: false
-    property bool opened: true // the browser opened the report
+    property bool browserOpened: true // the browser opened the report
     property string url        // to copy by hand when it didn't
 
     title: qsTr("Report a problem")
@@ -27,7 +27,7 @@ Dialog {
     onAboutToShow: {
         sent = false
         zip = ""
-        opened = true
+        browserOpened = true
         url = ""
         comment.text = ""
         info = dialog.bugReport ? dialog.bugReport.systemInfo() : ""
@@ -111,7 +111,7 @@ Dialog {
                     onClicked: {
                         const r = dialog.bugReport.send(comment.text, withLogs.checked)
                         dialog.zip = r.zip
-                        dialog.opened = r.opened
+                        dialog.browserOpened = r.opened
                         dialog.url = r.url
                         dialog.sent = true
                     }
@@ -127,7 +127,7 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                visible: dialog.opened
+                visible: dialog.browserOpened
                 text: dialog.zip !== ""
                       ? qsTr("The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report's Logs box, then press Create.")
                             .arg(dialog.zip.substring(dialog.zip.lastIndexOf("/") + 1))
@@ -137,12 +137,12 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                visible: !dialog.opened
+                visible: !dialog.browserOpened
                 text: qsTr("The browser couldn't be opened. Copy this address into your browser to open the report, already filled in:")
             }
             RowLayout {
                 Layout.fillWidth: true
-                visible: !dialog.opened
+                visible: !dialog.browserOpened
                 TextField {
                     id: address
                     Layout.fillWidth: true
