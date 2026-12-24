@@ -108,6 +108,25 @@ QJsonArray describe(const QString &launched)
 
 } // namespace
 
+QString coreTag(const QString &name, const QString &version, const QString &commit)
+{
+    const QString tag = (name + u' ' + version).trimmed();
+    const QString known = commit.left(7).toLower();
+    static const QRegularExpression hash(QStringLiteral(R"((?<![0-9A-Za-z])(?=[0-9a-f]*[0-9])[0-9a-f]{7,40}(?![0-9A-Za-z]))"));
+    if (known.size() < 7 || hash.match(version).hasMatch())
+        return tag;
+    return tag + u' ' + known;
+}
+
+bool sameCore(const QString &made, const QString &now)
+{
+    static const QRegularExpression added(QStringLiteral("^ [0-9a-f]{7}$"));
+    auto isPlusCommit = [](const QString &longer, const QString &shorter) {
+        return longer.startsWith(shorter) && added.match(longer.mid(shorter.size())).hasMatch();
+    };
+    return made == now || isPlusCommit(now, made) || isPlusCommit(made, now);
+}
+
 QStringList gameFiles(const QString &launched)
 {
     QStringList out;
@@ -140,7 +159,7 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
         return Status::Changed;
     // Older resume points don't say which emulator made them: still used.
     const QString made = root.value(QStringLiteral("core")).toString();
-    if (!core.isEmpty() && !made.isEmpty() && made != core)
+    if (!core.isEmpty() && !made.isEmpty() && !sameCore(made, core))
         return Status::OtherCore;
     return Status::Valid;
 }

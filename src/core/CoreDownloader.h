@@ -67,15 +67,6 @@ public:
     // before their next game, through missingCoreFor.
     void checkUpdates();
 
-    // Extracts the first file of a zip archive (stored or deflated).
-    static QByteArray unzipFirst(const QByteArray &zip, QString *name, QString *error);
-    // Walks every file of a zip archive; the callback returns false to stop.
-    static bool unzipEach(const QByteArray &zip,
-                          const std::function<bool(const QString &name, const QByteArray &data)> &fn,
-                          QString *error);
-    // Unpacks a whole archive below `dir`, refusing paths that escape it.
-    static bool unzipTo(const QByteArray &zip, const QString &dir, QString *error);
-
 Q_SIGNALS:
     void busyChanged();
     void progressChanged();
@@ -89,6 +80,9 @@ private:
     void coreReady();
     void fetchAssets();
     void done(bool ok, const QString &error);
+    // A request that was cancelled or went wrong: ends the download, with
+    // `message` taking the reason, and says so.
+    bool failedReply(const QNetworkReply *reply, const QString &message);
     void fetchFirmwareList();
     void fetchFirmwareFile(int index);
 

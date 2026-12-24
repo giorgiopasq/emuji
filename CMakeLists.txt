@@ -109,6 +109,7 @@ qt_add_executable(emuji
     src/core/ResumableDownload.cpp src/core/ResumableDownload.h
     src/core/Background.cpp src/core/Background.h
     src/core/CoreDownloader.cpp src/core/CoreDownloader.h
+    src/core/ZipReader.cpp src/core/ZipReader.h
     src/core/CoreHost.cpp src/core/CoreHost.h src/core/Ipc.h
     src/audio/AudioOutput.cpp src/audio/AudioOutput.h
     src/input/InputManager.cpp src/input/InputManager.h
@@ -306,11 +307,9 @@ if (WIN32)
 endif()
 
 # The zip reader of downloaded emulators: its limits (Windows and Linux).
-add_executable(zip_limits_test EXCLUDE_FROM_ALL tests/zip_limits_test.cpp src/core/CoreDownloader.cpp src/core/ResumableDownload.cpp
-    src/core/SystemCatalog.cpp src/core/Platform.cpp src/core/DiscImage.cpp)
+add_executable(zip_limits_test EXCLUDE_FROM_ALL tests/zip_limits_test.cpp src/core/ZipReader.cpp)
 target_include_directories(zip_limits_test PRIVATE src)
-target_link_libraries(zip_limits_test PRIVATE Qt6::Core Qt6::Network Qt6::Qml PkgConfig::ARCHIVE ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
-qt_add_resources(zip_limits_test "zip_limits_test_data" PREFIX /emuji FILES data/systems.json)
+target_link_libraries(zip_limits_test PRIVATE Qt6::Core ZLIB::ZLIB)
 
 # Downloads that survive dropped connections (Windows and Linux).
 add_executable(resumable_download_test EXCLUDE_FROM_ALL tests/resumable_download_test.cpp src/core/ResumableDownload.cpp)

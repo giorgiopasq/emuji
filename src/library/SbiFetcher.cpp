@@ -2,6 +2,7 @@
 #include "library/SbiFetcher.h"
 
 #include "core/CoreDownloader.h"
+#include "core/ZipReader.h"
 #include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
 #include "library/CoverFetcher.h"
@@ -121,7 +122,7 @@ QByteArray SbiFetcher::findInPack(const QByteArray &pack, const QStringList &nam
         return false;
     };
     QString error;
-    CoreDownloader::unzipEach(pack, [&](const QString &name, const QByteArray &data) {
+    unzipEach(pack, [&](const QString &name, const QByteArray &data) {
         const QString ext = QFileInfo(name).suffix().toLower();
         if (ext == u"sbi" && matches(name)) {
             result = data;
@@ -131,7 +132,7 @@ QByteArray SbiFetcher::findInPack(const QByteArray &pack, const QStringList &nam
         }
         // A pack of zips, one per disc.
         if (ext == u"zip" && matches(name)) {
-            CoreDownloader::unzipEach(data, [&](const QString &inner, const QByteArray &d) {
+            unzipEach(data, [&](const QString &inner, const QByteArray &d) {
                 if (QFileInfo(inner).suffix().compare(u"sbi", Qt::CaseInsensitive) != 0)
                     return true;
                 result = d;

@@ -16,12 +16,10 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QUrl>
-#include <QtEndian>
-
-#include <zlib.h>
 
 #include "ResumableDownload.h"
 #include "SystemCatalog.h"
+#include "ZipReader.h"
 
 Q_LOGGING_CATEGORY(lcCoreDl, "emuji.coredownload", QtInfoMsg)
 
@@ -72,10 +70,12 @@ bool sha256Matches(const QByteArray &data, const QString &expected)
         && QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() == expected.toLatin1().toLower();
 }
 
-template <typename T>
-T readLE(const QByteArray &data, qsizetype offset)
+// What was installed, beside the emulator (<library>.json).
+void writeRecord(const QString &path, const QJsonObject &info)
 {
-    return qFromLittleEndian<T>(reinterpret_cast<const uchar *>(data.constData() + offset));
+    QSaveFile f(path);
+    if (f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(info).toJson()) > 0)
+        f.commit();
 }
 
 } // namespace
@@ -119,11 +119,21 @@ void CoreDownloader::checkUpdates()
             QFile record(QDir(Paths::userCoreDir()).filePath(library + QStringLiteral(".json")));
             if (!record.open(QIODevice::ReadOnly))
                 continue; // not one of ours
-            const QString installed = QJsonDocument::fromJson(record.readAll()).object().value(u"version").toString();
+            QJsonObject info = QJsonDocument::fromJson(record.readAll()).object();
+            record.close();
+            const QString installed = info.value(u"version").toString();
             const QString published = entry.value(u"version").toString();
             if (!published.isEmpty() && installed != published) {
                 qCInfo(lcCoreDl) << "Aggiornamento disponibile:" << library << installed << "->" << published;
                 m_outdated.insert(library);
+            }
+            // Installed before Emuji noted the source commit: noted now, if
+            // this is the very build the list has.
+            const QString commit = entry.value(u"upstream").toObject().value(u"commit").toString();
+            if (!commit.isEmpty() && !info.contains(u"commit")
+                && info.value(u"sha256") == entry.value(u"core").toObject().value(u"sha256")) {
+                info.insert(QStringLiteral("commit"), commit);
+                writeRecord(record.fileName(), info);
             }
         }
     });
@@ -200,15 +210,9 @@ void CoreDownloader::fetchFirmwareList()
     connect(m_reply, &QNetworkReply::finished, this, [this, sys] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            done(false, tr("Download cancelled"));
+        if (failedReply(reply, tr("Could not reach PlayStation's servers: %1")))
             return;
-        }
         const QString list = QString::fromUtf8(reply->read(1 << 20));
-        if (reply->error() != QNetworkReply::NoError) {
-            done(false, tr("Could not reach PlayStation's servers: %1").arg(reply->errorString()));
-            return;
-        }
         const QDir bios(Paths::biosDir(*sys));
         for (const auto &[name, pattern] : sys->firmwareFiles) {
             // Already there (added by hand, or fetched before): kept.
@@ -367,14 +371,8 @@ void CoreDownloader::fetchIndex()
     connect(m_reply, &QNetworkReply::finished, this, [this] {
         QNetworkReply *reply = m_reply;
         reply->deleteLater();
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            done(false, tr("Download cancelled"));
+        if (failedReply(reply, tr("Could not reach the list of emulators: %1")))
             return;
-        }
-        if (reply->error() != QNetworkReply::NoError) {
-            done(false, tr("Could not reach the list of emulators: %1").arg(reply->errorString()));
-            return;
-        }
         const QJsonObject cores = QJsonDocument::fromJson(reply->readAll()).object().value(u"cores").toObject();
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
         // The system's preferred emulator among those published.
@@ -486,14 +484,8 @@ void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, qint64 siz
             done(false, damaged.arg(tr("larger than expected")));
             return;
         }
-        if (reply->error() == QNetworkReply::OperationCanceledError) {
-            done(false, tr("Download cancelled"));
+        if (failedReply(reply, failed))
             return;
-        }
-        if (reply->error() != QNetworkReply::NoError) {
-            done(false, failed.arg(reply->errorString()));
-            return;
-        }
         const QByteArray zip = reply->readAll();
         if (!sha256Matches(zip, sha256)) {
             done(false, damaged.arg(tr("checksum mismatch")));
@@ -501,6 +493,15 @@ void CoreDownloader::fetchZip(const QUrl &url, const QString &sha256, qint64 siz
         }
         use(zip);
     });
+}
+
+bool CoreDownloader::failedReply(const QNetworkReply *reply, const QString &message)
+{
+    if (reply->error() == QNetworkReply::NoError)
+        return false;
+    done(false, reply->error() == QNetworkReply::OperationCanceledError ? tr("Download cancelled")
+                                                                        : message.arg(reply->errorString()));
+    return true;
 }
 
 void CoreDownloader::cancel()
@@ -549,14 +550,11 @@ void CoreDownloader::fetchCore()
         QFile::setPermissions(target, QFile::permissions(target) | QFile::ExeOwner | QFile::ExeGroup
                                           | QFile::ExeOther);
         // What was installed, for future updates.
-        QSaveFile record(target + QStringLiteral(".json"));
-        if (record.open(QIODevice::WriteOnly)) {
-            QJsonObject info{{QStringLiteral("name"), m_entry.value(u"name")},
-                             {QStringLiteral("version"), m_entry.value(u"version")},
-                             {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}};
-            record.write(QJsonDocument(info).toJson());
-            record.commit();
-        }
+        writeRecord(target + QStringLiteral(".json"),
+                    QJsonObject{{QStringLiteral("name"), m_entry.value(u"name")},
+                                {QStringLiteral("version"), m_entry.value(u"version")},
+                                {QStringLiteral("commit"), m_entry.value(u"upstream").toObject().value(u"commit")},
+                                {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}});
         m_outdated.remove(library);
         qCInfo(lcCoreDl) << "Core installato:" << target;
         coreReady();
@@ -568,163 +566,6 @@ void CoreDownloader::done(bool ok, const QString &error)
     m_busy = false;
     Q_EMIT busyChanged();
     Q_EMIT finished(ok, error, m_context);
-}
-
-// A small zip reader of our own, not libarchive as for "Add games": the
-// emulators' archives are checked in memory (SHA-256, then each entry's CRC
-// and size bounds) before anything touches the disk, and this keeps the code
-// that runs on downloaded data short enough to read in one go.
-bool CoreDownloader::unzipEach(const QByteArray &zip,
-                               const std::function<bool(const QString &, const QByteArray &)> &fn,
-                               QString *error)
-{
-    auto fail = [error](const QString &e) {
-        if (error)
-            *error = e;
-        return false;
-    };
-    // End of central directory: last 22..65557 bytes.
-    const qsizetype minEocd = 22;
-    if (zip.size() < minEocd)
-        return fail(QStringLiteral("too small"));
-    qsizetype eocd = -1;
-    for (qsizetype i = zip.size() - minEocd; i >= 0 && i >= zip.size() - 65557; --i) {
-        if (readLE<quint32>(zip, i) == 0x06054b50) {
-            eocd = i;
-            break;
-        }
-    }
-    if (eocd < 0)
-        return fail(QStringLiteral("not a zip file"));
-    // At most 65535 entries in the format (16 bits; zip64 is refused). Each
-    // entry at most 1 GB, all of them together at most 4 GB once unpacked,
-    // whatever the compression: checked on the headers before unpacking.
-    constexpr quint64 kMaxEntry = quint64(1) << 30;
-    constexpr quint64 kMaxTotal = quint64(4) << 30;
-    // And at most 20000 files: Dolphin's support files, the most today,
-    // are 2727; the format's 65535 is no limit for a folder to fill.
-    constexpr quint16 kMaxEntries = 20000;
-    const quint16 entries = readLE<quint16>(zip, eocd + 10);
-    if (entries > kMaxEntries)
-        return fail(QStringLiteral("too many files in the archive"));
-    const qsizetype cdStart = readLE<quint32>(zip, eocd + 16);
-    {
-        // First pass, on the central directory only: the limits hold before
-        // anything is unpacked or allocated.
-        quint64 total = 0;
-        qsizetype at = cdStart;
-        for (quint16 n = 0; n < entries; ++n) {
-            if (at < 0 || at + 46 > zip.size() || readLE<quint32>(zip, at) != 0x02014b50)
-                return fail(QStringLiteral("bad central directory"));
-            const quint16 method = readLE<quint16>(zip, at + 10);
-            const quint32 compSize = readLE<quint32>(zip, at + 20);
-            const quint32 size = readLE<quint32>(zip, at + 24);
-            if (size > kMaxEntry || compSize > kMaxEntry || (method == 0 && compSize != size))
-                return fail(QStringLiteral("entry too large"));
-            total += size;
-            if (total > kMaxTotal)
-                return fail(QStringLiteral("archive too large once unpacked"));
-            at += 46 + readLE<quint16>(zip, at + 28) + readLE<quint16>(zip, at + 30) + readLE<quint16>(zip, at + 32);
-        }
-    }
-    qsizetype cd = cdStart;
-
-    for (quint16 n = 0; n < entries; ++n) {
-        if (cd + 46 > zip.size() || readLE<quint32>(zip, cd) != 0x02014b50)
-            return fail(QStringLiteral("bad central directory"));
-        const quint16 method = readLE<quint16>(zip, cd + 10);
-        const quint32 crc = readLE<quint32>(zip, cd + 16);
-        const quint32 compSize = readLE<quint32>(zip, cd + 20);
-        const quint32 size = readLE<quint32>(zip, cd + 24);
-        const quint16 nameLen = readLE<quint16>(zip, cd + 28);
-        const quint16 extraLen = readLE<quint16>(zip, cd + 30);
-        const quint16 commentLen = readLE<quint16>(zip, cd + 32);
-        const quint32 localOffset = readLE<quint32>(zip, cd + 42);
-        const QString name = QString::fromUtf8(zip.mid(cd + 46, nameLen));
-        cd += 46 + nameLen + extraLen + commentLen;
-
-        if (name.endsWith(u'/'))
-            continue; // directory entry
-        if (compSize == 0xFFFFFFFFu || size == 0xFFFFFFFFu)
-            return fail(QStringLiteral("zip64 archives are not supported"));
-        if (qsizetype(localOffset) + 30 > zip.size() || readLE<quint32>(zip, localOffset) != 0x04034b50)
-            return fail(QStringLiteral("bad local header"));
-        const quint16 localNameLen = readLE<quint16>(zip, localOffset + 26);
-        const quint16 localExtraLen = readLE<quint16>(zip, localOffset + 28);
-        const qsizetype dataOffset = localOffset + 30 + localNameLen + localExtraLen;
-        if (dataOffset + qsizetype(compSize) > zip.size())
-            return fail(QStringLiteral("truncated"));
-
-        QByteArray out;
-        if (method == 0) {
-            out = zip.mid(dataOffset, compSize);
-        } else if (method == 8) {
-            out.resize(size);
-            z_stream zs{};
-            if (inflateInit2(&zs, -MAX_WBITS) != Z_OK)
-                return fail(QStringLiteral("zlib"));
-            zs.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(zip.constData() + dataOffset));
-            zs.avail_in = compSize;
-            zs.next_out = reinterpret_cast<Bytef *>(out.data());
-            zs.avail_out = size;
-            const int r = inflate(&zs, Z_FINISH);
-            inflateEnd(&zs);
-            if (r != Z_STREAM_END || zs.total_out != size)
-                return fail(QStringLiteral("inflate failed: %1").arg(name));
-        } else {
-            return fail(QStringLiteral("unsupported compression %1").arg(method));
-        }
-        if (crc32(0L, reinterpret_cast<const Bytef *>(out.constData()), uInt(out.size())) != crc)
-            return fail(QStringLiteral("checksum mismatch: %1").arg(name));
-        if (!fn(name, out))
-            return true;
-    }
-    return true;
-}
-
-QByteArray CoreDownloader::unzipFirst(const QByteArray &zip, QString *name, QString *error)
-{
-    QByteArray result;
-    bool found = false;
-    const bool ok = unzipEach(zip, [&](const QString &n, const QByteArray &data) {
-        if (name)
-            *name = n;
-        result = data;
-        found = true;
-        return false;
-    }, error);
-    if (ok && !found && error)
-        *error = QStringLiteral("empty archive");
-    return ok ? result : QByteArray();
-}
-
-bool CoreDownloader::unzipTo(const QByteArray &zip, const QString &dir, QString *error)
-{
-    const QDir root(dir);
-    if (!QDir().mkpath(dir)) {
-        if (error)
-            *error = QStringLiteral("cannot create %1").arg(dir);
-        return false;
-    }
-    const QString rootPath = QDir::cleanPath(root.absolutePath()) + u'/';
-    bool writeOk = true;
-    const bool ok = unzipEach(zip, [&](const QString &name, const QByteArray &data) {
-        const QString target = QDir::cleanPath(root.absoluteFilePath(name));
-        if (QDir::isAbsolutePath(name) || !target.startsWith(rootPath)) {
-            if (error)
-                *error = QStringLiteral("unsafe path in archive: %1").arg(name);
-            return writeOk = false;
-        }
-        QDir().mkpath(QFileInfo(target).absolutePath());
-        QFile f(target);
-        if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) {
-            if (error)
-                *error = QStringLiteral("cannot write %1").arg(target);
-            return writeOk = false;
-        }
-        return true;
-    }, error);
-    return ok && writeOk;
 }
 
 } // namespace emuji

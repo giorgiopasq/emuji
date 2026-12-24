@@ -73,6 +73,17 @@ int main(int argc, char **argv)
     check(resume::check(states, game, swan) == resume::Status::Valid, "same emulator: resumed");
     check(resume::check(states, game, QStringLiteral("SwanStation 1.0.1 0000000")) == resume::Status::OtherCore,
           "another version: not resumed");
+    // Emulators that report a release only: told apart by the commit.
+    const QString snes = resume::coreTag(QStringLiteral("Snes9x"), QStringLiteral("1.63"), QStringLiteral("921f9f7b83660eb4"));
+    check(snes == u"Snes9x 1.63 921f9f7", "an emulator without its commit in the version: added");
+    check(resume::coreTag(QStringLiteral("PPSSPP"), QStringLiteral("30ac244"), QStringLiteral("30ac244e0647")) == u"PPSSPP 30ac244"
+              && resume::coreTag(QStringLiteral("LRPS2"), QStringLiteral("v2.0.0-b87aa77"), QStringLiteral("b87aa7746e94")) == u"LRPS2 v2.0.0-b87aa77",
+          "a version that has the commit: left as it is");
+    check(resume::coreTag(QStringLiteral("mGBA"), QStringLiteral("0.10.5"), {}) == u"mGBA 0.10.5", "commit not known: as before");
+    check(!resume::sameCore(snes, QStringLiteral("Snes9x 1.63 0000000")), "same release, other commit: another emulator");
+    check(resume::sameCore(QStringLiteral("Snes9x 1.63"), snes) && resume::sameCore(snes, QStringLiteral("Snes9x 1.63")),
+          "a save made before the commit was noted: still loaded");
+    check(!resume::sameCore(QStringLiteral("Snes9x 1.6"), QStringLiteral("Snes9x 1.63")), "another release: another emulator");
     check(resume::check(states, game) == resume::Status::Valid, "emulator not given (the app's check): resumed");
     write(resume::manifestPath(states), resume::build(game));
     check(resume::check(states, game, swan) == resume::Status::Valid, "older resume point without the emulator: resumed");

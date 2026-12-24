@@ -24,6 +24,16 @@ enum class Status {
     OtherCore, // made by another version of the emulator (when it is known)
 };
 
+// Which emulator makes a state, as noted beside it: the name and version it
+// reports ("SwanStation 1.0.0 c79458a"). Some report a release only
+// ("Snes9x 1.63"): then the source commit, when Emuji installed the emulator
+// and so knows it, is added ("Snes9x 1.63 921f9f7"). Not the file's hash: a
+// rebuild of the same source reads the same states.
+QString coreTag(const QString &name, const QString &version, const QString &commit);
+// The two notes can be the same emulator. One without a commit (made before
+// Emuji noted it) says nothing about it: taken as the same, as it was.
+bool sameCore(const QString &made, const QString &now);
+
 // Absolute paths of every file the game is made of, launched file first.
 QStringList gameFiles(const QString &launched);
 

@@ -10,7 +10,8 @@
 #include <cstdio>
 #include <zlib.h>
 
-#include "core/CoreDownloader.h"
+#include "core/ZipReader.h"
+#include "full_disk.h"
 
 using namespace emuji;
 
@@ -63,14 +64,14 @@ int main(int argc, char **argv)
     QString name, error;
 
     const QByteArray good = makeZip({{"core.so", "ELF data", 0}});
-    check(CoreDownloader::unzipFirst(good, &name, &error) == "ELF data" && name == u"core.so", "a plain archive is read");
+    check(unzipFirst(good, &name, &error) == "ELF data" && name == u"core.so", "a plain archive is read");
 
     error.clear();
-    check(CoreDownloader::unzipFirst(makeZip({{"a", "1234", 0, 9999}}), &name, &error).isEmpty()
+    check(unzipFirst(makeZip({{"a", "1234", 0, 9999}}), &name, &error).isEmpty()
               && error.contains(u"too large"), "stored entry whose sizes disagree: refused");
 
     error.clear();
-    check(CoreDownloader::unzipFirst(makeZip({{"a", "x", 8, 0x80000000u}}), &name, &error).isEmpty()
+    check(unzipFirst(makeZip({{"a", "x", 8, 0x80000000u}}), &name, &error).isEmpty()
               && error.contains(u"too large"), "an entry declaring 2 GB: refused");
 
     // Five entries of 1 GB each (the most one may be): over 4 GB in all.
@@ -82,7 +83,7 @@ int main(int argc, char **argv)
     error.clear();
     QElapsedTimer t;
     t.start();
-    const bool refused = CoreDownloader::unzipFirst(makeZip(five), &name, &error).isEmpty();
+    const bool refused = unzipFirst(makeZip(five), &name, &error).isEmpty();
     check(refused && error.contains(u"too large once unpacked") && t.elapsed() < 500,
           "over 4 GB in all: refused before unpacking");
 
@@ -90,16 +91,25 @@ int main(int argc, char **argv)
     for (int i = 0; i < 20001; ++i)
         many.append({QByteArray("f") + QByteArray::number(i), "x", 0});
     error.clear();
-    check(CoreDownloader::unzipFirst(makeZip(many), &name, &error).isEmpty() && error.contains(u"too many files"),
+    check(unzipFirst(makeZip(many), &name, &error).isEmpty() && error.contains(u"too many files"),
           "over 20000 files: refused");
 
     QTemporaryDir dir;
     error.clear();
-    check(!CoreDownloader::unzipTo(makeZip({{"../escape.txt", "no", 0}}), dir.path(), &error)
+    check(!unzipTo(makeZip({{"../escape.txt", "no", 0}}), dir.path(), &error)
               && !QFileInfo::exists(QDir(dir.path()).filePath(QStringLiteral("../escape.txt"))),
           "a name leaving the folder: refused");
-    check(CoreDownloader::unzipTo(makeZip({{"sub/file.txt", "yes", 0}}), dir.path(), &error)
+    check(unzipTo(makeZip({{"sub/file.txt", "yes", 0}}), dir.path(), &error)
               && QFileInfo::exists(QDir(dir.path()).filePath(QStringLiteral("sub/file.txt"))),
           "a name inside the folder: written");
+#ifdef __linux__
+    {
+        // The write fits the buffer; only the flush meets the full disk.
+        const FullDisk full(1000);
+        check(!unzipTo(makeZip({{"big.bin", QByteArray(5000, 'x').constData(), 0}}), dir.path(), &error)
+                  && error.contains(u"cannot write"),
+              "a full disk while unpacking is an error, not a short file");
+    }
+#endif
     return bad ? 1 : 0;
 }

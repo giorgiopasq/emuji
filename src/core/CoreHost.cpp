@@ -10,6 +10,8 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
@@ -314,7 +316,7 @@ void Host::handle(const ipc::Packet &p)
         // A state from another version of the emulator: refused, not loaded
         // into this one (states without the note are older: still loaded).
         const QString made = QString::fromUtf8(readFile(QDir(m_stateDir).filePath(name + QStringLiteral(".core")))).trimmed();
-        if (!made.isEmpty() && made != m_coreTag) {
+        if (!made.isEmpty() && !resume::sameCore(made, m_coreTag)) {
             qCWarning(lcHost) << "Stato" << name << "fatto con" << made << ", non con" << m_coreTag << ": non caricato";
             sendText(ipc::Msg::Text, tr("This save was made with another version of the emulator and cannot be loaded"));
             break;
@@ -442,7 +444,10 @@ int Host::run(const QStringList &args)
         sendText(ipc::Msg::Error, error);
         return 1;
     }
-    m_coreTag = (m_core.coreInfo().libraryName + u' ' + m_core.coreInfo().libraryVersion).trimmed();
+    // The record Emuji leaves beside an emulator it installed has its commit.
+    const QString commit = QJsonDocument::fromJson(readFile(arg("--core") + QStringLiteral(".json"))).object()
+                               .value(QStringLiteral("commit")).toString();
+    m_coreTag = resume::coreTag(m_core.coreInfo().libraryName, m_core.coreInfo().libraryVersion, commit);
     // Multi-disc game resumed: start on the disc that was in the console,
     // or the saved state would wake up with the wrong disc inserted.
     if (wantResume && resume::check(m_stateDir, romPath, m_coreTag) == resume::Status::Valid)
