@@ -97,7 +97,8 @@ set(EMUJI_IMPORT_SOURCES
 qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
-    src/core/HwRenderer.cpp src/core/HwRenderer.h
+    src/core/HwRenderer.cpp src/core/HwRenderer.h src/core/HwGl.h
+    $<IF:$<BOOL:${WIN32}>,src/core/HwRendererWindows.cpp,src/core/HwRendererLinux.cpp>
     src/core/VkRenderer.cpp src/core/VkRenderer.h
     src/core/Platform.cpp src/core/Platform.h
     src/core/IpcPlatform.cpp third_party/libretro/libretro_vulkan.h
@@ -361,6 +362,11 @@ endif()
 add_library(fakevk MODULE EXCLUDE_FROM_ALL tests/fakevk/fakevk.c)
 target_include_directories(fakevk PRIVATE third_party/libretro)
 set_target_properties(fakevk PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
+# fakegl: the same for OpenGL.
+add_library(fakegl MODULE EXCLUDE_FROM_ALL tests/fakegl/fakegl.c)
+target_include_directories(fakegl PRIVATE third_party/libretro third_party/khronos)
+set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
+add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()

@@ -55,12 +55,21 @@ public:
     QString rendererName() const { return m_renderer; }
 
 private:
+    using ProcLoader = void *(*)(const char *);
+
+    // Per platform: HwRendererWindows.cpp (WGL), HwRendererLinux.cpp (GLX, EGL).
+    bool openContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
+    bool makeCurrent();
+    void releaseContext();
+    void releaseDisplay();
+    static ProcLoader procLoader(const HwRenderer *renderer); // null: before or after a context
+    const char *apiName() const;
     bool initDisplay();
     bool createContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
     bool createGlxContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
     bool createWglContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
+
     bool finishContext(retro_hw_context_type type);
-    bool makeCurrent();
     bool createFramebuffer(unsigned w, unsigned h);
     void destroyFramebuffer();
 
