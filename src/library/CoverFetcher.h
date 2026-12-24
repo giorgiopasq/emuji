@@ -12,8 +12,9 @@
 // every start.
 #pragma once
 
+#include "covers/CoverDatabase.h"
+
 #include <QHash>
-#include <QMultiHash>
 #include <QObject>
 #include <QSet>
 #include <QString>
@@ -68,14 +69,6 @@ Q_SIGNALS:
     void fixesChanged(const QStringList &systems);
     void titleReady(const QString &path, const QString &title);
 
-public:
-    // Parsed DAT: hash -> name, normalized title -> names.
-    struct Index {
-        QHash<quint32, QString> byCrc;
-        QMultiHash<QString, QString> byTitle;
-        QMultiHash<QString, QString> bySerial; // game code from the cartridge header (GBA, NDS)
-    };
-
 private:
     struct Job {
         Request req;
@@ -100,15 +93,9 @@ private:
     int m_generation = 0;
     int m_active = 0;
     std::deque<Job> m_waiting;                 // waiting for their system's index
-    QHash<QString, std::shared_ptr<const Index>> m_indexes;
+    QHash<QString, std::shared_ptr<const DatIndex>> m_indexes;
     QSet<QString> m_indexLoading;
     QSet<QString> m_inFlight;                  // game paths being processed
 };
-
-// Exposed for tests.
-QString normalizeTitle(const QString &name);
-// The name without what dumping tools add ("Final Fantasy XIII.dec" -> "Final Fantasy XIII").
-QString stripDumpSuffix(const QString &name);
-QString thumbnailFileName(const QString &datName);
 
 } // namespace emuji
