@@ -70,6 +70,15 @@ else()
     endif()
 endif()
 
+# "Add games" (the app and its tests).
+set(EMUJI_IMPORT_SOURCES
+    src/library/GameImporter.cpp
+    src/library/import/ArchiveExtractor.cpp
+    src/library/import/BiosImporter.cpp
+    src/library/import/GameDetector.cpp
+    src/library/import/GamePlacer.cpp
+    src/library/import/ImportTransaction.cpp)
+
 qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
@@ -96,7 +105,7 @@ qt_add_executable(emuji
     src/library/CoverImageProvider.cpp src/library/CoverImageProvider.h
     src/library/CoverFetcher.cpp src/library/CoverFetcher.h
     src/library/SbiFetcher.cpp src/library/SbiFetcher.h
-    src/library/GameImporter.cpp src/library/GameImporter.h
+    ${EMUJI_IMPORT_SOURCES} src/library/GameImporter.h
     src/library/GameIdentity.cpp src/library/GameIdentity.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
     src/library/LibraryFilter.cpp src/library/LibraryFilter.h src/library/NaturalSort.cpp src/library/NaturalSort.h
@@ -258,14 +267,14 @@ install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji 
 
 # import_test <games dir> <file...>: the "Add games" work without the window.
 add_executable(import_test EXCLUDE_FROM_ALL tests/import_test.cpp
-    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(import_test PRIVATE src)
 target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(import_test "import_test_data" PREFIX /emuji FILES data/systems.json)
 
 # importer_check: automatic checks of "Add games" (ctest, CI).
 add_executable(importer_check EXCLUDE_FROM_ALL tests/importer_check.cpp
-    src/library/GameImporter.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(importer_check PRIVATE src)
 target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/systems.json)

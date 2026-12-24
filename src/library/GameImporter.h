@@ -43,9 +43,9 @@ public:
     // "name", "system", "status" (added, exists, unknown, error) and "detail".
     Q_INVOKABLE void importFiles(const QList<QUrl> &urls, const QString &gamesDir);
 
+    using Progress = std::function<void(const QString &)>;
     // The work itself, synchronous (the tests call it directly).
-    static QVariantList importNow(const QStringList &paths, const QString &gamesDir,
-                                  const std::function<void(const QString &)> &progress = {});
+    static QVariantList importNow(const QStringList &paths, const QString &gamesDir, const Progress &progress = {});
 
 Q_SIGNALS:
     void busyChanged();
@@ -53,6 +53,9 @@ Q_SIGNALS:
     void finished(const QVariantList &results);
 
 private:
+    static QVariantList importArchive(const QString &input, const QString &gamesDir, const Progress &progress);
+    static QVariantList importLoose(const QString &input, const QString &gamesDir, const Progress &progress);
+
     bool m_busy = false;
     QString m_status;
 };
