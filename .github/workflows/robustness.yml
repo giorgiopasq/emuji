@@ -1,0 +1,90 @@
+# Memory checks: the automatic checks with the address and undefined-behaviour
+# sanitizers, and the readers of files of unknown origin fed with broken ones
+# (tests/fuzz). On every push, and longer once a week. Apart from the build:
+# a release doesn't wait for it.
+name: Robustness
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sanitizers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # By hand, as in build.yml: SHA-256 repository.
+      - &checkout
+        name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+          git log -1 --oneline
+
+      - name: Dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ pkg-config \
+            qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools \
+            qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-shadertools-dev \
+            libsoundtouch-dev libchdr-dev libarchive-dev zlib1g-dev \
+            libvulkan-dev mesa-vulkan-drivers \
+            libegl-dev libgl-dev libgles-dev libx11-dev libxext-dev libxkbcommon-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev \
+            qt6-wayland qml6-module-qt5compat-graphicaleffects libqt6svg6 qt6-svg-dev qt6-image-formats-plugins \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+            qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
+            qml6-module-qtqml-workerscript qml6-module-qtcore xvfb file
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DEMUJI_SANITIZE=ON
+          cmake --build build --target checks
+
+      # No leak report: Qt and the graphics drivers keep memory to the end.
+      - name: Checks
+        env:
+          ASAN_OPTIONS: detect_leaks=0:strict_string_checks=1:detect_stack_use_after_return=1
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure
+
+  fuzzing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *checkout
+
+      - name: Dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build clang libclang-rt-18-dev pkg-config qt6-base-dev qt6-base-dev-tools libgl-dev \
+            libchdr-dev libarchive-dev zlib1g-dev
+
+      - name: Build
+        run: |
+          cmake -S tests/fuzz -B build-fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
+          cmake --build build-fuzz
+
+      - name: Fuzz
+        run: tests/fuzz/run.sh build-fuzz ${{ github.event_name == 'schedule' && 900 || 90 }}
+
+      - name: Keep the inputs that broke something
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crashes
+          path: build-fuzz/crashes
+          if-no-files-found: ignore

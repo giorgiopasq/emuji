@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 #include "core/DiscImage.h"
+#include "full_disk.h"
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -637,6 +638,39 @@ int main(int argc, char **argv)
             complete = complete && !sys->languageValues.value(QString::fromLatin1(lang)).isEmpty();
         check(complete, QStringLiteral("language option for %1 covers every language").arg(QLatin1String(id)));
     }
+
+#ifdef __linux__
+    // The disk fills up just when the cue sheet is written: the game isn't
+    // added, the library has no trace of it, and the files it was made of are
+    // where they were. With room again, the same import works.
+    {
+        const QString from = dl + QStringLiteral("/full");
+        const QString made = from + QStringLiteral("/Full One.bin");
+        write(made, ps1Track());
+        const QString cue = from + QStringLiteral("/Full Two.cue");
+        const QByteArray sheet = "FILE \"FULL TWO.BIN\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+        write(cue, sheet);
+        write(from + QStringLiteral("/Full Two.bin"), ps1Track());
+        const struct { QString file, name; const char *what; } cases[] = {
+            {made, QStringLiteral("Full One"), "a cue sheet made by Emuji"},
+            {cue, QStringLiteral("Full Two"), "a cue sheet corrected by Emuji"}};
+        for (const auto &c : cases) {
+            QVariantMap r;
+            {
+                const FullDisk full(20); // room for Emuji's mark, not for a cue sheet
+                r = only(GameImporter::importNow({c.file}, games));
+            }
+            check(r.value("status") == "error", QStringLiteral("full disk, %1: reported").arg(QLatin1String(c.what)));
+            check(QDir(psx).entryList({c.name + u'*'}, QDir::AllEntries | QDir::Hidden).isEmpty(),
+                  QStringLiteral("full disk, %1: nothing left in the library").arg(QLatin1String(c.what)));
+            check(read(from + u'/' + c.name + QStringLiteral(".bin")) == ps1Track() && read(cue) == sheet,
+                  QStringLiteral("full disk, %1: the originals are untouched").arg(QLatin1String(c.what)));
+            r = only(GameImporter::importNow({c.file}, games));
+            check(r.value("status") == "added" && QFileInfo::exists(psx + u'/' + c.name + u'/' + c.name + QStringLiteral(".cue")),
+                  QStringLiteral("full disk, %1: works when there is room again").arg(QLatin1String(c.what)));
+        }
+    }
+#endif
 
     out << (failures ? QStringLiteral("%1 check(s) failed\n").arg(failures) : QStringLiteral("all checks passed\n"));
     return failures ? 1 : 0;

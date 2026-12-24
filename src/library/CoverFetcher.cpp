@@ -173,7 +173,8 @@ void CoverFetcher::updateCoverFixes()
         QStringList systems = fresh.keys() + current.keys();
         systems.removeDuplicates();
         for (const QString &sys : std::as_const(systems)) {
-            if (sys.startsWith(u'_') || sys == u"version")
+            // The name becomes a folder's: only the consoles Emuji knows.
+            if (!SystemCatalog::instance().byId(sys))
                 continue;
             if (fresh.value(sys) != current.value(sys))
                 changed << sys;

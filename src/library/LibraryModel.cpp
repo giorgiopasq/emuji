@@ -415,7 +415,8 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                            && a.officialTitle == b.officialTitle && a.resumeImage == b.resumeImage
                            && a.lastPlayed == b.lastPlayed && a.discCount == b.discCount
                            && a.discNumber == b.discNumber && a.title == b.title
-                           && a.userTitle == b.userTitle && a.localCover == b.localCover;
+                           && a.userTitle == b.userTitle && a.sortName == b.sortName
+                           && a.localCover == b.localCover;
                 };
                 const bool unchanged = self->m_entries.size() == found.size()
                                        && std::equal(found.cbegin(), found.cend(), self->m_entries.cbegin(), same);

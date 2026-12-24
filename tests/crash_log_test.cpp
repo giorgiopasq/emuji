@@ -19,6 +19,16 @@
 
 using namespace emuji;
 
+// The crash under test is wanted: the sanitizers leave it alone.
+#ifdef __GNUC__
+__attribute__((noinline, no_sanitize("undefined")))
+#endif
+static void crash()
+{
+    volatile int *nowhere = nullptr;
+    *nowhere = 1;
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 3 && qstrcmp(argv[1], "crash") == 0) {
@@ -27,8 +37,7 @@ int main(int argc, char **argv)
 #endif
         platform::installCrashLog(QString::fromLocal8Bit(argv[2]));
         platform::setCrashActivity(QStringLiteral("prova di crash"));
-        volatile int *nowhere = nullptr;
-        *nowhere = 1;
+        crash();
         return 0;
     }
     QCoreApplication app(argc, argv);

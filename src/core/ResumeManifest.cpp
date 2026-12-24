@@ -25,7 +25,7 @@ bool within(const QDir &dir, const QString &path)
 {
     const QString root = QDir::cleanPath(dir.absolutePath());
     const QString rel = QDir(root).relativeFilePath(path);
-    return !rel.isEmpty() && !QDir::isAbsolutePath(rel) && rel != u".."
+    return !rel.isEmpty() && rel != u"." && !QDir::isAbsolutePath(rel) && rel != u".."
         && !rel.startsWith(QLatin1String("../"));
 }
 

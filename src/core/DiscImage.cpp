@@ -35,6 +35,54 @@ quint16 le16(const QByteArray &b, qsizetype at)
     return qFromLittleEndian<quint16>(reinterpret_cast<const uchar *>(b.constData() + at));
 }
 
+quint32 be32(const QByteArray &b, qsizetype at)
+{
+    if (at < 0 || at + 4 > b.size())
+        return 0;
+    return qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(b.constData() + at));
+}
+
+// Codes printed on discs are plain ASCII; they become file names and addresses.
+bool isCodeChar(char c)
+{
+    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+// The biggest image there is any point in reading: a Blu-ray is 50 GB.
+constexpr quint64 kMaxImage = quint64(128) << 30;
+
+// libchdr believes the sizes a .chd declares, and allocates them: a damaged
+// or crafted header of a few bytes could ask for gigabytes. Checked first.
+bool saneChd(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray h = f.read(124);
+    if (h.size() < 80 || !h.startsWith("MComprHD"))
+        return false;
+    auto be64 = [&h](qsizetype at) { return quint64(be32(h, at)) << 32 | be32(h, at + 4); };
+    constexpr quint64 maxHunks = 8 * 1024 * 1024; // a dual-layer DVD in 2 KB hunks is half of it
+    constexpr quint32 maxHunkBytes = 16u << 20;   // real ones: a few KB to 1 MB
+    const quint32 version = be32(h, 12);
+    if (version == 3 || version == 4) {
+        const quint32 hunkBytes = be32(h, version == 3 ? 76 : 44);
+        return hunkBytes > 0 && hunkBytes <= maxHunkBytes && be32(h, 24) <= maxHunks && be64(28) <= kMaxImage;
+    }
+    if (version != 5 || h.size() < 124)
+        return false;
+    const quint64 logical = be64(32), mapAt = be64(40);
+    const quint32 hunkBytes = be32(h, 56);
+    if (hunkBytes == 0 || hunkBytes > maxHunkBytes || logical > kMaxImage || logical / hunkBytes >= maxHunks)
+        return false;
+    if (be32(h, 16) == 0) // not compressed: the map has no length of its own
+        return true;
+    if (mapAt > quint64(f.size()) || !f.seek(qint64(mapAt)))
+        return false;
+    const QByteArray map = f.read(16);
+    return map.size() == 16 && be32(map, 0) <= quint64(f.size()) - mapAt;
+}
+
 // Random access to the user data of a plain, raw-sector (.bin),
 // CISO-compressed or CHD image.
 class Image {
@@ -47,6 +95,10 @@ public:
 
     bool open(const QString &path)
     {
+        // A cue sheet or a playlist can name anything: a pipe or a device
+        // would block here forever.
+        if (!QFileInfo(path).isFile())
+            return false;
         if (QFileInfo(path).suffix().compare(u"chd", Qt::CaseInsensitive) == 0)
             return openChd(path);
         m_file.setFileName(path);
@@ -62,7 +114,7 @@ public:
             m_align = uchar(head.at(21));
             // Real files use align 0-2; a bigger one would shift offsets past
             // 64 bits (undefined behaviour) on a damaged or crafted file.
-            if (m_blockSize == 0 || m_blockSize > 1 << 20 || m_total <= 0 || m_align > 20)
+            if (m_blockSize == 0 || m_blockSize > 1 << 20 || m_total <= 0 || m_total > qint64(kMaxImage) || m_align > 20)
                 return false;
             const qint64 blocks = (m_total + m_blockSize - 1) / m_blockSize;
             if (blocks > 8 * 1024 * 1024)
@@ -137,6 +189,8 @@ private:
     // first track. A DVD (PS2, PSP) is stored as plain 2048-byte sectors.
     bool openChd(const QString &path)
     {
+        if (!saneChd(path))
+            return false;
         if (chd_open(QFile::encodeName(path).constData(), CHD_OPEN_READ, nullptr, &m_chd) != CHDERR_NONE) {
             m_chd = nullptr;
             return false;
@@ -338,7 +392,7 @@ QString withDash(QByteArray code)
     if (code.size() != 10)
         return {};
     for (int i = 0; i < 10; ++i)
-        if (i != 4 && !QChar::fromLatin1(code.at(i)).isLetterOrNumber())
+        if (i != 4 && !isCodeChar(code.at(i)))
             return {};
     return QString::fromLatin1(code);
 }
@@ -366,7 +420,7 @@ QString dataTrack(const QString &path, int depth = 0)
         if (ext == u"m3u") {
             if (line.isEmpty() || line.startsWith(u'#') || depth > 0)
                 continue;
-            return dataTrack(fi.dir().filePath(line), depth + 1);
+            return dataTrack(fi.dir().filePath(line.section(u'|', 0, 0)), depth + 1);
         }
         if (const auto m = fileRe.match(line); m.hasMatch())
             return fi.dir().filePath(m.captured(1));
@@ -377,13 +431,6 @@ QString dataTrack(const QString &path, int depth = 0)
 } // namespace
 
 namespace {
-
-quint32 be32(const QByteArray &b, qsizetype at)
-{
-    if (at < 0 || at + 4 > b.size())
-        return 0;
-    return qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(b.constData() + at));
-}
 
 // The GameCube / Wii disc header: "gc", "wii" or empty; *id gets the
 // 6-character disc ID when it is readable.
@@ -397,7 +444,7 @@ QString nintendoHeader(const QByteArray &h, QString *id)
         const QByteArray code = h.left(6);
         bool ok = true;
         for (char c : code)
-            ok = ok && QChar::fromLatin1(c).isLetterOrNumber();
+            ok = ok && isCodeChar(c);
         *id = ok ? QString::fromLatin1(code).toUpper() : QString();
     }
     return sys;
@@ -657,7 +704,7 @@ CtrHeader ctrHeader(const QString &path)
     if (const int nul = code.indexOf('\0'); nul >= 0)
         code.truncate(nul);
     for (char ch : code)
-        if (!(QChar::fromLatin1(ch).isLetterOrNumber() || ch == '-'))
+        if (!(isCodeChar(ch) || ch == '-'))
             return h;
     h.productCode = QString::fromLatin1(code).toUpper();
     return h;

@@ -440,7 +440,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.35.24_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.36.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -452,6 +452,17 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test smooth_test
 # disc_test tells PSP / PS2 / PS1 discs apart (iso, cue, chd...) and prints game codes: build/disc_test game.chd
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
+```
+
+The automatic checks (`ctest`) can also run with the memory and
+undefined-behaviour sanitizers, and the code that reads files of unknown
+origin (discs, cue sheets, archives, databases) is fuzzed; both run on
+GitHub at every push, longer once a week (`robustness.yml`):
+
+```sh
+cmake -S . -B build-san -G Ninja -DCMAKE_BUILD_TYPE=Debug -DEMUJI_SANITIZE=ON
+cmake -S tests/fuzz -B build-fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang
+cmake --build build-fuzz && tests/fuzz/run.sh build-fuzz 60    # seconds per target
 ```
 
 ### Headless check

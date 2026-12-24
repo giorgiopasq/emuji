@@ -1,22 +1,42 @@
-Emuji **0.35.24**, public beta, for Linux and Windows.
+Emuji **0.36.0**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.35.24-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.35.24-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.35.24-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.36.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.36.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.36.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.35.24_amd64.deb`,
-  `sudo apt install ./emuji_0.35.24_amd64.deb`
-- **Linux, Fedora**: `emuji-0.35.24-1.x86_64.rpm`, `sudo dnf install ./emuji-0.35.24-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.35.24-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.36.0_amd64.deb`,
+  `sudo apt install ./emuji_0.36.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.36.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.36.0-1.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.36.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.35.24-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.36.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.36.0
+
+- **Damaged or hostile disc images are refused at once.** A .chd of a few
+  bytes could make Emuji ask for gigabytes of memory, and a cue sheet naming
+  a pipe could make it wait forever.
+- **A full disk while installing an emulator's support files is reported.**
+  Before, cut files could count as installed.
+- **Playlists (.m3u) with disc names** (`Game.cue|Disc 1`) go to the right
+  console.
+- **Resume points know the exact emulator build.** When an emulator doesn't
+  say which source it was built from, Emuji notes it itself. Existing resume
+  points still work.
+
+### Under the hood in 0.36.0
+
+- The large source files (import, library, covers, OpenGL rendering) are
+  split into small ones with one job each, with no change in behaviour.
+- Every push is also checked for memory errors, and the readers of discs,
+  cue sheets, archives and databases are fed with millions of broken files.
 
 ### Fixed in 0.35.24
 

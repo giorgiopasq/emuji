@@ -1,13 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.35.24 LANGUAGES C CXX)
+project(emuji VERSION 0.36.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 include(GNUInstallDirs)
+
+# Checks memory and undefined behaviour while running: for the tests, slow.
+option(EMUJI_SANITIZE "Build with the address and undefined-behaviour sanitizers" OFF)
+if(EMUJI_SANITIZE)
+    add_compile_options(-g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
 find_package(ZLIB REQUIRED)
@@ -274,6 +281,9 @@ add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCat
 target_include_directories(disc_test PRIVATE src)
 target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(disc_limits_test EXCLUDE_FROM_ALL tests/disc_limits_test.cpp src/core/DiscImage.cpp src/core/ResumeManifest.cpp)
+target_include_directories(disc_limits_test PRIVATE src)
+target_link_libraries(disc_limits_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
 target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
 qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smooth.frag)
@@ -336,6 +346,7 @@ qt_add_resources(natural_sort_test "natural_sort_test_data" PREFIX /emuji FILES 
 
 enable_testing()
 add_test(NAME importer COMMAND importer_check)
+add_test(NAME disc_limits COMMAND disc_limits_test)
 add_test(NAME crash_log COMMAND crash_log_test)
 add_test(NAME zip_limits COMMAND zip_limits_test)
 add_test(NAME resumable_download COMMAND resumable_download_test)
@@ -368,4 +379,11 @@ set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
+endif()
+
+# Everything ctest runs: cmake --build build --target checks
+add_custom_target(checks DEPENDS importer_check disc_limits_test crash_log_test zip_limits_test
+    resumable_download_test folder_move_test background_test natural_sort_test)
+if(UNIX)
+    add_dependencies(checks emuji fakevk fakegl remove_test rename_test collision_test cover_trim_test bug_report_test)
 endif()
