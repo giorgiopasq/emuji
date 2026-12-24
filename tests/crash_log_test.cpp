@@ -25,7 +25,7 @@ __attribute__((noinline, no_sanitize("undefined")))
 #endif
 static void crash()
 {
-    volatile int *nowhere = nullptr;
+    volatile int *volatile nowhere = nullptr; // read at run time: not optimised away
     *nowhere = 1;
 }
 
