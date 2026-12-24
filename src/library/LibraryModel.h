@@ -5,6 +5,8 @@
 // folder chosen during onboarding useful right away.
 #pragma once
 
+#include "LibraryEntry.h"
+
 #include <QAbstractListModel>
 #include <QString>
 #include <QUrl>
@@ -101,44 +103,14 @@ Q_SIGNALS:
     void gamesRenamed(int count);
 
 public:
-    struct Entry {
-        QString title;  // file name without extension
-        QString gameId; // name used for saves: the title, or "<folder> - <title>" if titles collide
-        QString path;
-        QString systemId;
-        QString systemName;
-        QString resumeImage;
-        QString cover;
-        QString officialTitle;
-        bool customCover = false;
-        qint64 lastPlayed = 0;
-        int discCount = 1;
-        int discNumber = 0;
-        QString identityPath; // file that identifies the game (first disc of a group); empty = path
-        QString localCover;   // an image beside the game (its own folder), or empty
-        bool localCoverNamed = false; // named for the game (wins over the downloaded box)
-        QString userTitle;    // the name the user gave the game, or empty
-        QString sortName;     // the user's "Sort as", or empty
-    };
-    // The user's "Sort as", else the game's place in its series
-    // (data/series.json), else its title.
-    static QString sortKey(const Entry &e);
-    // The title Emuji gives a game by itself (no name of the user's).
-    static QString automaticTitle(const Entry &e);
-    // Title shown for a game: the user's, the database's, else the file
-    // name without its release tags ("Final Fantasy XIII (Europe) (En,Fr)").
-    static QString displayTitle(const Entry &e);
-    static QString cleanTitle(const QString &fileTitle);
+    using Entry = LibraryEntry;
+    static QString cleanTitle(const QString &fileTitle) { return emuji::cleanTitle(fileTitle); }
 
 private:
     int rowOf(const QString &path) const; // -1 if not in the library
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();
     void identifyGames(int generation);
-    static QString recentFile();
-public:
-    static QString recentFileForRead() { return recentFile(); }
-private:
     void applyRenames(int count);
 
     class CoverFetcher *m_covers = nullptr;

@@ -73,6 +73,11 @@ endif()
 # The library: scan, names, order, covers (the app and its tests).
 set(EMUJI_LIBRARY_SOURCES
     src/library/LibraryModel.cpp
+    src/library/LibraryEntry.cpp
+    src/library/LibraryScanner.cpp
+    src/library/DiscGroups.cpp
+    src/library/GameRemoval.cpp
+    src/library/UserNames.cpp
     src/library/NaturalSort.cpp
     src/library/GameIdentity.cpp
     src/library/CoverFetcher.cpp
