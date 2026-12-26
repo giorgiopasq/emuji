@@ -1,24 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "BugReport.h"
 
-#include <QVariantMap>
-
 #include <QDateTime>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
-#include <QLocale>
+#include <QIODevice>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QLoggingCategory>
 #include <QMap>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QSysInfo>
-#include <QUrl>
-#include <QUrlQuery>
+#include <QUuid>
+
+#include <algorithm>
+#include <cstring>
 
 #include <archive.h>
 #include <archive_entry.h>
@@ -31,13 +35,15 @@
 #include "core/VkRenderer.h"
 #include "library/LibraryModel.h"
 
+Q_LOGGING_CATEGORY(lcReport, "emuji.report", QtInfoMsg)
+
 namespace emuji {
 
 namespace {
 
-constexpr auto kIssues = "https://github.com/giorgiopasq/emuji/issues/new";
-// GitHub refuses longer addresses; the full logs travel in the zip.
-constexpr int kMaxUrl = 7500;
+constexpr int kTimeoutMs = 30000;
+constexpr int kMaxLog = 4 * 1024 * 1024; // of each log, before the zip's own limit
+constexpr int kMaxAnswer = 64 * 1024;
 
 QString logDir()
 {
@@ -77,6 +83,52 @@ QString openGlDriver()
     return text;
 }
 
+// The end of a text, at most `bytes` of it, from the start of a line.
+QByteArray lastPart(const QByteArray &text, qsizetype bytes)
+{
+    if (text.size() <= bytes)
+        return text;
+    const qsizetype from = text.size() - bytes;
+    const qsizetype line = text.indexOf('\n', from);
+    if (line >= 0 && line + 1 < text.size())
+        return text.mid(line + 1);
+    // One endless line: at least not from the middle of a character.
+    qsizetype at = from;
+    while (at < text.size() && (uchar(text.at(at)) & 0xC0) == 0x80)
+        ++at;
+    return text.mid(at);
+}
+
+// The start of a text, at most `bytes` of UTF-8, whole characters.
+QByteArray firstPart(const QString &text, int bytes)
+{
+    QByteArray utf8 = text.toUtf8();
+    if (utf8.size() <= bytes)
+        return utf8;
+    qsizetype at = bytes;
+    while (at > 0 && (uchar(utf8.at(at)) & 0xC0) == 0x80)
+        --at;
+    return utf8.left(at);
+}
+
+QByteArray readLog(const char *name)
+{
+    QFile f(logDir() + u'/' + QLatin1String(name));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    // The start is cut before the names are taken out, at a line: a path cut
+    // in two would no longer be recognised.
+    if (f.size() > kMaxLog)
+        f.seek(f.size() - kMaxLog - 1);
+    return BugReport::anonymise(QString::fromUtf8(lastPart(f.readAll(), kMaxLog))).toUtf8();
+}
+
+// The message as it is sent.
+QByteArray cleanMessage(const QString &message)
+{
+    return BugReport::anonymise(message.trimmed()).toUtf8();
+}
+
 bool addFile(archive *zip, const QString &name, const QByteArray &data)
 {
     archive_entry *entry = archive_entry_new();
@@ -91,13 +143,84 @@ bool addFile(archive *zip, const QString &name, const QByteArray &data)
     return ok;
 }
 
+la_ssize_t appendTo(archive *, void *out, const void *data, size_t size)
+{
+    static_cast<QByteArray *>(out)->append(static_cast<const char *>(data), qsizetype(size));
+    return la_ssize_t(size);
+}
+
+// A multipart/form-data body.
+struct Form {
+    const QByteArray boundary = "emuji-" + QUuid::createUuid().toByteArray(QUuid::Id128);
+    QByteArray body;
+
+    void add(const char *name, const QByteArray &value, const QByteArray &more = {})
+    {
+        body += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + '"' + more + "\r\n\r\n" + value + "\r\n";
+    }
+    QByteArray whole() const { return body + "--" + boundary + "--\r\n"; }
+};
+
+// The body, readable only once. When a connection drops, Qt sends a request
+// again on its own (up to 8 times, POST included), and the server may well
+// have kept the first: from this it can't, and the user decides instead.
+class OnceOnly : public QIODevice
+{
+public:
+    OnceOnly(const QByteArray &data, QObject *parent)
+        : QIODevice(parent)
+        , m_data(data)
+    {
+        open(QIODevice::ReadOnly | QIODevice::Unbuffered);
+    }
+    bool isSequential() const override { return true; }
+    qint64 bytesAvailable() const override { return m_data.size() - m_at + QIODevice::bytesAvailable(); }
+    bool atEnd() const override { return m_at >= m_data.size(); }
+    // Not a byte more (abort() alone lets a request not begun yet go).
+    void stop() { m_at = m_data.size(); }
+
+protected:
+    qint64 readData(char *out, qint64 max) override
+    {
+        const qint64 n = std::min<qint64>(max, m_data.size() - m_at);
+        if (n <= 0)
+            return -1;
+        std::memcpy(out, m_data.constData() + m_at, size_t(n));
+        m_at += n;
+        return n;
+    }
+    qint64 writeData(const char *, qint64) override { return -1; }
+
+private:
+    const QByteArray m_data;
+    qint64 m_at = 0;
+};
+
 } // namespace
 
-BugReport::BugReport(const Settings *settings, const LibraryModel *library, QObject *parent)
+BugReport::BugReport(const Settings *settings, const LibraryModel *library, const QUrl &server, QObject *parent)
     : QObject(parent)
     , m_settings(settings)
     , m_library(library)
+    , m_server(server)
+    , m_net(new QNetworkAccessManager(this))
 {
+    m_timeout.setSingleShot(true);
+    m_timeout.setInterval(kTimeoutMs);
+    connect(&m_timeout, &QTimer::timeout, this, [this] {
+        m_timedOut = true;
+        Q_EMIT stopped();
+        if (m_reply)
+            m_reply->abort();
+    });
+}
+
+BugReport::~BugReport()
+{
+    if (m_reply) {
+        m_reply->disconnect(this);
+        m_reply->abort();
+    }
 }
 
 QString BugReport::anonymise(const QString &text)
@@ -156,92 +279,185 @@ QString BugReport::systemInfo() const
     return anonymise(lines.join(u'\n'));
 }
 
-QString BugReport::logText(const char *name) const
+void BugReport::prepare()
 {
-    QFile f(logDir() + u'/' + QLatin1String(name));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    // The last 4 MB at most: what matters is the end.
-    if (f.size() > 4 * 1024 * 1024)
-        f.seek(f.size() - 4 * 1024 * 1024);
-    return anonymise(QString::fromUtf8(f.readAll()));
+    if (sending())
+        return;
+    m_id.clear();
+    m_error.clear();
+    m_system = QString::fromUtf8(firstPart(systemInfo(), kMaxSystem));
+    m_appLog = readLog("emuji.log");
+    m_gameLog = readLog("emuji-core.log");
+    // The zip within the server's limit, whatever the message will be: less
+    // of the start of the logs, the longer one first, until it fits.
+    const qsizetype room = kMaxZip - 2 * kMaxMessage;
+    for (qsizetype size = zip({}).size(); size > room && !(m_appLog.isEmpty() && m_gameLog.isEmpty()); size = zip({}).size()) {
+        QByteArray &longer = m_gameLog.size() >= m_appLog.size() ? m_gameLog : m_appLog;
+        longer = lastPart(longer, longer.size() * 7 / 8);
+    }
+    Q_EMIT stateChanged();
 }
 
-QString BugReport::issueUrl(const QString &comment, const QString &zipName, bool withLogs) const
+QByteArray BugReport::zip(const QString &message) const
 {
-    QString firstLine = comment.trimmed().section(u'\n', 0, 0).left(70);
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("template"), QStringLiteral("bug.yml"));
-    query.addQueryItem(QStringLiteral("title"), firstLine.isEmpty() ? QStringLiteral("Problem report") : firstLine);
-    query.addQueryItem(QStringLiteral("what"), comment.trimmed());
-    query.addQueryItem(QStringLiteral("system"), systemInfo());
-    QString logs = zipName.isEmpty() ? QStringLiteral("(no logs attached)")
-                                     : QStringLiteral("Attach %1 here (drag it into this box).").arg(zipName);
-    QUrl url(QString::fromLatin1(kIssues));
-    // The end of the game's log, as long as the address allows - only when
-    // the user chose to send the logs: otherwise not even read.
-    const QString core = withLogs ? logText("emuji-core.log") : QString();
-    if (withLogs && !zipName.isEmpty() && !core.isEmpty()) {
-        QStringList tail = core.split(u'\n', Qt::SkipEmptyParts);
-        for (int n = std::min<int>(40, int(tail.size())); n > 0; n -= 5) {
-            const QString text = logs + QStringLiteral("\n\nLast lines of emuji-core.log:\n")
-                                 + tail.mid(tail.size() - n).join(u'\n');
-            QUrlQuery q = query;
-            q.addQueryItem(QStringLiteral("log"), text);
-            url.setQuery(q);
-            if (url.toEncoded().size() <= kMaxUrl)
-                return QString::fromLatin1(url.toEncoded());
+    QByteArray out;
+    archive *zip = archive_write_new();
+    if (!zip)
+        return {};
+    archive_write_set_format_zip(zip);
+    archive_write_set_bytes_in_last_block(zip, 1); // no padding
+    bool ok = archive_write_open(zip, &out, nullptr, appendTo, nullptr) == ARCHIVE_OK
+              && addFile(zip, QStringLiteral("system.txt"), m_system.toUtf8())
+              && addFile(zip, QStringLiteral("comment.txt"), cleanMessage(message));
+    if (!m_appLog.isEmpty())
+        ok = ok && addFile(zip, QStringLiteral("emuji.log"), m_appLog);
+    if (!m_gameLog.isEmpty())
+        ok = ok && addFile(zip, QStringLiteral("emuji-core.log"), m_gameLog);
+    ok = archive_write_close(zip) == ARCHIVE_OK && ok;
+    archive_write_free(zip);
+    return ok ? out : QByteArray();
+}
+
+int BugReport::messageBytes(const QString &message) const
+{
+    return int(cleanMessage(message).size());
+}
+
+QStringList BugReport::preview(const QString &message, const QString &email, bool withLogs) const
+{
+    QStringList lines{QStringLiteral("[message]")};
+    lines += QString::fromUtf8(cleanMessage(message)).split(u'\n');
+    lines << QString() << QStringLiteral("[version]") << m_settings->appVersion();
+    if (!email.trimmed().isEmpty())
+        lines << QString() << QStringLiteral("[email]") << email.trimmed();
+    lines << QString() << QStringLiteral("[system]");
+    lines += m_system.split(u'\n');
+    if (withLogs) {
+        // The zip repeats the message and the system, and adds the logs.
+        lines << QString() << QStringLiteral("[logs: zip with system.txt and comment.txt (as above), and these]");
+        for (const auto &[name, log] : {std::pair{"emuji.log", m_appLog}, std::pair{"emuji-core.log", m_gameLog}}) {
+            if (log.isEmpty())
+                continue;
+            lines << QString() << QStringLiteral("[%1]").arg(QLatin1String(name));
+            lines += QString::fromUtf8(log).split(u'\n');
         }
     }
-    query.addQueryItem(QStringLiteral("log"), logs);
-    url.setQuery(query);
-    return QString::fromLatin1(url.toEncoded());
+    return lines;
 }
 
-QString BugReport::writeZip(const QString &comment, bool withLogs, const QString &folder) const
+void BugReport::send(const QString &message, const QString &email, bool withLogs)
 {
-    const QString path = folder + QStringLiteral("/emuji-report-%1.zip")
-                                      .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")));
-    bool written = false;
-    if (archive *zip = archive_write_new()) {
-        archive_write_set_format_zip(zip);
-#ifdef _WIN32
-        const bool open = archive_write_open_filename_w(zip, reinterpret_cast<const wchar_t *>(path.utf16())) == ARCHIVE_OK;
-#else
-        const bool open = archive_write_open_filename(zip, QFile::encodeName(path).constData()) == ARCHIVE_OK;
-#endif
-        if (open) {
-            written = addFile(zip, QStringLiteral("system.txt"), systemInfo().toUtf8())
-                      && addFile(zip, QStringLiteral("comment.txt"), comment.toUtf8());
-            if (withLogs)
-                for (const char *log : {"emuji.log", "emuji-core.log"}) {
-                    const QString text = logText(log);
-                    if (!text.isEmpty())
-                        written = written && addFile(zip, QLatin1String(log), text.toUtf8());
-                }
-            written = archive_write_close(zip) == ARCHIVE_OK && written;
-        }
-        archive_write_free(zip);
+    if (sending())
+        return;
+    const QByteArray text = cleanMessage(message);
+    if (text.isEmpty())
+        return end({}, tr("Write what happened first."));
+    if (text.size() > kMaxMessage)
+        return end({}, tr("The text is too long: shorten it a little."));
+    if (m_server.scheme() != u"https")
+        return end({}, tr("The report could not be sent."));
+
+    Form form;
+    form.add("message", text);
+    form.add("version", m_settings->appVersion().toUtf8());
+    form.add("system", m_system.toUtf8());
+    if (!email.trimmed().isEmpty())
+        form.add("email", email.trimmed().toUtf8());
+    if (withLogs) {
+        const QByteArray logs = zip(message);
+        if (logs.isEmpty() || logs.size() > kMaxZip)
+            return end({}, tr("The logs could not be prepared: untick \"Attach Emuji's logs\" and try again."));
+        form.add("logs", logs, "; filename=\"logs.zip\"\r\nContent-Type: application/zip");
     }
-    if (!written) {
-        QFile::remove(path);
-        return {};
-    }
-    return path;
+    const QByteArray body = form.whole();
+
+    QNetworkRequest request(m_server);
+    request.setRawHeader("X-Emuji-Report", "1");
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Emuji/") + m_settings->appVersion());
+    // A report goes where it was addressed, or nowhere. The certificate is
+    // checked by Qt, and nothing here (or anywhere) tells it to look away.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "multipart/form-data; boundary=" + form.boundary);
+    // Straight from OnceOnly: a copy kept by Qt could be sent again.
+    request.setHeader(QNetworkRequest::ContentLengthHeader, body.size());
+    request.setAttribute(QNetworkRequest::DoNotBufferUploadDataAttribute, true);
+    m_id.clear();
+    m_error.clear();
+    m_timedOut = false;
+    auto *once = new OnceOnly(body, nullptr);
+    QNetworkReply *reply = m_net->post(request, once);
+    once->setParent(reply);
+    connect(this, &BugReport::stopped, once, [once] { once->stop(); });
+    m_reply = reply;
+    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
+        if (got > kMaxAnswer)
+            reply->abort();
+    });
+    connect(reply, &QNetworkReply::finished, this, [this, reply] { finished(reply); });
+    m_timeout.start(); // the whole exchange, not each silence in it
+    qCInfo(lcReport) << "Invio la segnalazione," << (withLogs ? "con i log" : "senza log");
+    Q_EMIT stateChanged();
 }
 
-QVariantMap BugReport::send(const QString &comment, bool withLogs)
+void BugReport::cancel()
 {
-    QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
-    if (folder.isEmpty() || !QDir().mkpath(folder))
-        folder = QDir::homePath();
-    const QString zip = writeZip(comment, withLogs, folder);
-    const QString url = issueUrl(comment, zip.isEmpty() ? QString() : QFileInfo(zip).fileName(), withLogs);
-    // Whether the browser opened: if not, the window shows the address to copy.
-    const bool opened = QDesktopServices::openUrl(QUrl(url));
-    if (!zip.isEmpty())
-        QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
-    return {{QStringLiteral("zip"), zip}, {QStringLiteral("opened"), opened}, {QStringLiteral("url"), url}};
+    if (!m_reply)
+        return;
+    QNetworkReply *reply = m_reply;
+    Q_EMIT stopped();
+    reply->disconnect(this);
+    reply->abort();
+    reply->deleteLater();
+    qCInfo(lcReport) << "Invio annullato";
+    end({}, {});
+}
+
+void BugReport::end(const QString &id, const QString &error)
+{
+    m_timeout.stop();
+    m_reply = nullptr;
+    m_id = id;
+    m_error = error;
+    Q_EMIT stateChanged();
+}
+
+void BugReport::finished(QNetworkReply *reply)
+{
+    reply->deleteLater();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const QJsonObject answer = QJsonDocument::fromJson(reply->readAll()).object();
+    const QString id = answer.value(u"id").toString();
+    const QString code = answer.value(u"error").toString();
+    static const QRegularExpression valid(QStringLiteral("^EMJ-[A-Za-z0-9-]{1,40}$"));
+
+    if (!m_timedOut && status >= 200 && status < 300 && answer.value(u"ok").toBool() && valid.match(id).hasMatch()) {
+        qCInfo(lcReport) << "Segnalazione ricevuta:" << id;
+        return end(id, {});
+    }
+    qCWarning(lcReport) << "Segnalazione non inviata: HTTP" << status << code.left(60) << reply->error() << (m_timedOut ? "tempo scaduto" : "");
+    if (m_timedOut)
+        return end({}, tr("The server did not answer in time. Check the connection and try again."));
+    switch (status) {
+    case 0:
+        if (reply->error() == QNetworkReply::SslHandshakeFailedError)
+            return end({}, tr("No secure connection to the server: nothing was sent. If you are on a hotel or office network, try another one."));
+        // It hung up, with the report perhaps already in its hands.
+        if (reply->error() == QNetworkReply::RemoteHostClosedError || reply->error() == QNetworkReply::ContentReSendError)
+            return end({}, tr("The connection dropped before the server answered: the report may not have arrived. Try again."));
+        return end({}, tr("The server can't be reached. Check the connection and try again."));
+    case 413: return end({}, tr("The report is too big: untick \"Attach Emuji's logs\" and try again."));
+    case 422:
+        if (code == u"bad_email")
+            return end({}, tr("The email address doesn't look right: correct it, or leave it empty."));
+        if (code == u"missing_message")
+            return end({}, tr("Write what happened first."));
+        break;
+    case 429: return end({}, tr("You have already sent several reports: try again later."));
+    case 502:
+    case 503: return end({}, tr("The server is not available right now: try again in a few minutes."));
+    default: break;
+    }
+    end({}, tr("The server did not accept the report (code %1). Try again, or update Emuji if there is a newer version.").arg(status));
 }
 
 } // namespace emuji

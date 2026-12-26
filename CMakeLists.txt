@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.37.2 LANGUAGES C CXX)
+project(emuji VERSION 0.38.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -292,6 +292,11 @@ add_executable(bug_report_test EXCLUDE_FROM_ALL tests/bug_report_test.cpp src/ap
 target_include_directories(bug_report_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(bug_report_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(bug_report_test "bug_report_test_data" PREFIX /emuji FILES data/systems.json)
+# Its window too, by itself.
+set_source_files_properties(tests/report_window.qmldir PROPERTIES QT_RESOURCE_ALIAS qmldir)
+qt_add_resources(bug_report_test "bug_report_test_window" PREFIX /window/Emuji BASE qml
+    FILES qml/Theme.qml qml/PillButton.qml qml/ReportDialog.qml)
+qt_add_resources(bug_report_test "bug_report_test_qmldir" PREFIX /window/Emuji FILES tests/report_window.qmldir)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
     ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
 target_include_directories(remove_test PRIVATE src)

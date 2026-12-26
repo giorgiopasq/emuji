@@ -715,67 +715,83 @@
 <context>
     <name>ReportDialog</name>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="141"/>
-        <source>The browser couldn&apos;t be opened. Copy this address into your browser to open the report, already filled in:</source>
-        <translation>Impossibile aprire il browser. Copia questo indirizzo nel browser per aprire la segnalazione, già compilata:</translation>
-    </message>
-    <message>
-        <location filename="../qml/ReportDialog.qml" line="153"/>
+        <location filename="../qml/ReportDialog.qml" line="213"/>
         <source>Copy</source>
         <translation>Copia</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="20"/>
+        <location filename="../qml/ReportDialog.qml" line="22"/>
         <source>Report a problem</source>
         <translation>Segnala un problema</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="48"/>
+        <location filename="../qml/ReportDialog.qml" line="65"/>
+        <location filename="../qml/ReportDialog.qml" line="78"/>
         <source>What happened? Which game, and what did you do just before?</source>
         <translation>Cosa è successo? Con quale gioco, e cosa stavi facendo poco prima?</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="63"/>
+        <location filename="../qml/ReportDialog.qml" line="77"/>
         <source>For example: Ys VIII (Vita) starts, but the characters are invisible.</source>
         <translation>Per esempio: Ys VIII (Vita) parte, ma i personaggi sono invisibili.</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="69"/>
+        <location filename="../qml/ReportDialog.qml" line="84"/>
+        <source>The text is too long: shorten it a little.</source>
+        <translation>Il testo è troppo lungo: accorcialo un po&apos;.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="99"/>
+        <source>Email (optional): only if you want an answer</source>
+        <translation>Email (facoltativa): solo se vuoi una risposta</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="106"/>
         <source>Attach Emuji&apos;s logs</source>
         <translation>Allega i log di Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="73"/>
-        <source>Sent with it (your user name is taken out of folder names):</source>
-        <translation>Viene inviato anche questo (il tuo nome utente viene tolto dai nomi delle cartelle):</translation>
+        <location filename="../qml/ReportDialog.qml" line="110"/>
+        <source>Hide what is sent</source>
+        <translation>Nascondi che cosa viene inviato</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="95"/>
-        <source>The report opens on GitHub, in your browser: you need a free GitHub account to send it.</source>
-        <translation>La segnalazione si apre su GitHub, nel browser: per inviarla serve un account GitHub gratuito.</translation>
+        <location filename="../qml/ReportDialog.qml" line="110"/>
+        <source>Show what is sent</source>
+        <translation>Mostra che cosa viene inviato</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="104"/>
+        <location filename="../qml/ReportDialog.qml" line="145"/>
+        <source>It goes to Emuji&apos;s developers (report.emuji.org) when you press Send, not before. Your user name is taken out of folder names; the names of your games stay in the logs.</source>
+        <translation>Arriva a chi sviluppa Emuji (report.emuji.org) quando premi Invia, non prima. Il tuo nome utente viene tolto dai nomi delle cartelle; i nomi dei tuoi giochi restano nei log.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="171"/>
+        <source>Sending…</source>
+        <translation>Invio in corso…</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="181"/>
+        <source>Try again</source>
+        <translation>Riprova</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="181"/>
+        <source>Send</source>
+        <translation>Invia</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="196"/>
+        <source>Thank you, the report has arrived. This is its code, should you want to mention it:</source>
+        <translation>Grazie, la segnalazione è arrivata. Questo è il suo codice, se vorrai citarla:</translation>
+    </message>
+    <message>
+        <location filename="../qml/ReportDialog.qml" line="176"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="108"/>
-        <source>Prepare the report</source>
-        <translation>Prepara la segnalazione</translation>
-    </message>
-    <message>
-        <location filename="../qml/ReportDialog.qml" line="132"/>
-        <source>The report is open in your browser, already filled in. Drag the file %1 from the folder that just opened into the report&apos;s Logs box, then press Create.</source>
-        <translation>La segnalazione è aperta nel browser, già compilata. Trascina il file %1 dalla cartella appena aperta nella casella Logs della segnalazione, poi premi Create.</translation>
-    </message>
-    <message>
-        <location filename="../qml/ReportDialog.qml" line="134"/>
-        <source>The report is open in your browser, already filled in: press Create to send it.</source>
-        <translation>La segnalazione è aperta nel browser, già compilata: premi Create per inviarla.</translation>
-    </message>
-    <message>
-        <location filename="../qml/ReportDialog.qml" line="164"/>
+        <location filename="../qml/ReportDialog.qml" line="224"/>
         <source>Done</source>
         <translation>Fatto</translation>
     </message>
@@ -1473,6 +1489,75 @@
         <location filename="../src/core/SystemCatalog.cpp" line="296"/>
         <source>%1 needs the console BIOS: add the file dumped from your console with Add BIOS (Emuji recognises it), or copy one of these files (%2) into the folder %3</source>
         <translation>%1 ha bisogno del BIOS della console: aggiungi il file estratto dalla tua console con Aggiungi BIOS (Emuji lo riconosce), oppure copia uno di questi file (%2) nella cartella %3</translation>
+    </message>
+</context>
+<context>
+    <name>emuji::BugReport</name>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="354"/>
+        <location filename="../src/app/BugReport.cpp" line="453"/>
+        <source>Write what happened first.</source>
+        <translation>Scrivi prima che cosa è successo.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="356"/>
+        <source>The text is too long: shorten it a little.</source>
+        <translation>Il testo è troppo lungo: accorcialo un po&apos;.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="358"/>
+        <source>The report could not be sent.</source>
+        <translation>Non è stato possibile inviare la segnalazione.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="369"/>
+        <source>The logs could not be prepared: untick &quot;Attach Emuji&apos;s logs&quot; and try again.</source>
+        <translation>Non è stato possibile preparare i log: togli la spunta da &quot;Allega i log di Emuji&quot; e riprova.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="439"/>
+        <source>The server did not answer in time. Check the connection and try again.</source>
+        <translation>Il server non ha risposto in tempo. Controlla la connessione e riprova.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="443"/>
+        <source>No secure connection to the server: nothing was sent. If you are on a hotel or office network, try another one.</source>
+        <translation>Nessuna connessione sicura con il server: non è stato inviato nulla. Se sei sulla rete di un hotel o di un ufficio, provane un&apos;altra.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="446"/>
+        <source>The connection dropped before the server answered: the report may not have arrived. Try again.</source>
+        <translation>La connessione è caduta prima della risposta del server: la segnalazione potrebbe non essere arrivata. Riprova.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="447"/>
+        <source>The server can&apos;t be reached. Check the connection and try again.</source>
+        <translation>Il server non è raggiungibile. Controlla la connessione e riprova.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="448"/>
+        <source>The report is too big: untick &quot;Attach Emuji&apos;s logs&quot; and try again.</source>
+        <translation>La segnalazione è troppo grande: togli la spunta da &quot;Allega i log di Emuji&quot; e riprova.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="451"/>
+        <source>The email address doesn&apos;t look right: correct it, or leave it empty.</source>
+        <translation>L&apos;indirizzo email non sembra giusto: correggilo, o lascialo vuoto.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="455"/>
+        <source>You have already sent several reports: try again later.</source>
+        <translation>Hai già inviato diverse segnalazioni, riprova più tardi.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="457"/>
+        <source>The server is not available right now: try again in a few minutes.</source>
+        <translation>Il server non è disponibile in questo momento: riprova tra qualche minuto.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="460"/>
+        <source>The server did not accept the report (code %1). Try again, or update Emuji if there is a newer version.</source>
+        <translation>Il server non ha accettato la segnalazione (codice %1). Riprova, o aggiorna Emuji se c&apos;è una versione più recente.</translation>
     </message>
 </context>
 <context>

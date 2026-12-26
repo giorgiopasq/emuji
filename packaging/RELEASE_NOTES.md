@@ -1,24 +1,35 @@
-Emuji **0.37.2**, public beta, for Linux and Windows.
+Emuji **0.38.0**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.2-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.37.2-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.2-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.2_amd64.deb`,
-  `sudo apt install ./emuji_0.37.2_amd64.deb`
-- **Linux, Fedora**: `emuji-0.37.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.2-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.37.2-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.2-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.37.2-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.0_amd64.deb`,
+  `sudo apt install ./emuji_0.38.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.0-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.0-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.0-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.37.2-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.38.0
+
+- **"Report a problem" sends the report itself.** Write what happened and press
+  Send: no GitHub account, no browser, no file to attach. Your email is
+  optional, only for an answer; the logs can be left out. "Show what is sent"
+  shows all of it, word for word, with your user name taken out of folder names.
+- **Nothing leaves on its own.** Emuji sends a report only when you press Send,
+  never after a crash or in the background, and only over a verified secure
+  connection. If it doesn't get through, your text stays and you can try again.
+- GitHub issues stay open to whoever prefers them.
 
 ### Fixed in 0.37.2
 

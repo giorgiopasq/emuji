@@ -1,0 +1,4 @@
+module Emuji
+singleton Theme 1.0 Theme.qml
+PillButton 1.0 PillButton.qml
+ReportDialog 1.0 ReportDialog.qml

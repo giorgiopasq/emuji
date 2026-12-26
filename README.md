@@ -459,7 +459,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.37.2_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.38.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -497,16 +497,23 @@ and checks that restoring a save state is deterministic.
 ## Notes
 
 **Reporting a problem:** *Settings → About Emuji → Report a problem*. You say
-what happened; Emuji adds what your computer is (Emuji version and package,
-system, processor, memory, graphics cards and drivers) and its logs, with your
-user name taken out of folder names, in a zip in Downloads, and opens the
-GitHub report already filled in: you drag the zip in and press Create (a free
-GitHub account is needed). Game reports, good or bad, are welcome too.
+what happened, leave your email if you want an answer, and press *Send*: no
+account, no browser. Emuji adds what your computer is (Emuji version and
+package, system, processor, memory, graphics cards and drivers, how many games
+per system) and, if you leave the box ticked, its logs. Your user name is taken
+out of folder names; the names of your games stay in the logs. *Show what is
+sent* shows all of it, word for word. Nothing is ever sent before you press
+*Send*, not even after a crash. Reports go to `https://report.emuji.org/`,
+which answers with a code (`EMJ-…`) you can mention later.
+
+If you prefer GitHub, [issues](https://github.com/giorgiopasq/emuji/issues/new/choose)
+are open to everyone; game reports, good or bad, are welcome too. Reports there
+are public.
 
 Emuji writes `emuji.log` (and `emuji-core.log` for the running game) in its
 data folder, new at each start: `~/.local/share/emuji` on Linux (Flatpak:
 `~/.var/app/io.github.emuji.Emuji/data/emuji`), `%LOCALAPPDATA%\emuji` on
-Windows. Attach them to bug reports.
+Windows. Attach them if you open an issue on GitHub.
 
 Known rough edges and ideas to revisit are tracked in [docs/TODO.md](docs/TODO.md).
 

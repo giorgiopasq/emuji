@@ -27,6 +27,8 @@ QtObject {
     // a paler mint as a small second accent (the selected entry's bar).
     readonly property color accent: dark ? "#6ee7b7" : "#047857"
     readonly property color accentText: dark ? "#053b2d" : "#ffffff"
+    // Something went wrong: readable as text on both themes.
+    readonly property color danger: dark ? "#ff8a80" : "#b3261e"
     readonly property color accent2: dark ? "#d1fae5" : "#065f46"
     readonly property color selection: dark ? Qt.rgba(110 / 255, 231 / 255, 183 / 255, 0.14)
                                             : Qt.rgba(4 / 255, 120 / 255, 87 / 255, 0.13)

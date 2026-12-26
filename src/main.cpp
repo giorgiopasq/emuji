@@ -473,7 +473,7 @@ int main(int argc, char *argv[])
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });
-    BugReport bugReport(&settings, &library);
+    BugReport bugReport(&settings, &library, QUrl(QStringLiteral("https://report.emuji.org/")));
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("cover"), new CoverImageProvider); // the engine owns it
     settings.attachEngine(&engine);

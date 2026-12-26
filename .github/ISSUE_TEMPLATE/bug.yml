@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for trying the Emuji beta!
 
-        **The easy way:** in Emuji, open *Settings → About Emuji → Report a problem*. It fills in this page for you and makes a zip of the logs, with your user name taken out of folder names.
+        **The easy way:** in Emuji, open *Settings → About Emuji → Report a problem*. It sends the report from there, with the logs, no account needed. Here on GitHub everything is public.
 
         **Please don't post links to games, BIOS files or keys**, nor ask where to find them: such issues are closed.
   - type: textarea
@@ -28,7 +28,7 @@ body:
     attributes:
       label: Your computer
       description: |
-        Filled in by Emuji's *Report a problem*. Otherwise: Emuji version and package (Windows zip, AppImage, Flatpak, deb, rpm), operating system, processor, graphics card and driver.
+        Emuji version and package (Windows zip, AppImage, Flatpak, deb, rpm), operating system, processor, graphics card and driver.
       render: text
     validations:
       required: true
@@ -37,4 +37,4 @@ body:
     attributes:
       label: Logs
       description: |
-        Drag here the `emuji-report-….zip` made by *Report a problem*. Otherwise attach `emuji.log` and `emuji-core.log` from Emuji's data folder: `~/.local/share/emuji` (Flatpak: `~/.var/app/io.github.emuji.Emuji/data/emuji`), `%LOCALAPPDATA%\emuji` on Windows.
+        Attach `emuji.log` and `emuji-core.log` from Emuji's data folder: `~/.local/share/emuji` (Flatpak: `~/.var/app/io.github.emuji.Emuji/data/emuji`), `%LOCALAPPDATA%\emuji` on Windows. They contain folder names, and your user name with them: read them first.
