@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SystemCatalog.h"
+#include "core/WriteWhole.h"
 #include "DiscImage.h"
 #include "Platform.h"
 
@@ -11,7 +12,6 @@
 #include <QJsonObject>
 #include <QCoreApplication>
 #include <QLoggingCategory>
-#include <QSaveFile>
 #include <QStandardPaths>
 
 Q_LOGGING_CATEGORY(lcCatalog, "emuji.catalog")
@@ -382,8 +382,7 @@ void prepareStart(const SystemDef &system)
         if (!(current.open(QIODevice::ReadOnly) && current.readAll() == value)) {
             current.close();
             QDir().mkpath(QFileInfo(note).absolutePath());
-            QSaveFile out(note);
-            if (!(out.open(QIODevice::WriteOnly) && out.write(value) == value.size() && out.commit()))
+            if (!writeWhole(note, value))
                 qCWarning(lcCatalog) << "Non riesco a scrivere" << note;
             else
                 qCInfo(lcCatalog) << "Posizione dei dati dell'emulatore aggiornata:" << note;

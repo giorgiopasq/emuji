@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "library/SbiFetcher.h"
+#include "core/WriteWhole.h"
 #include "core/ReplyCheck.h"
 
 #include "core/CoreDownloader.h"
@@ -16,7 +17,6 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
-#include <QSaveFile>
 
 Q_LOGGING_CATEGORY(lcSbi, "emuji.sbi")
 
@@ -158,11 +158,10 @@ void SbiFetcher::place(const QString &gamePath, const QByteArray &pack)
         qCInfo(lcSbi) << "Nessun SBI per" << gamePath << "(disco senza LibCrypt)";
         return;
     }
-    QSaveFile out(sbiPathFor(gamePath));
-    if (out.open(QIODevice::WriteOnly) && out.write(sbi) == sbi.size() && out.commit())
+    if (writeWhole(sbiPathFor(gamePath), sbi))
         qCInfo(lcSbi) << "SBI" << found << "messo accanto a" << gamePath;
     else
-        qCWarning(lcSbi) << "Non riesco a scrivere" << out.fileName();
+        qCWarning(lcSbi) << "Non riesco a scrivere" << sbiPathFor(gamePath);
 }
 
 void SbiFetcher::lookup(const QString &gamePath, const QString &context)
@@ -200,9 +199,7 @@ void SbiFetcher::download(int attempt, const std::function<void()> &then)
             pack.clear();
         if (pack.startsWith("PK")) {
             QDir().mkpath(QFileInfo(packPath()).absolutePath());
-            QSaveFile out(packPath());
-            if (out.open(QIODevice::WriteOnly) && out.write(pack) == pack.size())
-                out.commit();
+            writeWhole(packPath(), pack);
             qCInfo(lcSbi) << "Pacchetto SBI scaricato da" << reply->url().toString() << pack.size() << "byte";
         } else {
             qCWarning(lcSbi) << "Pacchetto SBI non scaricato da" << reply->url().toString() << ":"

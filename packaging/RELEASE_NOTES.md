@@ -1,24 +1,40 @@
-Emuji **0.37.2**, public beta, for Linux and Windows.
+Emuji **0.37.3**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.2-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.37.2-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.2-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.3-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.37.3-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.3-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.2_amd64.deb`,
-  `sudo apt install ./emuji_0.37.2_amd64.deb`
-- **Linux, Fedora**: `emuji-0.37.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.2-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.37.2-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.2-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.37.2-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.3_amd64.deb`,
+  `sudo apt install ./emuji_0.37.3_amd64.deb`
+- **Linux, Fedora**: `emuji-0.37.3-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.3-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.37.3-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.3-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.37.3-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.37.2-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.37.3-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.37.3
+
+Your saves again, in the rarer cases.
+
+- **A saved state says by itself which emulator made it.** This was in a file
+  beside it: if the computer stopped in the instant between the two, a state
+  could go under another emulator's name. Now there is no such instant, and a
+  damaged state is recognised. The states you have still work.
+- **A renamed game always keeps its own saves**, even when others are already
+  there under its new name: those are kept as "<name> (other save)", and Emuji
+  tells you. Two games that swap names swap their saves too.
+- **Saves don't move while a game is running**, and a move interrupted halfway
+  is finished at the next start.
+- **A full disk no longer cuts short** the names you gave your games, when you
+  played them, and Emuji's index of the saves.
 
 ### Fixed in 0.37.2
 

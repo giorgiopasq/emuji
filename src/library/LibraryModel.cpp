@@ -469,6 +469,12 @@ void LibraryModel::identifyGames(int generation)
         QMetaObject::invokeMethod(qApp, [self, gen, generation, identified] {
             if (!self || gen->load() != generation)
                 return;
+            // Never under a running game: it would write its save, on closing,
+            // over the one just brought to its name.
+            if (self->m_playing) {
+                self->m_identifyLater = true;
+                return;
+            }
             GameIndex index(Paths::dataRoot());
             const auto renames = index.reconcile(identified);
             index.save();
@@ -480,7 +486,13 @@ void LibraryModel::identifyGames(int generation)
                 names::rename(moved);
             }
             if (!renames.isEmpty())
-                self->applyRenames(renames.size());
+                self->applyRenames(int(std::count_if(renames.cbegin(), renames.cend(), [](const auto &r) { return !r.other; })));
+            for (const auto &r : renames)
+                // (Two games that swapped names pass from there, and go on.)
+                if (r.other && !r.empty
+                    && std::none_of(renames.cbegin(), renames.cend(),
+                                    [&r](const auto &next) { return next.systemId == r.systemId && next.from == r.to; }))
+                    Q_EMIT self->savesSetAside(r.from, r.to);
         }, Qt::QueuedConnection);
     });
 }
@@ -503,7 +515,17 @@ void LibraryModel::applyRenames(int count)
     }
     if (!m_entries.isEmpty())
         Q_EMIT dataChanged(index(0), index(int(m_entries.size()) - 1));
-    Q_EMIT gamesRenamed(count);
+    if (count > 0)
+        Q_EMIT gamesRenamed(count);
+}
+
+void LibraryModel::setPlaying(bool playing)
+{
+    m_playing = playing;
+    if (!playing && m_identifyLater) {
+        m_identifyLater = false;
+        identifyGames(m_generation->load());
+    }
 }
 
 void LibraryModel::refreshResumeImages()

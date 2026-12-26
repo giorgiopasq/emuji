@@ -101,8 +101,13 @@ Q_SIGNALS:
     void countChanged();
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);
+    // Another game's saves were at a renamed game's new name: they are kept,
+    // under the name `keptAs`.
+    void savesSetAside(const QString &name, const QString &keptAs);
 
 public:
+    // A game is running: saves don't move until it ends.
+    void setPlaying(bool playing);
     using Entry = LibraryEntry;
     static QString cleanTitle(const QString &fileTitle) { return emuji::cleanTitle(fileTitle); }
 
@@ -116,6 +121,8 @@ private:
     class CoverFetcher *m_covers = nullptr;
     QVector<Entry> m_entries;
     bool m_scanning = false;
+    bool m_playing = false;
+    bool m_identifyLater = false;
     std::shared_ptr<std::atomic<int>> m_generation = std::make_shared<std::atomic<int>>(0);
 };
 

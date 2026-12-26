@@ -17,7 +17,6 @@
 #include <QFileInfo>
 #include <QLoggingCategory>
 #include <QTranslator>
-#include <QtEndian>
 
 #include <algorithm>
 #include <chrono>
@@ -25,12 +24,12 @@
 #include <cmath>
 #include <cstring>
 #include <thread>
-#include <zlib.h>
 
 #include "Ipc.h"
 #include "LibretroCore.h"
 #include "Platform.h"
 #include "ResumeManifest.h"
+#include "StateFile.h"
 #include "SaveFiles.h"
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
@@ -53,7 +52,7 @@ constexpr int kFastForwardSpeed = 4;
 
 bool writeFileAtomic(const QString &path, const QByteArray &data)
 {
-    return saves::writeTogether({{path, data}});
+    return saves::writeWith({path, data});
 }
 
 QByteArray png(const QImage &image)
@@ -68,46 +67,6 @@ QByteArray readFile(const QString &path)
 {
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
-// Save states are stored zlib-compressed behind a small header: PSP states
-// are ~80 MB of mostly empty memory and shrink to a few MB. Files written
-// before (raw) are still read as they are.
-const QByteArray kStateMagic("EMUJIZ1\0", 8);
-
-QByteArray packState(const QByteArray &raw)
-{
-    uLongf bound = compressBound(uLong(raw.size()));
-    QByteArray out(qsizetype(kStateMagic.size() + 8 + bound), Qt::Uninitialized);
-    memcpy(out.data(), kStateMagic.constData(), size_t(kStateMagic.size()));
-    qToLittleEndian<quint64>(quint64(raw.size()), out.data() + kStateMagic.size());
-    if (compress2(reinterpret_cast<Bytef *>(out.data() + kStateMagic.size() + 8), &bound,
-                  reinterpret_cast<const Bytef *>(raw.constData()), uLong(raw.size()), 1) != Z_OK)
-        return raw;
-    out.truncate(qsizetype(kStateMagic.size() + 8 + bound));
-    return out;
-}
-
-QByteArray readState(const QString &path)
-{
-    const QByteArray file = readFile(path);
-    if (!file.startsWith(kStateMagic) || file.size() < kStateMagic.size() + 8)
-        return file;
-    const quint64 size = qFromLittleEndian<quint64>(file.constData() + kStateMagic.size());
-    // Not one of ours after all (a raw state that happens to start with the
-    // magic, or a damaged file): hand it over as it is, the core checks it.
-    // The biggest real states (Wii) are around 100 MB; zlib can't expand
-    // more than about a thousand times. Anything beyond is not allocated.
-    if (size > quint64(512) << 20 || size > quint64(file.size()) * 1100)
-        return file;
-    QByteArray raw(qsizetype(size), Qt::Uninitialized);
-    uLongf len = uLongf(size);
-    if (uncompress(reinterpret_cast<Bytef *>(raw.data()), &len,
-                   reinterpret_cast<const Bytef *>(file.constData() + kStateMagic.size() + 8),
-                   uLong(file.size() - kStateMagic.size() - 8)) != Z_OK
-        || len != size)
-        return file;
-    return raw;
 }
 
 QString slotName(int slot)
@@ -319,12 +278,12 @@ void Host::handle(const ipc::Packet &p)
             QDir().mkpath(m_stateDir);
             platform::setCrashActivity(QStringLiteral("salvataggio dello stato ") + name);
             qCInfo(lcHost) << "Salvo lo stato" << name;
-            // The state, who made it and its picture: all new, or all as before.
-            QList<saves::File> files{{base + QStringLiteral(".state"), packState(data)},
-                                     {base + QStringLiteral(".core"), m_coreTag.toUtf8()}};
-            if (!m_lastFrame.isNull())
-                files.append({base + QStringLiteral(".png"), png(m_lastFrame)});
-            ok = saves::writeTogether(files);
+            const QByteArray picture = m_lastFrame.isNull() ? QByteArray() : png(m_lastFrame);
+            const QByteArray file = state::pack(data, resume::noteFor(m_coreTag), picture);
+            QList<saves::File> beside{{base + QStringLiteral(".core"), m_coreTag.toUtf8()}};
+            if (!picture.isEmpty())
+                beside.append({base + QStringLiteral(".png"), picture});
+            ok = !file.isEmpty() && saves::writeWith({base + QStringLiteral(".state"), file}, beside);
             platform::setCrashActivity(QStringLiteral("gioco"));
             if (named)
                 sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
@@ -356,7 +315,7 @@ void Host::handle(const ipc::Packet &p)
         }
         platform::setCrashActivity(QStringLiteral("caricamento dello stato ") + name);
         qCInfo(lcHost) << "Carico lo stato" << name;
-        const QByteArray data = readState(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
+        const QByteArray data = state::read(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
         qCInfo(lcHost) << (ok ? "Stato caricato" : "Stato non caricato");
         platform::setCrashActivity(m_fast ? QStringLiteral("gioco, avanti veloce") : QStringLiteral("gioco"));
@@ -485,7 +444,11 @@ int Host::run(const QStringList &args)
     // Multi-disc game resumed: start on the disc that was in the console,
     // or the saved state would wake up with the wrong disc inserted.
     if (wantResume && resume::check(m_stateDir, romPath, m_coreTag) == resume::Status::Valid)
-        m_core.setInitialDisc(readFile(discFile()).trimmed().toInt(), romPath);
+        {
+        // The disc of the state itself; the file beside it for older ones.
+        const QJsonValue disc = state::note(resume::statePath(m_stateDir)).value(QStringLiteral("disc"));
+        m_core.setInitialDisc(disc.isDouble() ? disc.toInt() : readFile(discFile()).trimmed().toInt(), romPath);
+    }
     // 3DS: Azahar plays decrypted dumps only; say so in plain words rather
     // than let the core fail with a technical message.
     if (m_system->id == u"3ds" && disc::ctrHeader(romPath).encrypted) {
@@ -548,7 +511,7 @@ int Host::run(const QStringList &args)
     }
     if (resumeStatus == resume::Status::Valid) {
         platform::setCrashActivity(QStringLiteral("ripresa dal punto automatico"));
-        const QByteArray data = readState(autoState);
+        const QByteArray data = state::read(autoState);
         bool ok = m_core.unserialize(data);
         if (!ok) {
             m_core.run();
@@ -734,18 +697,18 @@ int Host::run(const QStringList &args)
     // little room left.
     m_sramFailed = false; // said again: this is the last chance to know
     bool allSaved = saveSram();
-    const QByteArray state = loadedWithErrors ? QByteArray() : m_core.serialize();
-    if (!state.isEmpty()) {
-        // The state first: alone with the old manifest it is refused, or was
-        // made by the same emulator from the same files. The other way round
-        // an old state would pass for a new one.
-        QList<saves::File> files{{autoState, packState(state)},
-                                 {resume::manifestPath(m_stateDir), resume::build(romPath, m_coreTag)}};
-        if (!m_lastFrame.isNull())
-            files.append({QDir(m_stateDir).filePath(QStringLiteral("auto.png")), png(m_lastFrame)});
-        if (m_core.discCount() > 1)
-            files.append({discFile(), QByteArray::number(m_core.discIndex())});
-        if (!saves::writeTogether(files)) {
+    const QByteArray raw = loadedWithErrors ? QByteArray() : m_core.serialize();
+    if (!raw.isEmpty()) {
+        const int disc = m_core.discCount() > 1 ? m_core.discIndex() : -1;
+        const QByteArray manifest = resume::build(romPath, m_coreTag);
+        const QByteArray picture = m_lastFrame.isNull() ? QByteArray() : png(m_lastFrame);
+        const QByteArray file = state::pack(raw, resume::noteFor(m_coreTag, manifest, disc), picture);
+        QList<saves::File> beside{{resume::manifestPath(m_stateDir), manifest}};
+        if (!picture.isEmpty())
+            beside.append({QDir(m_stateDir).filePath(QStringLiteral("auto.png")), picture});
+        if (disc >= 0)
+            beside.append({discFile(), QByteArray::number(disc)});
+        if (file.isEmpty() || !saves::writeWith({autoState, file}, beside)) {
             allSaved = false;
             qCWarning(lcHost) << "Punto di ripresa non scritto: resta quello di prima";
             sendText(ipc::Msg::Text, tr("The resume point could not be saved: the disk may be full. The one from before, if any, is still there."));

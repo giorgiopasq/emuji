@@ -13,12 +13,14 @@ struct File {
     QByteArray data;
 };
 
-// Files that only make sense together (a state, which emulator made it, its
-// picture). All of them are written beside the old ones first, and only when
-// every one is on disk do they take their places, in the order given: a full
-// disk leaves the old set as it was. Put first the file whose place, taken
-// alone, does no harm.
-bool writeTogether(const QList<File> &files);
+// Replaces `file`, and with it the files that go beside it. All of them are
+// written next to the old ones first, and none takes its place until every
+// one is on disk: a full disk leaves the old set as it was.
+// `file` goes first, and is the only one that counts: false means that it is
+// still the old one, true that it is the new one. It must make sense whatever
+// becomes of the others (a crash halfway, one of them in use), so whatever
+// must be true together belongs inside it: see StateFile.h.
+bool writeWith(const File &file, const QList<File> &beside = {});
 
 // Keeps `content` beside `path` as "<path>-<size>" ("Game.srm-32768"),
 // never over a copy already there. True when a copy exists.

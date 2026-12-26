@@ -2,7 +2,8 @@
 // Emuji - the resume point (auto.state) is only offered for the files it
 // was made from.
 //
-// Next to auto.state the core host writes auto.manifest: every file of the
+// In the note of auto.state (StateFile.h), and beside it in auto.manifest for
+// older versions of Emuji, the core host writes a manifest: every file of the
 // game with its size and modification time. Files are the one launched, the
 // ones a .m3u / .cue / .ccd refers to (recursively) and any .sbi / .sub with
 // the same base name as one of them. Paths are relative to the folder of the
@@ -12,6 +13,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QJsonObject>
 #include <QString>
 #include <QStringList>
 
@@ -41,6 +43,10 @@ QStringList gameFiles(const QString &launched);
 // ("SwanStation 1.0.0 c79458a": its name and version as it reports them).
 QByteArray build(const QString &launched, const QString &core = {});
 
+// What goes in the note of a state: who made it and, for the resume point,
+// the manifest and the disc in the console (-1: a game on one disc).
+QJsonObject noteFor(const QString &core, const QByteArray &manifest = {}, int disc = -1);
+
 // Whether the resume point in `stateDir` may be used with `launched`, and
 // with `core` when given: a state from another version of an emulator may
 // crash it, or the game, later on.
@@ -48,8 +54,8 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
 
 QString statePath(const QString &stateDir);    // <stateDir>/auto.state
 
-// Which emulator made a state: for the resume point ("auto") it is in the
-// manifest, for the others in <name>.core. Empty: not noted (older).
+// Which emulator made a state ("auto": the resume point). Empty: not noted
+// (older).
 QString madeBy(const QString &stateDir, const QString &name);
 
 // The folder of the playlists Emuji writes for multi-disc games. They name

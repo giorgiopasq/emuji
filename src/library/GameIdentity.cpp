@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "GameIdentity.h"
+#include "core/WriteWhole.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
 #include <QMutex>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
 
-#include <tuple>
+#include <algorithm>
+#include <utility>
 
 Q_LOGGING_CATEGORY(lcIdentity, "emuji.identity", QtInfoMsg)
 
@@ -48,11 +50,10 @@ void loadCache()
     g_cacheLoaded = true;
 }
 
-QString compute(const QString &path, qint64 size)
+} // namespace
+
+QString contentFingerprint(QIODevice &f, qint64 size)
 {
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
     QCryptographicHash h(QCryptographicHash::Sha1);
     if (size <= kWholeFileLimit) {
         if (!h.addData(&f))
@@ -73,17 +74,19 @@ QString compute(const QString &path, qint64 size)
     return QStringLiteral("p:") + QString::fromLatin1(h.result().toHex());
 }
 
-// False only when there was something to move and it didn't: a file in use, a
-// folder still syncing. Worth another try. With something at the new name
-// already, both stay where they are: neither may replace the other.
-bool moveIfFree(const QString &from, const QString &to)
+namespace {
+
+// The file or folder is there, spelled exactly so. (On disks that ignore the
+// case, "zelda" is found at "Zelda" too: renaming one to the other is not
+// finding something in the way.)
+bool isThere(const QString &path)
 {
-    if (!QFileInfo::exists(from))
-        return true;
-    if (QFileInfo::exists(to)) {
-        qCWarning(lcIdentity) << "Non spostato:" << from << "- c'e' gia'" << to;
-        return true;
-    }
+    const QFileInfo fi(path);
+    return fi.exists() && fi.absoluteDir().entryList(QDir::AllEntries | QDir::Hidden | QDir::System).contains(fi.fileName());
+}
+
+bool move(const QString &from, const QString &to)
+{
     QDir().mkpath(QFileInfo(to).absolutePath());
     if (QDir().rename(from, to))
         return true;
@@ -105,7 +108,8 @@ QString gameFingerprint(const QString &path)
         if (c.value(QStringLiteral("size")).toInteger() == size && c.value(QStringLiteral("mtime")).toInteger() == mtime)
             return c.value(QStringLiteral("fp")).toString();
     }
-    const QString fp = compute(path, size);
+    QFile f(path);
+    const QString fp = f.open(QIODevice::ReadOnly) ? contentFingerprint(f, size) : QString();
     if (fp.isEmpty())
         return {};
     QMutexLocker lock(&g_cacheMutex);
@@ -130,12 +134,8 @@ static void saveFingerprintCache()
     if (!g_cacheDirty)
         return;
     QDir().mkpath(QFileInfo(cacheFile()).absolutePath());
-    QSaveFile f(cacheFile());
-    if (f.open(QIODevice::WriteOnly)) {
-        f.write(QJsonDocument(g_cache).toJson(QJsonDocument::Compact));
-        if (f.commit())
-            g_cacheDirty = false;
-    }
+    if (writeWhole(cacheFile(), QJsonDocument(g_cache).toJson(QJsonDocument::Compact)))
+        g_cacheDirty = false;
 }
 
 GameIndex::GameIndex(const QString &savesRoot)
@@ -145,7 +145,13 @@ GameIndex::GameIndex(const QString &savesRoot)
     QFile f(m_file);
     if (!f.open(QIODevice::ReadOnly))
         return;
-    const QJsonObject games = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("games")).toObject();
+    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    for (const QJsonValue &v : root.value(QStringLiteral("moves")).toArray()) {
+        const QJsonObject o = v.toObject();
+        m_moves.append({o.value(QStringLiteral("system")).toString(), o.value(QStringLiteral("from")).toString(),
+                        o.value(QStringLiteral("to")).toString(), o.value(QStringLiteral("other")).toBool()});
+    }
+    const QJsonObject games = root.value(QStringLiteral("games")).toObject();
     for (auto it = games.begin(); it != games.end(); ++it) {
         const QJsonObject o = it.value().toObject();
         m_records.insert(it.key(), {o.value(QStringLiteral("system")).toString(), o.value(QStringLiteral("name")).toString()});
@@ -158,23 +164,56 @@ bool GameIndex::save() const
     QJsonObject games;
     for (auto it = m_records.begin(); it != m_records.end(); ++it)
         games.insert(it.key(), QJsonObject{{QStringLiteral("system"), it->systemId}, {QStringLiteral("name"), it->name}});
+    QJsonObject root{{QStringLiteral("version"), 1}, {QStringLiteral("games"), games}};
+    if (!m_moves.isEmpty()) {
+        QJsonArray moves;
+        for (const Rename &r : m_moves)
+            moves.append(QJsonObject{{QStringLiteral("system"), r.systemId}, {QStringLiteral("from"), r.from},
+                                     {QStringLiteral("to"), r.to}, {QStringLiteral("other"), r.other}});
+        root.insert(QStringLiteral("moves"), moves);
+    }
     QDir().mkpath(m_savesRoot);
-    QSaveFile f(m_file);
-    if (!f.open(QIODevice::WriteOnly))
-        return false;
-    f.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("games"), games}}).toJson());
-    return f.commit();
+    return writeWhole(m_file, QJsonDocument(root).toJson());
 }
 
 QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QString, QString>> &games)
 {
-    // Names present right now, per system: a rename is only a rename if the
-    // old name is gone (otherwise the user just has two copies).
-    QSet<QString> present;
-    for (const auto &[fp, sys, name] : games)
-        present.insert(sys + u'/' + name);
+    // First what was left halfway.
+    QList<Rename> done = runMoves();
+    const auto records = m_records;
+    const auto moves = m_moves;
+    if (!plan(games).isEmpty()) {
+        if (!save()) {
+            // Not even the index can be written: nothing moves.
+            qCWarning(lcIdentity) << "Non riesco a scrivere" << m_file << ": nessun salvataggio spostato";
+            m_records = records;
+            m_moves = moves;
+            return done;
+        }
+        done += runMoves();
+    }
+    return done;
+}
 
+QList<GameIndex::Rename> GameIndex::plan(const QList<std::tuple<QString, QString, QString>> &games)
+{
+    // Who has each name right now, per system.
+    QMultiHash<QString, QString> holders;
+    for (const auto &[fp, sys, name] : games)
+        holders.insert(sys + u'/' + name, fp);
+    const auto before = m_records;
+    // Which names have saves once the moves planned so far are done.
+    QHash<QString, bool> after;
+    auto saved = [&](const QString &sys, const QString &name) {
+        const auto known = after.constFind(sys + u'/' + name);
+        return known != after.cend() ? *known : hasSaves(sys, name);
+    };
     QList<Rename> renames;
+    auto add = [&](const Rename &r) {
+        after.insert(r.systemId + u'/' + r.to, saved(r.systemId, r.from));
+        after.insert(r.systemId + u'/' + r.from, false);
+        renames << r;
+    };
     for (const auto &[fp, sys, name] : games) {
         if (fp.isEmpty())
             continue;
@@ -185,48 +224,164 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
         }
         if (it->name == name && it->systemId == sys)
             continue;
+        if (it->systemId != sys) {
+            *it = {sys, name};
+            continue;
+        }
+        const QString from = it->name;
+        const QStringList there = holders.values(sys + u'/' + from);
         // Another copy under the recorded name is still here: keep the record
         // as it is, so it does not flip between copies from scan to scan.
-        if (it->systemId == sys && present.contains(sys + u'/' + it->name))
+        if (there.contains(fp))
             continue;
-        if (it->systemId == sys) {
-            const Rename r{sys, it->name, name};
-            // Not all of it moved: the record keeps the old name, so that the
-            // next scan finds the rename again and moves the rest.
-            if (!moveGameFiles(r))
+        if (!there.isEmpty()) {
+            // Another game has the old name. If it had it already, so are the
+            // saves; if it came from another name (two names swapped), they
+            // are this one's. If it is new, no telling yet: next time.
+            bool its = false, unknown = false;
+            for (const QString &other : there) {
+                const auto r = before.constFind(other);
+                unknown = unknown || r == before.constEnd();
+                its = its || (r != before.constEnd() && r->systemId == sys && r->name == from);
+            }
+            if (its)
+                *it = {sys, name};
+            if (its || unknown)
                 continue;
-            renames << r;
-            qCInfo(lcIdentity) << "Rinominato" << r.from << "->" << r.to;
         }
-        *it = {sys, name};
+        // Two different games at the new name share its saves: not ours to split.
+        const QStringList same = holders.values(sys + u'/' + name);
+        if (std::any_of(same.cbegin(), same.cend(), [&fp = fp](const QString &o) { return o != fp; }))
+            continue;
+
+        // Saves at the new name that aren't this game's. Those of a game Emuji
+        // knows always go aside; those of nobody only if this game has its
+        // own (otherwise the user gave the game its name to use them).
+        QStringList owners;
+        for (auto r = m_records.cbegin(); r != m_records.cend(); ++r)
+            if (r.key() != fp && r->systemId == sys && r->name == name)
+                owners << r.key();
+        const bool saves = saved(sys, name);
+        if (!owners.isEmpty() || (saves && saved(sys, from))) {
+            const Rename aside{sys, name, freeName(sys, name), true, !saves};
+            add(aside);
+            for (const QString &o : std::as_const(owners))
+                m_records[o].name = aside.to;
+        }
+        add({sys, from, name});
+        m_records[fp] = {sys, name};
     }
+    // A move left unfinished, to a name that changes again: what remains of it
+    // goes straight to the new one, once that is clear.
+    QList<Rename> unfinished;
+    unfinished.swap(m_moves);
+    for (const Rename &r : std::as_const(renames)) {
+        bool rest = false;
+        for (qsizetype i = 0; i < unfinished.size();) {
+            if (unfinished[i].systemId == r.systemId && unfinished[i].to == r.from) {
+                Rename m = unfinished.takeAt(i);
+                m.to = r.to;
+                m_moves << m;
+                rest = true;
+            } else {
+                ++i;
+            }
+        }
+        if (!rest || hasSaves(r.systemId, r.from))
+            m_moves << r;
+    }
+    m_moves = unfinished + m_moves;
     return renames;
+}
+
+QList<GameIndex::Rename> GameIndex::runMoves()
+{
+    QList<Rename> done;
+    QSet<QString> waiting; // names that a move not finished leaves half done
+    for (qsizetype i = 0; i < m_moves.size();) {
+        const Rename r = m_moves.at(i);
+        const QString from = r.systemId + u'/' + r.from, to = r.systemId + u'/' + r.to;
+        if (waiting.contains(from) || waiting.contains(to) || !moveGameFiles(r)) {
+            waiting << from << to;
+            ++i;
+            continue;
+        }
+        m_moves.removeAt(i);
+        done << r;
+        qCInfo(lcIdentity) << (r.other ? "Salvataggi di un altro gioco messi da parte:" : "Rinominato") << r.from << "->" << r.to;
+        // Written down before the next one begins: done twice, "Taken goes
+        // aside" would take aside what has just come to Taken.
+        if (!save())
+            break;
+    }
+    return done;
+}
+
+QStringList GameIndex::gameFiles(const QString &systemId, const QString &name) const
+{
+    // Saves/<system>/<name>.* and the PlayStation memory cards the core names
+    // <name>_1.mcd. Only those: "Saga_1.srm" is the save of a game called "Saga_1".
+    const QRegularExpression own(QStringLiteral("^%1(\\.[^.]+|_\\d+\\.mcd)$").arg(QRegularExpression::escape(name)));
+    return QDir(QDir(m_savesRoot).filePath(systemId)).entryList(QDir::Files).filter(own);
+}
+
+bool GameIndex::hasSaves(const QString &systemId, const QString &name) const
+{
+    return !gameFiles(systemId, name).isEmpty()
+           || isThere(m_savesRoot + u'/' + systemId + QStringLiteral("/States/") + name);
+}
+
+QString GameIndex::freeName(const QString &systemId, const QString &name) const
+{
+    for (int n = 1;; ++n) {
+        const QString free = name + (n == 1 ? QStringLiteral(" (other save)") : QStringLiteral(" (other save %1)").arg(n));
+        const bool recorded = std::any_of(m_records.cbegin(), m_records.cend(),
+                                          [&](const Record &r) { return r.systemId == systemId && r.name == free; });
+        const bool expected = std::any_of(m_moves.cbegin(), m_moves.cend(),
+                                          [&](const Rename &r) { return r.systemId == systemId && r.to == free; });
+        if (!recorded && !expected && !hasSaves(systemId, free)
+            && !isThere(m_savesRoot + u'/' + systemId + QStringLiteral("/Covers/") + free + QStringLiteral(".png")))
+            return free;
+    }
 }
 
 bool GameIndex::moveGameFiles(const Rename &r) const
 {
-    // Saves/<system>/<name>.* and the PlayStation memory cards the core names
-    // <name>_1.mcd. Only those: "Saga_1.srm" is the save of a game called "Saga_1".
-    bool ok = true;
     const QDir saves(QDir(m_savesRoot).filePath(r.systemId));
-    const QRegularExpression companion(QStringLiteral("^%1(\\.[^.]+|_\\d+\\.mcd)$").arg(QRegularExpression::escape(r.from)));
-    const QStringList files = saves.entryList(QDir::Files);
-    for (const QString &file : files) {
-        const auto m = companion.match(file);
-        if (!m.hasMatch())
+    QList<std::pair<QString, QString>> all; // folder, what follows the game's name
+    for (const QString &file : gameFiles(r.systemId, r.from))
+        all.append({QString(), file.mid(r.from.size())}); // "_1.mcd" or ".srm"
+    all.append({QStringLiteral("States/"), QString()});
+    all.append({QStringLiteral("Covers/"), QStringLiteral(".png")});
+
+    bool ok = true;
+    QString aside;
+    for (const auto &[folder, rest] : std::as_const(all)) {
+        const QString from = saves.filePath(folder + r.from + rest), to = saves.filePath(folder + r.to + rest);
+        if (!isThere(from))
             continue;
-        const QString suffix = file.mid(r.from.size()); // "_1.mcd" or ".srm"
-        ok = moveIfFree(saves.filePath(file), saves.filePath(r.to + suffix)) && ok;
+        // Here since the move was planned (the game was played under its new
+        // name before its saves could follow), or a cover alone.
+        if (isThere(to)) {
+            if (aside.isEmpty())
+                aside = freeName(r.systemId, r.to);
+            qCWarning(lcIdentity) << "C'e' gia'" << to << ": tenuto come" << aside;
+            if (!move(to, saves.filePath(folder + aside + rest))) {
+                ok = false;
+                continue;
+            }
+        }
+        ok = move(from, to) && ok;
     }
-    ok = moveIfFree(saves.filePath(QStringLiteral("States/") + r.from), saves.filePath(QStringLiteral("States/") + r.to)) && ok;
-    ok = moveIfFree(saves.filePath(QStringLiteral("Covers/") + r.from + QStringLiteral(".png")),
-               saves.filePath(QStringLiteral("Covers/") + r.to + QStringLiteral(".png"))) && ok;
 
     // Automatic covers in the cache: downloaded again if they don't move.
     const QDir cache(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                      + QStringLiteral("/emuji/covers/") + r.systemId);
-    for (const char *ext : {".png", ".title", ".none"})
-        moveIfFree(cache.filePath(r.from + QLatin1String(ext)), cache.filePath(r.to + QLatin1String(ext)));
+    for (const char *ext : {".png", ".title", ".none"}) {
+        const QString from = cache.filePath(r.from + QLatin1String(ext)), to = cache.filePath(r.to + QLatin1String(ext));
+        if (isThere(from) && !isThere(to))
+            QDir().rename(from, to);
+    }
     return ok;
 }
 

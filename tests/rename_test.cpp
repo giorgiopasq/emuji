@@ -40,22 +40,29 @@ int main(int argc, char **argv)
     model.setCoverFetching(false);
     int step = 0;
     int renamed = 0;
+    bool waited = false;
     QObject::connect(&model, &LibraryModel::gamesRenamed, &app, [&](int n) { renamed = n; });
     auto next = [&] {
         if (step == 0) { // first scan: indexes the games
             step = 1;
             QTimer::singleShot(1500, &app, [&] {
                 QFile::rename(games + QStringLiteral("/Old Name.gb"), games + QStringLiteral("/New Name.gb"));
+                model.setPlaying(true); // a game is running: nothing moves under it
                 model.rescan(games);
             });
         } else if (step == 1) {
             step = 2;
             QTimer::singleShot(1500, &app, [&] {
+                waited = renamed == 0 && QFileInfo::exists(saves + QStringLiteral("/gb/Old Name.srm"));
+                std::printf("%s while a game runs, saves stay where they are\n", waited ? "ok  " : "FAIL");
+                model.setPlaying(false);
+            });
+            QTimer::singleShot(2500, &app, [&] {
                 const QStringList expect = {
                     QStringLiteral("/gb/New Name.srm"), QStringLiteral("/gb/New Name_1.mcd"),
                     QStringLiteral("/gb/Old Name Plus.srm"), QStringLiteral("/gb/States/New Name/auto.state"),
                     QStringLiteral("/gb/Covers/New Name.png"), QStringLiteral("/library.json")};
-                bool ok = renamed == 1;
+                bool ok = renamed == 1 && waited;
                 for (const QString &e : expect) {
                     const bool there = QFileInfo::exists(saves + e);
                     std::printf("%s %s\n", there ? "ok  " : "MISS", qPrintable(e));

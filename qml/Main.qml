@@ -258,6 +258,9 @@ ApplicationWindow {
         function onGamesRenamed(count) {
             root.showToast(qsTr("%n renamed game(s) recognised: saves updated", "", count))
         }
+        function onSavesSetAside(name, keptAs) {
+            root.showToast(qsTr("There were already saves of another game called \"%1\". They are kept as \"%2\".").arg(name).arg(keptAs))
+        }
     }
 
     Connections {

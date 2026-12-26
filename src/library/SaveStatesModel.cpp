@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SaveStatesModel.h"
+#include "core/WriteWhole.h"
 
 #include "core/ResumeManifest.h"
+#include "core/StateFile.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -10,7 +12,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
-#include <QSaveFile>
 #include <QUrl>
 
 #include <algorithm>
@@ -67,9 +68,9 @@ void SaveStatesModel::refresh()
         Item it;
         it.name = fi.completeBaseName();
         it.date = fi.lastModified();
-        const QString png = dir.filePath(it.name + QStringLiteral(".png"));
+        const QString png = state::picture(m_dir, it.name);
         // The ?t= suffix makes QML reload an overwritten screenshot.
-        if (QFileInfo::exists(png))
+        if (!png.isEmpty())
             it.image = QUrl::fromLocalFile(png).toString() + QStringLiteral("?t=")
                 + QString::number(QFileInfo(png).lastModified().toMSecsSinceEpoch());
         if (it.name == QLatin1String("auto")) {
@@ -109,11 +110,8 @@ bool SaveStatesModel::rename(const QString &name, const QString &title)
 {
     if (m_dir.isEmpty() || !resume::isPlainName(name) || name == QLatin1String("auto") || name == QLatin1String("slot1"))
         return false;
-    QSaveFile f(QDir(m_dir).filePath(name + QStringLiteral(".json")));
-    if (!f.open(QIODevice::WriteOnly))
-        return false;
-    f.write(QJsonDocument(QJsonObject{{QStringLiteral("title"), title.trimmed()}}).toJson());
-    const bool ok = f.commit();
+    const bool ok = writeWhole(QDir(m_dir).filePath(name + QStringLiteral(".json")),
+                               QJsonDocument(QJsonObject{{QStringLiteral("title"), title.trimmed()}}).toJson());
     refresh();
     return ok;
 }

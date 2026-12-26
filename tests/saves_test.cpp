@@ -9,14 +9,22 @@
 #include <QFile>
 #include <QTemporaryDir>
 
+#include <QtEndian>
+
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <functional>
 #include <tuple>
 
+#include <zlib.h>
+
 #include "core/Emulator.h"
 #include "core/ResumeManifest.h"
+#include "core/StateFile.h"
 #include "core/SaveFiles.h"
 #include "core/SystemCatalog.h"
+#include "core/WriteWhole.h"
 #include "full_disk.h"
 #include "library/GameIdentity.h"
 
@@ -49,25 +57,97 @@ static void files(const QString &dir)
     const QString a = dir + QStringLiteral("/a"), b = dir + QStringLiteral("/b");
     write(a, "old a");
     write(b, "old b");
-    check(!saves::writeTogether({{a, "new a"}, {dir + QStringLiteral("/no such folder/c"), "c"}}) && read(a) == "old a",
+    check(!saves::writeWith({a, "new a"}, {{dir + QStringLiteral("/no such folder/c"), "c"}}) && read(a) == "old a",
           "one file can't be written: none is");
 #ifdef __linux__
     bool written;
     {
         const FullDisk full(100); // nothing printed in here: that may be a file too
-        written = saves::writeTogether({{a, "new a"}, {b, QByteArray(5000, 'b')}});
+        written = saves::writeWith({a, "new a"}, {{b, QByteArray(5000, 'b')}});
     }
     check(!written, "full disk: said");
     check(read(a) == "old a" && read(b) == "old b" && QDir(dir).entryList(QDir::Files).size() == 2,
           "full disk: the old files are all there, and nothing else");
 #endif
-    check(saves::writeTogether({{a, "new a"}, {b, "new b"}}) && read(a) == "new a" && read(b) == "new b", "room for all: all written");
+#ifdef __linux__
+    {
+        const FullDisk full(3);
+        written = writeWhole(a, "new and longer");
+    }
+    check(!written && read(a) == "old a", "full disk: a small file isn't replaced by a piece of itself");
+#endif
+    check(saves::writeWith({a, "new a"}, {{b, "new b"}}) && read(a) == "new a" && read(b) == "new b", "room for all: all written");
 
     const QString srm = dir + QStringLiteral("/Game.srm");
     check(saves::keepCopy(srm, "12345") && read(srm + QStringLiteral("-5")) == "12345", "a copy is kept");
     check(saves::keepCopy(srm, "12345") && !QFile::exists(srm + QStringLiteral("-5-2")), "the same again: no second copy");
     check(saves::keepCopy(srm, "abcde") && read(srm + QStringLiteral("-5")) == "12345" && read(srm + QStringLiteral("-5-2")) == "abcde",
           "another of the same size: beside, not over");
+}
+
+// Replacing a state is several files changing one after the other. Stopped
+// after any of them, or with any mix of old and new (a sync client brings
+// them in its own order), what Emuji reads must be all of one save.
+static void interrupted(const QString &dir)
+{
+    const QString game = dir + QStringLiteral("/Game.gba"), at = dir + QStringLiteral("/States");
+    using Set = QList<std::pair<QString, QByteArray>>;
+    auto makeSet = [&](const char *core, const char *gameData, int disc, const char *name) {
+        write(game, gameData);
+        const QByteArray manifest = resume::build(game, QString::fromLatin1(core));
+        const QByteArray png = QByteArray("picture ") + core;
+        const bool resumePoint = qstrcmp(name, "auto") == 0;
+        const QString base = at + u'/' + QLatin1String(name);
+        Set set{{base + QStringLiteral(".state"),
+                 state::pack(QByteArray("state of ") + core, resumePoint ? resume::noteFor(QString::fromLatin1(core), manifest, disc)
+                                                                          : resume::noteFor(QString::fromLatin1(core)), png)}};
+        if (resumePoint)
+            set << std::pair(resume::manifestPath(at), manifest) << std::pair(base + QStringLiteral(".png"), png)
+                << std::pair(at + QStringLiteral("/disc"), QByteArray::number(disc));
+        else
+            set << std::pair(base + QStringLiteral(".core"), QByteArray(core)) << std::pair(base + QStringLiteral(".png"), png);
+        return set;
+    };
+    for (const char *name : {"slot1", "auto"}) {
+        const Set a = makeSet("core A 1", "game", 0, name), b = makeSet("core B 1", "game, patched", 1, name);
+        bool whole = true, resumed = true, disc = true, picture = true;
+        for (int mix = 0; mix < 1 << a.size(); ++mix) {
+            for (int i = 0; i < a.size(); ++i)
+                write(a[i].first, mix >> i & 1 ? b[i].second : a[i].second);
+            const bool isNew = mix & 1; // the state itself
+            const char *core = isNew ? "core B 1" : "core A 1";
+            const QString file = at + u'/' + QLatin1String(name) + QStringLiteral(".state");
+            whole = whole && state::read(file) == QByteArray("state of ") + core && resume::madeBy(at, QLatin1String(name)) == QLatin1String(core);
+            const QString png = state::picture(at, QLatin1String(name));
+            picture = picture && (png.isEmpty() || read(png) == QByteArray("picture ") + core) && ((mix != 0 && mix != (1 << a.size()) - 1) || !png.isEmpty());
+            if (name[0] == 'a') { // the game is now B's
+                resumed = resumed && resume::check(at, game, QStringLiteral("core B 1")) == (isNew ? resume::Status::Valid : resume::Status::Changed);
+                disc = disc && state::note(file).value(QStringLiteral("disc")).toInt() == int(isNew);
+            }
+        }
+        check(whole, name[0] == 'a' ? "resume point, any mix of files: never under another emulator's name"
+                                    : "quick save, any mix of files: never under another emulator's name");
+        check(picture, "its own picture, or none");
+        if (name[0] == 'a')
+            check(resumed && disc, "its own game files, its own disc");
+    }
+
+    // Through versions of Emuji.
+    const QString file = at + QStringLiteral("/slot1.state");
+    const QByteArray raw(100000, 's'), now = state::pack(raw, resume::noteFor(QStringLiteral("core B 1")), {});
+    QByteArray out(raw.size(), 0);
+    uLongf len = uLongf(out.size());
+    check(uncompress(reinterpret_cast<Bytef *>(out.data()), &len, reinterpret_cast<const Bytef *>(now.constData() + 16), uLong(now.size() - 16)) == Z_OK
+              && out == raw, "an older Emuji reads the new file (it stops before the note)");
+    const qsizetype noteSize = qsizetype(qFromLittleEndian<quint32>(now.constData() + now.size() - 12));
+    write(file, now.left(now.size() - 12 - noteSize));
+    write(at + QStringLiteral("/slot1.core"), "core A 1");
+    check(state::read(file) == raw && resume::madeBy(at, QStringLiteral("slot1")) == u"core A 1" && !state::picture(at, QStringLiteral("slot1")).isEmpty(),
+          "a state from before: read, with the note and the picture beside it");
+    QByteArray damaged = now;
+    damaged[20] = char(damaged[20] ^ 0x55);
+    write(file, damaged);
+    check(state::read(file).isEmpty(), "a damaged state is not given to the emulator");
 }
 
 static void playlists(const QString &dir)
@@ -127,13 +207,193 @@ static void renames(const QString &dir)
         check(again.size() == 1 && read(gba + QStringLiteral("Later.srm")) == "saga", "and follows as soon as it can");
         index.save();
     }
-    write(gba + QStringLiteral("Taken.srm"), "played already");
+}
+
+// A renamed game finds other saves at its new name. What counts is the save
+// it is played with, that is <its name now>.srm, after each scan and restart.
+static void conflicts(const QString &root)
+{
+    using Games = QList<std::tuple<QString, QString, QString>>;
+    const QString G = QStringLiteral("gba"), later = QStringLiteral("Later"), taken = QStringLiteral("Taken"), zed = QStringLiteral("Zed");
+    const QString fl = QStringLiteral("f-later"), ft = QStringLiteral("f-taken");
+    int n = 0;
+    QString dir;
+    auto fresh = [&] { dir = root + u'/' + QString::number(++n); };
+    auto srm = [&](const QString &name) { return dir + QStringLiteral("/gba/") + name + QStringLiteral(".srm"); };
+    auto st = [&](const QString &name) { return dir + QStringLiteral("/gba/States/") + name + QStringLiteral("/slot1.state"); };
+    // A start of Emuji and a scan.
+    auto scan = [&](const Games &games) {
+        GameIndex index(dir);
+        const auto r = index.reconcile(games);
+        index.save();
+        return r;
+    };
+    const QString aside = QStringLiteral("Taken (other save)");
+
+    // Nobody knows whose Taken.srm is; Later has 80 hours.
+    fresh();
+    write(srm(later), "80 hours");
+    write(srm(taken), "somebody's");
+    write(st(taken), "somebody's state");
+    scan({{fl, G, later}});
+    const auto r = scan({{fl, G, taken}});
+    check(read(srm(taken)) == "80 hours", "renamed over an old save: played with its own");
+    check(read(srm(aside)) == "somebody's" && read(st(aside)) == "somebody's state" && !QFile::exists(st(taken)),
+          "the other is kept, whole, and not mixed with it");
+    check(r.size() == 2 && r[0].other && r[0].to == aside && !r[1].other, "both moves are reported");
+    check(scan({{fl, G, taken}}).isEmpty() && read(srm(taken)) == "80 hours", "started again: nothing more happens");
+
+    // Taken.srm is of a game Emuji knows, away at the moment.
+    fresh();
+    write(srm(later), "80 hours");
+    write(srm(taken), "Taken's");
+    scan({{fl, G, later}, {ft, G, taken}});
+    scan({{fl, G, taken}});
+    check(read(srm(taken)) == "80 hours" && read(srm(aside)) == "Taken's", "a known game's save goes aside");
+    scan({{fl, G, taken}, {ft, G, zed}});
+    check(read(srm(zed)) == "Taken's" && read(srm(taken)) == "80 hours", "and follows it when it is back, under any name");
+
+    // Later has none of its own.
+    fresh();
+    scan({{fl, G, later}});
+    write(srm(taken), "brought from elsewhere");
+    scan({{fl, G, taken}});
+    check(read(srm(taken)) == "brought from elsewhere", "a game without saves, named after a save: uses it");
+    fresh();
+    write(srm(taken), "Taken's");
+    scan({{fl, G, later}, {ft, G, taken}});
+    scan({{fl, G, taken}});
+    check(!QFile::exists(srm(taken)) && read(srm(aside)) == "Taken's", "but not if it is another known game's");
+
+    // Two names swapped; three in a circle, in every order of the list.
+    fresh();
+    write(srm(later), "L");
+    write(srm(taken), "T");
+    scan({{fl, G, later}, {ft, G, taken}});
+    scan({{fl, G, taken}, {ft, G, later}});
+    check(read(srm(taken)) == "L" && read(srm(later)) == "T" && !QFile::exists(srm(aside)), "two games swap names: so do their saves");
+    const QStringList abc{QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")};
+    QList<int> order{0, 1, 2};
+    bool circle = true;
+    do {
+        fresh();
+        Games one, two;
+        for (int i : order) {
+            write(srm(abc[i]), abc[i].toLatin1());
+            one << std::tuple(u'f' + abc[i], G, abc[i]);
+            two << std::tuple(u'f' + abc[i], G, abc[(i + 1) % 3]);
+        }
+        scan(one);
+        scan(two);
+        for (int i = 0; i < 3; ++i)
+            circle = circle && read(srm(abc[(i + 1) % 3])) == abc[i].toLatin1();
+        circle = circle && QDir(dir + QStringLiteral("/gba")).entryList(QDir::Files).size() == 3;
+    } while (std::next_permutation(order.begin(), order.end()));
+    check(circle, "three names in a circle: every save with its game, whatever the order");
+
+    // Another version of the game takes the name (a patch), the original gets a new one.
+    fresh();
+    write(srm(taken), "progress");
+    scan({{fl, G, taken}});
+    scan({{ft, G, taken}});
+    scan({{ft, G, taken}, {fl, G, zed}});
+    check(read(srm(taken)) == "progress", "a save stays with the game that has been played with it");
+
+    // The index can't be written: nothing moves.
+#ifdef __linux__
+    fresh();
+    write(srm(later), "80 hours");
+    write(srm(taken), "somebody's");
+    scan({{fl, G, later}});
     {
         GameIndex index(dir);
-        index.reconcile(Games{{f1, G, QStringLiteral("Taken")}});
+        const FullDisk full(10);
+        index.reconcile({{fl, G, taken}});
     }
-    check(read(gba + QStringLiteral("Taken.srm")) == "played already" && read(gba + QStringLiteral("Later.srm")) == "saga",
-          "a save already at the new name: both are kept");
+    check(read(srm(later)) == "80 hours" && read(srm(taken)) == "somebody's", "full disk: nothing moves");
+    scan({{fl, G, taken}});
+    check(read(srm(taken)) == "80 hours", "and does as soon as there is room");
+#endif
+
+    // Stopped after any number of the moves (a crash), then started again:
+    // the files are put as they would be at that moment, with the index
+    // written before the first of them.
+    bool resumed = true;
+    for (int stop = 0; stop <= 4; ++stop) {
+        fresh();
+        write(srm(later), "80 hours");
+        write(st(later), "its state");
+        write(srm(taken), "somebody's");
+        write(st(taken), "somebody's state");
+        scan({{fl, G, later}});
+        // (The first move is struck off before the second begins.)
+        const QByteArray first = R"x({"system":"gba","from":"Taken","to":"Taken (other save)","other":true},)x";
+        write(dir + QStringLiteral("/library.json"),
+              R"x({"version":1,"games":{"f-later":{"system":"gba","name":"Taken"}},"moves":[)x" + (stop > 2 ? QByteArray() : first)
+                  + R"x({"system":"gba","from":"Later","to":"Taken","other":false}]})x");
+        const QString states = dir + QStringLiteral("/gba/States/");
+        const std::function<void()> moves[] = {[&] { QFile::rename(srm(taken), srm(aside)); },
+                                               [&] { QDir().rename(states + taken, states + aside); },
+                                               [&] { QFile::rename(srm(later), srm(taken)); },
+                                               [&] { QDir().rename(states + later, states + taken); }};
+        for (int i = 0; i < stop; ++i)
+            moves[i]();
+        scan({{fl, G, taken}});
+        resumed = resumed && read(srm(taken)) == "80 hours" && read(st(taken)) == "its state" && read(srm(aside)) == "somebody's"
+                  && read(st(aside)) == "somebody's state" && !QFile::exists(srm(later)) && !QFile::exists(states + later);
+        resumed = resumed && scan({{fl, G, taken}}).isEmpty();
+    }
+    check(resumed, "stopped after any of the moves: the next start finishes, nothing mixed");
+
+    // A move stuck halfway (one file name too long for the disk), the game renamed again, over another save.
+    fresh();
+    write(srm(later), "80 hours");
+    write(st(later), "its state");
+    write(srm(zed), "somebody's");
+    scan({{fl, G, later}});
+    const QString longName(245, u'x');
+    write(dir + QStringLiteral("/gba/Later.a-long-ending"), "extra");
+    scan({{fl, G, longName}});
+    check(read(srm(longName)) == "80 hours" && QFile::exists(dir + QStringLiteral("/gba/Later.a-long-ending")), "(half of a set has moved)");
+    scan({{fl, G, zed}});
+    check(read(srm(zed)) == "80 hours" && read(st(zed)) == "its state" && read(dir + QStringLiteral("/gba/Zed.a-long-ending")) == "extra"
+              && read(srm(QStringLiteral("Zed (other save)"))) == "somebody's",
+          "renamed again: both halves together again, the other save aside");
+
+    // Played under the new name before the saves could follow.
+    fresh();
+    write(srm(later), "80 hours");
+    scan({{fl, G, later}});
+    write(srm(taken), "two minutes");
+    scan({{fl, G, taken}});
+    check(read(srm(taken)) == "80 hours" && read(srm(aside)) == "two minutes", "played before the scan: both kept, its own in use");
+}
+
+// A disc image that can't be read to the end has no fingerprint.
+static void fingerprints()
+{
+    struct Disc : QIODevice {
+        qint64 length, readable; // reads beyond `readable` come short, as from a failing disk
+        Disc(qint64 l, qint64 r) : length(l), readable(r) { open(QIODevice::ReadOnly | QIODevice::Unbuffered); }
+        qint64 size() const override { return length; }
+        qint64 readData(char *out, qint64 max) override
+        {
+            const qint64 n = std::min(max, readable - pos());
+            if (n <= 0)
+                return -1;
+            memset(out, int(pos() >> 24) & 0x7f, size_t(n));
+            return n;
+        }
+        qint64 writeData(const char *, qint64) override { return -1; }
+    };
+    const qint64 size = 700LL << 20, part = 16LL << 20;
+    auto print = [size](qint64 readable) {
+        Disc d(size, readable);
+        return contentFingerprint(d, size);
+    };
+    check(print(size).startsWith(u"p:") && print(size) == print(size), "a large disc image has its fingerprint");
+    check(print(part - 1).isEmpty(), "its start can't be read whole: none");
+    check(print(size - part).isEmpty() && print(size - 1).isEmpty(), "nor its end: none, not a wrong one");
 }
 
 #ifdef __linux__
@@ -254,8 +514,11 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     QDir().mkpath(tmp.filePath(QStringLiteral("files")));
     files(tmp.filePath(QStringLiteral("files")));
+    interrupted(tmp.filePath(QStringLiteral("mixed")));
     playlists(tmp.filePath(QStringLiteral("lists")));
     renames(tmp.filePath(QStringLiteral("names")));
+    conflicts(tmp.filePath(QStringLiteral("taken")));
+    fingerprints();
 #ifdef __linux__
     if (argc == 3)
         played(tmp.filePath(QStringLiteral("play")), app.arguments().at(1), app.arguments().at(2));
