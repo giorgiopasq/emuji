@@ -45,3 +45,18 @@ maintainer.
 ## Supporting Emuji
 
 If you'd like to support the work: [Liberapay](https://liberapay.com/giorgiopasq) or [Ko-fi](https://ko-fi.com/giorgiopasq).
+
+## Release files: names that must not change
+
+[emuji.org](https://emuji.org) updates itself by reading the GitHub releases.
+It expects the tag `vX.Y.Z` and these six files:
+
+- `Emuji-X.Y.Z-windows-x64-setup.exe`
+- `Emuji-X.Y.Z-windows-x64.zip`
+- `Emuji-X.Y.Z-x86_64.flatpak`
+- `Emuji-X.Y.Z-x86_64.AppImage`
+- `emuji_X.Y.Z_amd64.deb`
+- `emuji-X.Y.Z-1.x86_64.rpm`
+
+Renaming or dropping one leaves the site on the previous version: don't,
+without agreeing it with the maintainer first. Adding other files is fine.

@@ -7,8 +7,24 @@ work, nothing to configure.
 
 KDE first (Qt 6 / Qt Quick, Breeze look on Plasma), works on X11 and Wayland.
 
-> Status: **public beta**. Nintendo (GB, GBC, GBA, NES, SNES, DS),
-> PlayStation, PSP, PS2, Nintendo 64, GameCube and Wii work; PS3 and PS Vita are experimental.
+**Website and downloads: [emuji.org](https://emuji.org)**
+
+![The library](docs/screenshots/library.png)
+
+| In game | Pause menu |
+|---|---|
+| ![A game running](docs/screenshots/in-game.png) | ![The pause menu over the game](docs/screenshots/pause-menu.png) |
+
+The games in the pictures are all free, by independent authors: 2048 (Sanqui),
+Anguna (Nathan Tolbert), Libbet and the Magic Floor and Thwaite (Damian
+Yerrick), Nova the Squirrel (NovaSquirrel), Shock Lobster (Dave VanEe), Tobu
+Tobu Girl (Tangram Games), uCity (AntonioND). Emuji comes with no games.
+
+> Status: **public beta**. Tested with real games: Game Boy, Game Boy Color,
+> Game Boy Advance, NES, Nintendo DS, Nintendo 3DS, PlayStation, PSP, PS2 and,
+> still experimental, PS3 and PS Vita. Nintendo 64, GameCube and Wii
+> [need testers](https://github.com/giorgiopasq/emuji/issues/new/choose);
+> Super Nintendo has just moved to another emulator and is being tested again.
 > Only Sony and Nintendo systems are planned, on purpose.
 >
 > Tested so far on few computers: [reports from yours](https://github.com/giorgiopasq/emuji/issues/new/choose)
@@ -88,8 +104,8 @@ controllers and saves.
   rate (60 Hz for most consoles), the core runs one frame per displayed
   frame. The audio is resampled by the small difference. Otherwise, during
   fast forward, or when the window is not being drawn, audio is the clock.
-- **Hardware rendering** (PSP; later PS2 and PS3): the core host gives the
-  emulator an OpenGL context of its own, with no window. On X11 and XWayland
+- **Hardware rendering** (OpenGL; Vulkan for PS3 and PS Vita): for OpenGL,
+  the core host gives the emulator a context of its own, with no window. On X11 and XWayland
   it is a GLX context on the GPU that drives the screen (the official
   PPSSPP build needs GLX); without X it is a headless EGL context that
   prefers a real GPU over Mesa's software renderer. The core draws into a
@@ -131,16 +147,16 @@ controllers and saves.
 | Game Boy / Color | mgba, gambatte, sameboy | ✅ tested |
 | Game Boy Advance | mgba | ✅ tested |
 | NES | mesen, nestopia, fceumm | ✅ tested |
-| SNES | bsnes | ✅ tested |
-| Nintendo 64 | mupen64plus_next (GLideN64) | ⚠️ OpenGL, 1280×960; tested with homebrew test ROMs only |
-| Nintendo DS | melondsds, melonds, desmume | ⚠️ wired, not yet tested with a game |
-| Nintendo 3DS | azahar | 🧪 OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys; not yet tested with a game |
-| GameCube, Wii | dolphin | ⚠️ OpenGL, 2× (1280×1056); not yet tested with a game |
-| PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ⚠️ needs BIOS, not yet tested with a game |
+| SNES | bsnes | ⚠️ not yet tested with commercial games since bsnes replaced Snes9x (0.37.0) |
+| Nintendo 64 | mupen64plus_next (GLideN64) | ⚠️ [needs testers](https://github.com/giorgiopasq/emuji/issues/new/choose): tried with homebrew test ROMs only; OpenGL, 1280×960 |
+| Nintendo DS | melondsds, melonds, desmume | ✅ tested with the DS-era Pokémon games |
+| Nintendo 3DS | azahar | ✅ tested with the 3DS-era Pokémon games; OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys |
+| GameCube, Wii | dolphin | ⚠️ [needs testers](https://github.com/giorgiopasq/emuji/issues/new/choose): not yet tried with a game; OpenGL, 2× (1280×1056) |
+| PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ✅ tested with many games; needs BIOS |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
-| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ⚠️ OpenGL, 1×, 2× (default) or 4×; needs BIOS, not yet tested with a game |
-| PS3 | rpcs3 (experimental libretro port) | 🧪 Vulkan, 150%; firmware PS3UPDAT.PUP fetched by Emuji from Sony's update servers; no save states (games save themselves); not yet tested with a game |
-| PS Vita | vita3k (experimental libretro port) | 🧪 Vulkan, 2×; firmware (PSP2UPDAT, PREINST, FONT) fetched by Emuji from Sony's update servers; no save states; not yet tested with a game |
+| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ✅ tested with many games; OpenGL, 2×; needs BIOS |
+| PS3 | rpcs3 (experimental libretro port) | 🧪 experimental, tested with many games; Vulkan, 150%; firmware PS3UPDAT.PUP fetched by Emuji from Sony's update servers; no save states (games save themselves) |
+| PS Vita | vita3k (experimental libretro port) | 🧪 experimental, tested with Tales of Hearts R and Ys VIII; Vulkan, 2×; firmware (PSP2UPDAT, PREINST, FONT) fetched by Emuji from Sony's update servers; no save states |
 
 The table lives in `data/systems.json`.
 
@@ -518,8 +534,8 @@ Then translate the new entries (Qt Linguist, or edit the XML).
    download.
 3. **OpenEmu polish**: save-state browser, controller remapping, shaders
    (librashader), integer scaling toggle, per-game settings.
-4. **Hardware rendering** (in progress): OpenGL in the core host (0.13, PSP;
-   0.20, PS2), then PS Vita and PS3. Frames are read back to shared memory for now; GPU
+4. **Hardware rendering**: OpenGL (PSP, PS2, 3DS, Nintendo 64, GameCube, Wii)
+   and Vulkan (PS3, PS Vita) work. Frames are read back to shared memory for now; GPU
    buffer sharing (dmabuf) between the processes would remove the copy.
 
 ### To do

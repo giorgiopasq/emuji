@@ -269,5 +269,4 @@ Things that work for now but should be looked at again later. Newest first.
   current download. Consider always preferring current downloaded cores.
 - The 2015 mednafen_psx core aborts the whole app without a BIOS; process
   isolation of cores (phase 4) would contain such crashes.
-- Nintendo DS and PlayStation have not been tested with a real game yet.
 - Controllers (DualSense etc.) have not been tested on real hardware yet.
