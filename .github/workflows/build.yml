@@ -246,10 +246,6 @@ jobs:
           export HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share
           timeout 120 xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" emuji || {
             echo "--- log"; cat $home/.local/share/emuji/emuji.log
-            rpm -qa | grep -iE 'mesa|glvnd|qt6-|libQt6' | sort
-            ls /usr/lib64/qt6/plugins/xcbglintegrations /usr/lib64/dri /usr/lib64/libGLX* /usr/lib64/libgallium* 2>&1
-            xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" sh -c 'EMUJI_SMOKE_TEST=1 QT_LOGGING_RULES="qt.qpa.*=true" emuji 2>&1' | tail -40
-            cat $(command -v xvfb-run) | grep -n XVFBARGS=
             exit 1
           }
 
