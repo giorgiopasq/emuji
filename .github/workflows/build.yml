@@ -243,8 +243,14 @@ jobs:
           # Only for this check: a display, and a software renderer.
           zypper -n install --no-recommends xvfb-run Mesa-dri
           home=$(mktemp -d)
-          HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
-            timeout 120 xvfb-run -a emuji
+          export HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share
+          timeout 120 xvfb-run -a emuji || {
+            echo "--- log"; cat $home/.local/share/emuji/emuji.log
+            rpm -qa | grep -iE 'mesa|glvnd|qt6-|libQt6' | sort
+            echo "--- software rendering asked for"
+            LIBGL_ALWAYS_SOFTWARE=1 QT_LOGGING_RULES='qt.qpa.*=true;qt.scenegraph.general=true' timeout 120 xvfb-run -a emuji 2>&1 | tail -60
+            exit 1
+          }
 
   # Flatpak bundle (KDE runtime): for any distribution with Flatpak, the
   # Steam Deck included. Flathub comes later.
