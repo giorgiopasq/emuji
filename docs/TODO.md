@@ -264,7 +264,6 @@ Things that work for now but should be looked at again later. Newest first.
   A broken build would reach everyone: test a core before publishing it.
 - PS3 / PS Vita firmware (decided): Emuji tries to download it from Sony's
   site; if that fails, it tells the user to put it in Bios/ps3 or Bios/vita.
-- Snes9x is non-commercial only: switch to bsnes before any monetisation.
 - Cores are downloaded only when no core is installed: an old distribution
   core (e.g. Ubuntu's mGBA 0.10.2, the 2015 mednafen_psx) still wins over a
   current download. Consider always preferring current downloaded cores.

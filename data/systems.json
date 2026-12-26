@@ -62,13 +62,14 @@
         "sfc",
         "smc",
         "swc",
-        "fig",
-        "bs"
+        "fig"
       ],
       "cores": [
-        "snes9x",
-        "bsnes"
+        "bsnes_emuji"
       ],
+      "options": {
+        "bsnes_aspect_ratio": "4:3"
+      },
       "database": "no-intro/Nintendo - Super Nintendo Entertainment System"
     },
     {

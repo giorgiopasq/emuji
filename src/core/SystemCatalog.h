@@ -18,7 +18,7 @@ struct SystemDef {
     QString id;            // "snes"
     QString name;          // "Super Nintendo"
     QStringList extensions;
-    QStringList cores;     // preferred first, by libretro file stem ("snes9x")
+    QStringList cores;     // preferred first, by libretro file stem ("mgba")
     QHash<QByteArray, QByteArray> options; // curated core option overrides
     // Core option that sets the console's language, and its value for each
     // Emuji language ("it" -> "Italian"): games speak the user's language.

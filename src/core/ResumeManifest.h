@@ -26,8 +26,8 @@ enum class Status {
 
 // Which emulator makes a state, as noted beside it: the name and version it
 // reports ("SwanStation 1.0.0 c79458a"). Some report a release only
-// ("Snes9x 1.63"): then the source commit, when Emuji installed the emulator
-// and so knows it, is added ("Snes9x 1.63 921f9f7"). Not the file's hash: a
+// ("bsnes 115"): then the source commit, when Emuji installed the emulator
+// and so knows it, is added ("bsnes 115 f9344df"). Not the file's hash: a
 // rebuild of the same source reads the same states.
 QString coreTag(const QString &name, const QString &version, const QString &commit);
 // The two notes can be the same emulator. One without a commit (made before
