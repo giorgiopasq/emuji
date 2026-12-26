@@ -20,6 +20,10 @@ endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
     add_compile_options(-fstack-protector-strong)
     if(NOT WIN32)
+        # For the linker too: without this check CMake passes -fPIE but not
+        # -pie, which Ubuntu's compiler adds by itself and Fedora's doesn't.
+        include(CheckPIESupported)
+        check_pie_supported(LANGUAGES C CXX)
         set(CMAKE_POSITION_INDEPENDENT_CODE ON)
         add_link_options(-Wl,-z,relro,-z,now)
         if(NOT EMUJI_SANITIZE) # needs optimised code: not in Debug

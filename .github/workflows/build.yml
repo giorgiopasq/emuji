@@ -168,6 +168,7 @@ jobs:
           cmake --build build
           cd build && cpack -G RPM && ls -l *.rpm
           if rpm -qp --requires *.rpm | grep PRIVATE_API; then echo "tied to one Qt release" >&2; exit 1; fi
+          readelf -h emuji | grep -q 'Type: *DYN' || { echo "not a position-independent executable" >&2; exit 1; }
 
       - name: Install and start
         env:
@@ -213,6 +214,7 @@ jobs:
           cmake --build build
           cd build && cpack -G RPM && ls -l *.rpm && rpm -qp --requires *.rpm
           if rpm -qp --requires *.rpm | grep PRIVATE_API; then echo "tied to one Qt release" >&2; exit 1; fi
+          readelf -h emuji | grep -q 'Type: *DYN' || { echo "not a position-independent executable" >&2; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
