@@ -105,8 +105,7 @@ Dialog {
                 checked: true
                 text: qsTr("Attach Emuji's logs")
             }
-            Button {
-                flat: true
+            PillButton {
                 text: dialog.showAll ? qsTr("Hide what is sent") : qsTr("Show what is sent")
                 objectName: "reportShow"
                 onClicked: dialog.showAll = !dialog.showAll
