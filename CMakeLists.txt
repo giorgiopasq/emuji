@@ -341,7 +341,7 @@ qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/s
 # say which emulator made them.
 add_executable(crash_log_test EXCLUDE_FROM_ALL tests/crash_log_test.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp)
 target_include_directories(crash_log_test PRIVATE src)
-target_link_libraries(crash_log_test PRIVATE Qt6::Core)
+target_link_libraries(crash_log_test PRIVATE Qt6::Core ZLIB::ZLIB)
 
 # Saves: written whole or not at all, never lost to another emulator or
 # another game's rename. On Linux also with a real core host and a fake core.
