@@ -235,8 +235,11 @@ jobs:
         run: |
           zypper -n --gpg-auto-import-keys refresh
           zypper -n install --allow-unsigned-rpm ./emuji-*.opensuse.x86_64.rpm
-          rpm -q emuji
-          rpm -ql $(rpm -qa 'qt6-*' 'libQt6Svg*' --qf '%{name} ') | grep -E 'imageformats/|GraphicalEffects/qmldir'
+          # What Emuji loads at run time, which rpm can't see: there, and whose.
+          for f in plugins/imageformats/libqsvg.so plugins/imageformats/libqwebp.so \
+                   qml/Qt5Compat/GraphicalEffects/qmldir qml/QtQuick/Controls/qmldir qml/QtQuick/Dialogs/qmldir; do
+            rpm -qf /usr/lib64/qt6/$f || { zypper -n search --provides --file-list /usr/lib64/qt6/$f; exit 1; }
+          done
           # Only for this check: a display, and a software renderer.
           zypper -n install --no-recommends xvfb-run Mesa-dri
           home=$(mktemp -d)

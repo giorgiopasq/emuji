@@ -245,7 +245,7 @@ set(CPACK_RPM_PACKAGE_URL "https://github.com/giorgiopasq/emuji")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "Emuji plays your Nintendo and Sony games on the desktop with nothing to set up: it recognises games, downloads the emulators it needs and their box art.")
 if(EMUJI_RPM_DISTRO STREQUAL "opensuse")
     set(CPACK_RPM_FILE_NAME "emuji-${PROJECT_VERSION}-1.opensuse.x86_64.rpm")
-    set(CPACK_RPM_PACKAGE_REQUIRES "qt6-declarative-imports, qt6-qt5compat-imports, qt6-svg, qt6-imageformats")
+    set(CPACK_RPM_PACKAGE_REQUIRES "qt6-declarative-imports, qt6-qt5compat-imports, libQt6Svg6, qt6-imageformats")
 else()
     # emuji.org looks for this very name: see CONTRIBUTING.md.
     set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
