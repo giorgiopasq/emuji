@@ -48,6 +48,15 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
 
 QString statePath(const QString &stateDir);    // <stateDir>/auto.state
 
+// Which emulator made a state: for the resume point ("auto") it is in the
+// manifest, for the others in <name>.core. Empty: not noted (older).
+QString madeBy(const QString &stateDir, const QString &name);
+
+// The folder of the playlists Emuji writes for multi-disc games. They name
+// discs elsewhere, by full path: only for these are such files part of the
+// game. (A user's list counts only inside its own folder.)
+void setOwnLists(const QString &dir);
+
 // A state's name is a file name inside the game's state folder: one plain
 // component, no separators, not "." or "..". Checked wherever a name
 // crosses a boundary (IPC, the saves window).

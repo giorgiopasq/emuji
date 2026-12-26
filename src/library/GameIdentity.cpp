@@ -62,18 +62,33 @@ QString compute(const QString &path, qint64 size)
     // Large disc images: size + first and last 16 MB. Fast, and in practice
     // unique; marked "p:" so it is never confused with a full hash.
     h.addData(QByteArray::number(size));
-    h.addData(f.read(kPartialChunk));
-    f.seek(size - kPartialChunk);
-    h.addData(f.read(kPartialChunk));
+    const QByteArray first = f.read(kPartialChunk);
+    if (first.size() != kPartialChunk || !f.seek(size - kPartialChunk))
+        return {}; // a read error: not identified now, tried again next time
+    const QByteArray last = f.read(kPartialChunk);
+    if (last.size() != kPartialChunk)
+        return {};
+    h.addData(first);
+    h.addData(last);
     return QStringLiteral("p:") + QString::fromLatin1(h.result().toHex());
 }
 
+// False only when there was something to move and it didn't: a file in use, a
+// folder still syncing. Worth another try. With something at the new name
+// already, both stay where they are: neither may replace the other.
 bool moveIfFree(const QString &from, const QString &to)
 {
-    if (!QFileInfo::exists(from) || QFileInfo::exists(to))
-        return false;
+    if (!QFileInfo::exists(from))
+        return true;
+    if (QFileInfo::exists(to)) {
+        qCWarning(lcIdentity) << "Non spostato:" << from << "- c'e' gia'" << to;
+        return true;
+    }
     QDir().mkpath(QFileInfo(to).absolutePath());
-    return QDir().rename(from, to);
+    if (QDir().rename(from, to))
+        return true;
+    qCWarning(lcIdentity) << "Non riesco a spostare" << from << "in" << to << ": riprovo alla prossima scansione";
+    return false;
 }
 
 } // namespace
@@ -176,7 +191,10 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
             continue;
         if (it->systemId == sys) {
             const Rename r{sys, it->name, name};
-            moveGameFiles(r);
+            // Not all of it moved: the record keeps the old name, so that the
+            // next scan finds the rename again and moves the rest.
+            if (!moveGameFiles(r))
+                continue;
             renames << r;
             qCInfo(lcIdentity) << "Rinominato" << r.from << "->" << r.to;
         }
@@ -185,28 +203,31 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
     return renames;
 }
 
-void GameIndex::moveGameFiles(const Rename &r) const
+bool GameIndex::moveGameFiles(const Rename &r) const
 {
-    // Saves/<system>/<name>.* and core-made companions like <name>_1.mcd
+    // Saves/<system>/<name>.* and the PlayStation memory cards the core names
+    // <name>_1.mcd. Only those: "Saga_1.srm" is the save of a game called "Saga_1".
+    bool ok = true;
     const QDir saves(QDir(m_savesRoot).filePath(r.systemId));
-    const QRegularExpression companion(QStringLiteral("^%1(_\\d+)?\\.[^.]+$").arg(QRegularExpression::escape(r.from)));
+    const QRegularExpression companion(QStringLiteral("^%1(\\.[^.]+|_\\d+\\.mcd)$").arg(QRegularExpression::escape(r.from)));
     const QStringList files = saves.entryList(QDir::Files);
     for (const QString &file : files) {
         const auto m = companion.match(file);
         if (!m.hasMatch())
             continue;
         const QString suffix = file.mid(r.from.size()); // "_1.mcd" or ".srm"
-        moveIfFree(saves.filePath(file), saves.filePath(r.to + suffix));
+        ok = moveIfFree(saves.filePath(file), saves.filePath(r.to + suffix)) && ok;
     }
-    moveIfFree(saves.filePath(QStringLiteral("States/") + r.from), saves.filePath(QStringLiteral("States/") + r.to));
-    moveIfFree(saves.filePath(QStringLiteral("Covers/") + r.from + QStringLiteral(".png")),
-               saves.filePath(QStringLiteral("Covers/") + r.to + QStringLiteral(".png")));
+    ok = moveIfFree(saves.filePath(QStringLiteral("States/") + r.from), saves.filePath(QStringLiteral("States/") + r.to)) && ok;
+    ok = moveIfFree(saves.filePath(QStringLiteral("Covers/") + r.from + QStringLiteral(".png")),
+               saves.filePath(QStringLiteral("Covers/") + r.to + QStringLiteral(".png"))) && ok;
 
-    // Automatic covers in the cache
+    // Automatic covers in the cache: downloaded again if they don't move.
     const QDir cache(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
                      + QStringLiteral("/emuji/covers/") + r.systemId);
     for (const char *ext : {".png", ".title", ".none"})
         moveIfFree(cache.filePath(r.from + QLatin1String(ext)), cache.filePath(r.to + QLatin1String(ext)));
+    return ok;
 }
 
 } // namespace emuji

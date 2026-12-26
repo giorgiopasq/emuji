@@ -24,7 +24,7 @@ jobs:
         run: |
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
           git log -1 --oneline
 
@@ -159,7 +159,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
 
       - name: Build
@@ -204,7 +204,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
 
       - name: Build
@@ -264,7 +264,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
           sed -n 's/^project(emuji VERSION \([0-9.]*\).*/version=\1/p' CMakeLists.txt >> "$GITHUB_ENV"
 
@@ -305,7 +305,7 @@ jobs:
           git config --global --add safe.directory "$PWD"
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
           git checkout -q FETCH_HEAD
           git log -1 --oneline
 
@@ -501,6 +501,11 @@ jobs:
           # Published already: its files are never replaced. Only what an
           # upload that failed half-way left out is added.
           if there=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets[].name' 2>/dev/null); then
+            made=$(gh api "repos/$repo/commits/v$version" --jq .sha)
+            if [ "$made" != "${{ github.sha }}" ]; then
+              echo "::warning::v$version was published from $made: left as it is. Raise the version to publish."
+              exit 0
+            fi
             for f in "${files[@]}"; do
               printf '%s\n' "$there" | grep -qxF "${f##*/}" && continue
               gh release upload "v$version" "$f" --repo "$repo"

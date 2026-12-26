@@ -29,9 +29,16 @@ bool within(const QDir &dir, const QString &path)
         && !rel.startsWith(QLatin1String("../"));
 }
 
+QString g_ownLists; // see setOwnLists()
+
+bool isOwnList(const QString &path)
+{
+    return !g_ownLists.isEmpty() && QDir::cleanPath(QFileInfo(path).absoluteFilePath()).startsWith(g_ownLists + u'/');
+}
+
 // Files named inside a .m3u / .cue / .ccd, as absolute paths, confined to
 // the list's folder.
-QStringList referenced(const QString &path)
+QStringList referenced(const QString &path, bool followOwn)
 {
     const QFileInfo fi(path);
     const QString ext = fi.suffix().toLower();
@@ -56,7 +63,7 @@ QStringList referenced(const QString &path)
             if (line.isEmpty() || line.startsWith(u'#'))
                 continue;
             const QString file = QDir::cleanPath(dir.absoluteFilePath(line.section(u'|', 0, 0)));
-            if (within(dir, file))
+            if (within(dir, file) || (followOwn && isOwnList(path)))
                 out << file;
         } else if (const auto m = fileRe.match(line); m.hasMatch()) {
             const QString name = m.captured(1).isEmpty() ? m.captured(2) : m.captured(1);
@@ -68,7 +75,7 @@ QStringList referenced(const QString &path)
     return out;
 }
 
-void collect(const QString &path, int depth, QStringList &out, QSet<QString> &seen)
+void collect(const QString &path, int depth, QStringList &out, QSet<QString> &seen, bool followOwn)
 {
     const QString clean = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
     if (seen.contains(clean))
@@ -86,15 +93,23 @@ void collect(const QString &path, int depth, QStringList &out, QSet<QString> &se
     }
     if (depth >= kMaxDepth)
         return;
-    for (const QString &r : referenced(clean))
-        collect(r, depth + 1, out, seen);
+    for (const QString &r : referenced(clean, followOwn))
+        collect(r, depth + 1, out, seen, followOwn);
 }
 
-QJsonArray describe(const QString &launched)
+QStringList filesOf(const QString &launched, bool followOwn)
+{
+    QStringList out;
+    QSet<QString> seen;
+    collect(launched, 0, out, seen, followOwn);
+    return out;
+}
+
+QJsonArray describe(const QString &launched, bool followOwn = true)
 {
     const QDir base = QFileInfo(launched).absoluteDir();
     QJsonArray files;
-    for (const QString &f : gameFiles(launched)) {
+    for (const QString &f : filesOf(launched, followOwn)) {
         const QFileInfo fi(f);
         QJsonObject o;
         o.insert(QStringLiteral("path"), base.relativeFilePath(f));
@@ -129,10 +144,7 @@ bool sameCore(const QString &made, const QString &now)
 
 QStringList gameFiles(const QString &launched)
 {
-    QStringList out;
-    QSet<QString> seen;
-    collect(launched, 0, out, seen);
-    return out;
+    return filesOf(launched, true);
 }
 
 QByteArray build(const QString &launched, const QString &core)
@@ -155,13 +167,32 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
     if (root.value(QStringLiteral("version")).toInt() != kVersion)
         return Status::Changed;
-    if (root.value(QStringLiteral("files")).toArray() != describe(launched))
+    // Until 0.37.1 the manifest of a multi-disc game held Emuji's playlist
+    // only, not the discs: those resume points still count.
+    const QJsonArray files = root.value(QStringLiteral("files")).toArray();
+    if (files != describe(launched) && !(isOwnList(launched) && files == describe(launched, false)))
         return Status::Changed;
     // Older resume points don't say which emulator made them: still used.
     const QString made = root.value(QStringLiteral("core")).toString();
     if (!core.isEmpty() && !made.isEmpty() && !sameCore(made, core))
         return Status::OtherCore;
     return Status::Valid;
+}
+
+QString madeBy(const QString &stateDir, const QString &name)
+{
+    const bool resumePoint = name == u"auto";
+    QFile f(resumePoint ? manifestPath(stateDir) : QDir(stateDir).filePath(name + QStringLiteral(".core")));
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray text = f.readAll();
+    return resumePoint ? QJsonDocument::fromJson(text).object().value(QStringLiteral("core")).toString()
+                       : QString::fromUtf8(text).trimmed();
+}
+
+void setOwnLists(const QString &dir)
+{
+    g_ownLists = QDir::cleanPath(dir);
 }
 
 bool isPlainName(const QString &name)

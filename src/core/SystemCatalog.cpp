@@ -442,7 +442,8 @@ QString customCoverPath(const QString &systemId, const QString &gameId)
 }
 QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
 
-QString playlistDir(const QString &systemId) { return ensure(appDataDir() + QStringLiteral("/playlists/") + systemId); }
+QString playlistsRoot() { return appDataDir() + QStringLiteral("/playlists"); }
+QString playlistDir(const QString &systemId) { return ensure(playlistsRoot() + u'/' + systemId); }
 
 } // namespace Paths
 

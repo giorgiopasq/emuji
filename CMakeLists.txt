@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.37.1 LANGUAGES C CXX)
+project(emuji VERSION 0.37.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -129,6 +129,7 @@ qt_add_executable(emuji
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
     src/core/DiscImage.cpp src/core/DiscImage.h
     src/core/ResumeManifest.cpp src/core/ResumeManifest.h
+    src/core/SaveFiles.cpp src/core/SaveFiles.h
     src/core/ResumableDownload.cpp src/core/ResumableDownload.h
     src/core/Background.cpp src/core/Background.h
     src/core/CoreDownloader.cpp src/core/CoreDownloader.h
@@ -340,6 +341,15 @@ add_executable(crash_log_test EXCLUDE_FROM_ALL tests/crash_log_test.cpp src/core
 target_include_directories(crash_log_test PRIVATE src)
 target_link_libraries(crash_log_test PRIVATE Qt6::Core)
 
+# Saves: written whole or not at all, never lost to another emulator or
+# another game's rename. On Linux also with a real core host and a fake core.
+add_executable(saves_test EXCLUDE_FROM_ALL tests/saves_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp
+    src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/input/InputManager.cpp src/library/GameIdentity.cpp)
+target_include_directories(saves_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(saves_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+qt_add_resources(saves_test "saves_test_data" PREFIX /emuji FILES data/systems.json)
+
 # Windows: the program is Emuji.exe (on Linux the command stays "emuji").
 if (WIN32)
     set_target_properties(emuji PROPERTIES OUTPUT_NAME Emuji)
@@ -407,12 +417,17 @@ target_include_directories(fakegl PRIVATE third_party/libretro third_party/khron
 set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
+# fakesave: whole games in a real core host, for their saves.
+add_library(fakesave MODULE EXCLUDE_FROM_ALL tests/fakesave.c)
+target_include_directories(fakesave PRIVATE third_party/libretro)
+set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
+add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test)
 if(UNIX)
-    add_dependencies(checks emuji fakevk fakegl remove_test rename_test collision_test cover_trim_test bug_report_test)
+    add_dependencies(checks emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)
 endif()

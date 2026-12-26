@@ -29,6 +29,7 @@ Emulator::Emulator(QObject *parent)
     : QObject(parent)
     , m_input(std::make_unique<InputManager>())
 {
+    resume::setOwnLists(Paths::playlistsRoot());
 }
 
 Emulator::~Emulator()
@@ -218,7 +219,11 @@ void Emulator::readPackets()
             break;
         case ipc::Msg::Text: Q_EMIT message(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
-        case ipc::Msg::Saved: hostSaved(); break;
+        case ipc::Msg::Saved:
+            if (p.a != 0)
+                qCWarning(lcEmu) << "Il core host non ha potuto scrivere tutti i salvataggi";
+            hostSaved();
+            break;
         case ipc::Msg::Hotkey:
             if (p.a == 2)
                 Q_EMIT navigationKey(p.b);
@@ -346,8 +351,11 @@ void Emulator::stopAndWait()
     while (!m_process.reap(&crashed, &why)) {
         // Saved: its own shutdown is not worth waiting for.
         ipc::Packet p{};
-        while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1)
+        while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1) {
             saved = p.type == ipc::Msg::Saved;
+            if (p.type == ipc::Msg::Text) // a save that could not be written
+                Q_EMIT message(QString::fromUtf8(p.text));
+        }
         if (saved && !killed && t.elapsed() > 300) {
             m_process.kill();
             killed = true;

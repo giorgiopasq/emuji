@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A libretro core that only has saves, for saves_test. From the environment:
+//   FAKE_VERSION  the version it reports     FAKE_SRAM  bytes of battery memory
+//   FAKE_LOG      a file that gets a line each time a state is really loaded
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "libretro.h"
+
+enum { W = 64, H = 48, STATE = 65536 };
+
+static retro_video_refresh_t video;
+static retro_audio_sample_batch_t audio_batch;
+static retro_input_poll_t input_poll;
+static unsigned frame;
+static unsigned char sram[65536];
+static unsigned pixels[W * H];
+
+static const char *env(const char *name, const char *otherwise)
+{
+    const char *v = getenv(name);
+    return v ? v : otherwise;
+}
+
+void retro_set_environment(retro_environment_t cb)
+{
+    int format = RETRO_PIXEL_FORMAT_XRGB8888;
+    cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format);
+}
+void retro_set_video_refresh(retro_video_refresh_t cb) { video = cb; }
+void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
+void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch = cb; }
+void retro_set_input_poll(retro_input_poll_t cb) { input_poll = cb; }
+void retro_set_input_state(retro_input_state_t cb) { (void)cb; }
+void retro_init(void) {}
+void retro_deinit(void) {}
+unsigned retro_api_version(void) { return RETRO_API_VERSION; }
+void retro_get_system_info(struct retro_system_info *info)
+{
+    memset(info, 0, sizeof(*info));
+    info->library_name = "fakesave";
+    info->library_version = env("FAKE_VERSION", "1");
+    info->valid_extensions = "gba";
+    info->need_fullpath = true;
+}
+void retro_get_system_av_info(struct retro_system_av_info *info)
+{
+    memset(info, 0, sizeof(*info));
+    info->geometry = (struct retro_game_geometry){W, H, W, H, 4.0f / 3.0f};
+    info->timing = (struct retro_system_timing){60.0, 48000.0};
+}
+void retro_set_controller_port_device(unsigned port, unsigned device) { (void)port; (void)device; }
+void retro_reset(void) {}
+void retro_run(void)
+{
+    static short silence[800 * 2];
+    input_poll();
+    ++frame;
+    sram[0] = (unsigned char)frame; // the game "saves" all the time
+    for (int i = 0; i < W * H; ++i)
+        pixels[i] = frame * 2654435761u + (unsigned)i * 40503u;
+    video(pixels, W, H, W * 4);
+    audio_batch(silence, 800);
+}
+size_t retro_serialize_size(void) { return STATE; }
+bool retro_serialize(void *data, size_t size)
+{
+    unsigned x = frame | 1; // doesn't compress: as big on disk
+    if (size < STATE)
+        return false;
+    for (size_t i = 0; i < STATE / 4; ++i) {
+        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+        ((unsigned *)data)[i] = x;
+    }
+    return true;
+}
+bool retro_unserialize(const void *data, size_t size)
+{
+    FILE *f = fopen(env("FAKE_LOG", "/dev/null"), "a");
+    (void)data;
+    if (f) {
+        fprintf(f, "loaded %u\n", (unsigned)size);
+        fclose(f);
+    }
+    return true;
+}
+void retro_cheat_reset(void) {}
+void retro_cheat_set(unsigned index, bool enabled, const char *code) { (void)index; (void)enabled; (void)code; }
+bool retro_load_game(const struct retro_game_info *game) { return game != NULL; }
+bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num) { (void)type; (void)info; (void)num; return false; }
+void retro_unload_game(void) {}
+unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }
+void *retro_get_memory_data(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? sram : NULL; }
+size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? (size_t)atoi(env("FAKE_SRAM", "1024")) : 0; }

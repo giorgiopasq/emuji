@@ -1,24 +1,43 @@
-Emuji **0.37.1**, public beta, for Linux and Windows.
+Emuji **0.37.2**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.1-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.37.1-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.1-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.2-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.37.2-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.2-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.1_amd64.deb`,
-  `sudo apt install ./emuji_0.37.1_amd64.deb`
-- **Linux, Fedora**: `emuji-0.37.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.1-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.37.1-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.1-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.37.1-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.2_amd64.deb`,
+  `sudo apt install ./emuji_0.37.2_amd64.deb`
+- **Linux, Fedora**: `emuji-0.37.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.2-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.37.2-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.2-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.37.2-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.37.1-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.37.2-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.37.2
+
+This version is about your saves.
+
+- **A full disk no longer mixes old and new.** A quick save or a resume point
+  is written with its picture and notes all together; if it doesn't fit, the
+  one from before stays whole, and Emuji tells you.
+- **A save the emulator can't hold entirely is kept.** When an emulator uses
+  another size than the save has, the original stays beside it
+  (`Game.srm-32768`).
+- **Renaming a game never moves another game's save.** Renaming "Saga" also
+  took the save of "Saga_1".
+- **A rename that can't move a save tries again** at the next start, instead
+  of leaving the game without it.
+- **A resume point made by another emulator** is refused from the Saves window
+  too, not only when the game opens.
+- **Games on several discs**: a disc replaced since you left is noticed. The
+  resume points you have still work.
 
 ### New in 0.37.1
 
@@ -31,7 +50,8 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **The AppImage starts where `libOpenGL.so.0` is missing.** If something else
   is missing, it says what, instead of closing without a word.
-- **A crash caused by the stack running out is written to the log** too.
+- **A crash caused by the stack running out is written to the log** too, when
+  it happens in the thread that runs the game.
 
 ### New in 0.37.0
 

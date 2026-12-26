@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 
 #include <cstdio>
+#include <thread>
 
 #include "core/Platform.h"
 #include "core/ResumeManifest.h"
@@ -33,7 +34,7 @@ static void crash()
 #ifdef __GNUC__
 __attribute__((noinline, no_sanitize("undefined", "address")))
 #endif
-static int overflow(volatile int depth)
+static int overflow(int depth)
 {
     volatile char block[4096];
     block[depth % 4096] = char(depth);
@@ -42,7 +43,7 @@ static int overflow(volatile int depth)
 
 int main(int argc, char **argv)
 {
-    if (argc == 3 && (qstrcmp(argv[1], "crash") == 0 || qstrcmp(argv[1], "overflow") == 0)) {
+    if (argc == 3 && (qstrcmp(argv[1], "crash") == 0 || qstrcmp(argv[1], "overflow") == 0 || qstrcmp(argv[1], "thread") == 0)) {
 #ifdef _WIN32
         SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); // no dialog in the CI
 #endif
@@ -50,6 +51,8 @@ int main(int argc, char **argv)
         platform::setCrashActivity(QStringLiteral("prova di crash"));
         if (qstrcmp(argv[1], "overflow") == 0)
             return overflow(argc);
+        if (qstrcmp(argv[1], "thread") == 0)
+            std::thread(crash).join();
         crash();
         return 0;
     }
@@ -79,8 +82,15 @@ int main(int argc, char **argv)
     const bool overflowed = opened && o.readAll().contains("CRASH: ");
     std::printf("%s crash line in the log when the stack runs out\n", overflowed ? "ok  " : "FAIL");
 
+    QFile::remove(log);
+    p.start(QCoreApplication::applicationFilePath(), {QStringLiteral("thread"), log});
+    p.waitForFinished(30000);
+    QFile t(log);
+    const bool threadLogged = t.open(QIODevice::ReadOnly) && t.readAll().contains("CRASH: ");
+    std::printf("%s crash line in the log for a crash in another thread\n", threadLogged ? "ok  " : "FAIL");
+
     // Resume point: which emulator made it.
-    int bad = (ok ? 0 : 1) + (overflowed ? 0 : 1);
+    int bad = (ok ? 0 : 1) + (overflowed ? 0 : 1) + (threadLogged ? 0 : 1);
     auto check = [&bad](bool good, const char *what) {
         std::printf("%s %s\n", good ? "ok  " : "FAIL", what);
         bad += good ? 0 : 1;

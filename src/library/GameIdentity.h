@@ -40,7 +40,7 @@ public:
     bool save() const;
 
 private:
-    void moveGameFiles(const Rename &r) const;
+    bool moveGameFiles(const Rename &r) const;
 
     QString m_file;
     QString m_savesRoot;

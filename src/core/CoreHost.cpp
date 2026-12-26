@@ -8,6 +8,7 @@
 #include "CoreHost.h"
 #include "DiscImage.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
 #include <QJsonDocument>
@@ -15,7 +16,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
-#include <QSaveFile>
 #include <QTranslator>
 #include <QtEndian>
 
@@ -31,6 +31,7 @@
 #include "LibretroCore.h"
 #include "Platform.h"
 #include "ResumeManifest.h"
+#include "SaveFiles.h"
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
 #include "input/InputManager.h"
@@ -52,11 +53,15 @@ constexpr int kFastForwardSpeed = 4;
 
 bool writeFileAtomic(const QString &path, const QByteArray &data)
 {
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly))
-        return false;
-    f.write(data);
-    return f.commit();
+    return saves::writeTogether({{path, data}});
+}
+
+QByteArray png(const QImage &image)
+{
+    QByteArray data;
+    QBuffer buffer(&data);
+    buffer.open(QIODevice::WriteOnly);
+    return image.save(&buffer, "PNG") ? data : QByteArray();
 }
 
 QByteArray readFile(const QString &path)
@@ -70,7 +75,7 @@ QByteArray readFile(const QString &path)
 // before (raw) are still read as they are.
 const QByteArray kStateMagic("EMUJIZ1\0", 8);
 
-bool writeState(const QString &path, const QByteArray &raw)
+QByteArray packState(const QByteArray &raw)
 {
     uLongf bound = compressBound(uLong(raw.size()));
     QByteArray out(qsizetype(kStateMagic.size() + 8 + bound), Qt::Uninitialized);
@@ -78,9 +83,9 @@ bool writeState(const QString &path, const QByteArray &raw)
     qToLittleEndian<quint64>(quint64(raw.size()), out.data() + kStateMagic.size());
     if (compress2(reinterpret_cast<Bytef *>(out.data() + kStateMagic.size() + 8), &bound,
                   reinterpret_cast<const Bytef *>(raw.constData()), uLong(raw.size()), 1) != Z_OK)
-        return writeFileAtomic(path, raw);
+        return raw;
     out.truncate(qsizetype(kStateMagic.size() + 8 + bound));
-    return writeFileAtomic(path, out);
+    return out;
 }
 
 QByteArray readState(const QString &path)
@@ -201,6 +206,36 @@ private:
     }
     QString m_sramPath;
     QByteArray m_lastSram;
+    QByteArray m_savedSram; // as found on disk, until this emulator first writes its own
+    bool m_sramFailed = false;
+
+    // Writes the battery save if it changed. False when it couldn't.
+    bool saveSram()
+    {
+        const QByteArray sram = m_core.saveRam();
+        if (sram.isEmpty() || sram == m_lastSram)
+            return true;
+        // Another size than the file's (another emulator, or a new version of
+        // it): what doesn't fit in this one would be lost. The file stays, as
+        // a copy beside; without room for the copy, nothing is overwritten.
+        bool ok = true;
+        if (!m_savedSram.isEmpty() && m_savedSram.size() != sram.size()) {
+            ok = saves::keepCopy(m_sramPath, m_savedSram);
+            if (ok)
+                qCWarning(lcHost) << "Il salvataggio era di" << m_savedSram.size() << "byte," << m_coreTag << "ne usa"
+                                  << sram.size() << ": l'originale resta in una copia accanto";
+        }
+        ok = ok && writeFileAtomic(m_sramPath, sram);
+        if (ok) {
+            m_lastSram = sram;
+            m_savedSram.clear();
+        } else if (!m_sramFailed) {
+            qCWarning(lcHost) << "Salvataggio del gioco non scritto:" << m_sramPath;
+            sendText(ipc::Msg::Text, tr("The game's save could not be written: the disk may be full."));
+        }
+        m_sramFailed = !ok; // said once, until it works again
+        return ok;
+    }
     QImage m_lastFrame;
     bool m_tooBigReported = false;
 
@@ -256,11 +291,8 @@ void Host::handle(const ipc::Packet &p)
         m_paused = p.a != 0;
         // The in-game save on disk as soon as the game is paused (as well as
         // every ~5 s while it changes): the menu is where people stop.
-        if (m_paused) {
-            const QByteArray sram = m_core.saveRam();
-            if (!sram.isEmpty() && sram != m_lastSram && writeFileAtomic(m_sramPath, sram))
-                m_lastSram = sram;
-        }
+        if (m_paused)
+            saveSram();
         break;
     case ipc::Msg::FastForward: m_fast = p.a != 0; break;
     case ipc::Msg::DisplayRate:
@@ -285,14 +317,14 @@ void Host::handle(const ipc::Packet &p)
         } else {
             const QString base = QDir(m_stateDir).filePath(name);
             QDir().mkpath(m_stateDir);
-            // Screenshot first: the library refreshes when the state appears.
-            if (!m_lastFrame.isNull())
-                m_lastFrame.save(base + QStringLiteral(".png"));
             platform::setCrashActivity(QStringLiteral("salvataggio dello stato ") + name);
             qCInfo(lcHost) << "Salvo lo stato" << name;
-            ok = writeState(base + QStringLiteral(".state"), data);
-            if (ok)
-                writeFileAtomic(base + QStringLiteral(".core"), m_coreTag.toUtf8());
+            // The state, who made it and its picture: all new, or all as before.
+            QList<saves::File> files{{base + QStringLiteral(".state"), packState(data)},
+                                     {base + QStringLiteral(".core"), m_coreTag.toUtf8()}};
+            if (!m_lastFrame.isNull())
+                files.append({base + QStringLiteral(".png"), png(m_lastFrame)});
+            ok = saves::writeTogether(files);
             platform::setCrashActivity(QStringLiteral("gioco"));
             if (named)
                 sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
@@ -315,7 +347,8 @@ void Host::handle(const ipc::Packet &p)
         }
         // A state from another version of the emulator: refused, not loaded
         // into this one (states without the note are older: still loaded).
-        const QString made = QString::fromUtf8(readFile(QDir(m_stateDir).filePath(name + QStringLiteral(".core")))).trimmed();
+        // The resume point has its note in the manifest.
+        const QString made = resume::madeBy(m_stateDir, name);
         if (!made.isEmpty() && !resume::sameCore(made, m_coreTag)) {
             qCWarning(lcHost) << "Stato" << name << "fatto con" << made << ", non con" << m_coreTag << ": non caricato";
             sendText(ipc::Msg::Text, tr("This save was made with another version of the emulator and cannot be loaded"));
@@ -361,6 +394,7 @@ void Host::handle(const ipc::Packet &p)
 
 int Host::run(const QStringList &args)
 {
+    resume::setOwnLists(Paths::playlistsRoot());
     auto arg = [&args](const char *name) {
         const int i = args.indexOf(QLatin1String(name));
         return i >= 0 && i + 1 < args.size() ? args.at(i + 1) : QString();
@@ -477,7 +511,7 @@ int Host::run(const QStringList &args)
         qCWarning(lcHost) << "Il core ha segnalato errori durante il caricamento: nessun punto di ripresa alla chiusura";
     sendDiscs();
 
-    m_lastSram = readFile(m_sramPath);
+    m_lastSram = m_savedSram = readFile(m_sramPath);
     if (!m_lastSram.isEmpty())
         m_core.setSaveRam(m_lastSram);
 
@@ -674,11 +708,8 @@ int Host::run(const QStringList &args)
             }
         }
 
-        if (++frameCounter % 300 == 0) {
-            const QByteArray sram = m_core.saveRam();
-            if (!sram.isEmpty() && sram != m_lastSram && writeFileAtomic(m_sramPath, sram))
-                m_lastSram = sram;
-        }
+        if (++frameCounter % 300 == 0)
+            saveSram();
 
         if (vsync)
             continue;
@@ -699,21 +730,32 @@ int Host::run(const QStringList &args)
 
     // --- shutdown: never lose progress -----------------------------------
     platform::setCrashActivity(QStringLiteral("chiusura del gioco"));
+    // The game's own save first: it is small, and matters most when there is
+    // little room left.
+    m_sramFailed = false; // said again: this is the last chance to know
+    bool allSaved = saveSram();
     const QByteArray state = loadedWithErrors ? QByteArray() : m_core.serialize();
     if (!state.isEmpty()) {
-        writeState(autoState, state);
-        writeFileAtomic(resume::manifestPath(m_stateDir), resume::build(romPath, m_coreTag));
+        // The state first: alone with the old manifest it is refused, or was
+        // made by the same emulator from the same files. The other way round
+        // an old state would pass for a new one.
+        QList<saves::File> files{{autoState, packState(state)},
+                                 {resume::manifestPath(m_stateDir), resume::build(romPath, m_coreTag)}};
         if (!m_lastFrame.isNull())
-            m_lastFrame.save(QDir(m_stateDir).filePath(QStringLiteral("auto.png")));
+            files.append({QDir(m_stateDir).filePath(QStringLiteral("auto.png")), png(m_lastFrame)});
         if (m_core.discCount() > 1)
-            writeFileAtomic(discFile(), QByteArray::number(m_core.discIndex()));
+            files.append({discFile(), QByteArray::number(m_core.discIndex())});
+        if (!saves::writeTogether(files)) {
+            allSaved = false;
+            qCWarning(lcHost) << "Punto di ripresa non scritto: resta quello di prima";
+            sendText(ipc::Msg::Text, tr("The resume point could not be saved: the disk may be full. The one from before, if any, is still there."));
+        }
     }
-    const QByteArray sram = m_core.saveRam();
-    if (!sram.isEmpty() && sram != m_lastSram)
-        writeFileAtomic(m_sramPath, sram);
-    // Nothing left to lose: the app may stop waiting for the emulator's own
+    // Nothing left to do: the app may stop waiting for the emulator's own
     // shutdown (RPCS3's takes seconds).
-    send({ipc::Msg::Saved});
+    ipc::Packet done{ipc::Msg::Saved};
+    done.a = allSaved ? 0 : 1;
+    send(done);
     m_audio.close();
     m_input.shutdownGamepads();
     m_core.unloadGame();

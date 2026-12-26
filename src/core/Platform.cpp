@@ -413,8 +413,10 @@ void installCrashLog(const QString &logFile)
 {
     g_crashFd = ::open(QFile::encodeName(logFile).constData(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
     // A stack of its own for the handler (SA_ONSTACK): when the crash is the
-    // stack running out, there is no room left for it on that one. One is
-    // there already under the sanitizers.
+    // stack running out, there is no room left for it on that one. It belongs
+    // to this thread, the one that runs the game: a stack that runs out in a
+    // thread an emulator started still ends the process, but without the line
+    // (any other crash there has it). One is there already under the sanitizers.
     alignas(16) static char spare[64 * 1024];
     stack_t old{};
     if (sigaltstack(nullptr, &old) == 0 && (old.ss_flags & SS_DISABLE)) {
