@@ -36,6 +36,8 @@ This version is about your saves.
   of leaving the game without it.
 - **A resume point made by another emulator** is refused from the Saves window
   too, not only when the game opens.
+- **A download cut short by the server is never taken for a whole one.** It
+  could leave a broken game database or cover until the next refresh.
 - **Games on several discs**: a disc replaced since you left is noticed. The
   resume points you have still work.
 

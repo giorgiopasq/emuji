@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ResumableDownload.h"
+#include "ReplyCheck.h"
 
 #include <QFile>
 #include <QLoggingCategory>
@@ -129,14 +130,16 @@ void ResumableDownload::onFinished()
         Q_EMIT finished(false, false, QStringLiteral("larger than expected"));
         return;
     }
-    if (reply->error() == QNetworkReply::NoError) {
+    if (arrivedWhole(reply, have - m_from)) {
         Q_EMIT finished(true, false, {});
         return;
     }
+    const QString why = reply->error() == QNetworkReply::NoError ? QStringLiteral("connection closed before the end")
+                                                                 : reply->errorString();
     // A dropped connection, a timeout, a server error: try again, from
     // what already arrived, a little later each time.
     if (++m_attempt < m_maxAttempts) {
-        qCWarning(lcResume).noquote() << "Download interrotto (" + reply->errorString() + "), tentativo"
+        qCWarning(lcResume).noquote() << "Download interrotto (" + why + "), tentativo"
                                       << m_attempt + 1 << "di" << m_maxAttempts << "da" << have << "byte";
         if (have > 0)
             m_resumed = true;
@@ -148,7 +151,7 @@ void ResumableDownload::onFinished()
         });
         return;
     }
-    Q_EMIT finished(false, false, reply->errorString());
+    Q_EMIT finished(false, false, why);
 }
 
 } // namespace emuji

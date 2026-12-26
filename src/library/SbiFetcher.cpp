@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "library/SbiFetcher.h"
+#include "core/ReplyCheck.h"
 
 #include "core/CoreDownloader.h"
 #include "core/ZipReader.h"
@@ -194,7 +195,9 @@ void SbiFetcher::download(int attempt, const std::function<void()> &then)
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply, attempt, then] {
         reply->deleteLater();
-        const QByteArray pack = reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray();
+        QByteArray pack = reply->readAll();
+        if (!arrivedWhole(reply, pack.size()))
+            pack.clear();
         if (pack.startsWith("PK")) {
             QDir().mkpath(QFileInfo(packPath()).absolutePath());
             QSaveFile out(packPath());

@@ -192,7 +192,8 @@ jobs:
     steps:
       - name: Dependencies
         run: |
-          zypper -n --gpg-auto-import-keys refresh
+          # Tumbleweed's servers are out of step for a few minutes at every snapshot.
+          for try in 1 2 3 4 5 6; do zypper -n --gpg-auto-import-keys refresh && break; [ $try -lt 6 ] && sleep 60; done
           zypper -n install --no-recommends git cmake ninja gcc-c++ pkgconf-pkg-config rpm-build gzip tar \
             'cmake(Qt6Core)' 'cmake(Qt6Gui)' 'cmake(Qt6Widgets)' 'cmake(Qt6Qml)' 'cmake(Qt6Quick)' \
             'cmake(Qt6QuickControls2)' 'cmake(Qt6LinguistTools)' 'cmake(Qt6Network)' 'cmake(Qt6ShaderTools)' \
@@ -235,7 +236,8 @@ jobs:
         env:
           EMUJI_SMOKE_TEST: 1
         run: |
-          zypper -n --gpg-auto-import-keys refresh
+          # Tumbleweed's servers are out of step for a few minutes at every snapshot.
+          for try in 1 2 3 4 5 6; do zypper -n --gpg-auto-import-keys refresh && break; [ $try -lt 6 ] && sleep 60; done
           zypper -n install --allow-unsigned-rpm ./emuji-*.opensuse.x86_64.rpm
           # What Emuji loads at run time, which rpm can't see: there, and whose.
           for f in plugins/imageformats/libqsvg.so plugins/imageformats/libqwebp.so \

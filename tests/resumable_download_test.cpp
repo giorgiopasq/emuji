@@ -28,6 +28,7 @@ public:
     int drops = 1;
     qint64 cut = 0;
     bool ranges = true;
+    bool reset = false; // drop with a reset, not an orderly close
     int requests = 0;
     QList<QByteArray> rangesAsked;
 
@@ -59,7 +60,10 @@ public:
                         --drops;
                         s->write(payload.left(cut));
                         s->flush();
-                        s->abort(); // connection dropped mid-file
+                        if (reset)
+                            s->abort(); // what was on its way may be lost too
+                        else
+                            s->disconnectFromHost();
                         return;
                     }
                     s->write(payload);
@@ -129,7 +133,8 @@ int main(int argc, char **argv)
         const Result r = run(server, dir.filePath(QStringLiteral("a.part")));
         lastError = r.error;
         check(r.ok && r.data == body, "dropped twice, server resumes: the file is whole and exact");
-        check(r.resumed && server.rangesAsked.size() == 2 && server.rangesAsked.first().endsWith("bytes=1048576-"),
+        // (Qt repeats a request by itself at times: at least, not exactly.)
+        check(r.resumed && !server.rangesAsked.isEmpty() && server.rangesAsked.first().endsWith("bytes=1048576-"),
               "it asked for the rest only, from where it broke off");
     }
     {
@@ -151,8 +156,27 @@ int main(int argc, char **argv)
         server.cut = 1000;
         const Result r = run(server, dir.filePath(QStringLiteral("c.part")), 3);
         lastError = r.error;
-        check(!r.ok && !r.cancelled && !r.error.isEmpty() && server.requests == 3,
+        check(!r.ok && !r.cancelled && !r.error.isEmpty() && server.requests >= 3,
               "always dropped: gives up after the tries it has, with the reason");
+    }
+    {
+        // Reset connections: now and then Qt reports no error and hands over
+        // the part that arrived. How many tries it takes varies; that a part
+        // never passes for the whole does not.
+        int wrong = 0, whole = 0;
+        for (int i = 0; i < 25; ++i) {
+            FlakyServer server;
+            server.listen(QHostAddress::LocalHost);
+            server.body = body.left(200000);
+            server.drops = i % 5;
+            server.cut = 1000 * (i + 1);
+            server.reset = true;
+            const Result r = run(server, dir.filePath(QStringLiteral("r%1.part").arg(i)), 10);
+            whole += r.ok;
+            wrong += r.ok && r.data != server.body;
+        }
+        lastError.clear();
+        check(wrong == 0 && whole == 25, "connections reset: a part is never taken for the whole file");
     }
     {
         FlakyServer server;

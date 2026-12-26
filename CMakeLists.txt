@@ -392,7 +392,9 @@ add_test(NAME resumable_download COMMAND resumable_download_test)
 add_test(NAME folder_move COMMAND folder_move_test)
 add_test(NAME background COMMAND background_test)
 add_test(NAME natural_sort COMMAND natural_sort_test)
-if (NOT WIN32)
+if (WIN32)
+    add_test(NAME saves COMMAND saves_test)
+else()
     add_test(NAME remove COMMAND remove_test)
     # Saves follow their game when it is renamed, and two games never share
     # one: where a mistake loses a user's saves.

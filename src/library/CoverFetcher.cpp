@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoverFetcher.h"
+#include "core/ReplyCheck.h"
 #include "core/Background.h"
 
 #include <QCoreApplication>
@@ -311,10 +312,11 @@ void CoverFetcher::ensureIndex(const QString &systemId)
     });
     connect(reply, &QNetworkReply::finished, this, [reply, file, parseInBackground] {
         reply->deleteLater();
-        if (reply->error() == QNetworkReply::NoError) {
+        const QByteArray dat = reply->readAll();
+        if (arrivedWhole(reply, dat.size())) {
             QSaveFile out(file);
             if (out.open(QIODevice::WriteOnly)) {
-                out.write(reply->readAll());
+                out.write(dat);
                 out.commit();
             }
         } else {
@@ -405,7 +407,8 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
             return;
         }
         job->followed = false;
-        if (reply->error() == QNetworkReply::NoError && data.startsWith("\x89PNG")) {
+        const bool whole = arrivedWhole(reply, data.size());
+        if (whole && data.startsWith("\x89PNG")) {
             const QString base = coverBase(job->req.systemId, job->req.gameId);
             QDir().mkpath(QFileInfo(base).absolutePath());
             QSaveFile out(base + QStringLiteral(".png"));
@@ -418,7 +421,7 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
             }
         } else if (reply->error() != QNetworkReply::ContentNotFoundError
                    && !reply->property("emujiTooLarge").toBool() // too large: next name
-                   && reply->error() != QNetworkReply::NoError) {
+                   && !whole) {
             // Network trouble (GitHub limits bursts of downloads): try the
             // same name again a little later, then give up for now without
             // remembering a miss.
