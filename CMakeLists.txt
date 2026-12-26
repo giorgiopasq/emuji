@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.37.0 LANGUAGES C CXX)
+project(emuji VERSION 0.37.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -14,6 +14,18 @@ option(EMUJI_SANITIZE "Build with the address and undefined-behaviour sanitizers
 if(EMUJI_SANITIZE)
     add_compile_options(-g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined)
     add_link_options(-fsanitize=address,undefined)
+endif()
+
+# Hardening, the same whatever the distribution's compiler does by default.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+    add_compile_options(-fstack-protector-strong)
+    if(NOT WIN32)
+        set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+        add_link_options(-Wl,-z,relro,-z,now)
+        if(NOT EMUJI_SANITIZE) # needs optimised code: not in Debug
+            add_compile_options("$<$<CONFIG:Release,RelWithDebInfo>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>")
+        endif()
+    endif()
 endif()
 
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
@@ -154,6 +166,12 @@ qt_add_qml_module(emuji
     RESOURCE_PREFIX /
 )
 
+# QML is compiled to bytecode, not also to C++: that code calls private Qt
+# functions, which would tie each package to one Qt release (an update from
+# 6.12 to 6.13 could not install). With another Qt, the bytecode is made again
+# at the first start.
+set_target_properties(emuji PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
+
 # UI translations. English is the source language.
 # Update the .ts files with: cmake --build build --target update_translations
 qt_add_translations(emuji
@@ -172,7 +190,6 @@ qt_add_resources(emuji "emuji_data"
         data/icons/systems-dark/general.svg data/icons/systems-dark/display.svg data/icons/systems-dark/keyboard.svg data/icons/systems-dark/info.svg data/icons/systems-dark/report.svg data/icons/systems-dark/support.svg data/icons/systems-dark/donate.svg data/icons/systems-dark/tip.svg
 )
 
-target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
 target_link_libraries(emuji PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network
     ZLIB::ZLIB
@@ -219,13 +236,21 @@ set(CPACK_DEBIAN_PACKAGE_SUGGESTS "qml6-module-org-kde-desktop, qt6-translations
 
 # --- .rpm package (cpack -G RPM), built on Fedora ----------------------------
 # Library dependencies come from rpm's automatic scan; the QML modules and
-# the SVG plugin, loaded at run time, are listed by hand (Fedora names).
-set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+# the SVG plugin, loaded at run time, are listed by hand: the names are the
+# distribution's (-DEMUJI_RPM_DISTRO=opensuse, built there).
+set(EMUJI_RPM_DISTRO "fedora" CACHE STRING "The distribution the .rpm is for: fedora or opensuse")
 set(CPACK_RPM_PACKAGE_LICENSE "GPL-3.0-or-later")
 set(CPACK_RPM_PACKAGE_GROUP "Amusements/Games")
 set(CPACK_RPM_PACKAGE_URL "https://github.com/giorgiopasq/emuji")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "Emuji plays your Nintendo and Sony games on the desktop with nothing to set up: it recognises games, downloads the emulators it needs and their box art.")
-set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qt5compat, qt6-qtsvg, qt6-qtimageformats")
+if(EMUJI_RPM_DISTRO STREQUAL "opensuse")
+    set(CPACK_RPM_FILE_NAME "emuji-${PROJECT_VERSION}-1.opensuse.x86_64.rpm")
+    set(CPACK_RPM_PACKAGE_REQUIRES "qt6-declarative-imports, qt6-qt5compat-imports, qt6-svg, qt6-imageformats")
+else()
+    # emuji.org looks for this very name: see CONTRIBUTING.md.
+    set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
+    set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative, qt6-qt5compat, qt6-qtsvg, qt6-qtimageformats")
+endif()
 set(CPACK_RPM_PACKAGE_PROVIDES "libretro-frontend")
 set(CPACK_RPM_PACKAGE_AUTOREQ ON)
 # Folders that belong to the filesystem package, not to Emuji.

@@ -1,22 +1,37 @@
-Emuji **0.37.0**, public beta, for Linux and Windows.
+Emuji **0.37.1**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.0-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.37.0-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.0-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.37.1-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.37.1-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.37.1-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.0_amd64.deb`,
-  `sudo apt install ./emuji_0.37.0_amd64.deb`
-- **Linux, Fedora**: `emuji-0.37.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.0-1.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.37.0-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.37.1_amd64.deb`,
+  `sudo apt install ./emuji_0.37.1_amd64.deb`
+- **Linux, Fedora**: `emuji-0.37.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.37.1-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.37.1-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.37.1-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.37.1-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.37.0-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.37.1-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.37.1
+
+- **openSUSE Tumbleweed has its own package**, installed and started on a
+  clean system before every release.
+- **The Fedora package is no longer tied to one Qt release**: an update of Qt
+  can't block it, or be blocked by it.
+
+### Fixed in 0.37.1
+
+- **The AppImage starts where `libOpenGL.so.0` is missing.** If something else
+  is missing, it says what, instead of closing without a word.
+- **A crash caused by the stack running out is written to the log** too.
 
 ### New in 0.37.0
 

@@ -21,8 +21,8 @@ Yerrick), Nova the Squirrel (NovaSquirrel), Shock Lobster (Dave VanEe), Tobu
 Tobu Girl (Tangram Games), uCity (AntonioND). Emuji comes with no games.
 
 > Status: **public beta**. Tested with real games: Game Boy, Game Boy Color,
-> Game Boy Advance, NES, Nintendo DS, Nintendo 3DS, PlayStation, PSP, PS2 and,
-> still experimental, PS3 and PS Vita. Nintendo 64, GameCube and Wii
+> Game Boy Advance, NES, Nintendo DS, PlayStation, PSP, PS2 and, still
+> experimental, Nintendo 3DS, PS3 and PS Vita. Nintendo 64, GameCube and Wii
 > [need testers](https://github.com/giorgiopasq/emuji/issues/new/choose);
 > Super Nintendo has just moved to another emulator and is being tested again.
 > Only Sony and Nintendo systems are planned, on purpose.
@@ -44,7 +44,9 @@ From [Releases](https://github.com/giorgiopasq/emuji/releases) (beta):
     `Emuji-<version>-x86_64.AppImage`, made executable and opened;
   - **Ubuntu 24.04, Debian, TUXEDO OS, Kubuntu...**: `emuji_<version>_amd64.deb`,
     `sudo apt install ./emuji_<version>_amd64.deb`;
-  - **Fedora**: `emuji-<version>-1.x86_64.rpm`, `sudo dnf install ./emuji-<version>-1.x86_64.rpm`.
+  - **Fedora**: `emuji-<version>-1.x86_64.rpm`, `sudo dnf install ./emuji-<version>-1.x86_64.rpm`;
+  - **openSUSE Tumbleweed**: `emuji-<version>-1.opensuse.x86_64.rpm`,
+    `sudo zypper install --allow-unsigned-rpm ./emuji-<version>-1.opensuse.x86_64.rpm`.
 - **Windows** 10 and 11 (64 bit): `Emuji-<version>-windows-x64-setup.exe`,
   the installer: Emuji goes in your user's programs (no administrator rights
   needed; "for all users" puts it in Program Files), in the Start menu and,
@@ -150,7 +152,7 @@ controllers and saves.
 | SNES | bsnes | ⚠️ not yet tested with commercial games since bsnes replaced Snes9x (0.37.0) |
 | Nintendo 64 | mupen64plus_next (GLideN64) | ⚠️ [needs testers](https://github.com/giorgiopasq/emuji/issues/new/choose): tried with homebrew test ROMs only; OpenGL, 1280×960 |
 | Nintendo DS | melondsds, melonds, desmume | ✅ tested with the DS-era Pokémon games |
-| Nintendo 3DS | azahar | ✅ tested with the 3DS-era Pokémon games; OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys |
+| Nintendo 3DS | azahar | 🧪 experimental, tried for a few minutes with the 3DS-era Pokémon games; OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys |
 | GameCube, Wii | dolphin | ⚠️ [needs testers](https://github.com/giorgiopasq/emuji/issues/new/choose): not yet tried with a game; OpenGL, 2× (1280×1056) |
 | PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ✅ tested with many games; needs BIOS |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
@@ -456,7 +458,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.37.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.37.1_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

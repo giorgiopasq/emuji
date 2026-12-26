@@ -101,7 +101,11 @@ jobs:
             --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/io.github.emuji.Emuji.png
           # Covers that come as WebP (downloaded games often carry them).
           ls AppDir/usr/plugins/imageformats/ && test -f AppDir/usr/plugins/imageformats/libqwebp.so
-          ./linuxdeploy --appdir AppDir --output appimage
+          # Used only where the system has none: see packaging/appimage/AppRun.
+          mkdir -p AppDir/usr/lib/fallback
+          cp -L /usr/lib/x86_64-linux-gnu/libOpenGL.so.0 AppDir/usr/lib/fallback/
+          rm -f AppDir/AppRun
+          ./linuxdeploy --appdir AppDir --custom-apprun packaging/appimage/AppRun --output appimage
           mv Emuji-*.AppImage "Emuji-$version-x86_64.AppImage"
           ls -l *.AppImage
 
@@ -116,6 +120,16 @@ jobs:
           HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
             timeout 120 xvfb-run -a ./Emuji-*-x86_64.AppImage
           cat $home/.local/share/emuji/emuji.log 2>/dev/null | tail -20 || true
+          # Without libOpenGL.so.0 it starts all the same; without EGL it
+          # says what is missing.
+          libs=/usr/lib/x86_64-linux-gnu
+          sudo mv $libs/libOpenGL.so.0 /tmp/
+          HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
+            timeout 120 xvfb-run -a ./Emuji-*-x86_64.AppImage
+          sudo mv $libs/libEGL.so.1 /tmp/
+          if ./Emuji-*-x86_64.AppImage > /tmp/out 2>&1; then echo "started without EGL?"; exit 1; fi
+          cat /tmp/out; grep -q "lacks libEGL.so.1" /tmp/out
+          sudo mv /tmp/libOpenGL.so.0 /tmp/libEGL.so.1 $libs/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -153,6 +167,7 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DEMUJI_SYSTEM_SDL3=ON
           cmake --build build
           cd build && cpack -G RPM && ls -l *.rpm
+          if rpm -qp --requires *.rpm | grep PRIVATE_API; then echo "tied to one Qt release" >&2; exit 1; fi
 
       - name: Install and start
         env:
@@ -168,6 +183,65 @@ jobs:
           name: emuji-rpm
           path: build/emuji-*.rpm
           if-no-files-found: error
+
+  # openSUSE Tumbleweed: an .rpm of its own (other package names).
+  opensuse:
+    runs-on: ubuntu-24.04
+    container: registry.opensuse.org/opensuse/tumbleweed:latest
+    steps:
+      - name: Dependencies
+        run: |
+          zypper -n --gpg-auto-import-keys refresh
+          zypper -n install --no-recommends git cmake ninja gcc-c++ pkgconf-pkg-config rpm-build gzip tar \
+            'cmake(Qt6Core)' 'cmake(Qt6Gui)' 'cmake(Qt6Widgets)' 'cmake(Qt6Qml)' 'cmake(Qt6Quick)' \
+            'cmake(Qt6QuickControls2)' 'cmake(Qt6LinguistTools)' 'cmake(Qt6Network)' 'cmake(Qt6ShaderTools)' \
+            'cmake(SDL3)' 'pkgconfig(soundtouch)' 'pkgconfig(libarchive)' 'pkgconfig(zlib)' \
+            'pkgconfig(vulkan)' 'pkgconfig(egl)' 'pkgconfig(gl)' 'pkgconfig(x11)'
+
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.ref }}"
+          git checkout -q FETCH_HEAD
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+            -DEMUJI_SYSTEM_SDL3=ON -DEMUJI_RPM_DISTRO=opensuse
+          cmake --build build
+          cd build && cpack -G RPM && ls -l *.rpm && rpm -qp --requires *.rpm
+          if rpm -qp --requires *.rpm | grep PRIVATE_API; then echo "tied to one Qt release" >&2; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emuji-rpm-opensuse
+          path: build/emuji-*.opensuse.x86_64.rpm
+          if-no-files-found: error
+
+  # Installed as a user would, on a Tumbleweed with nothing else on it.
+  opensuse-installs:
+    needs: opensuse
+    runs-on: ubuntu-24.04
+    container: registry.opensuse.org/opensuse/tumbleweed:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: emuji-rpm-opensuse
+      - name: Install and start
+        env:
+          EMUJI_SMOKE_TEST: 1
+        run: |
+          zypper -n --gpg-auto-import-keys refresh
+          zypper -n install --allow-unsigned-rpm ./emuji-*.opensuse.x86_64.rpm
+          rpm -q emuji
+          rpm -ql $(rpm -qa 'qt6-*' 'libQt6Svg*' --qf '%{name} ') | grep -E 'imageformats/|GraphicalEffects/qmldir'
+          # Only for this check: a display, and a software renderer.
+          zypper -n install --no-recommends xvfb-run Mesa-dri
+          home=$(mktemp -d)
+          HOME=$home XDG_CONFIG_HOME=$home/.config XDG_DATA_HOME=$home/.local/share \
+            timeout 120 xvfb-run -a emuji
 
   # Flatpak bundle (KDE runtime): for any distribution with Flatpak, the
   # Steam Deck included. Flathub comes later.
@@ -383,7 +457,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, windows, rpm, flatpak]
+    needs: [build, windows, rpm, opensuse, opensuse-installs, flatpak]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -408,12 +482,22 @@ jobs:
           ls -l "${files[@]}"
           [ "${#files[@]}" -gt 0 ] || { echo "nothing to publish" >&2; exit 1; }
           repo="${{ github.repository }}"
-          # A release already there for this version (a later push, or an
-          # upload that failed half-way): its files and text follow this
-          # build, a missing package added, the others replaced.
-          if gh api "repos/$repo/releases/tags/v$version" >/dev/null 2>&1; then
-            gh release upload "v$version" "${files[@]}" --repo "$repo" --clobber
-            gh release edit "v$version" --repo "$repo" --notes-file src/packaging/RELEASE_NOTES.md
+          # emuji.org reads these six by name: see CONTRIBUTING.md.
+          site=("Emuji-$version-windows-x64-setup.exe" "Emuji-$version-windows-x64.zip"
+                "Emuji-$version-x86_64.flatpak" "Emuji-$version-x86_64.AppImage"
+                "emuji_${version}_amd64.deb" "emuji-$version-1.x86_64.rpm")
+          for name in "${site[@]}"; do
+            printf '%s\n' "${files[@]##*/}" | grep -qxF "$name" \
+              || { echo "missing: $name (emuji.org needs it, nothing published)" >&2; exit 1; }
+          done
+          # Published already: its files are never replaced. Only what an
+          # upload that failed half-way left out is added.
+          if there=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets[].name' 2>/dev/null); then
+            for f in "${files[@]}"; do
+              printf '%s\n' "$there" | grep -qxF "${f##*/}" && continue
+              gh release upload "v$version" "$f" --repo "$repo"
+            done
+            echo "::warning::v$version was published already: left as it is. Raise the version to publish."
             exit 0
           fi
           gh release create "v$version" "${files[@]}" --repo "$repo" --prerelease \

@@ -368,6 +368,9 @@ void installCrashLog(const QString &logFile)
     g_crashFile = CreateFileW(reinterpret_cast<const wchar_t *>(QDir::toNativeSeparators(logFile).utf16()),
                               FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
                               OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    // Room for the filter when it is the stack that ran out.
+    ULONG spare = 64 * 1024;
+    SetThreadStackGuarantee(&spare);
     SetUnhandledExceptionFilter(crashFilter);
 }
 #else
@@ -409,6 +412,17 @@ void crashHandler(int sig, siginfo_t *, void *context)
 void installCrashLog(const QString &logFile)
 {
     g_crashFd = ::open(QFile::encodeName(logFile).constData(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
+    // A stack of its own for the handler (SA_ONSTACK): when the crash is the
+    // stack running out, there is no room left for it on that one. One is
+    // there already under the sanitizers.
+    alignas(16) static char spare[64 * 1024];
+    stack_t old{};
+    if (sigaltstack(nullptr, &old) == 0 && (old.ss_flags & SS_DISABLE)) {
+        stack_t alt{};
+        alt.ss_sp = spare;
+        alt.ss_size = sizeof(spare);
+        sigaltstack(&alt, nullptr);
+    }
     struct sigaction sa {};
     sa.sa_sigaction = crashHandler;
     sa.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;

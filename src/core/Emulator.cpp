@@ -20,7 +20,6 @@
 #include "ResumeManifest.h"
 #include "SystemCatalog.h"
 
-extern char **environ;
 
 Q_LOGGING_CATEGORY(lcEmu, "emuji.emulator", QtInfoMsg)
 

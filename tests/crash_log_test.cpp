@@ -29,14 +29,27 @@ static void crash()
     *nowhere = 1;
 }
 
+// A recursion without end: the stack runs out.
+#ifdef __GNUC__
+__attribute__((noinline, no_sanitize("undefined", "address")))
+#endif
+static int overflow(volatile int depth)
+{
+    volatile char block[4096];
+    block[depth % 4096] = char(depth);
+    return overflow(depth + 1) + block[(depth + 1) % 4096];
+}
+
 int main(int argc, char **argv)
 {
-    if (argc == 3 && qstrcmp(argv[1], "crash") == 0) {
+    if (argc == 3 && (qstrcmp(argv[1], "crash") == 0 || qstrcmp(argv[1], "overflow") == 0)) {
 #ifdef _WIN32
         SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); // no dialog in the CI
 #endif
         platform::installCrashLog(QString::fromLocal8Bit(argv[2]));
         platform::setCrashActivity(QStringLiteral("prova di crash"));
+        if (qstrcmp(argv[1], "overflow") == 0)
+            return overflow(argc);
         crash();
         return 0;
     }
@@ -58,8 +71,16 @@ int main(int argc, char **argv)
                     && text.contains(u"crash_log_test") && text.contains(u"durante: prova di crash");
     std::printf("%s crash line in the log\n", ok ? "ok  " : "FAIL");
 
+    QFile::remove(log);
+    p.start(QCoreApplication::applicationFilePath(), {QStringLiteral("overflow"), log});
+    p.waitForFinished(30000);
+    QFile o(log);
+    const bool opened = o.open(QIODevice::ReadOnly);
+    const bool overflowed = opened && o.readAll().contains("CRASH: ");
+    std::printf("%s crash line in the log when the stack runs out\n", overflowed ? "ok  " : "FAIL");
+
     // Resume point: which emulator made it.
-    int bad = ok ? 0 : 1;
+    int bad = (ok ? 0 : 1) + (overflowed ? 0 : 1);
     auto check = [&bad](bool good, const char *what) {
         std::printf("%s %s\n", good ? "ok  " : "FAIL", what);
         bad += good ? 0 : 1;

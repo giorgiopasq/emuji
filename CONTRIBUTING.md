@@ -60,3 +60,5 @@ It expects the tag `vX.Y.Z` and these six files:
 
 Renaming or dropping one leaves the site on the previous version: don't,
 without agreeing it with the maintainer first. Adding other files is fine.
+The release job checks the six names, and never replaces the files of a
+version already published.

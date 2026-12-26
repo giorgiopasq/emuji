@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Starts Emuji from the AppImage. The OpenGL libraries must be the system's
+# (they belong with its graphics driver) and are not in here, except
+# libOpenGL.so.0: some systems leave it out while having the rest, and it only
+# passes calls on to libGLdispatch. Ours is used when there is none.
+here=${APPDIR:-$(dirname "$(readlink -f "$0")")}
+app=$here/usr/bin/emuji
+
+missing() { LC_ALL=C ldd "$app" "$here"/usr/lib/libQt6Gui.so.6 2>/dev/null | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | sort -u; }
+
+gone=$(missing)
+case "$gone" in
+    *libOpenGL.so.0*)
+        LD_LIBRARY_PATH=$here/usr/lib/fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+        export LD_LIBRARY_PATH
+        gone=$(missing) ;;
+esac
+if [ -n "$gone" ]; then
+    text="Emuji can't start: this system lacks $(echo $gone).
+
+Install it with your distribution's packages (OpenGL and EGL usually come as libglvnd, libegl1, libglx0 or Mesa), then open Emuji again. The Flatpak version brings everything with it: https://emuji.org"
+    echo "$text" >&2
+    if [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+        if command -v kdialog >/dev/null 2>&1; then kdialog --title Emuji --error "$text"
+        elif command -v zenity >/dev/null 2>&1; then zenity --error --title=Emuji --no-markup --text="$text"
+        elif command -v xmessage >/dev/null 2>&1; then xmessage -center "$text"
+        elif command -v notify-send >/dev/null 2>&1; then notify-send Emuji "$text"
+        fi >/dev/null 2>&1
+    fi
+    exit 1
+fi
+exec "$app" "$@"
