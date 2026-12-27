@@ -679,6 +679,12 @@ ApplicationWindow {
             preparing.path = ""
             root.play(path, preparing.resume, preparing.gameId)
         }
+        function onSavesNotReady(path, folder) {
+            if (path !== preparing.path)
+                return
+            preparing.path = ""
+            root.showToast(qsTr("The game was not started: the saves of another game are still under its name and could not be moved. Check that this folder can be written: %1").arg(folder))
+        }
     }
 
     ResumeDialog {

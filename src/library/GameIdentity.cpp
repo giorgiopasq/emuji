@@ -96,6 +96,23 @@ bool move(const QString &from, const QString &to)
 
 } // namespace
 
+QString fileStamp(const QString &path)
+{
+    const QFileInfo fi(path);
+    return fi.exists() ? QStringLiteral("%1 %2").arg(fi.size()).arg(fi.lastModified().toMSecsSinceEpoch()) : QString();
+}
+
+QString knownFingerprint(const QString &path)
+{
+    const QFileInfo fi(path);
+    QMutexLocker lock(&g_cacheMutex);
+    loadCache();
+    const QJsonObject c = g_cache.value(path).toObject();
+    const bool same = fi.exists() && c.value(QStringLiteral("size")).toInteger(-1) == fi.size()
+                      && c.value(QStringLiteral("mtime")).toInteger() == fi.lastModified().toMSecsSinceEpoch();
+    return same ? c.value(QStringLiteral("fp")).toString() : QString();
+}
+
 QString gameFingerprint(const QString &path)
 {
     const QFileInfo fi(path);
@@ -189,6 +206,25 @@ QSet<QString> GameIndex::names() const
     for (const Record &r : m_records)
         out.insert(r.systemId + u'/' + r.name);
     return out;
+}
+
+bool GameIndex::moving(const QString &systemId, const QString &name) const
+{
+    return std::any_of(m_moves.cbegin(), m_moves.cend(), [&](const Rename &r) {
+        return r.systemId == systemId && (r.from.compare(name, Qt::CaseInsensitive) == 0 || r.to.compare(name, Qt::CaseInsensitive) == 0);
+    });
+}
+
+bool GameIndex::inPlace(const QString &fingerprint, const QString &systemId, const QString &name) const
+{
+    if (fingerprint.isEmpty() || moving(systemId, name))
+        return false;
+    const auto known = m_records.constFind(fingerprint);
+    if (known != m_records.cend())
+        return known->systemId == systemId && known->name == name;
+    return std::none_of(m_records.cbegin(), m_records.cend(), [&](const Record &r) {
+        return r.systemId == systemId && r.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
 }
 
 QString GameIndex::nameFor(const QString &fingerprint, const QString &systemId, const QString &name)

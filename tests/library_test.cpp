@@ -15,6 +15,9 @@
 #include <QTemporaryDir>
 
 #include <cstdio>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include <functional>
 
 #include "core/SystemCatalog.h"
@@ -189,6 +192,74 @@ static void overlapping(const QString &dir)
     lib.scan();
     check(waitFor([&] { return prepared; }, 5000), "a game just added can be played");
     QObject::disconnect(p);
+}
+
+// Another game at the name of one just renamed, played at once: it must not get
+// the saves that are still there, nor write in them.
+static void replaced(const QString &dir)
+{
+    const QString save = dir + QStringLiteral("/Saves/gba/");
+    for (int when = 0; when < 4; ++when) {
+        Library lib(dir + QStringLiteral("/Games%1").arg(when));
+        const QString old = lib.games + QStringLiteral("/GBA/Old%1.gba").arg(when), now = lib.games + QStringLiteral("/GBA/New%1.gba").arg(when);
+        const QString oldSave = save + QStringLiteral("Old%1.srm").arg(when), nowSave = save + QStringLiteral("New%1.srm").arg(when);
+        write(old, QByteArray(8 << 20, char('a' + when)));
+        lib.scan();
+        write(oldSave, "80 hours");
+        const bool before = lib.model.gameReady(old);
+        QFile::rename(old, now);
+        write(old, QByteArray((8 << 20) + 1, char('p' + when)));
+        QByteArray atStart = "never started";
+        QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&](const QString &path) {
+            if (path == old && atStart == "never started")
+                atStart = read(oldSave);
+        });
+        bool ready = false;
+        auto play = [&] {
+            ready = lib.model.gameReady(old);
+            lib.model.prepareGame(old);
+        };
+        // As soon as the list is there; while the scan runs; before any; with
+        // this game's content already known.
+        if (when == 0) {
+            const auto c = QObject::connect(&lib.model, &LibraryModel::countChanged, &lib.model, play);
+            lib.model.rescan(lib.games);
+            waitFor([&] { return atStart != "never started"; });
+            QObject::disconnect(c);
+        } else {
+            if (when == 1)
+                lib.model.rescan(lib.games);
+            if (when == 3)
+                gameFingerprint(old);
+            play();
+            waitFor([&] { return atStart != "never started"; });
+        }
+        static const char *const what[] = {"the list just read", "during the scan", "before any scan", "its content already known"};
+        std::printf("     (%s)\n", what[when]);
+        check(before && !ready, "another game took the name of one renamed: not to be started at once");
+        check(atStart.isEmpty() && read(nowSave) == "80 hours", "it starts with no saves, those there have followed their game");
+        check(lib.model.gameReady(old), "and from then on at once");
+    }
+    // A name whose saves can't be moved away: said, and not started.
+#ifndef _WIN32
+    if (geteuid() != 0) {
+        Library lib(dir + QStringLiteral("/GamesX"));
+        const QString old = lib.games + QStringLiteral("/GBA/OldX.gba");
+        write(old, QByteArray(4096, 'x'));
+        lib.scan();
+        write(save + QStringLiteral("OldX.srm"), "80 hours");
+        QFile::rename(old, lib.games + QStringLiteral("/GBA/NewX.gba"));
+        write(old, QByteArray(5000, 'y'));
+        QFile::setPermissions(save, QFile::ReadOwner | QFile::ExeOwner);
+        bool started = false, said = false;
+        QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&] { started = true; });
+        QObject::connect(&lib.model, &LibraryModel::savesNotReady, &lib.model, [&] { said = true; });
+        lib.model.prepareGame(old);
+        waitFor([&] { return started || said; });
+        QFile::setPermissions(save, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        check(said && !started, "saves that can't be moved: the game isn't started on them");
+    }
+#endif
 }
 
 static void moved(const QString &dir)
@@ -430,7 +501,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, moved, opened, discs, removal, covers, states}) {
+    for (const auto part : {ids, overlapping, replaced, moved, opened, discs, removal, covers, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);

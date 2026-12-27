@@ -21,6 +21,11 @@ namespace emuji {
 
 // Content fingerprint; cached by path, size and modification time.
 QString gameFingerprint(const QString &path);
+// The same without reading the file: empty unless it is known for the file as
+// it is now.
+QString knownFingerprint(const QString &path);
+// Size and date: another file at the same path has another.
+QString fileStamp(const QString &path);
 // The one it had when last computed, even if the file is no longer there;
 // empty if never.
 QString lastFingerprint(const QString &path);
@@ -65,9 +70,15 @@ public:
     QString nameFor(const QString &fingerprint, const QString &systemId, const QString &name);
 
     bool save() const;
+    // Whether what is saved at `name` is for this content: its own, or
+    // nobody's and it is new to Emuji. Not by the name alone: a ROM just
+    // renamed leaves its name, and for a moment its saves, to another one put
+    // in its place.
+    bool inPlace(const QString &fingerprint, const QString &systemId, const QString &name) const;
     // "<system>/<name>" of every game known.
     QSet<QString> names() const;
-    bool knows(const QString &fingerprint) const { return m_records.contains(fingerprint); }
+    // Saves on their way from or to this name.
+    bool moving(const QString &systemId, const QString &name) const;
     // Some files could not be moved yet.
     bool unfinished() const { return !m_moves.isEmpty(); }
 

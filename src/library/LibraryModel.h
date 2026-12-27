@@ -120,6 +120,8 @@ Q_SIGNALS:
     void identified();
     void movedGameFound(const QString &path, const QString &gameId); // empty: not found
     void gamePrepared(const QString &path);
+    // The saves at this game's name are another's and can't be moved away.
+    void savesNotReady(const QString &path, const QString &folder);
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);
     // Another game's saves were at a renamed game's new name: they are kept,
@@ -148,7 +150,9 @@ private:
     bool m_identifyLater = false; // when the running game ends
     bool m_identifying = false;
     bool m_identifyAgain = false; // something was left: also if the next scan finds nothing new
-    QSet<QString> m_knownNames;   // "<system>/<gameId>" whose saves are in place
+    QHash<QString, QString> m_settled; // file -> its stamp when its saves were put in place
+    QString m_folder; // of the last scan
+    QStringList m_skip;
     QSet<QString> m_toPrepare;
     struct Lost {
         QString systemId, gameId, fingerprint;
