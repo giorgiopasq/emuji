@@ -25,6 +25,9 @@ constexpr qint64 kMaxList = 256 * 1024; // larger "playlists" aren't ours to par
 // it): an absolute path or "../" elsewhere is not part of the game.
 bool within(const QDir &dir, const QString &path)
 {
+    // (":/../x" is one of Qt's own addresses, that cleaned becomes "x".)
+    if (!QDir::isAbsolutePath(path) || path.startsWith(u':'))
+        return false;
     const QString root = QDir::cleanPath(dir.absolutePath());
     const QString rel = QDir(root).relativeFilePath(path);
     return !rel.isEmpty() && rel != u"." && !QDir::isAbsolutePath(rel) && rel != u".."
