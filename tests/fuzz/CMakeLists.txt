@@ -27,6 +27,7 @@ add_library(readers STATIC
     ${ROOT}/src/core/DiscImage.cpp
     ${ROOT}/src/core/Platform.cpp
     ${ROOT}/src/core/ResumeManifest.cpp
+    ${ROOT}/src/core/StateFile.cpp
     ${ROOT}/src/core/SystemCatalog.cpp
     ${ROOT}/src/core/ZipReader.cpp
     ${ROOT}/src/library/NaturalSort.cpp
@@ -37,7 +38,7 @@ add_library(readers STATIC
 target_include_directories(readers PUBLIC ${ROOT}/src)
 target_link_libraries(readers PUBLIC Qt6::Core ZLIB::ZLIB PkgConfig::ARCHIVE PkgConfig::CHDR)
 
-foreach(name disc cue zip archive titles)
+foreach(name disc cue zip archive titles state)
     add_executable(fuzz_${name} fuzz_${name}.cpp)
     target_link_libraries(fuzz_${name} PRIVATE readers -fsanitize=fuzzer)
     qt_add_resources(fuzz_${name} "fuzz_${name}_data" PREFIX /emuji BASE ${ROOT}

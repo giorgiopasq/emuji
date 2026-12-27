@@ -7,7 +7,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd); build=$1; seconds=$2; shift 2
 mkdir -p "$build/crashes"; python3 "$here/seeds.py" "$build/seeds"
 bad=0
-for t in ${*:-disc cue zip archive titles}; do
+for t in ${*:-disc cue zip archive titles state}; do
     mkdir -p "$build/corpus/$t"
     if [ -d "$here/found/$t" ]; then
         "$build/fuzz_$t" -rss_limit_mb=3000 -timeout=20 "$here/found/$t"/* > "$build/$t.found.log" 2>&1 \
