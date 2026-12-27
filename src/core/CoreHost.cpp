@@ -37,6 +37,7 @@
 #include "WriteWhole.h"
 #include "StateFile.h"
 #include "SaveFiles.h"
+#include "SavesLock.h"
 #include "SystemCatalog.h"
 #include "audio/AudioOutput.h"
 #include "input/InputManager.h"
@@ -147,6 +148,7 @@ private:
     uint32_t m_back = 0;
     uint32_t m_seq = 0;
 
+    FolderLock m_lock; // first: the last to go
     LibretroCore m_core;
     AudioOutput m_audio;
     InputManager m_input;
@@ -411,6 +413,12 @@ int Host::run(const QStringList &args)
     QDir().mkpath(m_stateDir);
     QDir().mkpath(arg("--save-dir"));
     QDir().mkpath(arg("--system-dir"));
+    // Until this process ends, last writes included. The one before may still
+    // be saving, if its Emuji crashed.
+    if (const QString file = arg("--lock"); !file.isEmpty() && !m_lock.acquire(file, 10000)) {
+        sendText(ipc::Msg::Error, tr("Another game is still using the same saves. Wait a moment, then start the game again."));
+        return 5;
+    }
 
     // --- wire the core ---------------------------------------------------
     LibretroCore::Host host;

@@ -679,6 +679,12 @@ ApplicationWindow {
             preparing.path = ""
             root.play(path, preparing.resume, preparing.gameId)
         }
+        function onSavesInUse(path) {
+            if (path !== preparing.path)
+                return
+            preparing.path = ""
+            root.showToast(qsTr("Another Emuji is open and is using the same saves. Close it, then start the game again."))
+        }
         function onSavesNotReady(path, folder) {
             if (path !== preparing.path)
                 return

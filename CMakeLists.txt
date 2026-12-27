@@ -124,7 +124,7 @@ qt_add_executable(emuji
     src/core/HwRenderer.cpp src/core/HwRenderer.h src/core/HwGl.h
     $<IF:$<BOOL:${WIN32}>,src/core/HwRendererWindows.cpp,src/core/HwRendererLinux.cpp>
     src/core/VkRenderer.cpp src/core/VkRenderer.h
-    src/core/Platform.cpp src/core/Platform.h
+    src/core/Platform.cpp src/core/Platform.h src/core/SavesLock.cpp src/core/SavesLock.h
     src/core/IpcPlatform.cpp third_party/libretro/libretro_vulkan.h
     src/core/Emulator.cpp src/core/Emulator.h
     src/core/SystemCatalog.cpp src/core/SystemCatalog.h
@@ -276,16 +276,16 @@ add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp 
 target_include_directories(audio_stretch_test PRIVATE src)
 target_link_libraries(audio_stretch_test PRIVATE Qt6::Core ${EMUJI_SDL_TARGET} PkgConfig::SOUNDTOUCH)
 add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(library_cover_test PRIVATE src)
 target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/input/InputManager.cpp)
+add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/input/InputManager.cpp)
 target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(vita_art_test EXCLUDE_FROM_ALL tests/vita_art_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(vita_art_test PRIVATE src)
 target_link_libraries(vita_art_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(vita_art_test "vita_art_test_data" PREFIX /emuji FILES data/systems.json)
@@ -293,7 +293,7 @@ add_executable(cover_trim_test EXCLUDE_FROM_ALL tests/cover_trim_test.cpp src/li
 target_include_directories(cover_trim_test PRIVATE src)
 target_link_libraries(cover_trim_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
 add_executable(bug_report_test EXCLUDE_FROM_ALL tests/bug_report_test.cpp src/app/BugReport.cpp src/app/Settings.cpp
-    src/core/VkRenderer.cpp src/core/Platform.cpp ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Background.cpp)
+    src/core/VkRenderer.cpp src/core/Platform.cpp src/core/SavesLock.cpp ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Background.cpp)
 target_include_directories(bug_report_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(bug_report_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(bug_report_test "bug_report_test_data" PREFIX /emuji FILES data/systems.json)
@@ -303,26 +303,26 @@ qt_add_resources(bug_report_test "bug_report_test_window" PREFIX /window/Emuji B
     FILES qml/Theme.qml qml/PillButton.qml qml/ReportDialog.qml)
 qt_add_resources(bug_report_test "bug_report_test_qmldir" PREFIX /window/Emuji FILES tests/report_window.qmldir)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(remove_test PRIVATE src)
 target_link_libraries(remove_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(remove_test "remove_test_data" PREFIX /emuji FILES data/systems.json data/series.json)
 add_executable(rename_test EXCLUDE_FROM_ALL tests/rename_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(rename_test PRIVATE src)
 target_link_libraries(rename_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(rename_test "rename_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(collision_test PRIVATE src)
 target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(library_test EXCLUDE_FROM_ALL tests/library_test.cpp
-    ${EMUJI_LIBRARY_SOURCES} src/library/SaveStatesModel.cpp src/core/ResumeManifest.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_LIBRARY_SOURCES} src/library/SaveStatesModel.cpp src/core/ResumeManifest.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(library_test PRIVATE src)
 target_link_libraries(library_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(library_test "library_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
+add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
 target_include_directories(disc_test PRIVATE src)
 target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.json)
@@ -338,28 +338,28 @@ install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji 
 
 # import_test <games dir> <file...>: the "Add games" work without the window.
 add_executable(import_test EXCLUDE_FROM_ALL tests/import_test.cpp
-    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(import_test PRIVATE src)
 target_link_libraries(import_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(import_test "import_test_data" PREFIX /emuji FILES data/systems.json)
 
 # importer_check: automatic checks of "Add games" (ctest, CI).
 add_executable(importer_check EXCLUDE_FROM_ALL tests/importer_check.cpp
-    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+    ${EMUJI_IMPORT_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(importer_check PRIVATE src)
 target_link_libraries(importer_check PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(importer_check "importer_check_data" PREFIX /emuji FILES data/systems.json)
 
 # A crash leaves its line in the log (Windows and Linux); resume points
 # say which emulator made them.
-add_executable(crash_log_test EXCLUDE_FROM_ALL tests/crash_log_test.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp)
+add_executable(crash_log_test EXCLUDE_FROM_ALL tests/crash_log_test.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp)
 target_include_directories(crash_log_test PRIVATE src)
 target_link_libraries(crash_log_test PRIVATE Qt6::Core ZLIB::ZLIB)
 
 # Saves: written whole or not at all, never lost to another emulator or
 # another game's rename. On Linux also with a real core host and a fake core.
 add_executable(saves_test EXCLUDE_FROM_ALL tests/saves_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
-    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp
     src/input/InputManager.cpp src/library/GameIdentity.cpp)
 target_include_directories(saves_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(saves_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
@@ -367,13 +367,13 @@ qt_add_resources(saves_test "saves_test_data" PREFIX /emuji FILES data/systems.j
 # An update that fails doesn't stop the game.
 add_executable(core_update_test EXCLUDE_FROM_ALL tests/core_update_test.cpp src/core/OldCores.cpp src/core/CoreTags.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/core/CoreDownloader.cpp src/core/CoreDownloader.h
     src/core/ResumableDownload.cpp src/core/ResumableDownload.h src/core/ZipReader.cpp src/core/SystemCatalog.cpp
-    src/core/DiscImage.cpp src/core/Platform.cpp)
+    src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
 target_include_directories(core_update_test PRIVATE src src/core)
 target_link_libraries(core_update_test PRIVATE Qt6::Core Qt6::Qml Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(core_update_test "core_update_test_data" PREFIX /emuji FILES data/systems.json)
 # The same from the outside: speed, keys, resume points.
 add_executable(host_test EXCLUDE_FROM_ALL tests/host_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
-    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp
     src/input/InputManager.cpp src/library/GameIdentity.cpp)
 target_include_directories(host_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(host_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
@@ -382,7 +382,7 @@ qt_add_resources(host_test "host_test_data" PREFIX /emuji FILES data/systems.jso
 # The consoles' system software: the known version, wherever Sony has it.
 add_executable(firmware_test EXCLUDE_FROM_ALL tests/firmware_test.cpp src/core/OldCores.cpp src/core/CoreTags.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/core/CoreDownloader.cpp src/core/CoreDownloader.h
     src/core/ResumableDownload.cpp src/core/ResumableDownload.h src/core/ZipReader.cpp src/core/SystemCatalog.cpp
-    src/core/DiscImage.cpp src/core/Platform.cpp)
+    src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
 target_include_directories(firmware_test PRIVATE src src/core)
 target_link_libraries(firmware_test PRIVATE Qt6::Core Qt6::Qml Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 set_source_files_properties(tests/data/firmware-systems.json PROPERTIES QT_RESOURCE_ALIAS data/systems.json)
@@ -391,7 +391,7 @@ qt_add_resources(firmware_test "firmware_test_data" PREFIX /emuji FILES tests/da
 # The game's picture in a window that changes size.
 add_executable(view_test EXCLUDE_FROM_ALL tests/view_test.cpp src/ui/GameView.cpp src/ui/GameView.h
     src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
-    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/OldCores.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp
     src/input/InputManager.cpp src/library/GameIdentity.cpp)
 target_include_directories(view_test PRIVATE src src/core src/ui third_party/libretro)
 target_link_libraries(view_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
@@ -420,7 +420,7 @@ target_link_libraries(resumable_download_test PRIVATE Qt6::Core Qt6::Network)
 
 # Moving the Emuji folder: emulators' remembered paths reset (Windows and Linux).
 add_executable(folder_move_test EXCLUDE_FROM_ALL tests/folder_move_test.cpp src/core/SystemCatalog.cpp
-    src/core/Platform.cpp src/core/DiscImage.cpp)
+    src/core/Platform.cpp src/core/SavesLock.cpp src/core/DiscImage.cpp)
 target_include_directories(folder_move_test PRIVATE src)
 target_link_libraries(folder_move_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(folder_move_test "folder_move_test_data" PREFIX /emuji FILES data/systems.json)

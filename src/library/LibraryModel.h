@@ -121,6 +121,7 @@ Q_SIGNALS:
     void movedGameFound(const QString &path, const QString &gameId); // empty: not found
     void gamePrepared(const QString &path);
     // The saves at this game's name are another's and can't be moved away.
+    void savesInUse(const QString &path); // by another Emuji
     void savesNotReady(const QString &path, const QString &folder);
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);

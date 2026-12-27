@@ -21,6 +21,7 @@
 #include "CoreTags.h"
 #include "OldCores.h"
 #include "ResumeManifest.h"
+#include "SavesLock.h"
 #include "StateFile.h"
 #include "SystemCatalog.h"
 
@@ -150,6 +151,13 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         return false;
     }
 
+    // The last word on who writes here, whatever became of the other checks.
+    QDir().mkpath(Paths::dataRoot());
+    if (!saves::claim(Paths::dataRoot())) {
+        setError(tr("Another Emuji is open and is using the same saves. Close it, then start the game again."));
+        return false;
+    }
+
     // Paths an emulator remembered from where the Emuji folder used to be.
     Paths::prepareStart(*system);
 
@@ -175,6 +183,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         QStringLiteral("--system-dir"), Paths::systemDir(*system),
         QStringLiteral("--save-dir"), Paths::saveDirFor(*system),
         QStringLiteral("--sram"), QDir(Paths::saveDir(system->id)).filePath(gameId + QStringLiteral(".srm")),
+        QStringLiteral("--lock"), saves::playingLock(Paths::dataRoot()),
         QStringLiteral("--state-dir"), Paths::statePath(system->id, gameId),
         QStringLiteral("--language"), m_language,
         QStringLiteral("--display-hz"), QString::number(m_displayHz),

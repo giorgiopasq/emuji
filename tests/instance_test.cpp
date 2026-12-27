@@ -170,6 +170,46 @@ static void twice()
     }
 }
 
+// The two can't talk to each other: one from a Flatpak, a system that allows no
+// sockets, the first one hung. The saves still have one writer.
+static void apart()
+{
+    Place place("apart");
+    const auto first = place.start({QStringLiteral("--no-resume"), place.game(1)});
+    check(wait([&] { return place.playing() == QStringList{QStringLiteral("1")}; }), "(a game is being played)");
+    wait([] { return false; }, 1500);
+    Place other = place;
+    other.env.insert(QStringLiteral("XDG_RUNTIME_DIR"), place.dir + QStringLiteral("/run2"));
+    QDir().mkpath(place.dir + QStringLiteral("/run2"));
+    QFile::setPermissions(place.dir + QStringLiteral("/run2"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    for (const int n : {1, 2}) {
+        const auto second = other.start({QStringLiteral("--no-resume"), place.game(n)});
+        wait([&] { return second->state() == QProcess::NotRunning || place.playing().size() > 1; }, 5000);
+        check(second->state() == QProcess::Running && place.playing() == QStringList{QStringLiteral("1")},
+              n == 1 ? "a second Emuji that can't see the first opens, but doesn't play the same game" : "nor another one: some emulators share their saves");
+        second->terminate();
+        gone(*second);
+    }
+    // Hung.
+    ::kill(pid_t(first->processId()), SIGSTOP);
+    {
+        const auto second = place.start({QStringLiteral("--no-resume"), place.game(1)});
+        wait([&] { return second->state() == QProcess::NotRunning || place.playing().size() > 1; }, 15000);
+        check(second->state() == QProcess::Running && place.playing() == QStringList{QStringLiteral("1")}, "the first one hung: the same");
+        second->terminate();
+        gone(*second);
+    }
+    check(!QFile::exists(place.state(1)), "nothing written meanwhile");
+    ::kill(pid_t(first->processId()), SIGCONT);
+    first->terminate();
+    check(gone(*first) && QFile::exists(place.state(1)), "the first one's save is written, whole");
+    // Now free.
+    const auto after = other.start({QStringLiteral("--no-resume"), place.game(2)});
+    check(wait([&] { return place.playing() == QStringList{QStringLiteral("2")}; }), "closed, the other can play");
+    after->terminate();
+    gone(*after);
+}
+
 static void signalled(int sig, const char *what)
 {
     const Place place(QByteArray("signal" + QByteArray::number(sig)).constData());
@@ -189,6 +229,7 @@ int main(int argc, char **argv)
     g_core = QFileInfo(app.arguments().value(2)).absoluteFilePath();
     g_dir = tmp.path();
     twice();
+    apart();
     signalled(SIGHUP, "terminal closed: the game is saved");
     signalled(SIGINT, "Ctrl+C: the game is saved");
     signalled(SIGTERM, "end of the session: the game is saved");

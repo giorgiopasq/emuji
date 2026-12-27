@@ -8,6 +8,7 @@
 #include "UserNames.h"
 
 #include "core/Background.h"
+#include "core/SavesLock.h"
 #include "core/SystemCatalog.h"
 
 #include <QCoreApplication>
@@ -582,6 +583,14 @@ void LibraryModel::identifyGames(int generation)
             // over the one just brought to its name.
             if (self->m_playing) {
                 self->m_identifyLater = true; // (still "identifying")
+                return;
+            }
+            // Nor under one that another Emuji is running.
+            if (!saves::claim(Paths::dataRoot())) {
+                self->m_identifyAgain = true;
+                for (const QString &path : std::exchange(self->m_toPrepare, {}))
+                    Q_EMIT self->savesInUse(path);
+                self->identificationDone();
                 return;
             }
             GameIndex index(Paths::dataRoot());
