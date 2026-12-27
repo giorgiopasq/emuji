@@ -2,7 +2,9 @@
 #include "ResumeManifest.h"
 
 #include "StateFile.h"
+#include "WriteWhole.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -12,6 +14,8 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
+
+#include <cstdlib>
 
 namespace emuji::resume {
 
@@ -110,24 +114,55 @@ QStringList filesOf(const QString &launched, bool followOwn)
     return out;
 }
 
+// The content of a file in short: all of it up to 64 MB, else its size and
+// sixteen pieces of it, spread from start to end. Tells a copy from another
+// dump or a re-made image without reading gigabytes; a patch of a few bytes
+// in the middle of a large image, with the same size, can escape it.
+QString shortPrint(const QString &path)
+{
+    constexpr qint64 whole = 64LL << 20, piece = 1LL << 20;
+    constexpr int pieces = 16;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const qint64 size = f.size();
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    if (size <= whole) {
+        if (!hash.addData(&f))
+            return {};
+        return QString::fromLatin1(hash.result().toHex());
+    }
+    hash.addData(QByteArray::number(size));
+    for (int i = 0; i < pieces; ++i) {
+        if (!f.seek((size - piece) / (pieces - 1) * i))
+            return {};
+        const QByteArray data = f.read(piece);
+        if (data.size() != piece)
+            return {};
+        hash.addData(data);
+    }
+    return QStringLiteral("p:") + QString::fromLatin1(hash.result().toHex());
+}
+
 // A list of Emuji's own names its discs by their full path, and is itself in
 // Emuji's data: for it the discs go by name alone, and the list is left out.
 // The same game in a folder moved, or on another computer, is the same.
-QJsonArray describe(const QString &launched)
+struct GameFile {
+    QString name, path;
+    qint64 size, mtime;
+};
+QList<GameFile> filesNow(const QString &launched)
 {
     const QDir base = QFileInfo(launched).absoluteDir();
     const bool own = isOwnList(launched);
-    QJsonArray files;
+    QList<GameFile> files;
     for (const QString &f : filesOf(launched, true)) {
         if (own && isOwnList(f))
             continue;
         const QFileInfo fi(f);
-        QJsonObject o;
-        o.insert(QStringLiteral("path"), own ? fi.fileName() : base.relativeFilePath(f));
         // A missing file is recorded too: if it appears later, the game changed.
-        o.insert(QStringLiteral("size"), fi.exists() ? double(fi.size()) : -1.0);
-        o.insert(QStringLiteral("mtime"), fi.exists() ? double(fi.lastModified().toMSecsSinceEpoch()) : -1.0);
-        files.append(o);
+        files.append({own ? fi.fileName() : base.relativeFilePath(f), f, fi.exists() ? fi.size() : -1,
+                      fi.exists() ? fi.lastModified().toMSecsSinceEpoch() : -1});
     }
     return files;
 }
@@ -135,20 +170,40 @@ QJsonArray describe(const QString &launched)
 // Whether the files noted in a manifest are those the game has now.
 bool sameFiles(const QJsonArray &noted, const QString &launched)
 {
-    if (!isOwnList(launched))
-        return noted == describe(launched);
-    // Until 0.38.0 the list was there too, with the way from it to the discs;
-    // until 0.37.1 the list alone: those resume points still count.
-    QJsonArray discs;
+    const bool own = isOwnList(launched);
+    QList<QJsonObject> before;
     for (const QJsonValue &v : noted) {
         QJsonObject o = v.toObject();
         const QString path = o.value(QStringLiteral("path")).toString();
-        if (!path.contains(u'/') && path.endsWith(u".m3u", Qt::CaseInsensitive))
+        // Until 0.38.0 the list was there too, with the way from it to the
+        // discs; until 0.37.1 the list alone.
+        if (own && !path.contains(u'/') && path.endsWith(u".m3u", Qt::CaseInsensitive))
             continue;
-        o.insert(QStringLiteral("path"), path.section(u'/', -1));
-        discs.append(o);
+        if (own)
+            o.insert(QStringLiteral("path"), path.section(u'/', -1));
+        before.append(o);
     }
-    return discs.isEmpty() || discs == describe(launched);
+    if (own && before.isEmpty())
+        return true; // from 0.37.1 or before: those resume points still count
+    const QList<GameFile> now = filesNow(launched);
+    if (now.size() != before.size())
+        return false;
+    for (qsizetype i = 0; i < now.size(); ++i) {
+        const QJsonObject &o = before.at(i);
+        const GameFile &f = now.at(i);
+        if (f.size != qint64(o.value(QStringLiteral("size")).toDouble()))
+            return false;
+        // The date to two seconds: FAT, and programs that copy or synchronise,
+        // don't keep the rest.
+        const bool sameDate = std::abs(f.mtime - qint64(o.value(QStringLiteral("mtime")).toDouble())) <= 2000;
+        if (sameDate && o.value(QStringLiteral("path")).toString() == f.name)
+            continue;
+        // Copied without its date, or renamed: the same if the content is.
+        const QString print = o.value(QStringLiteral("print")).toString();
+        if (f.size < 0 || print.isEmpty() || print != shortPrint(f.path))
+            return false;
+    }
+    return true;
 }
 
 // The resume point's manifest: in the state itself, or (from before 0.37.3)
@@ -206,7 +261,14 @@ QByteArray build(const QString &launched, const QString &core)
     root.insert(QStringLiteral("version"), kVersion);
     if (!core.isEmpty())
         root.insert(QStringLiteral("core"), core);
-    root.insert(QStringLiteral("files"), describe(launched));
+    QJsonArray files;
+    for (const GameFile &f : filesNow(launched)) {
+        QJsonObject o{{QStringLiteral("path"), f.name}, {QStringLiteral("size"), double(f.size)}, {QStringLiteral("mtime"), double(f.mtime)}};
+        if (const QString print = shortPrint(f.path); !print.isEmpty())
+            o.insert(QStringLiteral("print"), print);
+        files.append(o);
+    }
+    root.insert(QStringLiteral("files"), files);
     return QJsonDocument(root).toJson(QJsonDocument::Indented);
 }
 
@@ -237,6 +299,31 @@ QString madeBy(const QString &stateDir, const QString &name)
         return manifestOf(stateDir).value(QStringLiteral("core")).toString();
     QFile f(QDir(stateDir).filePath(name + QStringLiteral(".core")));
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+}
+
+bool setAside(const QString &stateDir, const QString &name, const QString &title)
+{
+    const QDir dir(stateDir);
+    const QString to = dir.filePath(name);
+    if (!isPlainName(name) || QFileInfo::exists(to + QStringLiteral(".state")))
+        return false;
+    // What says what it is goes first; the state, whole, last.
+    const QString made = madeBy(stateDir, QStringLiteral("auto"));
+    const bool noted = !state::note(statePath(stateDir)).isEmpty();
+    writeWhole(to + QStringLiteral(".json"), QJsonDocument(QJsonObject{{QStringLiteral("title"), title}}).toJson());
+    if (!noted && !made.isEmpty() && !writeWhole(to + QStringLiteral(".core"), made.toUtf8()))
+        return false;
+    const QString picture = dir.filePath(QStringLiteral("auto.png"));
+    if (QFileInfo::exists(picture))
+        QFile::copy(picture, to + QStringLiteral(".png"));
+    if (!QFile::rename(statePath(stateDir), to + QStringLiteral(".state"))) {
+        for (const char *beside : {".json", ".core", ".png"})
+            QFile::remove(to + QLatin1String(beside));
+        return false;
+    }
+    QFile::remove(picture);
+    QFile::remove(manifestPath(stateDir));
+    return true;
 }
 
 void setOwnLists(const QString &dir)

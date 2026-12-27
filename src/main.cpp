@@ -241,6 +241,10 @@ int main(int argc, char *argv[])
 {
     // Core host: the child process that runs a game (see Emulator / CoreHost).
     for (int i = 1; i < argc; ++i) {
+        if (qstrcmp(argv[i], "--core-tag") == 0) {
+            QCoreApplication host(argc, argv);
+            return runCoreTag(QCoreApplication::arguments());
+        }
         if (qstrcmp(argv[i], "--core-host") == 0) {
             QCoreApplication host(argc, argv);
             QCoreApplication::setOrganizationName(QStringLiteral("emuji"));

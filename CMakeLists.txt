@@ -131,6 +131,7 @@ qt_add_executable(emuji
     src/core/DiscImage.cpp src/core/DiscImage.h
     src/core/ResumeManifest.cpp src/core/ResumeManifest.h
     src/core/StateFile.cpp src/core/StateFile.h
+    src/core/CoreTags.cpp src/core/CoreTags.h
     src/core/SaveFiles.cpp src/core/SaveFiles.h src/core/WriteWhole.h
     src/core/ResumableDownload.cpp src/core/ResumableDownload.h
     src/core/Background.cpp src/core/Background.h
@@ -278,7 +279,7 @@ add_executable(library_cover_test EXCLUDE_FROM_ALL tests/library_cover_test.cpp
 target_include_directories(library_cover_test PRIVATE src)
 target_link_libraries(library_cover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(library_cover_test "library_cover_test_data" PREFIX /emuji FILES data/systems.json)
-add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/input/InputManager.cpp)
+add_executable(vsync_test EXCLUDE_FROM_ALL tests/vsync_test.cpp src/core/Emulator.cpp src/core/CoreTags.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp src/input/InputManager.cpp)
 target_include_directories(vsync_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(vsync_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(vsync_test "vsync_test_data" PREFIX /emuji FILES data/systems.json)
@@ -357,14 +358,14 @@ target_link_libraries(crash_log_test PRIVATE Qt6::Core ZLIB::ZLIB)
 # Saves: written whole or not at all, never lost to another emulator or
 # another game's rename. On Linux also with a real core host and a fake core.
 add_executable(saves_test EXCLUDE_FROM_ALL tests/saves_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
-    src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
     src/input/InputManager.cpp src/library/GameIdentity.cpp)
 target_include_directories(saves_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(saves_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(saves_test "saves_test_data" PREFIX /emuji FILES data/systems.json)
 # The same from the outside: speed, keys, resume points.
 add_executable(host_test EXCLUDE_FROM_ALL tests/host_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
-    src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
     src/input/InputManager.cpp src/library/GameIdentity.cpp)
 target_include_directories(host_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(host_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})

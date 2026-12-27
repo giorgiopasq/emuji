@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QLocale>
 #include <QDateTime>
 #include <QUrl>
 #include <QLoggingCategory>
@@ -17,6 +18,7 @@
 #include <thread>
 
 #include "Ipc.h"
+#include "CoreTags.h"
 #include "ResumeManifest.h"
 #include "StateFile.h"
 #include "SystemCatalog.h"
@@ -65,12 +67,20 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
         return info;
     const QString gameId = requestedGameId.isEmpty() ? fi.completeBaseName() : requestedGameId;
     const QString dir = Paths::statePath(system->id, gameId);
-    switch (resume::check(dir, fi.absoluteFilePath())) {
+    // With the emulator that would read it: the user is told before choosing.
+    QString core;
+    if (QFileInfo::exists(resume::statePath(dir)) && !resume::madeBy(dir, QStringLiteral("auto")).isEmpty())
+        if (const QString path = SystemCatalog::findCore(*system); !path.isEmpty())
+            core = CoreTags::of(path, Paths::systemDir(*system),
+                                qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath()));
+    switch (resume::check(dir, fi.absoluteFilePath(), core)) {
     case resume::Status::None: break;
     case resume::Status::Valid: info[QStringLiteral("status")] = QStringLiteral("valid"); break;
-    case resume::Status::Changed:
-    case resume::Status::OtherCore: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
+    case resume::Status::Changed: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
+    case resume::Status::OtherCore: info[QStringLiteral("status")] = QStringLiteral("updated"); break;
     }
+    if (const QFileInfo point(resume::statePath(dir)); point.exists())
+        info[QStringLiteral("date")] = QLocale().toString(point.lastModified(), QLocale::ShortFormat);
     const QFileInfo png(state::picture(dir, QStringLiteral("auto")));
     if (png.isFile()) {
         QUrl url = QUrl::fromLocalFile(png.absoluteFilePath());

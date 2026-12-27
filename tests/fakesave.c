@@ -6,6 +6,7 @@
 //   FAKE_FPS, FAKE_NEW_FPS, FAKE_NEW_SOUND, FAKE_GEOMETRY_ONLY
 //                 the rate it starts with, and changes to after 30 frames
 //   FAKE_COUNT    a file with the frames run and whether Start is pressed
+//   FAKE_REFUSE   states are refused          FAKE_LOAD_ERROR  an error logged while loading
 //   FAKE_LOG      a file that gets a line each time a state is really loaded
 #include <stdio.h>
 #include <stdlib.h>
@@ -116,11 +117,17 @@ bool retro_unserialize(const void *data, size_t size)
         fprintf(f, "loaded %u\n", (unsigned)size);
         fclose(f);
     }
-    return true;
+    return getenv("FAKE_REFUSE") == NULL;
 }
 void retro_cheat_reset(void) {}
 void retro_cheat_set(unsigned index, bool enabled, const char *code) { (void)index; (void)enabled; (void)code; }
-bool retro_load_game(const struct retro_game_info *game) { return game != NULL; }
+bool retro_load_game(const struct retro_game_info *game)
+{
+    struct retro_log_callback log;
+    if (getenv("FAKE_LOAD_ERROR") && environment(RETRO_ENVIRONMENT_GET_LOG_INTERFACE, &log))
+        log.log(RETRO_LOG_ERROR, "optional file not found\n");
+    return game != NULL;
+}
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num) { (void)type; (void)info; (void)num; return false; }
 void retro_unload_game(void)
 {

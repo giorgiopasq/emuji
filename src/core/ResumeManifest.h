@@ -58,6 +58,10 @@ QString statePath(const QString &stateDir);    // <stateDir>/auto.state
 // (older).
 QString madeBy(const QString &stateDir, const QString &name);
 
+// The resume point becomes save `name` of the game, called `title` in the
+// saves window: before a new one takes its place without having come from it.
+bool setAside(const QString &stateDir, const QString &name, const QString &title);
+
 // The folder of the playlists Emuji writes for multi-disc games. They name
 // discs elsewhere, by full path: only for these are such files part of the
 // game. (A user's list counts only inside its own folder.)

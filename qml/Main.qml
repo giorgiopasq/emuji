@@ -226,15 +226,16 @@ ApplicationWindow {
         // user chose ("ask", "always", "never").
         if (resume) {
             const info = root.emulator.resumeInfo(path, gameId)
-            if (info.status === "changed") {
-                if (root.startGame(path, false, gameId))
-                    root.showToast(qsTr("The game files have changed: starting from the beginning"))
+            // It can't be used: said before the game starts, not after. (Not
+            // to who never resumes. It is kept among the saves in any case.)
+            if ((info.status === "changed" || info.status === "updated") && root.settings.resumeBehavior !== "never") {
+                resumeDialog.ask(path, gameId, root.library.titleFor(path), info)
                 return
             }
             if (info.status !== "valid" || root.settings.resumeBehavior === "never") {
                 resume = false
             } else if (root.settings.resumeBehavior === "ask") {
-                resumeDialog.ask(path, gameId, root.library.titleFor(path), info.image)
+                resumeDialog.ask(path, gameId, root.library.titleFor(path), info)
                 return
             }
         }

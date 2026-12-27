@@ -3,6 +3,7 @@
 // at its own speed, do keys get through, what happens to a resume point.
 // host_test <emuji> <fakesave core>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -16,6 +17,7 @@
 
 #include "core/Emulator.h"
 #include "core/Platform.h"
+#include "core/StateFile.h"
 
 using namespace emuji;
 
@@ -123,6 +125,129 @@ static void speed()
         qunsetenv(v);
 }
 
+// A resume point the game didn't start from is never lost, and the user knows
+// before choosing.
+static void resumePoints()
+{
+    const QString data = g_dir + QStringLiteral("/Saves/gba/States/"), core = g_dir + QStringLiteral("/cores/mgba") + platform::coreSuffix();
+    int n = 0;
+    QString game, at;
+    QStringList said;
+    Emulator emu;
+    QObject::connect(&emu, &Emulator::message, [&said](const QString &m) { said << m; });
+    auto touch = [](const QString &path, qint64 ms) {
+        QFile f(path);
+        if (f.open(QIODevice::ReadWrite))
+            f.setFileTime(QDateTime::fromMSecsSinceEpoch(ms), QFileDevice::FileModificationTime);
+    };
+    auto version = [&](const char *v) { // another build: another file
+        qputenv("FAKE_VERSION", v);
+        touch(core, 1700000000000 + v[0] * 100000);
+    };
+    auto fresh = [&] {
+        const QString name = QStringLiteral("R%1").arg(++n);
+        game = g_dir + u'/' + name + QStringLiteral(".gba");
+        at = data + name;
+        write(game, QByteArray(1024, char('a' + n)));
+    };
+    auto play = [&](bool resume, int ms = 700) {
+        said.clear();
+        emu.start(game, resume);
+        spin(ms);
+        emu.stopAndWait();
+    };
+    auto state = [&] { return read(at + QStringLiteral("/auto.state")); };
+    auto status = [&] { return emu.resumeInfo(game).value(QStringLiteral("status")).toString(); };
+    // The point is somewhere among the saves, with its picture and a title.
+    auto kept = [&](const QByteArray &point, const char *prefix) {
+        const QDir dir(at);
+        for (const QString &f : dir.entryList({QLatin1String(prefix) + QStringLiteral("*.state")}, QDir::Files)) {
+            const QString name = QFileInfo(f).completeBaseName();
+            if (read(dir.filePath(f)) == point)
+                return !state::picture(at, name).isEmpty() && read(dir.filePath(name + QStringLiteral(".json"))).contains("title");
+        }
+        return false;
+    };
+    qputenv("FAKE_COUNT", "");
+
+    // The emulator is updated.
+    fresh();
+    version("1");
+    play(false);
+    QByteArray point = state();
+    check(!point.isEmpty() && status() == u"valid", "the same emulator: can be resumed");
+    version("2");
+    check(status() == u"updated" && !emu.resumeInfo(game).value(QStringLiteral("date")).toString().isEmpty(),
+          "the emulator was updated: known before the game starts");
+    play(true);
+    check(said.join(u' ').contains(u"stays among") && kept(point, "resume-") && state() != point && status() == u"valid",
+          "started all the same: the old point is among the saves, the new one is made");
+
+    // The emulator refuses the state.
+    fresh();
+    play(false);
+    point = state();
+    qputenv("FAKE_REFUSE", "1");
+    play(true, 900);
+    qunsetenv("FAKE_REFUSE");
+    check(said.join(u' ').contains(u"could not be loaded") && kept(point, "resume-"), "a state the emulator refuses: said, and kept");
+
+    // Resumed: nothing to keep.
+    fresh();
+    play(false);
+    play(true, 900);
+    check(QDir(at).entryList({QStringLiteral("*.state")}, QDir::Files) == QStringList{QStringLiteral("auto.state")}, "resumed: the point goes on, no copies");
+
+    // Start over, by choice: the last three are kept.
+    QList<QByteArray> points;
+    for (int i = 0; i < 5; ++i) {
+        points << state();
+        play(false, 500 + i * 60);
+        spin(1100); // the names have the second in them
+    }
+    check(kept(points[4], "before-") && kept(points[2], "before-") && !kept(points[1], "before-")
+              && QDir(at).entryList({QStringLiteral("before-*.state")}, QDir::Files).size() == 3,
+          "started over by choice: the last three points are kept");
+
+    // An error while loading.
+    fresh();
+    play(false);
+    point = state();
+    qputenv("FAKE_LOAD_ERROR", "1");
+    play(false);
+    check(state() == point && said.join(u' ').contains(u"no resume point will be made"), "an error while loading: no point is made, and it is said at once");
+    play(true, 900);
+    qunsetenv("FAKE_LOAD_ERROR");
+    check(state() != point && said.join(u' ').contains(u"Resumed"), "but a game that resumed is running: its point is made");
+
+    // Dates.
+    fresh();
+    play(false);
+    const qint64 date = QFileInfo(game).lastModified().toMSecsSinceEpoch();
+    touch(game, date / 1000 * 1000);
+    check(status() == u"valid", "the date rounded to the second by a copy: the same game");
+    touch(game, date + 3600 * 1000);
+    check(status() == u"valid", "another date, the same content: the same game");
+    const QByteArray content = read(game);
+    write(game, QByteArray(1024, 'z'));
+    touch(game, date + 9000);
+    check(status() == u"changed", "the same size, another content: changed");
+    write(game, content);
+    touch(game, date + 5000);
+    QFile::rename(game, g_dir + QStringLiteral("/Renamed.gba"));
+    QDir().rename(at, data + QStringLiteral("Renamed"));
+    game = g_dir + QStringLiteral("/Renamed.gba");
+    at = data + QStringLiteral("Renamed");
+    check(status() == u"valid", "renamed, with its saves: still good");
+    // Changed, and started: kept.
+    point = state();
+    write(game, QByteArray(1024, 'z'));
+    touch(game, date + 9000);
+    play(true);
+    check(kept(point, "resume-"), "played with other files: the point of the first is kept");
+    qputenv("FAKE_COUNT", g_count.toLocal8Bit());
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -144,5 +269,6 @@ int main(int argc, char **argv)
     qputenv("SDL_AUDIODRIVER", "dummy");
     qputenv("FAKE_COUNT", g_count.toLocal8Bit());
     speed();
+    resumePoints();
     return bad ? 1 : 0;
 }

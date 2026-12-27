@@ -15,22 +15,24 @@ Q_LOGGING_CATEGORY(lcSaves, "emuji.saves", QtInfoMsg)
 
 namespace emuji::saves {
 
-bool writeWith(const File &file, const QList<File> &beside)
+bool writeWith(const File &file, const QList<File> &beside, const std::function<bool()> &ready)
 {
-    std::vector<std::unique_ptr<QSaveFile>> ready;
+    std::vector<std::unique_ptr<QSaveFile>> written;
     for (const File &one : QList<File>{file} + beside) {
         auto f = std::make_unique<QSaveFile>(one.path);
         // The flush too: on a full disk that is where a short file shows.
         // Leaving here drops the new files; the old ones were not touched.
         if (!f->open(QIODevice::WriteOnly) || f->write(one.data) != one.data.size() || !f->flush())
             return false;
-        ready.push_back(std::move(f));
+        written.push_back(std::move(f));
     }
-    if (!ready.front()->commit())
+    if (ready && !ready())
         return false;
-    for (size_t i = 1; i < ready.size(); ++i)
-        if (!ready[i]->commit())
-            qCWarning(lcSaves) << "Non sostituito:" << ready[i]->fileName() << "-" << ready[i]->errorString();
+    if (!written.front()->commit())
+        return false;
+    for (size_t i = 1; i < written.size(); ++i)
+        if (!written[i]->commit())
+            qCWarning(lcSaves) << "Non sostituito:" << written[i]->fileName() << "-" << written[i]->errorString();
     return true;
 }
 
