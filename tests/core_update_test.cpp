@@ -105,6 +105,7 @@ int main(int argc, char **argv)
     QFile installed(core);
     installed.open(QIODevice::ReadOnly);
     const QByteArray before = installed.readAll();
+    installed.close(); // Windows replaces no file that is open
     check(!SystemCatalog::findCore(*gba).isEmpty(), "(installed)");
     for (const bool corrupt : {true, false}) {
         list = listWith(corrupt ? base + "/core.zip" : QByteArray("http://127.0.0.1:1/core.zip"));
@@ -122,6 +123,9 @@ int main(int argc, char **argv)
         const auto r = run(dl, true);
         check(r.finished == 1 && !r.ok && dl.missingCoreFor(game).isEmpty(), "stopped by hand: no game now, the next one starts at once");
     }
+    installed.open(QIODevice::ReadOnly);
+    check(installed.readAll() == before, "a failed update never touches the emulator installed");
+    installed.close();
     {
         // One that arrives: in its place, and the version before is kept.
 #ifdef _WIN32
@@ -150,7 +154,5 @@ int main(int argc, char **argv)
         check(old.open(QIODevice::ReadOnly) && old.readAll() == before && QFile::exists(old.fileName() + QStringLiteral(".json")),
               "and the version before is kept, with its record");
     }
-    installed.seek(0);
-    check(installed.readAll() == before, "a failed update never touches the emulator installed");
     return bad ? 1 : 0;
 }
