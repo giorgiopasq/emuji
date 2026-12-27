@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ImportTransaction.h"
+#include "core/WriteWhole.h"
 
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
 
 Q_LOGGING_CATEGORY(lcImport, "emuji.import", QtInfoMsg)
 
@@ -226,9 +226,7 @@ bool finishFolder(const QString &part, const QString &dest, const QString &last)
         return true;
     }
     // The note keeps the name to move last, for finishing it later too.
-    QSaveFile note(QDir(part).filePath(kMoving));
-    const QByteArray l = last.toUtf8();
-    if (!note.open(QIODevice::WriteOnly) || note.write(l) != l.size() || !note.commit())
+    if (!writeWhole(QDir(part).filePath(kMoving), last.toUtf8()))
         return false;
     return finishMoves(part, dest, last);
 }

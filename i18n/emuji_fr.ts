@@ -388,157 +388,162 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="366"/>
+        <location filename="../qml/Main.qml" line="262"/>
+        <source>There were already saves of another game called &quot;%1&quot;. They are kept as &quot;%2&quot;.</source>
+        <translation>Il y avait déjà des sauvegardes d&apos;un autre jeu nommé « %1 ». Elles sont conservées sous le nom « %2 ».</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="369"/>
         <source>This image cannot be used as a cover</source>
         <translation>Cette image ne peut pas servir de jaquette</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="534"/>
+        <location filename="../qml/Main.qml" line="537"/>
         <source>Resume</source>
         <translation>Reprendre</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="536"/>
+        <location filename="../qml/Main.qml" line="539"/>
         <source>Quick save</source>
         <translation>Sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="537"/>
+        <location filename="../qml/Main.qml" line="540"/>
         <source>Load quick save</source>
         <translation>Charger la sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="538"/>
+        <location filename="../qml/Main.qml" line="541"/>
         <source>Saves…</source>
         <translation>Sauvegardes…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="544"/>
+        <location filename="../qml/Main.qml" line="547"/>
         <source>Change disc</source>
         <translation>Changer de disque</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="548"/>
+        <location filename="../qml/Main.qml" line="551"/>
         <source>Restart game</source>
         <translation>Redémarrer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="549"/>
+        <location filename="../qml/Main.qml" line="552"/>
         <source>Exit full screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="549"/>
+        <location filename="../qml/Main.qml" line="552"/>
         <source>Full screen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="550"/>
+        <location filename="../qml/Main.qml" line="553"/>
         <source>Close game</source>
         <translation>Fermer le jeu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="559"/>
+        <location filename="../qml/Main.qml" line="562"/>
         <source>Disc</source>
         <translation>Disque</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="620"/>
+        <location filename="../qml/Main.qml" line="623"/>
         <source>This game is no longer where it was: the library has been updated</source>
         <translation>Ce jeu n&apos;est plus à son emplacement : la bibliothèque a été mise à jour</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="672"/>
+        <location filename="../qml/Main.qml" line="675"/>
         <source>Add games</source>
         <translation>Ajouter des jeux</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="686"/>
+        <location filename="../qml/Main.qml" line="689"/>
         <source>Add BIOS</source>
         <translation>Ajouter un BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="730"/>
+        <location filename="../qml/Main.qml" line="733"/>
         <source>Adding your games…</source>
         <translation>Ajout de vos jeux…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="752"/>
+        <location filename="../qml/Main.qml" line="755"/>
         <source>Added: %1</source>
         <translation>Ajoutés : %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="752"/>
+        <location filename="../qml/Main.qml" line="755"/>
         <source>Nothing added</source>
         <translation>Rien n’a été ajouté</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="761"/>
+        <location filename="../qml/Main.qml" line="764"/>
         <source>Nothing to add in what you picked.</source>
         <translation>Rien à ajouter dans votre sélection.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="787"/>
+        <location filename="../qml/Main.qml" line="790"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · dans Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="788"/>
+        <location filename="../qml/Main.qml" line="791"/>
         <source>%1 BIOS · in %2</source>
         <translation>BIOS %1 · dans %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="789"/>
+        <location filename="../qml/Main.qml" line="792"/>
         <source>This BIOS is already there</source>
         <translation>Ce BIOS est déjà là</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="790"/>
+        <location filename="../qml/Main.qml" line="793"/>
         <source>Already in your library</source>
         <translation>Déjà dans votre bibliothèque</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="791"/>
+        <location filename="../qml/Main.qml" line="794"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>Pas un jeu connu d’Emuji : laissé où il était</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="792"/>
+        <location filename="../qml/Main.qml" line="795"/>
         <source>Could not be added: %1</source>
         <translation>Impossible de l’ajouter : %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="819"/>
+        <location filename="../qml/Main.qml" line="822"/>
         <source>Downloading the %1 system software from PlayStation&apos;s servers…</source>
         <translation>Téléchargement du logiciel système %1 depuis les serveurs PlayStation…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="820"/>
+        <location filename="../qml/Main.qml" line="823"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Téléchargement de l&apos;émulateur %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="834"/>
+        <location filename="../qml/Main.qml" line="837"/>
         <source>Sony&apos;s official files, a few hundred MB, only the first time: the game starts as soon as they are ready.</source>
         <translation>Fichiers officiels de Sony, quelques centaines de Mo, seulement la première fois : le jeu démarre dès qu&apos;ils sont prêts.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="835"/>
+        <location filename="../qml/Main.qml" line="838"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Uniquement la première fois : le jeu démarre dès que tout est prêt.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="839"/>
+        <location filename="../qml/Main.qml" line="842"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="870"/>
+        <location filename="../qml/Main.qml" line="873"/>
         <source>Press Start + Select to open the Emuji menu.</source>
         <translation>Appuie sur Start + Select pour ouvrir le menu d&apos;Emuji.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="871"/>
+        <location filename="../qml/Main.qml" line="874"/>
         <source>Press F11 to exit full screen. Press Esc to open the Emuji menu.</source>
         <translation>Appuie sur F11 pour quitter le plein écran. Appuie sur Échap pour ouvrir le menu d&apos;Emuji.</translation>
     </message>
@@ -832,12 +837,12 @@
 <context>
     <name>SaveStates</name>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="77"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="78"/>
         <source>Resume point</source>
         <translation>Point de reprise</translation>
     </message>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="80"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="81"/>
         <source>Quick save</source>
         <translation>Sauvegarde rapide</translation>
     </message>
@@ -1563,108 +1568,108 @@
 <context>
     <name>emuji::CoreDownloader</name>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="387"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="521"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="385"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="519"/>
         <source>No downloadable emulator for %1</source>
         <translation>Aucun émulateur téléchargeable pour %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="284"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="502"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="282"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="500"/>
         <source>Download cancelled</source>
         <translation>Téléchargement annulé</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="213"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="211"/>
         <source>Could not reach PlayStation&apos;s servers: %1</source>
         <translation>Impossible de joindre les serveurs PlayStation : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="227"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="225"/>
         <source>PlayStation&apos;s servers no longer list %1: add it with Add BIOS</source>
         <translation>Les serveurs PlayStation ne proposent plus %1 : ajoute-le avec Ajouter un BIOS</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="342"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="340"/>
         <source>Could not save the system software in %1</source>
         <translation>Impossible d&apos;enregistrer le logiciel système dans %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="292"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="290"/>
         <source>Could not download %1 from PlayStation&apos;s servers: %2</source>
         <translation>Impossible de télécharger %1 depuis les serveurs PlayStation : %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="290"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="288"/>
         <source>Could not save %1: the disk is full or can&apos;t be written to.</source>
         <translation>Impossible d&apos;enregistrer %1 : le disque est plein ou protégé en écriture.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="332"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="330"/>
         <source>The %1 downloaded is not the version this Emuji knows: it may be a newer version from Sony, or the file was altered on the way. It was not installed. Update Emuji, or add the file yourself with Add BIOS.</source>
         <translation>Le fichier %1 téléchargé n&apos;est pas la version que cette Emuji connaît : il s&apos;agit peut-être d&apos;une version plus récente de Sony, ou le fichier a été modifié pendant le téléchargement. Il n&apos;a pas été installé. Mets Emuji à jour, ou ajoute le fichier toi-même avec Ajouter un BIOS.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="336"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="334"/>
         <source>The system software downloaded is damaged: %1</source>
         <translation>Le logiciel système téléchargé est endommagé : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="374"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="372"/>
         <source>Could not reach the list of emulators: %1</source>
         <translation>Impossible d’accéder à la liste des émulateurs : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="410"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="419"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="408"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="417"/>
         <source>Could not download the files %1 needs: %2</source>
         <translation>Impossible de télécharger les fichiers nécessaires à %1 : %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="410"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="408"/>
         <source>not published</source>
         <translation>non publiés</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="420"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="441"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="418"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="439"/>
         <source>The files %1 needs are damaged: %2</source>
         <translation>Les fichiers nécessaires à %1 sont endommagés : %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="463"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="484"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="461"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="482"/>
         <source>larger than expected</source>
         <translation>plus volumineux que prévu</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="491"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="489"/>
         <source>checksum mismatch</source>
         <translation>la somme de contrôle ne correspond pas</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="446"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="444"/>
         <source>Could not save the files %1 needs in %2</source>
         <translation>Impossible d’enregistrer les fichiers nécessaires à %1 dans %2</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="528"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="526"/>
         <source>Could not download the emulator: %1</source>
         <translation>Impossible de télécharger l&apos;émulateur : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="529"/>
-        <location filename="../src/core/CoreDownloader.cpp" line="541"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="527"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="539"/>
         <source>The downloaded emulator is damaged: %1</source>
         <translation>L&apos;émulateur téléchargé est endommagé : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="540"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="538"/>
         <source>not a library for this system</source>
         <translation>ce n&apos;est pas une bibliothèque pour ce système</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreDownloader.cpp" line="547"/>
+        <location filename="../src/core/CoreDownloader.cpp" line="544"/>
         <source>Could not save the emulator in %1</source>
         <translation>Impossible d&apos;enregistrer l&apos;émulateur dans %1</translation>
     </message>
@@ -1672,27 +1677,27 @@
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="89"/>
+        <location filename="../src/core/Emulator.cpp" line="90"/>
         <source>File not found: %1</source>
         <translation>Fichier introuvable : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="94"/>
+        <location filename="../src/core/Emulator.cpp" line="95"/>
         <source>No system uses .%1 files</source>
         <translation>Aucun système n&apos;utilise les fichiers .%1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="104"/>
+        <location filename="../src/core/Emulator.cpp" line="105"/>
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Aucun émulateur installé pour %1 (recherchés : %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="281"/>
+        <location filename="../src/core/Emulator.cpp" line="282"/>
         <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>L&apos;émulateur s&apos;est arrêté de manière inattendue (%1). Tes sauvegardes jusqu&apos;à il y a quelques secondes sont en sécurité.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="284"/>
+        <location filename="../src/core/Emulator.cpp" line="285"/>
         <source>The emulator could not run this game.</source>
         <translation>L&apos;émulateur n&apos;a pas pu lancer ce jeu.</translation>
     </message>
@@ -1730,113 +1735,113 @@
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="304"/>
+        <location filename="../src/core/CoreHost.cpp" line="263"/>
         <source>Game restarted</source>
         <translation>Jeu redémarré</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="316"/>
+        <location filename="../src/core/CoreHost.cpp" line="275"/>
         <source>This system does not support quick saves</source>
         <translation>Ce système ne prend pas en charge les sauvegardes rapides</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="332"/>
+        <location filename="../src/core/CoreHost.cpp" line="291"/>
         <source>Quick save %1 created</source>
         <translation>Sauvegarde rapide %1 créée</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="330"/>
-        <location filename="../src/core/CoreHost.cpp" line="332"/>
+        <location filename="../src/core/CoreHost.cpp" line="289"/>
+        <location filename="../src/core/CoreHost.cpp" line="291"/>
         <source>Could not write the quick save</source>
         <translation>Impossible d&apos;écrire la sauvegarde rapide</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="154"/>
+        <location filename="../src/core/CoreHost.cpp" line="113"/>
         <source>The picture is too large (%1×%2): choose a lower resolution</source>
         <translation>L&apos;image est trop grande (%1×%2) : choisissez une résolution plus basse</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="202"/>
+        <location filename="../src/core/CoreHost.cpp" line="161"/>
         <source>Disc %1</source>
         <translation>Disque %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="234"/>
+        <location filename="../src/core/CoreHost.cpp" line="193"/>
         <source>The game&apos;s save could not be written: the disk may be full.</source>
         <translation>Impossible d&apos;écrire la sauvegarde du jeu : le disque est peut-être plein.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="330"/>
+        <location filename="../src/core/CoreHost.cpp" line="289"/>
         <source>Save created</source>
         <translation>Sauvegarde créée</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="354"/>
+        <location filename="../src/core/CoreHost.cpp" line="313"/>
         <source>This save was made with another version of the emulator and cannot be loaded</source>
         <translation>Cette sauvegarde a été faite avec une autre version de l&apos;émulateur et ne peut pas être chargée</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="366"/>
+        <location filename="../src/core/CoreHost.cpp" line="325"/>
         <source>Save loaded</source>
         <translation>Sauvegarde chargée</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="366"/>
+        <location filename="../src/core/CoreHost.cpp" line="325"/>
         <source>This save could not be loaded</source>
         <translation>Impossible de charger cette sauvegarde</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="368"/>
+        <location filename="../src/core/CoreHost.cpp" line="327"/>
         <source>Quick save %1 loaded</source>
         <translation>Sauvegarde rapide %1 chargée</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="368"/>
+        <location filename="../src/core/CoreHost.cpp" line="327"/>
         <source>No quick save in slot %1</source>
         <translation>Aucune sauvegarde rapide dans l&apos;emplacement %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="379"/>
+        <location filename="../src/core/CoreHost.cpp" line="338"/>
         <source>Disc %1 inserted</source>
         <translation>Disque %1 inséré</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="380"/>
+        <location filename="../src/core/CoreHost.cpp" line="339"/>
         <source>%1 inserted</source>
         <translation>%1 inséré</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="382"/>
+        <location filename="../src/core/CoreHost.cpp" line="341"/>
         <source>Could not change disc</source>
         <translation>Impossible de changer de disque</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="492"/>
+        <location filename="../src/core/CoreHost.cpp" line="455"/>
         <source>This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, plays only games dumped decrypted from your own console.</source>
         <translation>Ce jeu 3DS est chiffré. Azahar, l&apos;émulateur qu&apos;Emuji utilise pour la 3DS, ne lance que les jeux extraits déchiffrés de votre propre console.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="544"/>
+        <location filename="../src/core/CoreHost.cpp" line="507"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Les fichiers du jeu ont changé : il reprend depuis le début</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="547"/>
+        <location filename="../src/core/CoreHost.cpp" line="510"/>
         <source>The emulator was updated since you left: starting from the beginning</source>
         <translation>L&apos;émulateur a été mis à jour depuis ta dernière partie : on repart du début</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="559"/>
+        <location filename="../src/core/CoreHost.cpp" line="522"/>
         <source>Resumed where you left off</source>
         <translation>Reprise là où vous vous étiez arrêté</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="566"/>
+        <location filename="../src/core/CoreHost.cpp" line="529"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>La carte graphique n’a pas pu être utilisée (%1) : l’image sera en basse résolution.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="751"/>
+        <location filename="../src/core/CoreHost.cpp" line="714"/>
         <source>The resume point could not be saved: the disk may be full. The one from before, if any, is still there.</source>
         <translation>Impossible d&apos;enregistrer le point de reprise : le disque est peut-être plein. Le précédent, s&apos;il existait, est toujours là.</translation>
     </message>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DiscGroups.h"
+#include "core/WriteWhole.h"
 #include "CoverFetcher.h"
 
 #include "core/DiscImage.h"
@@ -13,7 +14,6 @@
 #include <QHash>
 #include <QLoggingCategory>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QSet>
 #include <QTextStream>
 
@@ -40,9 +40,7 @@ void writeIfChanged(const QString &path, const QByteArray &content)
     if (old.open(QIODevice::ReadOnly) && old.readAll() == content)
         return;
     old.close();
-    QSaveFile f(path);
-    if (f.open(QIODevice::WriteOnly) && f.write(content) == content.size())
-        f.commit();
+    writeWhole(path, content);
 }
 
 // "Final Fantasy IX (Europe) (Disc 1) [SLES-02965]" -> "Final Fantasy IX (Europe)":

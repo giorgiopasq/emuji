@@ -75,3 +75,10 @@ for name, data in (('good', z), ('escape', bad), ('link', b.getvalue())):
 put('titles', 'dat', b'game (\n\tname "Legend of Zelda, The - A Link (Europe) (En,Fr,De)"\n\trom ( name "x.gba" size 1 crc 1234ABCD serial "AZLP" )\n)\n')
 put('titles', 'names', 'Final Fantasy VI\nFinal Fantasy 6\nFinal Fantasy IX\nPokémon - Version Émeraude\nMega Man 10\nMega Man 2'.encode())
 put('titles', 'series', b'Pokemon Ultra Sun\nCTR - Crash Team Racing\nCrash Bandicoot 2\nCrash Bandicoot\nCrash Bash\ncrash bandicoot')
+
+def state(raw, note):
+    n = note.encode()
+    return b'EMUJIZ1\0' + struct.pack('<Q', len(raw)) + zlib.compress(raw, 1) + n + le32(len(n)) + b'EMUJINT1'
+put('state', 'resume', state(b'state' * 40, '{"core":"core 1","disc":1,"manifest":{"version":1,"core":"core 1","files":[{"path":"a.cue","size":1,"mtime":1}]},"picture":""}'))
+put('state', 'quick', state(bytes(5000), '{"core":"core 1","picture":"ab"}'))
+put('state', 'older', b'EMUJIZ1\0' + struct.pack('<Q', 5) + zlib.compress(b'state', 1))

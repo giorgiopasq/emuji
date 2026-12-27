@@ -9,13 +9,19 @@
 #pragma once
 
 #include <QHash>
+#include <QIODevice>
+#include <QList>
 #include <QString>
 #include <QStringList>
+
+#include <tuple>
 
 namespace emuji {
 
 // Content fingerprint; cached by path, size and modification time.
 QString gameFingerprint(const QString &path);
+// The same from an open file of `size` bytes. Empty if it can't be read whole.
+QString contentFingerprint(QIODevice &file, qint64 size);
 
 class GameIndex {
 public:
@@ -27,24 +33,43 @@ public:
     // Loads <saves root>/library.json.
     explicit GameIndex(const QString &savesRoot);
 
-    // Reconciles the library with the index. `games` holds (fingerprint,
-    // systemId, name) for every game currently in the Games folder. Returns
-    // the renames that were applied, old name -> new name, per system.
+    // A game's saves moved from one name to another. `other`: they are not
+    // the renamed game's, but others that were at its new name, set aside.
     struct Rename {
         QString systemId;
         QString from;
         QString to;
+        bool other = false;
+        bool empty = false; // there were no saves, only the name
     };
+    // Reconciles the library with the index. `games` holds (fingerprint,
+    // systemId, name) for every game currently in the Games folder. Returns
+    // the moves completed, in order.
+    //
+    // Afterwards the files at a game's name are its own. If others are there
+    // already, they go first, whole, to "<name> (other save)": nothing is
+    // replaced, and no game wakes up with another's progress. The one that is
+    // known to be theirs follows them in the index.
+    //
+    // What is to move is written in library.json before anything moves: a
+    // crash, a file in use, a folder still syncing, and the next scan goes on
+    // from there, never starting over with half a set at each name.
     QList<Rename> reconcile(const QList<std::tuple<QString, QString, QString>> &games);
 
     bool save() const;
 
 private:
+    QList<Rename> plan(const QList<std::tuple<QString, QString, QString>> &games);
+    QList<Rename> runMoves();
     bool moveGameFiles(const Rename &r) const;
+    QStringList gameFiles(const QString &systemId, const QString &name) const;
+    bool hasSaves(const QString &systemId, const QString &name) const;
+    QString freeName(const QString &systemId, const QString &name) const;
 
     QString m_file;
     QString m_savesRoot;
-    QHash<QString, Record> m_records;
+    QHash<QString, Record> m_records; // where the saves are, or will be after m_moves
+    QList<Rename> m_moves;
 };
 
 } // namespace emuji

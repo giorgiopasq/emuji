@@ -234,7 +234,9 @@ Each game is identified by a fingerprint of its content: SHA-1, or for discs
 over 512 MB, the size plus the first and last 16 MB. `Emuji/Saves/library.json`
 remembers the name each fingerprint had. Saves keep the ROM's name, so you
 can recognise them in the folder. If you rename a ROM, its saves, quick
-saves and chosen cover are renamed to match at the next library scan.
+saves and chosen cover are renamed to match at the next library scan. If saves
+of another game are already there under the new name, they are kept beside, as
+"<name> (other save)": nothing is replaced, and no game gets another's saves.
 
 If two different games of the same system share a file name in different
 folders (two `disc1.chd`, say), their saves are named after the folder too:
@@ -321,7 +323,7 @@ Emuji/Bios/<emulator>/                  firmware (the core's system directory)
 Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
 Emuji/Saves/<system>/<game>.srm-<size>  the save as it was, kept when an emulator uses another size
-Emuji/Saves/<system>/States/<game>/     auto.state + auto.manifest (resume), slot1.state + .png (compressed)
+Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state, .png (compressed)
 Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
 Emuji/Saves/ps2/<game>.ps2               PS2 memory card, one per game
 Emuji/Saves/gc/User, Saves/wii/User      Dolphin's memory cards and Wii saves (User/Cache -> ~/.cache)
@@ -423,7 +425,7 @@ Battery saves are automatic. On top of that, **Saves…** in the pause menu (Ctr
 opens the save states of the running game, each with a screenshot and a date:
 
 - **Resume point**: written every time you close the game, with
-  `auto.manifest` beside it: size and date of every file of the game (the
+  a note inside it: size and date of every file of the game (the
   file opened, the files its .m3u / .cue / .ccd names, any .sbi / .sub of
   the same name). If any of them changed, or the manifest is missing (resume
   points from before 0.19), the game starts from the beginning and says so:

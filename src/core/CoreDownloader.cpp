@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoreDownloader.h"
+#include "core/WriteWhole.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -14,7 +15,6 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QUrl>
 
 #include "ResumableDownload.h"
@@ -73,9 +73,7 @@ bool sha256Matches(const QByteArray &data, const QString &expected)
 // What was installed, beside the emulator (<library>.json).
 void writeRecord(const QString &path, const QJsonObject &info)
 {
-    QSaveFile f(path);
-    if (f.open(QIODevice::WriteOnly) && f.write(QJsonDocument(info).toJson()) > 0)
-        f.commit();
+    writeWhole(path, QJsonDocument(info).toJson());
 }
 
 } // namespace
@@ -542,8 +540,7 @@ void CoreDownloader::fetchCore()
             return;
         }
         const QString target = QDir(Paths::userCoreDir()).filePath(library);
-        QSaveFile out(target);
-        if (!out.open(QIODevice::WriteOnly) || out.write(so) != so.size() || !out.commit()) {
+        if (!writeWhole(target, so)) {
             done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
             return;
         }

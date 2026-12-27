@@ -31,6 +31,22 @@ The emulators are downloaded by Emuji the first time a system is used, from
   connection. If it doesn't get through, your text stays and you can try again.
 - GitHub issues stay open to whoever prefers them.
 
+### Fixed in 0.37.3
+
+Your saves again, in the rarer cases.
+
+- **A saved state says by itself which emulator made it.** This was in a file
+  beside it: if the computer stopped in the instant between the two, a state
+  could go under another emulator's name. Now there is no such instant, and a
+  damaged state is recognised. The states you have still work.
+- **A renamed game always keeps its own saves**, even when others are already
+  there under its new name: those are kept as "<name> (other save)", and Emuji
+  tells you. Two games that swap names swap their saves too.
+- **Saves don't move while a game is running**, and a move interrupted halfway
+  is finished at the next start.
+- **A full disk no longer cuts short** the names you gave your games, when you
+  played them, and Emuji's index of the saves.
+
 ### Fixed in 0.37.2
 
 This version is about your saves.

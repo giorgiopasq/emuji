@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "UserNames.h"
+#include "core/WriteWhole.h"
 
 #include "core/SystemCatalog.h"
 
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
-#include <QSaveFile>
 
 namespace emuji::names {
 
@@ -28,8 +28,7 @@ bool write(File file, const QJsonObject &names)
 {
     QDir().mkpath(Paths::dataRoot());
     const QByteArray json = QJsonDocument(names).toJson(file == File::Recent ? QJsonDocument::Compact : QJsonDocument::Indented);
-    QSaveFile f(path(file));
-    return f.open(QIODevice::WriteOnly) && f.write(json) == json.size() && f.commit();
+    return writeWhole(path(file), json);
 }
 
 void rename(const QList<Rename> &renames)

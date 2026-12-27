@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoverFetcher.h"
+#include "core/WriteWhole.h"
 #include "core/ReplyCheck.h"
 #include "core/Background.h"
 
@@ -17,7 +18,6 @@
 #include <QNetworkRequest>
 #include <QPointer>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QMutex>
 #include <QTimer>
@@ -188,9 +188,7 @@ void CoverFetcher::updateCoverFixes()
         }
         current = fresh;
         QDir().mkpath(cacheRoot());
-        QSaveFile out(coverFixesCache());
-        if (out.open(QIODevice::WriteOnly) && out.write(data) == data.size())
-            out.commit();
+        writeWhole(coverFixesCache(), data);
         if (!changed.isEmpty()) {
             qCInfo(lcCovers) << "Correzioni copertine aggiornate per" << changed;
             Q_EMIT fixesChanged(changed);
@@ -314,11 +312,7 @@ void CoverFetcher::ensureIndex(const QString &systemId)
         reply->deleteLater();
         const QByteArray dat = reply->readAll();
         if (arrivedWhole(reply, dat.size())) {
-            QSaveFile out(file);
-            if (out.open(QIODevice::WriteOnly)) {
-                out.write(dat);
-                out.commit();
-            }
+            writeWhole(file, dat);
         } else {
             qCWarning(lcCovers) << "Database non scaricato:" << reply->errorString();
         }
@@ -411,13 +405,9 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
         if (whole && data.startsWith("\x89PNG")) {
             const QString base = coverBase(job->req.systemId, job->req.gameId);
             QDir().mkpath(QFileInfo(base).absolutePath());
-            QSaveFile out(base + QStringLiteral(".png"));
-            if (out.open(QIODevice::WriteOnly)) {
-                out.write(data);
-                if (out.commit()) {
-                    finish(*job, base + QStringLiteral(".png"), name);
-                    return;
-                }
+            if (writeWhole(base + QStringLiteral(".png"), data)) {
+                finish(*job, base + QStringLiteral(".png"), name);
+                return;
             }
         } else if (reply->error() != QNetworkReply::ContentNotFoundError
                    && !reply->property("emujiTooLarge").toBool() // too large: next name
@@ -482,11 +472,7 @@ void CoverFetcher::finishTitle(const Job &job)
     QDir().mkpath(QFileInfo(base).absolutePath());
     const QString title = officialTitle(job.candidates.value(0));
     if (!title.isEmpty()) {
-        QSaveFile t(base + QStringLiteral(".title"));
-        if (t.open(QIODevice::WriteOnly)) {
-            t.write(title.toUtf8());
-            t.commit();
-        }
+        writeWhole(base + QStringLiteral(".title"), title.toUtf8());
     } else {
         QFile none(base + QStringLiteral(".notitle"));
         if (none.open(QIODevice::WriteOnly))
@@ -511,19 +497,14 @@ void CoverFetcher::finish(const Job &job, const QString &foundCover, const QStri
             qCInfo(lcCovers) << "Nessuna copertina nell'archivio per" << job.req.path
                              << (art.isEmpty() ? "e nessuna immagine nel gioco" : ": uso l'immagine del gioco");
         if (!art.isEmpty()) {
-            QSaveFile out(base + QStringLiteral(".png"));
-            if (out.open(QIODevice::WriteOnly) && out.write(art) == art.size() && out.commit())
+            if (writeWhole(base + QStringLiteral(".png"), art))
                 coverPath = base + QStringLiteral(".png");
         }
     }
 
     const QString title = officialTitle(datName);
     if (!title.isEmpty()) {
-        QSaveFile t(base + QStringLiteral(".title"));
-        if (t.open(QIODevice::WriteOnly)) {
-            t.write(title.toUtf8());
-            t.commit();
-        }
+        writeWhole(base + QStringLiteral(".title"), title.toUtf8());
     }
     if (coverPath.isEmpty()) {
         QFile none(base + QStringLiteral(".none"));

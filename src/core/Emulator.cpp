@@ -18,6 +18,7 @@
 
 #include "Ipc.h"
 #include "ResumeManifest.h"
+#include "StateFile.h"
 #include "SystemCatalog.h"
 
 
@@ -70,8 +71,8 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     case resume::Status::Changed:
     case resume::Status::OtherCore: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
     }
-    const QFileInfo png(QDir(dir).filePath(QStringLiteral("auto.png")));
-    if (png.exists()) {
+    const QFileInfo png(state::picture(dir, QStringLiteral("auto")));
+    if (png.isFile()) {
         QUrl url = QUrl::fromLocalFile(png.absoluteFilePath());
         url.setQuery(QStringLiteral("t=%1").arg(png.lastModified().toMSecsSinceEpoch())); // not the cached one
         info[QStringLiteral("image")] = url;

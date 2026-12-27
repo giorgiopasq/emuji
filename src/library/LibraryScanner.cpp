@@ -6,6 +6,7 @@
 #include "UserNames.h"
 
 #include "core/DiscImage.h"
+#include "core/StateFile.h"
 #include "core/SystemCatalog.h"
 
 #include <QDir>
@@ -33,8 +34,7 @@ QString fileUrl(const QString &path)
 QString resumeImageFor(const QString &systemId, const QString &title)
 {
     // Do not create folders just to look: check the path directly.
-    const QString png = Paths::statePath(systemId, title) + QStringLiteral("/auto.png");
-    return QFileInfo::exists(png) ? QUrl::fromLocalFile(png).toString() : QString();
+    return fileUrl(state::picture(Paths::statePath(systemId, title), QStringLiteral("auto")));
 }
 
 QString coverUrl(const LibraryEntry &e, const QString &custom)

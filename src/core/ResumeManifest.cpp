@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ResumeManifest.h"
 
+#include "StateFile.h"
+
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -121,7 +123,28 @@ QJsonArray describe(const QString &launched, bool followOwn = true)
     return files;
 }
 
+// The resume point's manifest: in the state itself, or (from before 0.37.3)
+// in the file beside it.
+QJsonObject manifestOf(const QString &stateDir)
+{
+    const QJsonObject note = state::note(statePath(stateDir));
+    if (!note.isEmpty())
+        return note.value(QStringLiteral("manifest")).toObject();
+    QFile f(manifestPath(stateDir));
+    return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
+}
+
 } // namespace
+
+QJsonObject noteFor(const QString &core, const QByteArray &manifest, int disc)
+{
+    QJsonObject note{{QStringLiteral("core"), core}};
+    if (!manifest.isEmpty())
+        note.insert(QStringLiteral("manifest"), QJsonDocument::fromJson(manifest).object());
+    if (disc >= 0)
+        note.insert(QStringLiteral("disc"), disc);
+    return note;
+}
 
 QString coreTag(const QString &name, const QString &version, const QString &commit)
 {
@@ -161,10 +184,7 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
 {
     if (!QFileInfo::exists(statePath(stateDir)))
         return Status::None;
-    QFile f(manifestPath(stateDir));
-    if (!f.open(QIODevice::ReadOnly))
-        return Status::Changed;
-    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    const QJsonObject root = manifestOf(stateDir);
     if (root.value(QStringLiteral("version")).toInt() != kVersion)
         return Status::Changed;
     // Until 0.37.1 the manifest of a multi-disc game held Emuji's playlist
@@ -181,13 +201,14 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
 
 QString madeBy(const QString &stateDir, const QString &name)
 {
-    const bool resumePoint = name == u"auto";
-    QFile f(resumePoint ? manifestPath(stateDir) : QDir(stateDir).filePath(name + QStringLiteral(".core")));
-    if (!f.open(QIODevice::ReadOnly))
-        return {};
-    const QByteArray text = f.readAll();
-    return resumePoint ? QJsonDocument::fromJson(text).object().value(QStringLiteral("core")).toString()
-                       : QString::fromUtf8(text).trimmed();
+    const QJsonObject note = state::note(QDir(stateDir).filePath(name + QStringLiteral(".state")));
+    if (!note.isEmpty())
+        return note.value(QStringLiteral("core")).toString();
+    // From before 0.37.3: beside it.
+    if (name == u"auto")
+        return manifestOf(stateDir).value(QStringLiteral("core")).toString();
+    QFile f(QDir(stateDir).filePath(name + QStringLiteral(".core")));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
 }
 
 void setOwnLists(const QString &dir)
