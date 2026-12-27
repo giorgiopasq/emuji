@@ -495,6 +495,11 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     check(set() == before, "full disk at the end: the resume point is as it was, all of it");
     check(said.join(u' ').contains(u"resume point could not be saved"), "and it is said");
     check(read(srm).size() == 1024, "the game's own save, small, is written");
+#else
+    // (There, the resume point is still version 1's. Here, one is made.)
+    emu.stopAndWait();
+    play("1");
+    emu.stopAndWait();
 #endif
 
     // The same version again: loads.
