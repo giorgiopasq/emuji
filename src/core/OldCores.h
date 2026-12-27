@@ -22,4 +22,8 @@ bool keep(const QString &path);
 // of those kept. Empty if there is none. `host`: see CoreTags::of().
 QString thatMade(const QString &made, const SystemDef &system, const QString &host);
 
+// Asks every emulator which version it is, so that nobody has to wait for it
+// later. Takes its time: for a thread in the background.
+void learn(const QString &host);
+
 } // namespace emuji::OldCores

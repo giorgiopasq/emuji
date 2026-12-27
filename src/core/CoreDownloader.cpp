@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoreDownloader.h"
 
+#include "Background.h"
+#include "CoreTags.h"
 #include "OldCores.h"
+#include "Platform.h"
 #include "core/WriteWhole.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QPointer>
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -19,6 +23,8 @@
 #include <QRegularExpression>
 #include <QUrl>
 
+#include <algorithm>
+#include <filesystem>
 #include <utility>
 
 #include "ResumableDownload.h"
@@ -75,6 +81,14 @@ bool sha256Matches(const QByteArray &data, const QString &expected)
 }
 
 // What was installed, beside the emulator (<library>.json).
+// A rename that replaces, on every system.
+bool replaceFile(const QString &from, const QString &to)
+{
+    std::error_code e;
+    std::filesystem::rename(QFileInfo(from).filesystemFilePath(), QFileInfo(to).filesystemFilePath(), e);
+    return !e;
+}
+
 void writeRecord(const QString &path, const QJsonObject &info)
 {
     writeWhole(path, QJsonDocument(info).toJson());
@@ -107,6 +121,7 @@ bool CoreDownloader::isOutdated(const SystemDef &system) const
 
 void CoreDownloader::checkUpdates()
 {
+    finishInstalls();
     QNetworkReply *reply = m_net->get(QNetworkRequest(indexUrl()));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
@@ -576,24 +591,99 @@ void CoreDownloader::fetchCore()
             done(false, tr("The downloaded emulator is damaged: %1").arg(error));
             return;
         }
-        const QString target = QDir(Paths::userCoreDir()).filePath(library);
-        // The one replaced stays, for the quick saves only it can read.
-        if (!OldCores::keep(target) || !writeWhole(target, so)) {
+        // First beside the others, whole and with its record: nothing is
+        // replaced until this computer has been seen to run it.
+        const QString incoming = QDir(Paths::userCoreDir()).filePath(QStringLiteral("incoming"));
+        const QString staged = QDir(incoming).filePath(library);
+        const QJsonObject record{{QStringLiteral("name"), m_entry.value(u"name")},
+                                 {QStringLiteral("version"), m_entry.value(u"version")},
+                                 {QStringLiteral("commit"), m_entry.value(u"upstream").toObject().value(u"commit")},
+                                 {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}};
+        QDir().mkpath(incoming);
+        if (!writeWhole(staged, so) || !writeWhole(staged + QStringLiteral(".json"), QJsonDocument(record).toJson())) {
+            QDir(incoming).removeRecursively();
             done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
             return;
         }
-        QFile::setPermissions(target, QFile::permissions(target) | QFile::ExeOwner | QFile::ExeGroup
-                                          | QFile::ExeOther);
-        // What was installed, for future updates.
-        writeRecord(target + QStringLiteral(".json"),
-                    QJsonObject{{QStringLiteral("name"), m_entry.value(u"name")},
-                                {QStringLiteral("version"), m_entry.value(u"version")},
-                                {QStringLiteral("commit"), m_entry.value(u"upstream").toObject().value(u"commit")},
-                                {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}});
-        m_outdated.remove(library);
-        qCInfo(lcCoreDl) << "Core installed:" << target;
-        coreReady();
+        QFile::setPermissions(staged, QFile::permissions(staged) | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther);
+        m_progress = -1;
+        Q_EMIT progressChanged();
+        const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+        const QString systemDir = sys ? Paths::systemDir(*sys) : QString();
+        QPointer<CoreDownloader> self(this);
+        background::run([self, staged, systemDir, library] {
+            const QString tag = CoreTags::of(staged, systemDir, CoreTags::hostBinary(), 30000);
+            QMetaObject::invokeMethod(qApp, [self, library, tag] {
+                if (self)
+                    self->installCore(library, tag);
+            }, Qt::QueuedConnection);
+        });
     });
+}
+
+// An installation cut short (the computer went off): finished if the emulator
+// was already in its place, undone otherwise.
+void CoreDownloader::finishInstalls()
+{
+    const QDir cores(Paths::userCoreDir()), incoming(cores.filePath(QStringLiteral("incoming")));
+    if (!incoming.exists())
+        return;
+    for (const QString &name : incoming.entryList({QStringLiteral("*.json")}, QDir::Files)) {
+        const QString library = QFileInfo(name).completeBaseName(), record = cores.filePath(name);
+        if (name == u"replaced.json" || QFileInfo::exists(record) || !QFileInfo::exists(cores.filePath(library)))
+            continue;
+        const QString old = incoming.filePath(QStringLiteral("replaced.json"));
+        const bool inPlace = !QFileInfo::exists(incoming.filePath(library));
+        if (inPlace || QFileInfo::exists(old))
+            replaceFile(inPlace ? incoming.filePath(name) : old, record);
+        qCInfo(lcCoreDl) << "Interrupted installation" << (inPlace ? "completed:" : "undone:") << library;
+    }
+    QDir(incoming).removeRecursively();
+}
+
+// Tried and found good (`tag`: what it says it is), it takes the place of the
+// one before.
+void CoreDownloader::installCore(const QString &library, const QString &tag)
+{
+    const QString incoming = QDir(Paths::userCoreDir()).filePath(QStringLiteral("incoming"));
+    const QString staged = QDir(incoming).filePath(library), target = QDir(Paths::userCoreDir()).filePath(library);
+    auto failed = [&](const QString &error) {
+        QDir(incoming).removeRecursively();
+        done(false, error);
+    };
+    if (m_cancelled)
+        return failed({});
+    if (tag.isEmpty())
+        return failed(tr("The new version of the emulator doesn't start on this computer"));
+    // The one replaced stays, for the quick saves only it can read. (PS3 and
+    // PS Vita have none, and theirs are the biggest.)
+    const auto &systems = SystemCatalog::instance().systems();
+    const bool quickSaves = std::any_of(systems.cbegin(), systems.cend(), [&](const SystemDef &s) {
+        return s.saveStates && s.cores.contains(library.chopped(platform::coreSuffix().size()));
+    });
+    if (quickSaves && !OldCores::keep(target))
+        return failed(tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
+    // Both files are on this disk already: only names change, which needs no
+    // room. The old record goes first, the new one comes last: cut short in
+    // between, an emulator is never taken for another, and finishInstalls()
+    // knows how far it got.
+    const QString record = target + QStringLiteral(".json"), aside = QDir(incoming).filePath(QStringLiteral("replaced.json"));
+    const bool had = QFileInfo::exists(record);
+    if (had && !replaceFile(record, aside))
+        return failed(tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
+    if (!replaceFile(staged, target)) { // (Windows: a game is using it)
+        if (had)
+            replaceFile(aside, record);
+        return failed(tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
+    }
+    if (replaceFile(staged + QStringLiteral(".json"), record))
+        QDir(incoming).removeRecursively();
+    else
+        qCWarning(lcCoreDl) << "Record not in place yet:" << record; // next time
+    CoreTags::remember(target, tag);
+    m_outdated.remove(library);
+    qCInfo(lcCoreDl) << "Core installed:" << target << tag;
+    coreReady();
 }
 
 void CoreDownloader::done(bool ok, const QString &error)

@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoreTags.h"
 
+#include "Background.h"
 #include "WriteWhole.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QMutex>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -42,38 +47,74 @@ QString stamp(const QString &path)
     return out;
 }
 
+QMutex g_mutex; // the file, and what didn't answer
+QHash<QString, QString> g_silent; // path -> stamp
+
+bool known(const QString &path, QString *tag)
+{
+    QMutexLocker lock(&g_mutex);
+    const QString key = QFileInfo(path).absoluteFilePath(), now = stamp(path);
+    if (g_silent.value(key) == now) {
+        tag->clear();
+        return true;
+    }
+    const QJsonObject o = load().value(key).toObject();
+    *tag = o.value(QStringLiteral("tag")).toString();
+    return o.value(QStringLiteral("stamp")).toString() == now;
+}
+
 } // namespace
+
+QString hostBinary()
+{
+    return qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
+}
 
 void remember(const QString &path, const QString &tag)
 {
+    if (tag.isEmpty())
+        return;
+    QMutexLocker lock(&g_mutex);
     const QString key = QFileInfo(path).absoluteFilePath();
     QJsonObject all = load();
     const QJsonObject now{{QStringLiteral("stamp"), stamp(path)}, {QStringLiteral("tag"), tag}};
-    if (tag.isEmpty() || all.value(key).toObject() == now)
+    if (all.value(key).toObject() == now)
         return;
     all.insert(key, now);
     QDir().mkpath(QFileInfo(file()).absolutePath());
     writeWhole(file(), QJsonDocument(all).toJson());
 }
 
-QString of(const QString &path, const QString &systemDir, const QString &host)
+QString of(const QString &path, const QString &systemDir, const QString &host, int timeoutMs)
 {
-    const QJsonObject known = load().value(QFileInfo(path).absoluteFilePath()).toObject();
-    if (known.value(QStringLiteral("stamp")).toString() == stamp(path))
-        return known.value(QStringLiteral("tag")).toString();
+    QString tag;
+    if (known(path, &tag))
+        return tag;
+    const QString before = stamp(path);
     QTemporaryDir dir;
     const QString answer = dir.filePath(QStringLiteral("tag"));
     QProcess process;
     process.setProcessChannelMode(QProcess::ForwardedChannels);
     process.start(host, {QStringLiteral("--core-tag"), path, QStringLiteral("--system-dir"), systemDir, QStringLiteral("--output"), answer});
-    if (!process.waitForFinished(8000)) {
+    QElapsedTimer t;
+    t.start();
+    bool ended = false;
+    do
+        ended = process.waitForFinished(100) || process.state() == QProcess::NotRunning;
+    while (!ended && t.elapsed() < timeoutMs && !background::stopping());
+    if (!ended) {
         process.kill();
         process.waitForFinished(1000);
     }
     QFile f(answer);
-    const QString tag = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
-    if (tag.isEmpty())
+    tag = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+    if (tag.isEmpty() && (ended || timeoutMs >= 4000)) { // (it had its time)
+        // Not asked again until Emuji is next started, or the file changes:
+        // whoever waits here is the window.
         qCWarning(lcTags) << "Version not known:" << path;
+        QMutexLocker lock(&g_mutex);
+        g_silent.insert(QFileInfo(path).absoluteFilePath(), before);
+    }
     remember(path, tag);
     return tag;
 }

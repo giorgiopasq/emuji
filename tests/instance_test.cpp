@@ -191,6 +191,8 @@ static void apart()
         gone(*second);
     }
     // Hung.
+    if (first->processId() <= 0)
+        return;
     ::kill(pid_t(first->processId()), SIGSTOP);
     {
         const auto second = place.start({QStringLiteral("--no-resume"), place.game(1)});

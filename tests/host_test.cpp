@@ -358,6 +358,25 @@ static void oldEmulators()
     QElapsedTimer t;
     t.start();
     check(CoreTags::of(file, g_dir, qEnvironmentVariable("EMUJI_CORE_HOST")).isEmpty() && t.elapsed() < 6000, "a damaged emulator: an error, not a wait");
+
+    // Many kept, and none of them answers: the window waits once, and not for each.
+#ifndef _WIN32
+    const QString mute = g_dir + QStringLiteral("/mute.sh");
+    write(mute, "#!/bin/sh\nexec sleep 60\n");
+    QFile::setPermissions(mute, QFile::ReadOwner | QFile::ExeOwner);
+    for (int i = 0; i < 6; ++i)
+        write(Paths::userCoreDir() + QStringLiteral("/previous/%1/mgba").arg(i) + platform::coreSuffix(), broken + QByteArray::number(i));
+    write(core + QStringLiteral(".json"), R"({"commit":"eeeeeeeeeeee"})");
+    const SystemDef *gba = SystemCatalog::instance().byId(QStringLiteral("gba"));
+    t.start();
+    OldCores::thatMade(QStringLiteral("fakesave 1 aaaaaaa"), *gba, mute);
+    const qint64 once = t.restart();
+    OldCores::thatMade(QStringLiteral("fakesave 1 aaaaaaa"), *gba, mute);
+    std::printf("     (%lld ms, then %lld)\n", static_cast<long long>(once), static_cast<long long>(t.elapsed()));
+    check(once < 13000, "emulators that don't answer: a limit for all of them together");
+    QDir(Paths::userCoreDir() + QStringLiteral("/previous")).removeRecursively();
+    QFile::remove(core + QStringLiteral(".json"));
+#endif
 }
 
 #ifdef __linux__

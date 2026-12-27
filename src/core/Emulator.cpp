@@ -83,11 +83,7 @@ bool Emulator::sendWaiting()
     return m_outbox.empty();
 }
 
-// The core host is this same program; tests can point elsewhere.
-static QString hostBinary()
-{
-    return qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
-}
+using CoreTags::hostBinary;
 
 QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requestedGameId) const
 {

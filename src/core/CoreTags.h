@@ -10,8 +10,10 @@ namespace emuji::CoreTags {
 
 // Of the emulator in `path`. Known from when it last ran, or asked now to a
 // process of its own (`host`, Emuji itself): a fraction of a second, once for
-// every version. Empty if it can't be told.
-QString of(const QString &path, const QString &systemDir, const QString &host);
+// every version (OldCores::learn has usually asked already, in the
+// background). Empty if it can't be told, which is remembered until Emuji ends.
+QString of(const QString &path, const QString &systemDir, const QString &host, int timeoutMs = 8000);
+QString hostBinary(); // this very program; tests can point elsewhere
 void remember(const QString &path, const QString &tag);
 
 } // namespace emuji::CoreTags

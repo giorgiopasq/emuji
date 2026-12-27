@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // An emulator is installed and works; its update doesn't arrive. The game
-// starts all the same. core_update_test <any core file>
+// starts all the same. core_update_test <a core> <emuji>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -18,6 +18,7 @@
 
 #include "isolate.h"
 #include "core/CoreDownloader.h"
+#include "core/OldCores.h"
 #include "core/SystemCatalog.h"
 
 using namespace emuji;
@@ -42,6 +43,7 @@ int main(int argc, char **argv)
             QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
         return done();
     };
+    qputenv("EMUJI_CORE_HOST", QFile::encodeName(QFileInfo(app.arguments().value(2)).absoluteFilePath()));
     const QString game = tmp.filePath(QStringLiteral("Game.gba"));
     QFile g(game);
     g.open(QIODevice::WriteOnly);
@@ -128,13 +130,8 @@ int main(int argc, char **argv)
     installed.open(QIODevice::ReadOnly);
     check(installed.readAll() == before, "a failed update never touches the emulator installed");
     installed.close();
-    {
-        // One that arrives: in its place, and the version before is kept.
-#ifdef _WIN32
-        const QByteArray lib = "MZ version 2";
-#else
-        const QByteArray lib = "\x7f" "ELF version 2";
-#endif
+    // Publishes `lib` as the new version; the update, and what became of it.
+    auto publish = [&](const QByteArray &lib) {
         auto le = [](quint32 v, int bytes) { QByteArray b; for (int i = 0; i < bytes; ++i) b += char(v >> (8 * i)); return b; };
         const QByteArray name = library.toUtf8();
         const quint32 crc = quint32(crc32(0, reinterpret_cast<const Bytef *>(lib.constData()), uInt(lib.size())));
@@ -148,13 +145,61 @@ int main(int argc, char **argv)
         CoreDownloader dl;
         dl.checkUpdates();
         wait([&] { return !dl.missingCoreFor(game).isEmpty(); });
-        const auto r = run(dl);
-        QFile now(core);
-        check(r.ok && !r.warned && now.open(QIODevice::ReadOnly) && now.readAll() == lib, "an update that arrives is installed");
+        return run(dl);
+    };
+    auto content = [](const QString &path) {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    };
+    const QString recordPath = core + QStringLiteral(".json"), incoming = Paths::userCoreDir() + QStringLiteral("/incoming");
+    const QByteArray oldRecord = content(recordPath);
+    {
+        // Whole, with the right hash, and this computer can't run it.
+#ifdef _WIN32
+        const auto r = publish("MZ version 2");
+#else
+        const auto r = publish("\x7f" "ELF version 2");
+#endif
+        check(r.ok && r.warned && content(core) == before && content(recordPath) == oldRecord && !QFile::exists(incoming),
+              "an update that doesn't start here: said, and the emulator that works stays");
+    }
+    const QByteArray second = before + "version 2"; // (what follows a library is ignored)
+    {
+        const auto r = publish(second);
+        check(r.ok && !r.warned && content(core) == second && content(recordPath).contains(R"("version": "2")") && !QFile::exists(incoming),
+              "one that does is installed, with its record");
         QDirIterator it(Paths::userCoreDir() + QStringLiteral("/previous"), {library}, QDir::Files, QDirIterator::Subdirectories);
-        QFile old(it.hasNext() ? it.next() : QString());
-        check(old.open(QIODevice::ReadOnly) && old.readAll() == before && QFile::exists(old.fileName() + QStringLiteral(".json")),
-              "and the version before is kept, with its record");
+        const QString old = it.hasNext() ? it.next() : QString();
+        check(content(old) == before && content(old + QStringLiteral(".json")) == oldRecord, "and the version before is kept, with its record");
+
+        // That copy is all that is left of it: damaged, it is made again.
+        auto put = [](const QString &path, const QByteArray &data) {
+            QFile f(path);
+            f.open(QIODevice::WriteOnly);
+            f.write(data);
+        };
+        put(core, before);
+        put(recordPath, oldRecord);
+        QFile::remove(old + QStringLiteral(".json"));
+        check(OldCores::keep(core) && content(old + QStringLiteral(".json")) == oldRecord, "kept again, its record is back");
+        put(old, QByteArray(before.size(), 'x'));
+        check(OldCores::keep(core) && content(old) == before, "and its content too, not only its size");
+
+        // The computer goes off in the middle of an installation.
+        QDir().mkpath(incoming);
+        QFile::remove(recordPath);
+        put(incoming + QStringLiteral("/replaced.json"), oldRecord);
+        put(incoming + u'/' + library, second);
+        put(incoming + u'/' + library + QStringLiteral(".json"), R"({"version":"2"})");
+        { CoreDownloader dl; dl.checkUpdates(); }
+        check(content(core) == before && content(recordPath) == oldRecord && !QFile::exists(incoming), "cut short before the emulator was replaced: undone");
+        QDir().mkpath(incoming);
+        QFile::remove(recordPath);
+        put(core, second);
+        put(incoming + QStringLiteral("/replaced.json"), oldRecord);
+        put(incoming + u'/' + library + QStringLiteral(".json"), R"({"version":"2"})");
+        { CoreDownloader dl; dl.checkUpdates(); }
+        check(content(recordPath) == R"({"version":"2"})" && !QFile::exists(incoming), "after: completed, never with the old one's record");
     }
     return bad ? 1 : 0;
 }

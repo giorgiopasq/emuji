@@ -51,6 +51,8 @@
 #include "library/GameImporter.h"
 #include "core/Background.h"
 #include "core/Platform.h"
+#include "core/OldCores.h"
+#include "core/CoreTags.h"
 #include "core/CoreDownloader.h"
 #include "core/CoreHost.h"
 #include "core/Emulator.h"
@@ -488,6 +490,7 @@ int main(int argc, char *argv[])
     GamepadNavigator gamepadNavigator;
     GameImporter importer;
     coreDownloader.checkUpdates();
+    background::run([] { OldCores::learn(CoreTags::hostBinary()); });
     library.setCoverFetching(settings.autoCovers());
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });

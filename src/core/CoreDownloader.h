@@ -77,6 +77,8 @@ Q_SIGNALS:
 private:
     void fetchIndex();
     void fetchCore();
+    static void finishInstalls();
+    void installCore(const QString &library, const QString &tag);
     void fetchZip(const QUrl &url, const QString &sha256, qint64 size, const QString &failed,
                   const QString &damaged, std::function<void(const QByteArray &)> use);
     void coreReady();
