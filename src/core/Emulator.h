@@ -12,6 +12,7 @@
 #include <QHash>
 #include <QImage>
 #include <QObject>
+#include <QTimer>
 #include <QVariantMap>
 #include <QPointer>
 #include <QString>
@@ -19,6 +20,7 @@
 
 #include <atomic>
 #include <memory>
+#include <deque>
 #include <mutex>
 
 #include "input/InputManager.h"
@@ -138,6 +140,7 @@ Q_SIGNALS:
 
 private:
     void send(const ipc::Packet &p);
+    bool sendWaiting(); // with m_ioMutex held; true when nothing is left
     void sendKeys();
     void readPackets();
     void hostExited();
@@ -151,6 +154,8 @@ private:
     // (vsync ticks, frames); m_ioMutex keeps them alive while in use there.
     std::mutex m_ioMutex;
     ipc::Channel m_channel;
+    std::deque<ipc::Packet> m_outbox; // commands the core host has no room for yet
+    QTimer m_outboxTimer;
     void *m_frames = nullptr;
     uint32_t m_front = 2;
     QImage m_frame;

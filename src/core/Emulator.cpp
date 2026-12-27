@@ -33,6 +33,12 @@ Emulator::Emulator(QObject *parent)
     , m_input(std::make_unique<InputManager>())
 {
     resume::setOwnLists(Paths::playlistsRoot());
+    m_outboxTimer.setInterval(10);
+    connect(&m_outboxTimer, &QTimer::timeout, this, [this] {
+        std::lock_guard lock(m_ioMutex);
+        if (sendWaiting())
+            m_outboxTimer.stop();
+    });
 }
 
 Emulator::~Emulator()
@@ -51,11 +57,28 @@ void Emulator::send(const ipc::Packet &p)
     std::lock_guard lock(m_ioMutex);
     if (!m_channel.valid())
         return;
-    // Ticks are disposable: never wait for them. Commands (pause, save,
-    // stop...) must arrive: they wait for room a little.
-    const bool disposable = p.type == ipc::Msg::Tick;
-    if (!m_channel.send(p, disposable) && !disposable)
-        qCWarning(lcEmu) << "Comando non consegnato al core host:" << int(p.type);
+    // Ticks are disposable, and leave the room to commands that wait for some.
+    if (p.type == ipc::Msg::Tick) {
+        if (m_outbox.empty())
+            m_channel.send(p, true);
+        return;
+    }
+    // Commands (pause, save, a key let go...) must arrive, in order, but this
+    // is the interface's thread: with an emulator that is stuck, or loading,
+    // they wait here instead of it. Of keys and pointer the last word is enough.
+    if (!m_outbox.empty() && m_outbox.back().type == p.type && (p.type == ipc::Msg::Keys || p.type == ipc::Msg::Pointer))
+        m_outbox.back() = p;
+    else
+        m_outbox.push_back(p);
+    if (!sendWaiting() && !m_outboxTimer.isActive())
+        m_outboxTimer.start();
+}
+
+bool Emulator::sendWaiting()
+{
+    while (!m_outbox.empty() && m_channel.valid() && m_channel.send(m_outbox.front(), true))
+        m_outbox.pop_front();
+    return m_outbox.empty();
 }
 
 QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requestedGameId) const
@@ -316,6 +339,8 @@ void Emulator::cleanup()
     m_started = false;
     std::lock_guard lock(m_ioMutex); // waits for a tick or frame read in progress
     m_channel.close();
+    m_outbox.clear();
+    m_outboxTimer.stop();
     m_frames = nullptr;
     if (!m_process.running())
         m_process.release(); // the frames' memory and what goes with it
@@ -369,6 +394,10 @@ void Emulator::stopAndWait()
     QElapsedTimer sinceSaved;
     sinceSaved.start();
     while (!m_process.reap(&crashed, &why)) {
+        {
+            std::lock_guard lock(m_ioMutex);
+            sendWaiting(); // Stop itself may be waiting
+        }
         ipc::Packet p{};
         while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1) {
             saved = p.type == ipc::Msg::Saved;

@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <functional>
 #include <thread>
@@ -248,6 +249,48 @@ static void resumePoints()
     qputenv("FAKE_COUNT", g_count.toLocal8Bit());
 }
 
+#ifdef __linux__
+// The emulator stops answering for a while (loading, a slow disk).
+static void stuck()
+{
+    auto child = [] {
+        for (const QString &t : QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (const int pid = read(QStringLiteral("/proc/self/task/%1/children").arg(t)).split(' ').first().toInt())
+                return pid;
+        return 0;
+    };
+    auto start = [] { return read(g_count).trimmed().split(' ').value(1); };
+    Emulator emu;
+    emu.setKeyMaps({{QStringLiteral("nintendo"), {{int(Qt::Key_Return), 1u << 3}}}});
+    emu.setDisplayRate(60);
+    emu.start(g_game, false);
+    Screen screen(emu);
+    spin(1500);
+    emu.keyEvent(Qt::Key_Return, true);
+    check(wait([&] { return start() == "1"; }, 3000), "a key pressed is seen by the game");
+    const int pid = child();
+    check(pid > 0 && kill(pid, SIGSTOP) == 0, "(the emulator is stopped)");
+    spin(5000);
+    QElapsedTimer t;
+    t.start();
+    emu.keyEvent(Qt::Key_Return, false);
+    for (int i = 0; i < 20; ++i) {
+        emu.pointerEvent(i / 20.0, 0.5, false);
+        emu.setPaused(i % 2 == 0);
+    }
+    const qint64 took = t.elapsed();
+    std::printf("     (%lld ms)\n", static_cast<long long>(took));
+    check(took < 50, "with the emulator stuck, keys and commands don't hold the interface");
+    spin(300);
+    kill(pid, SIGCONT);
+    check(wait([&] { return start() == "0"; }, 3000), "back again, the game knows the key was let go");
+    const int before = frames();
+    spin(500);
+    check(frames() > before, "and goes on");
+    emu.stopAndWait();
+}
+#endif
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -270,5 +313,8 @@ int main(int argc, char **argv)
     qputenv("FAKE_COUNT", g_count.toLocal8Bit());
     speed();
     resumePoints();
+#ifdef __linux__
+    stuck();
+#endif
     return bad ? 1 : 0;
 }
