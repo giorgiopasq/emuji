@@ -238,6 +238,12 @@ saves and chosen cover are renamed to match at the next library scan. If saves
 of another game are already there under the new name, they are kept beside, as
 "<name> (other save)": nothing is replaced, and no game gets another's saves.
 
+Whose saves they are is also written beside them, in `<name>.game`, before a
+game first starts: if the index is lost or damaged, or the saves are copied to
+another computer, they still find their game. A file replaced by another of
+the same name (a translation, say) goes on from the saves that were there, and
+a copy of them is kept for the first one.
+
 If two different games of the same system share a file name in different
 folders (two `disc1.chd`, say), their saves are named after the folder too:
 `Final Fantasy VII - disc1.srm`. A copy at the top of the Games folder keeps
@@ -326,6 +332,7 @@ Emuji/Bios/<emulator>/                  firmware (the core's system directory)
 Emuji/Games/                            your games
 Emuji/Saves/<system>/<game>.srm         battery saves (and saves managed by the core)
 Emuji/Saves/<system>/<game>.srm-<size>  the save as it was, kept when an emulator uses another size
+Emuji/Saves/<system>/<game>.game        which game the saves beside it are of (its fingerprint)
 Emuji/Saves/<system>/States/<game>/     auto.state (resume), slot1.state, .png (compressed)
 Emuji/Saves/psp/                        the PSP memory stick (SAVEDATA, named by game code)
 Emuji/Saves/ps2/<game>.ps2               PS2 memory card, one per game
@@ -471,7 +478,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.38.3_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.38.4_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

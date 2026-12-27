@@ -93,6 +93,8 @@ Things that work for now but should be looked at again later. Newest first.
 - The saves follow the game they were made with, by content. A patched copy put
   at the name of the original, with the original kept under a new one, starts
   without saves: they went with the original (0.38).
+- `<name>.game` beside the saves says whose they are and wins over the index,
+  which is made again from those files when it is missing or damaged (0.38.4).
 - The index lives in `Saves/library.json` and is updated at each scan. Two
   copies of the same ROM with different names share a fingerprint; only a
   true rename (old name gone) moves saves.

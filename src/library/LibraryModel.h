@@ -99,6 +99,10 @@ public:
     Q_INVOKABLE bool scanned() const { return m_scanned && !m_scanning; }
     Q_INVOKABLE bool gameReady(const QString &path) const;
     Q_INVOKABLE void prepareGame(const QString &path);
+    // Just before the game starts: whose the saves at `gameId` are is on disk
+    // before the first of them. False if they are another game's.
+    Q_INVOKABLE bool claimGame(const QString &path, const QString &gameId);
+    Q_INVOKABLE QString savesFolder(const QString &path) const; // as shown to the user
     Q_INVOKABLE bool fileExists(const QString &path) const;
     // Removes a game's files: to the system trash, or deleted for good when
     // `permanently` is true. Its folder goes too when nothing else is in it.
@@ -122,7 +126,7 @@ Q_SIGNALS:
     void gamePrepared(const QString &path);
     // The saves at this game's name are another's and can't be moved away.
     void savesInUse(const QString &path); // by another Emuji
-    void savesNotReady(const QString &path, const QString &folder);
+    void savesNotReady(const QString &path, const QString &folder); // empty: only a later Emuji can move them
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);
     // Another game's saves were at a renamed game's new name: they are kept,

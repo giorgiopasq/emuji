@@ -10,12 +10,19 @@
 #include <cstdio>
 
 #include "core/SavesLock.h"
+#include "isolate.h"
 
 using namespace emuji;
 
 int main(int argc, char **argv)
 {
+#ifndef _WIN32
+    static const QTemporaryDir home; // (the second process gets the first's)
+    if (argc == 1)
+        qputenv("XDG_CACHE_HOME", QFile::encodeName(home.path()));
+#endif
     QCoreApplication app(argc, argv);
+    isolateData();
     if (argc > 1) {
         FolderLock lock;
         std::puts(lock.acquire(app.arguments().value(1)) ? "held" : "refused");
@@ -60,6 +67,16 @@ int main(int argc, char **argv)
     std::printf("     (%lld ms)\n", static_cast<long long>(t.elapsed()));
     other.waitForFinished();
     mine.release();
-    check(mine.acquire(tmp.filePath(QStringLiteral("not there/lock"))) , "a folder that can't be written is no reason not to play");
+    // Nothing can be created there: one plays all the same, but only one.
+    const QString nowhere = tmp.filePath(QStringLiteral("not there")) + QStringLiteral("/.playing.lock");
+    check(mine.acquire(nowhere), "a folder that can't be written is no reason not to play");
+    check(start(other) == "held", "(another folder)");
+    third.start(app.applicationFilePath(), {nowhere});
+    third.waitForReadyRead(20000);
+    check(third.readAllStandardOutput().trimmed() == "refused", "but not in two at once");
+    third.kill();
+    third.waitForFinished();
+    other.kill();
+    other.waitForFinished();
     return bad ? 1 : 0;
 }

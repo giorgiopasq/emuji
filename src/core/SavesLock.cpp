@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "SavesLock.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLoggingCategory>
+#include <QStandardPaths>
 #include <QThread>
 
 #ifdef _WIN32
@@ -21,7 +24,7 @@ Q_LOGGING_CATEGORY(lcLock, "emuji.lock", QtInfoMsg)
 
 namespace emuji {
 
-FolderLock::Try FolderLock::attempt(const QString &file)
+FolderLock::Try FolderLock::attempt(const QString &file, Handle *handle)
 {
 #ifdef _WIN32
     // Shared with nobody; gone with its owner.
@@ -29,10 +32,11 @@ FolderLock::Try FolderLock::attempt(const QString &file)
                                  0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
     if (h == INVALID_HANDLE_VALUE) {
         const DWORD error = GetLastError();
-        // (Access denied: one just closed, on its way out.)
+        // (Access denied: one just closed, on its way out, or a folder that
+        // can't be written. The other lock knows.)
         return error == ERROR_SHARING_VIOLATION || error == ERROR_DELETE_PENDING ? Try::Busy : Try::None;
     }
-    m_handle = h;
+    *handle = h;
     return Try::Got;
 #else
     // flock: seen from inside a Flatpak too, and never left behind.
@@ -44,7 +48,7 @@ FolderLock::Try FolderLock::attempt(const QString &file)
         rc = ::flock(fd, LOCK_EX | LOCK_NB);
     while (rc != 0 && errno == EINTR);
     if (rc == 0) {
-        m_fd = fd;
+        *handle = fd;
         return Try::Got;
     }
     const bool busy = errno == EWOULDBLOCK;
@@ -53,20 +57,46 @@ FolderLock::Try FolderLock::attempt(const QString &file)
 #endif
 }
 
+void FolderLock::close(Handle *handle)
+{
+    if (*handle != kNone)
+#ifdef _WIN32
+        CloseHandle(*handle);
+#else
+        ::close(*handle);
+#endif
+    *handle = kNone;
+}
+
+// The same for every way of writing the same folder.
+static QString ownLock(const QString &file)
+{
+    const QFileInfo fi(file);
+    const QString folder = QFileInfo(fi.absolutePath()).canonicalFilePath();
+    const QString all = (folder.isEmpty() ? fi.absolutePath() : folder) + u'/' + fi.fileName();
+    const QString locks = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/emuji/locks");
+    QDir().mkpath(locks);
+    return locks + u'/' + QString::fromLatin1(QCryptographicHash::hash(all.toUtf8(), QCryptographicHash::Sha1).toHex());
+}
+
 bool FolderLock::acquire(const QString &file, int waitMs)
 {
     if (m_file == file)
         return true;
     release();
+    const QString own = ownLock(file);
     for (int waited = 0;; waited += 50) {
-        const Try t = attempt(file);
-        if (t == Try::Got) {
+        const Try there = attempt(file, &m_there), here = there == Try::Busy ? Try::Busy : attempt(own, &m_here);
+        if (there != Try::Busy && here != Try::Busy && (there == Try::Got || here == Try::Got)) {
             m_file = file;
+            if (there == Try::None)
+                qCInfo(lcLock) << "No lock in this folder, only on this computer:" << file;
             return true;
         }
-        if (t == Try::None) { // (asked again next time: the folder may be new)
-            qCInfo(lcLock) << "No lock here, going on without:" << file;
-            return true;
+        release();
+        if (there == Try::None && here == Try::None) {
+            qCWarning(lcLock) << "No lock can be had, neither at" << file << "nor at" << own;
+            return false;
         }
         if (waited >= waitMs)
             return false;
@@ -77,15 +107,8 @@ bool FolderLock::acquire(const QString &file, int waitMs)
 void FolderLock::release()
 {
     m_file.clear();
-#ifdef _WIN32
-    if (m_handle)
-        CloseHandle(m_handle);
-    m_handle = nullptr;
-#else
-    if (m_fd >= 0)
-        ::close(m_fd);
-    m_fd = -1;
-#endif
+    close(&m_there);
+    close(&m_here);
 }
 
 bool saves::claim(const QString &folder)

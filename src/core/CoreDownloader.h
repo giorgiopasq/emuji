@@ -10,6 +10,8 @@
 #pragma once
 
 
+#include "SavesLock.h"
+
 #include <QByteArray>
 #include <QJsonObject>
 #include <QObject>
@@ -83,9 +85,11 @@ Q_SIGNALS:
 private:
     void fetchIndex();
     void fetchCore();
-    static void finishInstalls();
+    static bool finishInstalls();
+    static QString installLock();
+    FolderLock m_installing; // held by the only Emuji that installs
     QString m_older; // the version a save was made with, when that is what is wanted
-    void installCore(const QString &library, const QString &tag);
+    void installCore(const QString &library, const QString &tag, bool clean);
     void fetchZip(const QUrl &url, const QString &sha256, qint64 size, const QString &failed,
                   const QString &damaged, std::function<void(const QByteArray &)> use);
     void coreReady();

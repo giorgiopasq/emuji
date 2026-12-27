@@ -7,6 +7,7 @@
 //                 the rate it starts with, and changes to after 30 frames
 //   FAKE_COUNT    a file with the frames run and whether Start is pressed
 //   FAKE_REFUSE   states are refused          FAKE_LOAD_ERROR  an error logged while loading
+//   FAKE_BAD_END  it ends with an error while closing
 //   FAKE_LOG      a file that gets a line each time a state is really loaded
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,7 +55,7 @@ void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch =
 void retro_set_input_poll(retro_input_poll_t cb) { input_poll = cb; }
 void retro_set_input_state(retro_input_state_t cb) { input_state = cb; }
 void retro_init(void) {}
-void retro_deinit(void) {}
+void retro_deinit(void) { if (getenv("FAKE_BAD_END")) _Exit(17); }
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
 void retro_get_system_info(struct retro_system_info *info)
 {

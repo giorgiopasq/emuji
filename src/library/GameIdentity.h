@@ -6,6 +6,11 @@
 // fingerprint to the system and the file name the game had last time. When
 // the user renames a ROM, the saves, quick saves and chosen cover follow it
 // to the new name, so they stay recognisable by name in the Saves folder.
+//
+// Whose saves they are is also written beside them, in "<name>.game", before
+// the game first starts. It goes wherever they go (renamed, copied to another
+// computer, restored from a backup) and is what counts when library.json is
+// missing, damaged, out of reach, or says otherwise.
 #pragma once
 
 #include <QHash>
@@ -16,16 +21,23 @@
 #include <QStringList>
 
 #include <tuple>
+#include <utility>
 
 namespace emuji {
 
-// Content fingerprint; cached by path, size and modification time.
+// Content fingerprint; cached by path, size and dates.
 QString gameFingerprint(const QString &path);
 // The same without reading the file: empty unless it is known for the file as
 // it is now.
 QString knownFingerprint(const QString &path);
-// Size and date: another file at the same path has another.
+// Size and dates (the one no program can set, too, where the disk has it):
+// another file at the same path has another.
 QString fileStamp(const QString &path);
+// A few pieces of the file are still what they were when its fingerprint was
+// computed. Some disks keep only dates that a program can set, and all the
+// ROMs of a collection often have the same one. If they aren't, the
+// fingerprint is forgotten. True if there is none, or it can't be read.
+bool stillTheSame(const QString &path);
 // The one it had when last computed, even if the file is no longer there;
 // empty if never.
 QString lastFingerprint(const QString &path);
@@ -69,7 +81,22 @@ public:
     // a file manager): the one it has, or `name` if no other game has it.
     QString nameFor(const QString &fingerprint, const QString &systemId, const QString &name);
 
+    // A game is about to be played with the saves at `name`: written beside
+    // them, and in the index, before it can write any. False if they are
+    // another's.
+    bool claim(const QString &fingerprint, const QString &systemId, const QString &name);
+
     bool save() const;
+    // The index is there but isn't ours to change: of a later Emuji, or it
+    // can't be opened now. No save is moved.
+    bool readOnly() const { return m_state == State::Later || m_state == State::Unreadable; }
+    bool later() const { return m_state == State::Later; }
+    // The saves at `name` are another content's, or on their way: this one
+    // must not be played on them.
+    bool blocked(const QString &fingerprint, const QString &systemId, const QString &name) const;
+    // Sets of saves copied by reconcile() because the file they were made with
+    // was replaced by another of the same name: (name, name of the copy).
+    const QList<std::pair<QString, QString>> &copies() const { return m_copies; }
     // Whether what is saved at `name` is for this content: its own, or
     // nobody's and it is new to Emuji. Not by the name alone: a ROM just
     // renamed leaves its name, and for a moment its saves, to another one put
@@ -90,8 +117,18 @@ private:
     bool hasSaves(const QString &systemId, const QString &name) const;
     QString freeName(const QString &systemId, const QString &name) const;
 
+    QString ownerFile(const QString &systemId, const QString &name) const;
+    QString owner(const QString &systemId, const QString &name) const; // empty: not written
+    bool foreign(const QString &fingerprint, const QString &systemId, const QString &name) const;
+    void readOwners();
+    void handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before);
+    bool copyGameFiles(const QString &systemId, const QString &from, const QString &to) const;
+
     QString m_file;
-    bool m_later = false; // of an Emuji newer than this one: only read
+    enum class State { Valid, Absent, Damaged, Unreadable, Later };
+    mutable State m_state = State::Valid;
+    QList<std::pair<QString, QString>> m_copies;
+    QList<Rename> m_stuck; // to be done, and the index can't be written
     QString m_savesRoot;
     QHash<QString, Record> m_records; // where the saves are, or will be after m_moves
     QList<Rename> m_moves;

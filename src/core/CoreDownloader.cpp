@@ -141,7 +141,10 @@ bool CoreDownloader::isOutdated(const SystemDef &system) const
 
 void CoreDownloader::checkUpdates()
 {
-    finishInstalls();
+    if (!m_busy && m_installing.acquire(installLock())) { // (or another Emuji is at it)
+        finishInstalls();
+        m_installing.release();
+    }
     QNetworkReply *reply = m_net->get(QNetworkRequest(indexUrl()));
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         reply->deleteLater();
@@ -629,6 +632,13 @@ void CoreDownloader::fetchCore()
             done(false, tr("The downloaded emulator is damaged: %1").arg(error));
             return;
         }
+        // One at a time in there, and nothing of an installation cut short
+        // that couldn't be put right yet.
+        if (!m_installing.acquire(installLock()) || !finishInstalls()) {
+            m_installing.release();
+            done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
+            return;
+        }
         // First beside the others, whole and with its record: nothing is
         // replaced until this computer has been seen to run it.
         const QString incoming = QDir(Paths::userCoreDir()).filePath(QStringLiteral("incoming"));
@@ -650,10 +660,10 @@ void CoreDownloader::fetchCore()
         const QString systemDir = sys ? Paths::systemDir(*sys) : QString();
         QPointer<CoreDownloader> self(this);
         background::run([self, staged, systemDir, library] {
-            const QString tag = CoreTags::of(staged, systemDir, CoreTags::hostBinary(), 30000);
-            QMetaObject::invokeMethod(qApp, [self, library, tag] {
+            const CoreTags::Trial trial = CoreTags::tryOut(staged, systemDir, CoreTags::hostBinary(), 30000);
+            QMetaObject::invokeMethod(qApp, [self, library, trial] {
                 if (self)
-                    self->installCore(library, tag);
+                    self->installCore(library, trial.tag, trial.clean);
             }, Qt::QueuedConnection);
         });
     });
@@ -661,27 +671,40 @@ void CoreDownloader::fetchCore()
 
 // An installation cut short (the computer went off): finished if the emulator
 // was already in its place, undone otherwise.
-void CoreDownloader::finishInstalls()
+// With m_installing held. False if something is left: what is needed to try
+// again stays where it is.
+bool CoreDownloader::finishInstalls()
 {
     const QDir cores(Paths::userCoreDir()), incoming(cores.filePath(QStringLiteral("incoming")));
     if (!incoming.exists())
-        return;
+        return true;
+    bool ok = true;
     for (const QString &name : incoming.entryList({QStringLiteral("*.json")}, QDir::Files)) {
         const QString library = QFileInfo(name).completeBaseName(), record = cores.filePath(name);
         if (name == u"replaced.json" || QFileInfo::exists(record) || !QFileInfo::exists(cores.filePath(library)))
             continue;
         const QString old = incoming.filePath(QStringLiteral("replaced.json"));
         const bool inPlace = !QFileInfo::exists(incoming.filePath(library));
-        if (inPlace || QFileInfo::exists(old))
-            replaceFile(inPlace ? incoming.filePath(name) : old, record);
+        if ((inPlace || QFileInfo::exists(old)) && !replaceFile(inPlace ? incoming.filePath(name) : old, record)) {
+            qCWarning(lcCoreDl) << "Interrupted installation, not put right yet:" << library;
+            ok = false;
+            continue;
+        }
         qCInfo(lcCoreDl) << "Interrupted installation" << (inPlace ? "completed:" : "undone:") << library;
     }
-    QDir(incoming).removeRecursively();
+    if (ok)
+        QDir(incoming).removeRecursively();
+    return ok;
+}
+
+QString CoreDownloader::installLock()
+{
+    return QDir(Paths::userCoreDir()).filePath(QStringLiteral(".install.lock"));
 }
 
 // Tried and found good (`tag`: what it says it is), it takes the place of the
 // one before.
-void CoreDownloader::installCore(const QString &library, const QString &tag)
+void CoreDownloader::installCore(const QString &library, const QString &tag, bool clean)
 {
     const QString incoming = QDir(Paths::userCoreDir()).filePath(QStringLiteral("incoming"));
     const QString staged = QDir(incoming).filePath(library), target = QDir(Paths::userCoreDir()).filePath(library);
@@ -694,6 +717,14 @@ void CoreDownloader::installCore(const QString &library, const QString &tag)
     if (tag.isEmpty())
         return failed(m_older.isEmpty() ? tr("The new version of the emulator doesn't start on this computer")
                                         : tr("it doesn't start on this computer"));
+    // It says what it is, and then ends badly. In place of one that works, no;
+    // where there is none it is better than nothing: by then a game's saves
+    // are on disk.
+    if (!clean) {
+        qCWarning(lcCoreDl) << "It starts, and doesn't end as it should:" << library << tag;
+        if (m_older.isEmpty() && QFileInfo::exists(target))
+            return failed(tr("The new version of the emulator doesn't work as it should on this computer"));
+    }
     if (!m_older.isEmpty()) {
         // For one save: beside the installed one, not in its place.
         if (!resume::sameCore(m_older, tag))
@@ -719,8 +750,8 @@ void CoreDownloader::installCore(const QString &library, const QString &tag)
     if (had && !replaceFile(record, aside))
         return failed(tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
     if (!replaceFile(staged, target)) { // (Windows: a game is using it)
-        if (had)
-            replaceFile(aside, record);
+        if (had && !replaceFile(aside, record)) // finishInstalls() tries again
+            return done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
         return failed(tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
     }
     if (replaceFile(staged + QStringLiteral(".json"), record))
@@ -736,6 +767,7 @@ void CoreDownloader::installCore(const QString &library, const QString &tag)
 void CoreDownloader::done(bool ok, const QString &error)
 {
     m_busy = false;
+    m_installing.release();
     const bool cancelled = std::exchange(m_cancelled, false);
     if (!std::exchange(m_older, {}).isEmpty()) {
         qCInfo(lcCoreDl) << "Earlier version:" << ok << error;

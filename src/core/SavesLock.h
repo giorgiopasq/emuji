@@ -20,19 +20,25 @@ public:
     FolderLock(const FolderLock &) = delete;
     FolderLock &operator=(const FolderLock &) = delete;
 
-    // False only if another process has it. On a disk that knows no locks, or
-    // that can't be written, there is nothing to hold: true.
+    // Two locks for each: `file`, which every computer and package sees, and
+    // one among this user's own files, for the disks that know no locks and
+    // the folders where nothing can be created (their subfolders may well be
+    // writable). True if at least one is held and nobody has the other.
     bool acquire(const QString &file, int waitMs = 0);
     void release();
 
 private:
     enum class Try { Got, Busy, None };
-    Try attempt(const QString &file);
 #ifdef _WIN32
-    void *m_handle = nullptr;
+    using Handle = void *;
+    static constexpr Handle kNone = nullptr;
 #else
-    int m_fd = -1;
+    using Handle = int;
+    static constexpr Handle kNone = -1;
 #endif
+    static Try attempt(const QString &file, Handle *handle);
+    static void close(Handle *handle);
+    Handle m_there = kNone, m_here = kNone;
     QString m_file; // held
 };
 

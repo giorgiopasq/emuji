@@ -338,8 +338,9 @@ static void conflicts(const QString &root)
         scan(one);
         scan(two);
         for (int i = 0; i < 3; ++i)
-            circle = circle && read(srm(abc[(i + 1) % 3])) == abc[i].toLatin1();
-        circle = circle && QDir(dir + QStringLiteral("/gba")).entryList(QDir::Files).size() == 3;
+            circle = circle && read(srm(abc[(i + 1) % 3])) == abc[i].toLatin1()
+                     && read(dir + QStringLiteral("/gba/") + abc[(i + 1) % 3] + QStringLiteral(".game")).contains("\"f" + abc[i].toLatin1() + '"');
+        circle = circle && QDir(dir + QStringLiteral("/gba")).entryList(QDir::Files).size() == 6; // a save and its owner each
     } while (std::next_permutation(order.begin(), order.end()));
     check(circle, "three names in a circle: every save with its game, whatever the order");
 

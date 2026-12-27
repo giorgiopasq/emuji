@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 
 #include <cstdio>
@@ -19,6 +20,7 @@
 #include <unistd.h>
 #endif
 #include <functional>
+#include <memory>
 
 #include "core/SystemCatalog.h"
 #include "library/GameIdentity.h"
@@ -258,6 +260,173 @@ static void replaced(const QString &dir)
         waitFor([&] { return started || said; });
         QFile::setPermissions(save, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
         check(said && !started, "saves that can't be moved: the game isn't started on them");
+    }
+#endif
+}
+
+// Two different games of the same name, size and date, as many collections
+// have them; and an index that isn't there, or can't be used.
+static void owners(const QString &dir)
+{
+    const QString save = dir + QStringLiteral("/Saves/gba/"), index = dir + QStringLiteral("/Saves/library.json");
+    const QDateTime date = QDateTime::fromSecsSinceEpoch(851466720); // 24 December 1996, 23:32
+    auto rom = [&](const QString &path, char c) {
+        write(path, QByteArray(300000, c));
+        QFile f(path);
+        if (f.open(QIODevice::ReadWrite))
+            f.setFileTime(date, QFileDevice::FileModificationTime);
+    };
+    struct Answer {
+        bool atOnce = false, started = false, refused = false;
+        QString folder;
+    };
+    // As the window does.
+    auto play = [](Library &lib, const QString &path) {
+        Answer a;
+        a.atOnce = lib.model.gameReady(path);
+        if (!a.atOnce) {
+            const auto c1 = QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&] { a.started = true; });
+            const auto c2 = QObject::connect(&lib.model, &LibraryModel::savesNotReady, &lib.model, [&](const QString &, const QString &f) {
+                a.refused = true;
+                a.folder = f;
+            });
+            lib.model.prepareGame(path);
+            waitFor([&] { return a.started || a.refused; });
+            QObject::disconnect(c1);
+            QObject::disconnect(c2);
+        }
+        if (a.atOnce || a.started) {
+            a.started = lib.model.gameReady(path) && lib.model.claimGame(path, QFileInfo(path).completeBaseName());
+            a.refused = !a.started;
+        }
+        return a;
+    };
+    int n = 0;
+    // A library with "Old", played, then renamed "New", and another game put
+    // in its place.
+    struct Set {
+        std::unique_ptr<Library> lib;
+        QString old, now, name;
+    };
+    auto swapped = [&](bool swap = true) {
+        ++n;
+        Set s;
+        s.name = QStringLiteral("Old%1").arg(n);
+        s.lib = std::make_unique<Library>(dir + QStringLiteral("/Owners%1").arg(n));
+        s.old = s.lib->games + QStringLiteral("/GBA/Old%1.gba").arg(n);
+        s.now = s.lib->games + QStringLiteral("/GBA/New%1.gba").arg(n);
+        rom(s.old, 'a');
+        s.lib->scan();
+        play(*s.lib, s.old);
+        write(save + s.name + QStringLiteral(".srm"), "80 hours");
+        if (swap) {
+            QFile::rename(s.old, s.now);
+            rom(s.old, 'b');
+        }
+        return s;
+    };
+    auto srm = [&](const QString &name) { return read(save + name + QStringLiteral(".srm")); };
+    auto news = [&] { return srm(QStringLiteral("New%1").arg(n)); };
+
+    {
+        Set s = swapped();
+        const Answer a = play(*s.lib, s.old);
+        check(!a.atOnce && a.started && srm(s.name).isEmpty() && news() == "80 hours", "same name, size and date: known for another game all the same");
+    }
+    {
+        // A disk that keeps only dates a program can set (FAT): the cache says
+        // that it is still the one from before.
+        Set s = swapped();
+        s.lib->scan();
+        QFile::remove(s.old);
+        QFile::rename(s.now, s.old);
+        s.lib->scan();
+        check(srm(s.name) == "80 hours", "(renamed back)");
+        const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/emuji/fingerprints.json");
+        check(stillTheSame(s.old) && !lastFingerprint(s.old).isEmpty() && QFile::exists(cache), "the pieces of a file are those of its fingerprint");
+        rom(s.old, 'c');
+        check(!stillTheSame(s.old) && lastFingerprint(s.old).isEmpty(), "and of another file they aren't: it is read again");
+    }
+    {
+        // The first session ended before the index was written.
+        Set s = swapped();
+        QFile::remove(index);
+        const Answer a = play(*s.lib, s.old);
+        check(a.started && srm(s.name).isEmpty() && news() == "80 hours", "no index: whose the saves are is beside them");
+    }
+    {
+        Set s = swapped();
+        write(index, read(index).left(40));
+        const Answer a = play(*s.lib, s.old);
+        check(a.started && srm(s.name).isEmpty() && news() == "80 hours", "a damaged index: the same");
+        check(read(index).contains("\"games\"") && read(index + QStringLiteral(".damaged")).size() == 40, "it is made again, and the damaged one kept");
+    }
+    {
+        Set s = swapped();
+        const QByteArray newer = read(index).replace("\"version\": 1", "\"version\": 2");
+        write(index, newer);
+        const Answer a = play(*s.lib, s.old), b = play(*s.lib, s.now);
+        check(a.refused && a.folder.isEmpty() && srm(s.name) == "80 hours" && read(index) == newer, "an index of a later Emuji: not played on another's saves, and said why");
+        check(b.refused, "nor its own game without them");
+        rom(s.lib->games + QStringLiteral("/GBA/Third%1.gba").arg(n), 'd');
+        s.lib->scan();
+        check(play(*s.lib, s.lib->games + QStringLiteral("/GBA/Third%1.gba").arg(n)).started, "the others are played");
+        QFile::remove(index);
+        s.lib->scan();
+    }
+    {
+        // Replaced by another file, and the first is nowhere.
+        Set s = swapped(false);
+        write(save + QStringLiteral("States/") + s.name + QStringLiteral("/save-1.state"), "state");
+        rom(s.old, 'e');
+        QString kept;
+        QObject::connect(&s.lib->model, &LibraryModel::savesSetAside, &s.lib->model, [&](const QString &, const QString &as) { kept = as; });
+        const Answer a = play(*s.lib, s.old);
+        check(a.started && srm(s.name) == "80 hours", "a corrected or translated copy goes on from the saves there");
+        check(!kept.isEmpty() && srm(kept) == "80 hours" && read(save + QStringLiteral("States/") + kept + QStringLiteral("/save-1.state")) == "state",
+              "and what there was is copied first");
+        write(save + s.name + QStringLiteral(".srm"), "another story");
+        s.lib->scan();
+        check(srm(s.name) == "another story" && QDir(save).entryList({s.name + QStringLiteral(" (other*.srm")}).size() == 1, "once");
+        rom(s.now, 'a');
+        s.lib->scan();
+        check(news() == "80 hours" && srm(s.name) == "another story", "the first one comes back: with its own");
+    }
+    {
+        // The Saves folder on another computer, where the game has another name.
+        Set s = swapped(false);
+        QFile::remove(index);
+        Library there(dir + QStringLiteral("/There"));
+        const QString path = there.games + QStringLiteral("/GBA/Altrove.gba");
+        rom(path, 'a');
+        QFile::remove(s.old);
+        // (Every set of these tests was made with the same game: only this one is left.)
+        for (const QString &f : QDir(save).entryList(QDir::Files))
+            if (!f.startsWith(s.name + u'.'))
+                QFile::remove(save + f);
+        there.scan();
+        check(srm(QStringLiteral("Altrove")) == "80 hours", "saves brought from another computer find their game, whatever its name");
+    }
+#ifndef _WIN32
+    if (geteuid() != 0) {
+        const QString root = dir + QStringLiteral("/Saves");
+        {
+            Set s = swapped();
+            QFile::setPermissions(root, QFile::ReadOwner | QFile::ExeOwner);
+            const Answer a = play(*s.lib, s.old), b = play(*s.lib, s.now);
+            QFile::setPermissions(root, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+            check(a.refused && !a.folder.isEmpty() && b.refused && srm(s.name) == "80 hours", "an index that can't be written: neither is played on the wrong saves");
+            const Answer c = play(*s.lib, s.old), d = play(*s.lib, s.now);
+            check(c.started && d.started && srm(s.name).isEmpty() && news() == "80 hours", "and when it can, both are");
+        }
+        {
+            Set s = swapped();
+            QFile::setPermissions(index, QFile::Permissions());
+            const Answer a = play(*s.lib, s.old);
+            QFile::setPermissions(index, QFile::ReadOwner | QFile::WriteOwner);
+            check(a.refused && srm(s.name) == "80 hours" && read(index).contains(s.name.toUtf8()), "an index that can't be read: left there, and the same");
+            s.lib->scan();
+        }
     }
 #endif
 }
@@ -519,7 +688,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, replaced, later, moved, opened, discs, removal, covers, states}) {
+    for (const auto part : {ids, overlapping, replaced, owners, later, moved, opened, discs, removal, covers, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);

@@ -85,12 +85,9 @@ void remember(const QString &path, const QString &tag)
     writeWhole(file(), QJsonDocument(all).toJson());
 }
 
-QString of(const QString &path, const QString &systemDir, const QString &host, int timeoutMs)
+Trial tryOut(const QString &path, const QString &systemDir, const QString &host, int timeoutMs)
 {
-    QString tag;
-    if (known(path, &tag))
-        return tag;
-    const QString before = stamp(path);
+    Trial trial;
     QTemporaryDir dir;
     const QString answer = dir.filePath(QStringLiteral("tag"));
     QProcess process;
@@ -98,17 +95,29 @@ QString of(const QString &path, const QString &systemDir, const QString &host, i
     process.start(host, {QStringLiteral("--core-tag"), path, QStringLiteral("--system-dir"), systemDir, QStringLiteral("--output"), answer});
     QElapsedTimer t;
     t.start();
-    bool ended = false;
     do
-        ended = process.waitForFinished(100) || process.state() == QProcess::NotRunning;
-    while (!ended && t.elapsed() < timeoutMs && !background::stopping());
-    if (!ended) {
+        trial.ended = process.waitForFinished(100) || process.state() == QProcess::NotRunning;
+    while (!trial.ended && t.elapsed() < timeoutMs && !background::stopping());
+    trial.clean = trial.ended && process.error() == QProcess::UnknownError && process.exitStatus() == QProcess::NormalExit
+                  && process.exitCode() == 0;
+    if (!trial.ended) {
         process.kill();
         process.waitForFinished(1000);
     }
     QFile f(answer);
-    tag = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
-    if (tag.isEmpty() && (ended || timeoutMs >= 4000)) { // (it had its time)
+    trial.tag = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
+    return trial;
+}
+
+QString of(const QString &path, const QString &systemDir, const QString &host, int timeoutMs)
+{
+    QString tag;
+    if (known(path, &tag))
+        return tag;
+    const QString before = stamp(path);
+    const Trial trial = tryOut(path, systemDir, host, timeoutMs);
+    tag = trial.tag;
+    if (tag.isEmpty() && (trial.ended || timeoutMs >= 4000)) { // (it had its time)
         // Not asked again until Emuji is next started, or the file changes:
         // whoever waits here is the window.
         qCWarning(lcTags) << "Version not known:" << path;

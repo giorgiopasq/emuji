@@ -351,8 +351,31 @@ bool LibraryModel::gameReady(const QString &path) const
     // there is another one in its place.
     const Entry &e = m_entries.at(row);
     const QString file = identityOf(e);
+    if (!stillTheSame(file))
+        return false;
     return m_settled.value(file) == fileStamp(file)
            || GameIndex(Paths::dataRoot()).inPlace(knownFingerprint(file), e.systemId, e.gameId);
+}
+
+bool LibraryModel::claimGame(const QString &path, const QString &gameId)
+{
+    // (In use by another Emuji: Emulator::start() says so.)
+    if (!saves::claim(Paths::dataRoot()))
+        return true;
+    const int row = rowOf(path);
+    const SystemDef *system = SystemCatalog::instance().forFile(path);
+    const QString systemId = row >= 0 ? m_entries.at(row).systemId : system ? system->id : QString();
+    if (systemId.isEmpty())
+        return true;
+    const QString file = row >= 0 ? identityOf(m_entries.at(row)) : path;
+    return GameIndex(Paths::dataRoot())
+        .claim(gameFingerprint(file), systemId, gameId.isEmpty() ? QFileInfo(path).completeBaseName() : gameId);
+}
+
+QString LibraryModel::savesFolder(const QString &path) const
+{
+    const SystemDef *system = SystemCatalog::instance().forFile(path);
+    return QDir::toNativeSeparators(system ? Paths::saveDir(system->id) : Paths::dataRoot());
 }
 
 void LibraryModel::prepareGame(const QString &path)
@@ -401,8 +424,8 @@ void LibraryModel::identificationDone()
     const GameIndex index(Paths::dataRoot());
     for (const QString &path : waiting) {
         const int row = rowOf(path);
-        if (row >= 0 && index.moving(m_entries.at(row).systemId, m_entries.at(row).gameId))
-            Q_EMIT savesNotReady(path, QDir::toNativeSeparators(Paths::saveDir(m_entries.at(row).systemId)));
+        if (row >= 0 && !m_settled.contains(identityOf(m_entries.at(row))))
+            Q_EMIT savesNotReady(path, index.later() ? QString() : savesFolder(path));
         else
             Q_EMIT gamePrepared(path);
     }
@@ -596,9 +619,9 @@ void LibraryModel::identifyGames(int generation)
             GameIndex index(Paths::dataRoot());
             const auto renames = index.reconcile(identified);
             const bool saved = index.save();
-            for (const auto &[path, sys, name] : games)
-                if (index.moving(sys, name))
-                    settled.remove(path);
+            for (qsizetype i = 0; i < games.size(); ++i)
+                if (const auto &[fp, sys, name] = identified.at(i); index.blocked(fp, sys, name))
+                    settled.remove(std::get<0>(games.at(i)));
             self->m_settled = settled;
             // A file that couldn't be read, saves that couldn't be moved.
             self->m_identifyAgain = !saved || index.unfinished()
@@ -621,6 +644,8 @@ void LibraryModel::identifyGames(int generation)
                     && std::none_of(renames.cbegin(), renames.cend(),
                                     [&r](const auto &next) { return next.systemId == r.systemId && next.from == r.to; }))
                     Q_EMIT self->savesSetAside(r.from, r.to);
+            for (const auto &[name, kept] : index.copies())
+                Q_EMIT self->savesSetAside(name, kept);
             self->identificationDone();
         }, Qt::QueuedConnection);
     });

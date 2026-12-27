@@ -303,7 +303,14 @@ ApplicationWindow {
         }
         function onRestartIntoState(gameId, state) { root.startGame(root.lastGamePath, false, gameId, state) }
     }
+    function savesNotReady(folder) {
+        root.showToast(folder === "" ? qsTr("The game was not started: its saves were last used by a newer version of Emuji. Update Emuji, then start the game again.") : qsTr("The game was not started: the saves of another game are still under its name and could not be moved. Check that this folder can be written: %1").arg(folder))
+    }
     function startGame(path, resume, gameId, state = "") {
+        if (!root.library.claimGame(path, gameId)) {
+            root.savesNotReady(root.library.savesFolder(path))
+            return false
+        }
         root.playingTitle = root.library.titleFor(path)
         // Read before the game takes the controllers over.
         root.controllerAtStart = root.navigator.controllers > 0
@@ -724,7 +731,7 @@ ApplicationWindow {
             if (path !== preparing.path)
                 return
             preparing.path = ""
-            root.showToast(qsTr("The game was not started: the saves of another game are still under its name and could not be moved. Check that this folder can be written: %1").arg(folder))
+            root.savesNotReady(folder)
         }
     }
 

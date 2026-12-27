@@ -1,24 +1,41 @@
-Emuji **0.38.3**, public beta, for Linux and Windows.
+Emuji **0.38.4**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.3-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.3-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.3-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.4-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.4-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.4-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.3_amd64.deb`,
-  `sudo apt install ./emuji_0.38.3_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.3-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.3-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.3-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.3-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.3-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.4_amd64.deb`,
+  `sudo apt install ./emuji_0.38.4_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.4-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.4-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.4-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.4-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.4-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.3-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.4-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.38.4
+
+- **Every save knows its game.** Which game the saves are of is now written
+  beside them, before the first one: they find it even if Emuji is closed
+  abruptly, if its index is lost or damaged, or on another computer.
+- Two games of the same name, size and date are no longer taken for one
+  another.
+- A game file replaced by another of the same name goes on from the saves that
+  were there, and a copy of them is kept.
+- When the saves of a renamed game can't be moved, the game isn't started
+  without them: Emuji says why.
+- Two Emuji never play on the same saves, not even in folders where a lock
+  can't be written.
+- An update of an emulator that ends with an error doesn't replace the one that
+  works, and an interrupted installation is always put right.
+- Nothing is published any more without its attestation of origin.
 
 ### New in 0.38.3
 

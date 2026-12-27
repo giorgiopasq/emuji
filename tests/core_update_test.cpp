@@ -12,6 +12,11 @@
 #include <QTemporaryDir>
 
 #include <zlib.h>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
 
 #include <cstdio>
 #include <functional>
@@ -163,6 +168,14 @@ int main(int argc, char **argv)
         check(r.ok && r.warned && content(core) == before && content(recordPath) == oldRecord && !QFile::exists(incoming),
               "an update that doesn't start here: said, and the emulator that works stays");
     }
+    {
+        // It starts, says its version, and then ends with an error.
+        qputenv("FAKE_BAD_END", "1");
+        const auto r = publish(before + "bad end");
+        check(r.ok && r.warned && content(core) == before && content(recordPath) == oldRecord && !QFile::exists(incoming),
+              "an update that ends with an error: the one that works stays");
+        qunsetenv("FAKE_BAD_END");
+    }
     const QByteArray second = before + "version 2"; // (what follows a library is ignored)
     {
         const auto r = publish(second);
@@ -200,6 +213,36 @@ int main(int argc, char **argv)
         put(incoming + u'/' + library + QStringLiteral(".json"), R"({"version":"2"})");
         { CoreDownloader dl; dl.checkUpdates(); }
         check(content(recordPath) == R"({"version":"2"})" && !QFile::exists(incoming), "after: completed, never with the old one's record");
+
+#ifndef _WIN32
+        // Its record can't be put in place now: what is needed stays.
+        if (geteuid() != 0) {
+            const auto mode = QFile::permissions(Paths::userCoreDir());
+            QDir().mkpath(incoming);
+            QFile::remove(recordPath);
+            put(incoming + u'/' + library + QStringLiteral(".json"), R"({"version":"2"})");
+            QFile::setPermissions(Paths::userCoreDir(), QFile::ReadOwner | QFile::ExeOwner);
+            { CoreDownloader dl; dl.checkUpdates(); }
+            const bool kept = QFile::exists(incoming + u'/' + library + QStringLiteral(".json"));
+            QFile::setPermissions(Paths::userCoreDir(), mode);
+            { CoreDownloader dl; dl.checkUpdates(); }
+            check(kept && content(recordPath) == R"({"version":"2"})" && !QFile::exists(incoming), "a folder that can't be written: put right the next time");
+        }
+        // Another Emuji is installing in there.
+        {
+            const int fd = ::open(QFile::encodeName(Paths::userCoreDir() + QStringLiteral("/.install.lock")).constData(), O_RDWR | O_CREAT, 0644);
+            ::flock(fd, LOCK_EX);
+            QDir().mkpath(incoming);
+            put(incoming + QStringLiteral("/theirs"), "x");
+            { CoreDownloader dl; dl.checkUpdates(); }
+            put(recordPath, oldRecord);
+            const auto r = publish(before + "meanwhile");
+            check(r.ok && r.warned && content(incoming + QStringLiteral("/theirs")) == "x", "another Emuji is installing: it is let be");
+            ::close(fd);
+            put(recordPath, R"({"version":"2"})");
+            QDir(incoming).removeRecursively();
+        }
+#endif
     }
     // A save of a version that isn't on this computer any more.
     {
