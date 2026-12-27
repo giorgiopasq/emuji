@@ -46,6 +46,7 @@
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
 #include "app/SingleInstance.h"
+#include "app/UpdateNotice.h"
 #include "app/BugReport.h"
 #include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
@@ -495,6 +496,10 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &Settings::autoCoversChanged, &library,
                      [&] { library.setCoverFetching(settings.autoCovers()); });
     BugReport bugReport(&settings, &library, QUrl(QStringLiteral("https://report.emuji.org/")));
+    UpdateNotice updateNotice(&settings, QStringLiteral(EMUJI_VERSION),
+                              QUrl(qEnvironmentVariable("EMUJI_RELEASES", QStringLiteral("https://api.github.com/repos/giorgiopasq/emuji/releases?per_page=10"))));
+    if (settings.onboardingDone() && !qEnvironmentVariableIsSet("EMUJI_SMOKE_TEST"))
+        updateNotice.check();
     QQmlApplicationEngine engine;
     engine.addImageProvider(QStringLiteral("cover"), new CoverImageProvider); // the engine owns it
     settings.attachEngine(&engine);
@@ -507,6 +512,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("sbiFetcher"), QVariant::fromValue(&sbiFetcher)},
         {QStringLiteral("navigator"), QVariant::fromValue(&gamepadNavigator)},
         {QStringLiteral("bugReport"), QVariant::fromValue(&bugReport)},
+        {QStringLiteral("updateNotice"), QVariant::fromValue(&updateNotice)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

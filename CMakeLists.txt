@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.38.2 LANGUAGES C CXX)
+project(emuji VERSION 0.38.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -145,6 +145,7 @@ qt_add_executable(emuji
     src/app/Settings.cpp src/app/Settings.h
     src/app/BugReport.cpp src/app/BugReport.h
     src/app/SingleInstance.cpp src/app/SingleInstance.h
+    src/app/UpdateNotice.cpp src/app/UpdateNotice.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     ${EMUJI_LIBRARY_SOURCES} src/library/LibraryModel.h
     src/library/CoverImageProvider.cpp src/library/CoverImageProvider.h
@@ -302,6 +303,13 @@ set_source_files_properties(tests/report_window.qmldir PROPERTIES QT_RESOURCE_AL
 qt_add_resources(bug_report_test "bug_report_test_window" PREFIX /window/Emuji BASE qml
     FILES qml/Theme.qml qml/PillButton.qml qml/ReportDialog.qml)
 qt_add_resources(bug_report_test "bug_report_test_qmldir" PREFIX /window/Emuji FILES tests/report_window.qmldir)
+add_executable(update_notice_test EXCLUDE_FROM_ALL tests/update_notice_test.cpp src/app/UpdateNotice.cpp src/app/UpdateNotice.h
+    src/app/Settings.cpp src/app/Settings.h src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
+target_include_directories(update_notice_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(update_notice_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+add_executable(saves_lock_test EXCLUDE_FROM_ALL tests/saves_lock_test.cpp src/core/SavesLock.cpp)
+target_include_directories(saves_lock_test PRIVATE src)
+target_link_libraries(saves_lock_test PRIVATE Qt6::Core)
 add_executable(remove_test EXCLUDE_FROM_ALL tests/remove_test.cpp
     ${EMUJI_LIBRARY_SOURCES} src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
 target_include_directories(remove_test PRIVATE src)
@@ -471,6 +479,8 @@ endif()
 add_test(NAME view COMMAND view_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 set_tests_properties(view PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_test(NAME firmware COMMAND firmware_test)
+add_test(NAME update_notice COMMAND update_notice_test)
+add_test(NAME saves_lock COMMAND saves_lock_test)
 add_test(NAME host COMMAND host_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
@@ -488,7 +498,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test host_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_lock_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

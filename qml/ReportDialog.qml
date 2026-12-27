@@ -10,6 +10,7 @@ import QtQuick.Layouts
 
 Dialog {
     id: dialog
+    property string privacyUrl: "https://emuji.org/privacy/"
     property var bugReport: null
     readonly property bool sending: bugReport ? bugReport.sending : false
     readonly property string reportId: bugReport ? bugReport.reportId : ""
@@ -176,6 +177,21 @@ Dialog {
                 text: qsTr("It goes to Emuji's developers (report.emuji.org) when you press Send, not before. Your user name is taken out of folder names; the names of your games stay in the logs.")
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
+            }
+            Label {
+                objectName: "reportPrivacy"
+                text: qsTr("Privacy: who receives it, and how to have it deleted")
+                color: Theme.accent2
+                font.underline: privacyMouse.containsMouse
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                MouseArea {
+                    id: privacyMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Qt.openUrlExternally(dialog.privacyUrl)
+                }
             }
         }
         }

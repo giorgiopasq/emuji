@@ -91,6 +91,7 @@ private:
     QString freeName(const QString &systemId, const QString &name) const;
 
     QString m_file;
+    bool m_later = false; // of an Emuji newer than this one: only read
     QString m_savesRoot;
     QHash<QString, Record> m_records; // where the saves are, or will be after m_moves
     QList<Rename> m_moves;

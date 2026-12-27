@@ -1,24 +1,34 @@
-Emuji **0.38.2**, public beta, for Linux and Windows.
+Emuji **0.38.3**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.2-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.2-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.2-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.3-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.3-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.3-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.2_amd64.deb`,
-  `sudo apt install ./emuji_0.38.2_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.2-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.2-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.2-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.2-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.3_amd64.deb`,
+  `sudo apt install ./emuji_0.38.3_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.3-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.3-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.3-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.3-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.3-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.2-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.3-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.38.3
+
+- **Emuji says when there is a newer version**, with a line under its name: it
+  opens the downloads of emuji.org. It asks GitHub once a day, sends nothing,
+  and can be turned off in Settings, About Emuji.
+- The packages carry an attestation: anyone can check that they were built from
+  the published source (`gh attestation verify <file> --repo giorgiopasq/emuji`).
+- A Saves folder shared with a later Emuji is left as that one wants it.
+- "Report a problem" links to the privacy notice.
 
 ### Fixed in 0.38.2
 

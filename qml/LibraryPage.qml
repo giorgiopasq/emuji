@@ -16,6 +16,8 @@ Rectangle {
     property bool biosComplete: false
     // Console mode (full screen, for the couch): Quit shows in the sidebar.
     property bool consoleMode: false
+    property string newVersion: "" // of Emuji, when there is one
+    signal openDownloads()
 
     // A sidebar entry chosen, by click, Return or the controller's confirm.
     function activateRow(index) {
@@ -369,9 +371,34 @@ Rectangle {
             }
         }
 
+        // A newer Emuji: one line, no window in the way.
+        Label {
+            id: newVersionLink
+            objectName: "newVersion"
+            anchors.top: betaBadge.bottom
+            anchors.topMargin: visible ? 8 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 10
+            visible: page.newVersion !== ""
+            height: visible ? implicitHeight : 0
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: qsTr("Emuji %1 is available").arg(page.newVersion)
+            color: Theme.accent2
+            font.underline: newVersionMouse.containsMouse
+            MouseArea {
+                id: newVersionMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.openDownloads()
+            }
+        }
+
         ListView {
             id: systemList
-            anchors.top: betaBadge.bottom
+            anchors.top: newVersionLink.bottom
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right

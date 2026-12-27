@@ -43,6 +43,7 @@ class Settings : public QObject {
     // The desktop's font and Emuji's (Outfit), as found at start.
     Q_PROPERTY(QFont desktopFont READ desktopFont CONSTANT)
     Q_PROPERTY(QFont appFont READ appFont CONSTANT)
+    Q_PROPERTY(bool updateNotice READ updateNotice WRITE setUpdateNotice NOTIFY updateNoticeChanged)
     Q_PROPERTY(bool autoCovers READ autoCovers WRITE setAutoCovers NOTIFY autoCoversChanged)
     Q_PROPERTY(int coverSize READ coverSize WRITE setCoverSize NOTIFY coverSizeChanged)
     // Opening a game that has a resume point: "ask" (default), "always"
@@ -92,6 +93,8 @@ public:
     static void setFonts(const QFont &desktop, const QFont &app) { s_desktopFont = desktop; s_appFont = app; }
     void setIntegerScaling(bool on);
     bool autoCovers() const;
+    bool updateNotice() const; // say when there is a newer Emuji
+    void setUpdateNotice(bool on);
     int coverSize() const;
     QString appVersion() const;
     QString resumeBehavior() const;
@@ -147,6 +150,7 @@ Q_SIGNALS:
     void videoChanged();
     void accessibilityChanged();
     void autoCoversChanged();
+    void updateNoticeChanged();
     void coverSizeChanged();
     void resumeBehaviorChanged();
     void themeChanged();

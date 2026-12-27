@@ -531,9 +531,44 @@ jobs:
             ${{ env.SETUP }}
           if-no-files-found: error
 
+  # Says, signed and in public, that these files were built here from this
+  # commit: gh attestation verify <file> --repo giorgiopasq/emuji
+  # A help to who checks, not a reason to publish nothing: its failures are
+  # warnings.
+  attest:
+    needs: [build, windows, rpm, opensuse, flatpak]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write      # signed as this very workflow
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        continue-on-error: true
+        with:
+          subject-path: |
+            dist/**/*.deb
+            dist/**/*.rpm
+            dist/**/*.AppImage
+            dist/**/*.flatpak
+            dist/**/*.zip
+            dist/**/*-setup.exe
+      - name: Verified as anyone would
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find dist -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.flatpak' -o -name '*.zip' -o -name '*-setup.exe' \) | while read -r f; do
+            if gh attestation verify "$f" --repo "${{ github.repository }}" > /tmp/v 2>&1; then echo "${f##*/}: attested"
+            else echo "::warning::${f##*/}: no valid attestation"; cat /tmp/v; fi
+          done
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, windows, rpm, opensuse, opensuse-installs, flatpak]
+    needs: [build, windows, rpm, opensuse, opensuse-installs, flatpak, attest]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -566,6 +601,9 @@ jobs:
             printf '%s\n' "${files[@]##*/}" | grep -qxF "$name" \
               || { echo "missing: $name (emuji.org needs it, nothing published)" >&2; exit 1; }
           done
+          # The packages say the version the tag will have.
+          [ "$(dpkg-deb -f "$(find dist -name "emuji_${version}_amd64.deb")" Version)" = "$version" ] \
+            || { echo "the .deb is another version" >&2; exit 1; }
           # Published already: its files are never replaced. Only what an
           # upload that failed half-way left out is added.
           if there=$(gh api "repos/$repo/releases/tags/v$version" --jq '.assets[].name' 2>/dev/null); then
@@ -584,3 +622,11 @@ jobs:
           gh release create "v$version" "${files[@]}" --repo "$repo" --prerelease \
             --target "${{ github.sha }}" --title "Emuji $version (beta)" \
             --notes-file src/packaging/RELEASE_NOTES.md
+          # What can be downloaded is what was built.
+          mkdir published && cd published
+          for try in 1 2 3; do gh release download "v$version" --repo "$repo" --clobber && break; sleep 20; done
+          cd ..
+          for f in "${files[@]}"; do
+            cmp "$f" "published/${f##*/}" || { echo "${f##*/}: published differs from built" >&2; exit 1; }
+          done
+          echo "${#files[@]} files published, the same that were built"

@@ -262,6 +262,24 @@ static void replaced(const QString &dir)
 #endif
 }
 
+// The folder is shared with a later Emuji, whose index means more than this one
+// understands.
+static void later(const QString &dir)
+{
+    Library lib(dir + QStringLiteral("/Games"));
+    const QString save = dir + QStringLiteral("/Saves/gba/"), index = dir + QStringLiteral("/Saves/library.json");
+    write(lib.games + QStringLiteral("/GBA/Old.gba"), QByteArray(4096, 'o'));
+    lib.scan();
+    write(save + QStringLiteral("Old.srm"), "80 hours");
+    const QByteArray newer = read(index).replace("\"version\": 1", "\"version\": 2, \"more\": true");
+    check(newer.contains("more"), "(an index of a later version)");
+    write(index, newer);
+    QFile::rename(lib.games + QStringLiteral("/GBA/Old.gba"), lib.games + QStringLiteral("/GBA/New.gba"));
+    lib.scan();
+    check(read(index) == newer && read(save + QStringLiteral("Old.srm")) == "80 hours" && !QFile::exists(save + QStringLiteral("New.srm")),
+          "it is left as it is, and so are the saves");
+}
+
 static void moved(const QString &dir)
 {
     Library lib(dir + QStringLiteral("/Games"));
@@ -501,7 +519,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, replaced, moved, opened, discs, removal, covers, states}) {
+    for (const auto part : {ids, overlapping, replaced, later, moved, opened, discs, removal, covers, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);

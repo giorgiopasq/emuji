@@ -281,6 +281,16 @@ void Settings::setAutoCovers(bool on)
     Q_EMIT autoCoversChanged();
 }
 
+bool Settings::updateNotice() const { return QSettings().value(QStringLiteral("updates/notice"), true).toBool(); }
+
+void Settings::setUpdateNotice(bool on)
+{
+    if (on == updateNotice())
+        return;
+    QSettings().setValue(QStringLiteral("updates/notice"), on);
+    Q_EMIT updateNoticeChanged();
+}
+
 QVariantList Settings::keyboardProfiles() const
 {
     return {

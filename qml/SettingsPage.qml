@@ -14,6 +14,8 @@ Rectangle {
     signal closed()
     // "Report a problem" here opens the same window as the sidebar's.
     signal reportProblem()
+    property string newVersion: "" // of Emuji, when there is one
+    signal openDownloads()
     signal openControls()
     signal addBios()
     property bool biosComplete: false
@@ -386,6 +388,23 @@ Rectangle {
                         PillButton {
                             text: qsTr("Source code")
                             onClicked: Qt.openUrlExternally("https://github.com/giorgiopasq/emuji")
+                        }
+                    }
+                    SettingRow {
+                        visible: page.newVersion !== ""
+                        title: qsTr("Emuji %1 is available").arg(page.newVersion)
+                        description: qsTr("Your games and saves stay as they are.")
+                        PillButton {
+                            text: qsTr("Download")
+                            onClicked: page.openDownloads()
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Tell me when there is a new Emuji")
+                        description: qsTr("Once a day Emuji reads the list of its versions on GitHub. It sends nothing about you or your games.")
+                        Switch {
+                            checked: page.settings.updateNotice
+                            onToggled: page.settings.updateNotice = checked
                         }
                     }
                     SettingRow {

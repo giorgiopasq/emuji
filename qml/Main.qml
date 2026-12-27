@@ -19,6 +19,11 @@ ApplicationWindow {
     required property GamepadNavigator navigator
     required property var importer  // GameImporter: "Add games"
     required property var bugReport // BugReport: "Report a problem"
+    required property var updateNotice // UpdateNotice: a newer Emuji
+    function openDownloads() {
+        const l = root.settings.language
+        Qt.openUrlExternally("https://emuji.org/" + (["it", "fr", "de", "es"].includes(l) ? l + "/" : "") + "#download")
+    }
 
     property bool showSettings: false
 
@@ -424,6 +429,8 @@ ApplicationWindow {
             settings: root.settings
             bugReport: root.bugReport
             onReportProblem: root.openReport()
+            newVersion: root.updateNotice.available
+            onOpenDownloads: root.openDownloads()
             biosComplete: root.biosComplete
             onAddBios: root.addBios()
             onClosed: {
@@ -447,6 +454,8 @@ ApplicationWindow {
         onPlay: (path, resume, gameId) => root.play(path, resume, gameId)
         onOpenSettings: root.openSettingsPage()
         onReportProblem: root.openReport()
+        newVersion: root.updateNotice.available
+        onOpenDownloads: root.openDownloads()
         onAddGames: root.addGames()
         onAddBios: root.addBios()
         biosComplete: root.biosComplete

@@ -162,6 +162,9 @@ static void saveFingerprintCache()
         g_cacheDirty = false;
 }
 
+// Of library.json. Raised only when an older Emuji would damage what it means.
+static constexpr int kVersion = 1;
+
 GameIndex::GameIndex(const QString &savesRoot)
     : m_file(QDir(savesRoot).filePath(QStringLiteral("library.json")))
     , m_savesRoot(savesRoot)
@@ -170,6 +173,9 @@ GameIndex::GameIndex(const QString &savesRoot)
     if (!f.open(QIODevice::ReadOnly))
         return;
     const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+    m_later = root.value(QStringLiteral("version")).toInt(1) > kVersion;
+    if (m_later)
+        qCWarning(lcIdentity) << m_file << "was written by a later Emuji: left as it is, and no save is moved";
     for (const QJsonValue &v : root.value(QStringLiteral("moves")).toArray()) {
         const QJsonObject o = v.toObject();
         m_moves.append({o.value(QStringLiteral("system")).toString(), o.value(QStringLiteral("from")).toString(),
@@ -185,10 +191,12 @@ GameIndex::GameIndex(const QString &savesRoot)
 bool GameIndex::save() const
 {
     saveFingerprintCache();
+    if (m_later)
+        return true;
     QJsonObject games;
     for (auto it = m_records.begin(); it != m_records.end(); ++it)
         games.insert(it.key(), QJsonObject{{QStringLiteral("system"), it->systemId}, {QStringLiteral("name"), it->name}});
-    QJsonObject root{{QStringLiteral("version"), 1}, {QStringLiteral("games"), games}};
+    QJsonObject root{{QStringLiteral("version"), kVersion}, {QStringLiteral("games"), games}};
     if (!m_moves.isEmpty()) {
         QJsonArray moves;
         for (const Rename &r : m_moves)
@@ -244,6 +252,8 @@ QString GameIndex::nameFor(const QString &fingerprint, const QString &systemId, 
 
 QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QString, QString>> &games)
 {
+    if (m_later)
+        return {};
     // First what was left halfway.
     QList<Rename> done = runMoves();
     const auto records = m_records;
