@@ -1,24 +1,44 @@
-Emuji **0.38.0**, public beta, for Linux and Windows.
+Emuji **0.38.1**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.0-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.0-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.0-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.1-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.1-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.1-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.0_amd64.deb`,
-  `sudo apt install ./emuji_0.38.0_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.0-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.0-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.0-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.0-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.1_amd64.deb`,
+  `sudo apt install ./emuji_0.38.1_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.1-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.1-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.1-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.1-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.0-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.1-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.38.1
+
+- **PlayStation 3 and PS Vita: the system software is downloaded again.** From
+  0.35.9 on, the download never began and the bar stood still. Emuji now asks
+  Sony for the very version it knows, by its own address.
+- **European PlayStation 2 games no longer run 20% fast** on 60 Hz screens, and
+  a game that changes speed while running is followed.
+- **PlayStation 2 games on several discs keep their memory card** when the Emuji
+  folder is moved. A card left behind by an earlier move is found again.
+- **A resume point is never written over by a game that didn't start from it.**
+  After an update of the emulator, or if the point can't be loaded, Emuji says
+  so before starting, and keeps the point among the game's saves.
+- **One Emuji at a time.** Opening a game with Emuji already open plays it in
+  that window, instead of a second Emuji writing the same saves.
+- **A failed update of an emulator doesn't stop the game**: the one installed is used.
+- **A crash when leaving full screen or resizing the window during a game.**
+- Large libraries with covers beside the games are read in a moment, not minutes.
+- With an emulator busy or stuck, the window stays responsive and no key stays pressed.
+- Closing the terminal Emuji was started from saves the game.
 
 ### New in 0.38.0
 
