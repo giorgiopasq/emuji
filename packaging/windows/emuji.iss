@@ -58,11 +58,11 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [CustomMessages]
-en.RemoveCores=Also delete the emulators Emuji downloaded?%n%nYour games, saves, BIOS and settings stay in any case. The emulators are downloaded again if you reinstall Emuji.
-it.RemoveCores=Eliminare anche gli emulatori scaricati da Emuji?%n%nGiochi, salvataggi, BIOS e impostazioni restano in ogni caso. Gli emulatori vengono riscaricati se reinstalli Emuji.
-fr.RemoveCores=Supprimer aussi les émulateurs téléchargés par Emuji ?%n%nTes jeux, sauvegardes, BIOS et réglages restent dans tous les cas. Les émulateurs seront téléchargés à nouveau si tu réinstalles Emuji.
-de.RemoveCores=Auch die von Emuji heruntergeladenen Emulatoren löschen?%n%nSpiele, Spielstände, BIOS und Einstellungen bleiben in jedem Fall erhalten. Die Emulatoren werden bei einer Neuinstallation erneut heruntergeladen.
-es.RemoveCores=¿Eliminar también los emuladores que descargó Emuji?%n%nTus juegos, partidas guardadas, BIOS y ajustes se conservan en cualquier caso. Los emuladores se vuelven a descargar si reinstalas Emuji.
+en.RemoveCores=Also delete the emulators Emuji downloaded?%n%nYour games, saves, BIOS and settings stay in any case. But some quick saves may need the very versions you have now: to go on playing on this computer, answer No.
+it.RemoveCores=Eliminare anche gli emulatori scaricati da Emuji?%n%nGiochi, salvataggi, BIOS e impostazioni restano in ogni caso. Alcuni salvataggi rapidi però potrebbero aver bisogno proprio delle versioni che hai ora: se pensi di giocare ancora su questo computer, rispondi No.
+fr.RemoveCores=Supprimer aussi les émulateurs téléchargés par Emuji ?%n%nTes jeux, sauvegardes, BIOS et réglages restent dans tous les cas. Mais certaines sauvegardes rapides peuvent avoir besoin des versions que tu as maintenant : si tu comptes rejouer sur cet ordinateur, réponds Non.
+de.RemoveCores=Auch die von Emuji heruntergeladenen Emulatoren löschen?%n%nSpiele, Spielstände, BIOS und Einstellungen bleiben in jedem Fall erhalten. Manche Schnellspeicherstände brauchen aber vielleicht genau die jetzigen Versionen: Wenn du auf diesem Computer weiterspielen willst, antworte mit Nein.
+es.RemoveCores=¿Eliminar también los emuladores que descargó Emuji?%n%nTus juegos, partidas guardadas, BIOS y ajustes se conservan en cualquier caso. Pero algunos guardados rápidos pueden necesitar justo las versiones que tienes ahora: si piensas volver a jugar en este ordenador, responde No.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

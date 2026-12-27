@@ -52,7 +52,7 @@ bool fixCueNames(const Unit &u, const QString &dir)
         // before the originals go.
         if (changed) {
             if (!QFile::remove(cuePath) || !writeChecked(cuePath, fixed.toUtf8())) {
-                qCWarning(lcImport) << "Non riesco a scrivere" << cuePath << cue.errorString();
+                qCWarning(lcImport) << "Could not write" << cuePath << cue.errorString();
                 return false;
             }
         }
@@ -71,7 +71,7 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
         if (QFileInfo::exists(dest))
             return result(u.title, sys.name, QStringLiteral("exists"), shown);
         if (!QDir().mkpath(systemDir) || !moveFolder(u.folder, dest)) {
-            qCWarning(lcImport) << "Non riesco a spostare la cartella" << u.folder << "in" << dest;
+            qCWarning(lcImport) << "Could not move the folder" << u.folder << "to" << dest;
             return result(u.title, sys.name, QStringLiteral("error"), shown);
         }
         return result(u.title, sys.name, QStringLiteral("added"), shown);
@@ -110,7 +110,7 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
         const QString t = QDir(workDir).filePath(QFileInfo(f).fileName());
         const bool ok = ownFolder ? (platform::hardLink(f, t) || QFile::copy(f, t)) : moveFile(f, t);
         if (!ok) {
-            qCWarning(lcImport) << "Non riesco a spostare" << f << "in" << destDir;
+            qCWarning(lcImport) << "Could not move" << f << "to" << destDir;
             undo();
             return result(u.title, sys.name, QStringLiteral("error"), shown);
         }
@@ -123,13 +123,13 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
     if (!u.cueText.isEmpty()) {
         // Checked to the end (flush and close too), like the rewritten one.
         if (!writeChecked(QDir(workDir).filePath(u.cueName), u.cueText.toUtf8())) {
-            qCWarning(lcImport) << "Non riesco a scrivere" << u.cueName;
+            qCWarning(lcImport) << "Could not write" << u.cueName;
             undo();
             return result(u.title, sys.name, QStringLiteral("error"), shown);
         }
     }
     if (ownFolder && !finishFolder(part, destDir, QFileInfo(u.cueText.isEmpty() ? u.main : u.cueName).fileName())) {
-        qCWarning(lcImport) << "Non riesco a completare" << destDir;
+        qCWarning(lcImport) << "Could not complete" << destDir;
         // With the note written, part of it may be in the library already:
         // the folder and its note stay, the next import finishes it.
         if (!isPending(part))
@@ -140,7 +140,7 @@ QVariantMap place(const Unit &u, const SystemDef &sys, const QString &gamesDir)
     if (ownFolder)
         for (const QString &f : u.files)
             QFile::remove(f);
-    qCInfo(lcImport) << "Aggiunto" << u.title << "(" << sys.id << ") in" << destDir;
+    qCInfo(lcImport) << "Added" << u.title << "(" << sys.id << ") to" << destDir;
     return result(u.title, sys.name, QStringLiteral("added"), shown);
 }
 

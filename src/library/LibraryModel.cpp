@@ -429,7 +429,7 @@ QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDi
                 continue;
             const bool ok = fi.isDir() && !fi.isSymLink() ? QDir(t).removeRecursively() : QFile::remove(t);
             if (ok)
-                qCInfo(lcLibrary) << "Gioco eliminato:" << t;
+                qCInfo(lcLibrary) << "Game deleted:" << t;
             else
                 failed << fi.fileName();
         }
@@ -455,7 +455,7 @@ QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDi
         if (!QFileInfo::exists(t))
             continue;
         if (QFile::moveToTrash(t))
-            qCInfo(lcLibrary) << "Gioco nel cestino:" << t;
+            qCInfo(lcLibrary) << "Game moved to the trash:" << t;
         else
             failed << QFileInfo(t).fileName();
     }
@@ -515,8 +515,8 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                     QStringList parts;
                     for (auto it = perSystem.cbegin(); it != perSystem.cend(); ++it)
                         parts << QStringLiteral("%1 %2/%3").arg(it.key()).arg(it.value().second).arg(it.value().first);
-                    qCInfo(lcLibrary).noquote() << "Libreria:" << self->m_entries.size() << "giochi"
-                                                << (unchanged ? "(invariata)" : "") << "- copertine:" << parts.join(QStringLiteral(", "));
+                    qCInfo(lcLibrary).noquote() << "Library:" << self->m_entries.size() << "games"
+                                                << (unchanged ? "(unchanged)" : "") << "- covers:" << parts.join(QStringLiteral(", "));
                 }
                 Q_EMIT self->scanningChanged();
                 // Nothing new, but the names may still have to be looked at:

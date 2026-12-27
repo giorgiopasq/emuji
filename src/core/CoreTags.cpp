@@ -73,7 +73,7 @@ QString of(const QString &path, const QString &systemDir, const QString &host)
     QFile f(answer);
     const QString tag = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
     if (tag.isEmpty())
-        qCWarning(lcTags) << "Versione non nota:" << path;
+        qCWarning(lcTags) << "Version not known:" << path;
     remember(path, tag);
     return tag;
 }

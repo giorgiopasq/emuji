@@ -134,7 +134,7 @@ bool LibretroCore::load(const QString &corePath, QString *error)
     m_api.set_input_state(&LibretroCore::inputStateCallback);
 
     m_initialized = true;
-    qCInfo(lcCore) << "Core caricato:" << m_coreInfo.libraryName << m_coreInfo.libraryVersion;
+    qCInfo(lcCore) << "Core loaded:" << m_coreInfo.libraryName << m_coreInfo.libraryVersion;
     return true;
 }
 
@@ -359,8 +359,8 @@ bool LibretroCore::setSaveRam(const QByteArray &data)
     // A save of another size (an emulator update that changed it): loaded as
     // far as it goes, as RetroArch does, rather than lost; said in the log.
     if (static_cast<size_t>(data.size()) != size)
-        qCWarning(lcCore) << "Salvataggio di" << data.size() << "byte, il core ne usa" << size
-                          << ": caricato per quanto possibile";
+        qCWarning(lcCore) << "Save of" << data.size() << "bytes, the core uses" << size
+                          << ": loaded as far as possible";
     std::memcpy(ptr, data.constData(), std::min(size, static_cast<size_t>(data.size())));
     return true;
 }
@@ -727,7 +727,7 @@ void LibretroCore::video(const void *data, unsigned width, unsigned height, size
         static bool said = false;
         if (!said) {
             said = true;
-            qCWarning(lcCore) << "Fotogramma non valido dal core:" << width << "x" << height << "pitch" << pitch;
+            qCWarning(lcCore) << "Invalid frame from the core:" << width << "x" << height << "pitch" << pitch;
         }
         return;
     }

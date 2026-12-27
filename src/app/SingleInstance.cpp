@@ -94,7 +94,7 @@ bool SingleInstance::acquire(const QString &path, bool resume)
     QLockFile lock(meetingDir() + u'/' + QFileInfo(serverName()).fileName() + QStringLiteral(".lock"));
     lock.setStaleLockTime(2 * kAnswerTimeout);
     if (!lock.tryLock(kAnswerTimeout + 5000))
-        qCWarning(lcInstance) << "Blocco di avvio non ottenuto:" << lock.error();
+        qCWarning(lcInstance) << "Start lock not obtained:" << lock.error();
 
     const QByteArray message = QJsonDocument(QJsonObject{{QStringLiteral("path"), path},
                                                          {QStringLiteral("resume"), resume},
@@ -105,7 +105,7 @@ bool SingleInstance::acquire(const QString &path, bool resume)
     if (answer == Answer::Taken)
         return false;
     if (answer == Answer::Silent)
-        qCWarning(lcInstance) << "Un'altra finestra di Emuji è aperta ma non risponde";
+        qCWarning(lcInstance) << "Another Emuji window is open but doesn't answer";
 
     m_server = std::make_unique<QLocalServer>();
     m_server->setSocketOptions(QLocalServer::UserAccessOption); // this user only
@@ -115,7 +115,7 @@ bool SingleInstance::acquire(const QString &path, bool resume)
         QLocalServer::removeServer(serverName());
     if (!m_server->listen(serverName())) {
         // Never a reason not to start.
-        qCWarning(lcInstance) << "Avvii successivi non riconoscibili:" << m_server->errorString();
+        qCWarning(lcInstance) << "Later starts can't be recognised:" << m_server->errorString();
         m_server.reset();
         return true;
     }

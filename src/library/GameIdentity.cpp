@@ -90,7 +90,7 @@ bool move(const QString &from, const QString &to)
     QDir().mkpath(QFileInfo(to).absolutePath());
     if (QDir().rename(from, to))
         return true;
-    qCWarning(lcIdentity) << "Non riesco a spostare" << from << "in" << to << ": riprovo alla prossima scansione";
+    qCWarning(lcIdentity) << "Could not move" << from << "to" << to << ": trying again at the next scan";
     return false;
 }
 
@@ -215,7 +215,7 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
     if (!plan(games).isEmpty()) {
         if (!save()) {
             // Not even the index can be written: nothing moves.
-            qCWarning(lcIdentity) << "Non riesco a scrivere" << m_file << ": nessun salvataggio spostato";
+            qCWarning(lcIdentity) << "Could not write" << m_file << ": no save moved";
             m_records = records;
             m_moves = moves;
             return done;
@@ -340,7 +340,7 @@ QList<GameIndex::Rename> GameIndex::runMoves()
         }
         m_moves.removeAt(i);
         done << r;
-        qCInfo(lcIdentity) << (r.other ? "Salvataggi di un altro gioco messi da parte:" : "Rinominato") << r.from << "->" << r.to;
+        qCInfo(lcIdentity) << (r.other ? "Saves of another game set aside:" : "Renamed") << r.from << "->" << r.to;
         // Written down before the next one begins: done twice, "Taken goes
         // aside" would take aside what has just come to Taken.
         if (!save())
@@ -398,7 +398,7 @@ bool GameIndex::moveGameFiles(const Rename &r) const
         if (isThere(to)) {
             if (aside.isEmpty())
                 aside = freeName(r.systemId, r.to);
-            qCWarning(lcIdentity) << "C'e' gia'" << to << ": tenuto come" << aside;
+            qCWarning(lcIdentity) << "There is already" << to << ": kept as" << aside;
             if (!move(to, saves.filePath(folder + aside + rest))) {
                 ok = false;
                 continue;

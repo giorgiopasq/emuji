@@ -31,9 +31,9 @@ void run(std::function<void()> work)
         try {
             work();
         } catch (const std::exception &e) {
-            qCWarning(lcBackground) << "Lavoro in background interrotto:" << e.what();
+            qCWarning(lcBackground) << "Background job failed:" << e.what();
         } catch (...) {
-            qCWarning(lcBackground) << "Lavoro in background interrotto";
+            qCWarning(lcBackground) << "Background job failed";
         }
         std::lock_guard lock(g_mutex);
         --g_running;

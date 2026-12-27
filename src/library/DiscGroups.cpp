@@ -182,7 +182,7 @@ void groupDiscs(QVector<LibraryEntry> &found)
         if (title.isEmpty())
             title = d.setKey;
         loose[where + title].append({d.number, i, where + d.setKey});
-        qCInfo(lcLibrary) << "Disco" << d.number << e.path << "->" << d.setKey;
+        qCInfo(lcLibrary) << "Disc" << d.number << e.path << "->" << d.setKey;
     }
     QList<QList<Disc>> sets;
     for (auto it = loose.cbegin(); it != loose.cend(); ++it) {
@@ -244,10 +244,10 @@ static void copyWhole(const QString &from, const QString &to)
     QFile::remove(part);
     if (!QFile::copy(from, part) || QFileInfo(part).size() != QFileInfo(from).size() || !QFile::rename(part, to)) {
         QFile::remove(part);
-        qCWarning(lcLibrary) << "Non riesco a copiare" << from << "in" << to;
+        qCWarning(lcLibrary) << "Could not copy" << from << "to" << to;
         return;
     }
-    qCInfo(lcLibrary) << "Memory card:" << QFileInfo(to).fileName() << "da" << QFileInfo(from).fileName();
+    qCInfo(lcLibrary) << "Memory card:" << QFileInfo(to).fileName() << "from" << QFileInfo(from).fileName();
 }
 
 static QString folderMark(const QString &disc)

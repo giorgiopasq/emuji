@@ -275,7 +275,7 @@ void Emulator::readPackets()
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Saved:
             if (p.a != 0)
-                qCWarning(lcEmu) << "Il core host non ha potuto scrivere tutti i salvataggi";
+                qCWarning(lcEmu) << "The core host could not write all the saves";
             hostSaved();
             break;
         case ipc::Msg::Hotkey:
@@ -339,7 +339,7 @@ void Emulator::reapHost(int attempt, quint64 generation)
     }
     if (crashed)
         Q_EMIT message(m_error);
-    qCInfo(lcEmu) << "Core host terminato:" << why;
+    qCInfo(lcEmu) << "Core host ended:" << why;
     cleanup();
     m_running = false;
     m_vsync = false;
@@ -383,7 +383,7 @@ void Emulator::hostSaved()
     QTimer::singleShot(closingTime(), this, [this, generation] {
         if (generation != m_hostGeneration || !m_process.running())
             return;
-        qCInfo(lcEmu) << "Core host salvato, chiusura lenta: lo termino";
+        qCInfo(lcEmu) << "Core host has saved but closes slowly: ending it";
         m_process.kill();
         reapHost(0, generation);
     });
@@ -424,13 +424,13 @@ void Emulator::stopAndWait()
             if (saved) {
                 sinceSaved.start();
                 if (p.a != 0)
-                    qCWarning(lcEmu) << "Il core host non ha potuto scrivere tutti i salvataggi";
+                    qCWarning(lcEmu) << "The core host could not write all the saves";
             }
             if (p.type == ipc::Msg::Text) // a save that could not be written
                 Q_EMIT message(QString::fromUtf8(p.text));
         }
         if (saved && !killed && sinceSaved.elapsed() > closingTime()) {
-            qCWarning(lcEmu) << "Core host salvato, chiusura lenta: lo termino";
+            qCWarning(lcEmu) << "Core host has saved but closes slowly: ending it";
             m_process.kill();
             killed = true;
             continue;

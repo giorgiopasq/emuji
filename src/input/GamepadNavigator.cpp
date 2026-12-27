@@ -52,7 +52,7 @@ void GamepadNavigator::openAll()
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
         m_sdl = SDL_InitSubSystem(SDL_INIT_GAMEPAD);
         if (!m_sdl) {
-            qCWarning(lcPadNav) << "SDL gamepad non disponibile:" << SDL_GetError();
+            qCWarning(lcPadNav) << "SDL gamepad not available:" << SDL_GetError();
             return;
         }
     }

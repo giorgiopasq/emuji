@@ -427,11 +427,14 @@ opens the save states of the running game, each with a screenshot and a date:
 - **Resume point**: written every time you close the game, with
   a note inside it: size and date of every file of the game (the
   file opened, the files its .m3u / .cue / .ccd names, any .sbi / .sub of
-  the same name), and the emulator's version. If the game's content or the
-  emulator changed, the game starts from the beginning and Emuji says so
-  before starting: a state loaded into another dump, or by another version,
-  can crash the emulator or spoil the game. A point the game didn't start
-  from is never written over: it stays among the game's saves.
+  the same name), and the emulator's version. A state can be read only by the
+  version that made it, so every emulator an update replaces is kept (in
+  `cores/previous`, for good) and quick saves and resume points open with
+  their own. If the game's content changed, or that version is not on this
+  computer, the game starts from the beginning and Emuji says so before
+  starting: a state loaded into another dump, or by another version, can
+  crash the emulator or spoil the game. A point the game didn't start from is
+  never written over: it stays among the game's saves.
   If the emulator reported an error while loading the game, no resume point
   is written. `emuji --no-resume game.cue` starts from the beginning.
 - **Quick save**: the one Ctrl+S / Ctrl+L use.

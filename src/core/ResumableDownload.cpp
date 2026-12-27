@@ -73,7 +73,7 @@ void ResumableDownload::request(qint64 from)
             // the file over with it rather than append it.
             const int status = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
             if (m_from > 0 && status != 206) {
-                qCWarning(lcResume) << "Il server non riprende i download: riparto da zero";
+                qCWarning(lcResume) << "The server doesn't resume downloads: starting over";
                 if (!m_file->resize(0) || !m_file->seek(0)) {
                     m_writeError = m_file->errorString();
                     m_reply->abort();
@@ -99,7 +99,7 @@ void ResumableDownload::request(qint64 from)
         const qint64 at = m_from + got;
         if (at / (32 << 20) != m_logged) {
             m_logged = at / (32 << 20);
-            qCInfo(lcResume) << "Ricevuti" << (at >> 20) << "MB" << (total > 0 ? "di" : "")
+            qCInfo(lcResume) << "Received" << (at >> 20) << "MB" << (total > 0 ? "of" : "")
                              << (total > 0 ? QString::number((m_from + total) >> 20) + QStringLiteral(" MB") : QString());
         }
         Q_EMIT progress(at, total > 0 ? m_from + total : -1);
@@ -122,7 +122,7 @@ void ResumableDownload::onFinished()
     const qint64 have = m_file->size();
     m_file->close();
     if (!m_writeError.isEmpty()) {
-        qCWarning(lcResume) << "Download fermato: non riesco a scrivere" << m_path << m_writeError;
+        qCWarning(lcResume) << "Download stopped: could not write" << m_path << m_writeError;
         Q_EMIT finished(false, false, QStringLiteral("cannot write to disk (%1)").arg(m_writeError));
         return;
     }
@@ -146,8 +146,8 @@ void ResumableDownload::onFinished()
     // use in asking again.
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 403 && status != 404 && status != 410 && ++m_attempt < m_maxAttempts) {
-        qCWarning(lcResume).noquote() << "Download interrotto (" + why + "), tentativo"
-                                      << m_attempt + 1 << "di" << m_maxAttempts << "da" << have << "byte";
+        qCWarning(lcResume).noquote() << "Download interrupted (" + why + "), attempt"
+                                      << m_attempt + 1 << "of" << m_maxAttempts << "from" << have << "bytes";
         if (have > 0)
             m_resumed = true;
         QTimer::singleShot(m_retryDelayMs * m_attempt, this, [this, have] {

@@ -120,7 +120,7 @@ bool VkRenderer::available()
     cached = 0;
     void *lib = openLoader();
     if (!lib) {
-        qCWarning(lcVk) << "Vulkan non disponibile: il driver Vulkan (loader) non si carica";
+        qCWarning(lcVk) << "Vulkan not available: the Vulkan loader can't be loaded";
         return false;
     }
     auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(platform::librarySymbol(lib, "vkGetInstanceProcAddr"));
@@ -140,7 +140,7 @@ bool VkRenderer::available()
     }
     platform::closeLibrary(lib);
     if (cached != 1)
-        qCWarning(lcVk) << "Vulkan non disponibile: nessuna scheda video Vulkan";
+        qCWarning(lcVk) << "Vulkan not available: no Vulkan graphics card";
     return cached == 1;
 }
 
@@ -286,7 +286,7 @@ bool VkRenderer::pickDevice(VkPhysicalDevice *gpu)
     for (int i = 0; i < devices.size(); ++i) {
         VkPhysicalDeviceProperties p{};
         m_fn->GetPhysicalDeviceProperties(devices[i], &p);
-        qCInfo(lcVk).noquote() << QStringLiteral("Dispositivo %1: %2 (%3, Vulkan %4.%5)")
+        qCInfo(lcVk).noquote() << QStringLiteral("Device %1: %2 (%3, Vulkan %4.%5)")
                                       .arg(i)
                                       .arg(QString::fromUtf8(p.deviceName))
                                       .arg(QLatin1String(physicalTypeName(p.deviceType)))
@@ -409,7 +409,7 @@ bool VkRenderer::createDevice(VkPhysicalDevice gpu)
                      .arg(VK_API_VERSION_MINOR(p.apiVersion))
                      .arg(QString::fromUtf8(p.deviceName));
     qCInfo(lcVk).noquote() << "Vulkan:" << QString::fromUtf8(p.deviceName)
-                           << (m_coreMadeDevice ? "(dispositivo creato dal core)" : "");
+                           << (m_coreMadeDevice ? "(device created by the core)" : "");
 
     VkCommandPoolCreateInfo pi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
     pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
@@ -454,7 +454,7 @@ bool VkRenderer::contextReset()
     if (!active()) {
         VkPhysicalDevice gpu = VK_NULL_HANDLE;
         if (!createInstance() || !pickDevice(&gpu) || !createDevice(gpu)) {
-            qCWarning(lcVk).noquote() << "Vulkan non disponibile:" << m_error;
+            qCWarning(lcVk).noquote() << "Vulkan not available:" << m_error;
             shutdown();
             return false;
         }

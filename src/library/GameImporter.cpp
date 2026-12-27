@@ -84,7 +84,7 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
     // Marked as Emuji's: only marked ones are cleaned up later.
     if (!tmp.isValid() || !markTemporary(tmp.path())
         || !unpack(input, tmp.path(), &error)) {
-        qCWarning(lcImport) << "Archivio non estratto:" << input << error;
+        qCWarning(lcImport) << "Archive not extracted:" << input << error;
         return {result(fi.fileName(), {}, QStringLiteral("error"), error)};
     }
     int added = 0, failed = 0;
@@ -128,7 +128,7 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
     // goes to the trash only when nothing in it was left behind.
     results += unknown;
     if (added > 0 && (failed > 0 || !unknown.isEmpty())) {
-        qCInfo(lcImport) << "Archivio lasciato dov'era: non tutto quello che contiene è stato aggiunto" << input;
+        qCInfo(lcImport) << "Archive left where it was: not everything in it was added" << input;
     } else if (added > 0) {
         // The game is in the library now; the archive goes to the
         // trash, where it can still be taken back.
@@ -138,7 +138,7 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
         QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/info"));
 #endif
         if (!QFile::moveToTrash(input))
-            qCInfo(lcImport) << "Archivio lasciato dov'era:" << input;
+            qCInfo(lcImport) << "Archive left where it was:" << input;
     } else if (results.isEmpty()) {
         results << result(fi.fileName(), {}, QStringLiteral("unknown"));
     }

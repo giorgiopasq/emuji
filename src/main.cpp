@@ -161,7 +161,7 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng, const
     const QFileInfo fi(romPath);
     const SystemDef *system = SystemCatalog::instance().forFile(romPath);
     if (!system) {
-        out << "FAIL: sistema sconosciuto per ." << fi.suffix() << Qt::endl;
+        out << "FAIL: unknown system for ." << fi.suffix() << Qt::endl;
         return 2;
     }
     if (const QString bios = SystemCatalog::biosProblem(*system); !bios.isEmpty()) {
@@ -171,7 +171,7 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng, const
     QString stem;
     const QString corePath = SystemCatalog::findCore(*system, &stem);
     if (corePath.isEmpty()) {
-        out << "FAIL: nessun core per " << system->name << Qt::endl;
+        out << "FAIL: no core for " << system->name << Qt::endl;
         return 2;
     }
 
@@ -206,32 +206,32 @@ int runSelfTest(const QString &romPath, int frames, const QString &outPng, const
     for (int i = 0; i < frames; ++i)
         core.run();
     if (last.isNull()) {
-        out << "FAIL: il core non ha prodotto immagini" << Qt::endl;
+        out << "FAIL: the core produced no picture" << Qt::endl;
         return 1;
     }
     const double expectedAudio = av.fps > 0 ? av.sampleRate * frames / av.fps : 0;
     out << "frames=" << frames << " last=" << last.width() << 'x' << last.height() << " audio="
-        << audioFrames << " (atteso ~" << qRound(expectedAudio) << ')' << Qt::endl;
+        << audioFrames << " (expected ~" << qRound(expectedAudio) << ')' << Qt::endl;
     if (!outPng.isEmpty())
         last.save(outPng);
 
     // Save-state determinism: state -> run 120 -> A; restore -> run 120 -> B; A must equal B.
     const QByteArray state = core.serialize();
     if (state.isEmpty()) {
-        out << "WARN: il core non supporta i salvataggi rapidi" << Qt::endl;
+        out << "WARN: the core does not support quick saves" << Qt::endl;
         return 0;
     }
     for (int i = 0; i < 120; ++i)
         core.run();
     const QImage a = last;
     if (!core.unserialize(state)) {
-        out << "FAIL: unserialize rifiutato" << Qt::endl;
+        out << "FAIL: unserialize refused" << Qt::endl;
         return 1;
     }
     for (int i = 0; i < 120; ++i)
         core.run();
     const bool same = (a == last);
-    out << "savestate=" << state.size() << " byte, ripristino deterministico: " << (same ? "OK" : "DIVERSO")
+    out << "savestate=" << state.size() << " bytes, deterministic restore: " << (same ? "OK" : "DIFFERENT")
         << Qt::endl;
     return same ? 0 : 1;
 }
@@ -572,7 +572,7 @@ int main(int argc, char *argv[])
     // still busy after a few seconds (a big archive being unpacked): leave
     // at once, settings saved, rather than destroy what it still uses.
     if (!background::waitAll(3000)) {
-        qWarning() << "Lavori in background ancora in corso: chiusura immediata";
+        qWarning() << "Background jobs still running: closing at once";
         QSettings().sync();
         std::_Exit(rc);
     }

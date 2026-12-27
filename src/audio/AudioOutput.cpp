@@ -27,7 +27,7 @@ bool AudioOutput::open(double sourceRate)
 {
     close();
     if (!SDL_WasInit(SDL_INIT_AUDIO) && !SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        qCWarning(lcAudio) << "SDL audio non disponibile:" << SDL_GetError();
+        qCWarning(lcAudio) << "SDL audio not available:" << SDL_GetError();
         return false;
     }
 
@@ -41,11 +41,11 @@ bool AudioOutput::open(double sourceRate)
 
     m_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr);
     if (!m_stream) {
-        qCWarning(lcAudio) << "Impossibile aprire il dispositivo audio:" << SDL_GetError();
+        qCWarning(lcAudio) << "Could not open the audio device:" << SDL_GetError();
         return false;
     }
     SDL_ResumeAudioStreamDevice(m_stream);
-    qCInfo(lcAudio) << "Audio aperto a" << m_sourceRate << "Hz, driver" << SDL_GetCurrentAudioDriver();
+    qCInfo(lcAudio) << "Audio opened at" << m_sourceRate << "Hz, driver" << SDL_GetCurrentAudioDriver();
     return true;
 }
 
@@ -65,7 +65,7 @@ void AudioOutput::setSourceRate(double rate)
     spec.freq = m_sourceRateInt;
     // What is queued is played at the rate it was made for.
     if (!SDL_SetAudioStreamFormat(m_stream, &spec, nullptr))
-        qCWarning(lcAudio) << "Frequenza audio non cambiata:" << SDL_GetError();
+        qCWarning(lcAudio) << "Audio rate not changed:" << SDL_GetError();
 }
 
 void AudioOutput::close()

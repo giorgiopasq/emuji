@@ -155,13 +155,13 @@ void SbiFetcher::place(const QString &gamePath, const QByteArray &pack)
     QString found;
     const QByteArray sbi = findInPack(pack, candidateNames(gamePath), &found);
     if (sbi.isEmpty()) {
-        qCInfo(lcSbi) << "Nessun SBI per" << gamePath << "(disco senza LibCrypt)";
+        qCInfo(lcSbi) << "No SBI for" << gamePath << "(disc without LibCrypt)";
         return;
     }
     if (writeWhole(sbiPathFor(gamePath), sbi))
-        qCInfo(lcSbi) << "SBI" << found << "messo accanto a" << gamePath;
+        qCInfo(lcSbi) << "SBI" << found << "put beside" << gamePath;
     else
-        qCWarning(lcSbi) << "Non riesco a scrivere" << sbiPathFor(gamePath);
+        qCWarning(lcSbi) << "Could not write" << sbiPathFor(gamePath);
 }
 
 void SbiFetcher::lookup(const QString &gamePath, const QString &context)
@@ -200,9 +200,9 @@ void SbiFetcher::download(int attempt, const std::function<void()> &then)
         if (pack.startsWith("PK")) {
             QDir().mkpath(QFileInfo(packPath()).absolutePath());
             writeWhole(packPath(), pack);
-            qCInfo(lcSbi) << "Pacchetto SBI scaricato da" << reply->url().toString() << pack.size() << "byte";
+            qCInfo(lcSbi) << "SBI package downloaded from" << reply->url().toString() << pack.size() << "bytes";
         } else {
-            qCWarning(lcSbi) << "Pacchetto SBI non scaricato da" << reply->url().toString() << ":"
+            qCWarning(lcSbi) << "SBI package not downloaded from" << reply->url().toString() << ":"
                              << reply->errorString() << "HTTP"
                              << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
                              << pack.left(60);

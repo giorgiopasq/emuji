@@ -75,7 +75,7 @@ bool adoptLegacyPart(const QString &part)
         if (!QFile::rename(p.filePath(name), to))
             return false;
     }
-    qCInfo(lcImport) << "Importazione interrotta di una versione precedente, la riprendo:" << part;
+    qCInfo(lcImport) << "Interrupted import of an earlier version, resuming it:" << part;
     return writeChecked(p.filePath(kMark), "emuji\n");
 }
 
@@ -101,7 +101,7 @@ bool finishMoves(const QString &part, const QString &dest, const QString &last)
         // bytes are the same; otherwise everything stops, nothing removed.
         if (QFileInfo::exists(to)) {
             if (!sameContent(p.filePath(name), to)) {
-                qCWarning(lcImport) << "C'è già un altro file con quel nome:" << to;
+                qCWarning(lcImport) << "There is already another file of that name:" << to;
                 return false;
             }
             QFile::remove(p.filePath(name));
@@ -151,13 +151,13 @@ QString makePart(const QString &dest)
     const QString part = dest + kPart;
     if (QFileInfo::exists(part)) {
         if (!isOurs(part)) {
-            qCWarning(lcImport) << "C'è già qualcosa con quel nome, non di Emuji: non lo tocco" << part;
+            qCWarning(lcImport) << "There is already something of that name, not Emuji's: leaving it alone" << part;
             return {};
         }
         // Half moved into the library and still to be finished: neither
         // reused nor dropped, whatever is imported now.
         if (QFileInfo::exists(QDir(part).filePath(kMoving))) {
-            qCWarning(lcImport) << "Un'importazione precedente è ancora da completare: non la tocco" << part;
+            qCWarning(lcImport) << "An earlier import is still to be completed: leaving it alone" << part;
             return {};
         }
         dropPart(part);
@@ -261,15 +261,15 @@ void recoverInterrupted(const QString &gamesDir)
     for (const QString &p : std::as_const(stale)) {
         const QString dest = p.chopped(kPart.size());
         if (QFileInfo::exists(QDir(p).filePath(kMoving)) && QFileInfo(dest).isDir()) {
-            qCInfo(lcImport) << "Completo un'importazione interrotta:" << dest;
+            qCInfo(lcImport) << "Completing an interrupted import:" << dest;
             QFile note(QDir(p).filePath(kMoving));
             const QString last = note.open(QIODevice::ReadOnly) ? QString::fromUtf8(note.readAll()) : QString();
             note.close();
             if (!finishMoves(p, dest, last))
-                qCWarning(lcImport) << "Non riesco ancora a completarla: resta per la prossima volta" << p;
+                qCWarning(lcImport) << "Still can't complete it: left for next time" << p;
             continue; // never thrown away once noted
         }
-        qCInfo(lcImport) << "Tolgo una copia rimasta a metà:" << p;
+        qCInfo(lcImport) << "Removing a half-made copy:" << p;
         dropPart(p);
     }
     const QDir root(QDir(gamesDir).absoluteFilePath(QStringLiteral("..")));

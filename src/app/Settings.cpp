@@ -471,7 +471,7 @@ static bool written(QSettings &s)
     s.sync();
     if (s.status() == QSettings::NoError)
         return true;
-    qWarning() << "Impostazioni non scritte in" << s.fileName();
+    qWarning() << "Settings not written to" << s.fileName();
     return false;
 }
 

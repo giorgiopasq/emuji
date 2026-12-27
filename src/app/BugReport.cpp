@@ -399,7 +399,7 @@ void BugReport::send(const QString &message, const QString &email, bool withLogs
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply] { finished(reply); });
     m_timeout.start(); // the whole exchange, not each silence in it
-    qCInfo(lcReport) << "Invio la segnalazione," << (withLogs ? "con i log" : "senza log");
+    qCInfo(lcReport) << "Sending the report," << (withLogs ? "with the logs" : "without logs");
     Q_EMIT stateChanged();
 }
 
@@ -412,7 +412,7 @@ void BugReport::cancel()
     reply->disconnect(this);
     reply->abort();
     reply->deleteLater();
-    qCInfo(lcReport) << "Invio annullato";
+    qCInfo(lcReport) << "Sending cancelled";
     end({}, {});
 }
 
@@ -439,10 +439,10 @@ void BugReport::finished(QNetworkReply *reply)
     static const QRegularExpression valid(QStringLiteral("^EMJ-[A-Za-z0-9-]{1,40}$"));
 
     if (!m_timedOut && whole && status >= 200 && status < 300 && answer.value(u"ok").toBool() && valid.match(id).hasMatch()) {
-        qCInfo(lcReport) << "Segnalazione ricevuta:" << id;
+        qCInfo(lcReport) << "Report received:" << id;
         return end(id, {});
     }
-    qCWarning(lcReport) << "Segnalazione non inviata: HTTP" << status << code.left(60) << reply->error() << (m_timedOut ? "tempo scaduto" : "");
+    qCWarning(lcReport) << "Report not sent: HTTP" << status << code.left(60) << reply->error() << (m_timedOut ? "timed out" : "");
     if (m_timedOut)
         return end({}, tr("The server did not answer in time. Check the connection and try again."));
     // Accepted, it seems, but without a confirmation that can be trusted.

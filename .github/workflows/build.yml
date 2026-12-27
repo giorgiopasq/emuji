@@ -73,7 +73,7 @@ jobs:
               echo "$sys: downloaded and verified"
             else
               grep -h "coredownload\\|firmware" "$dir/emuji/emuji.log" 2>/dev/null | tail -8
-              if ! grep -qE "Ricevuti|interrotto|scartato|Nell'elenco|indirizzo" "$dir/emuji/emuji.log"; then
+              if ! grep -qE "Received|interrupted|discarded|In the list|no longer at" "$dir/emuji/emuji.log"; then
                 echo "::error::$sys: the download never started"; exit 1
               fi
               echo "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
@@ -474,7 +474,7 @@ jobs:
             }
             if ($p.ExitCode -eq 0) { "$sys system software: downloaded and verified" }
             else {
-              Get-Content $log | Select-String -Pattern "scartato|firmware|PUP"
+              Get-Content $log | Select-String -Pattern "discarded|firmware|PUP"
               "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
             }
           }

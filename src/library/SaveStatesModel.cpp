@@ -138,7 +138,7 @@ bool SaveStatesModel::remove(const QString &name)
         for (const QString &ending : std::as_const(beside))
             QFile::remove(dir.filePath(name + ending));
     } else {
-        qCWarning(lcStates) << "Non riesco a eliminare" << file;
+        qCWarning(lcStates) << "Could not delete" << file;
     }
     refresh();
     return ok;

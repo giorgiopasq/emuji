@@ -126,7 +126,7 @@ void CoreDownloader::checkUpdates()
             const QString installed = info.value(u"version").toString();
             const QString published = entry.value(u"version").toString();
             if (!published.isEmpty() && installed != published) {
-                qCInfo(lcCoreDl) << "Aggiornamento disponibile:" << library << installed << "->" << published;
+                qCInfo(lcCoreDl) << "Update available:" << library << installed << "->" << published;
                 m_outdated.insert(library);
             }
             // Installed before Emuji noted the source commit: noted now, if
@@ -228,7 +228,7 @@ void CoreDownloader::fetchFirmwareList()
     m_firmwareQueue.clear();
     m_firmwareTotal = m_firmwareDone = 0;
     const QUrl listUrl = overHttp(QUrl(sys->firmwareList));
-    qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << listUrl.toString();
+    qCInfo(lcCoreDl) << "Reading Sony's update list" << listUrl.toString();
     QNetworkRequest request(listUrl);
     request.setTransferTimeout(60000);
     m_reply = m_net->get(request);
@@ -252,7 +252,7 @@ void CoreDownloader::fetchFirmwareList()
                 f.size = sz.captured(1).toLongLong();
             if (f.size < 0 || f.size > kMaxFirmwareFile)
                 f.size = 0;
-            qCInfo(lcCoreDl) << "Nell'elenco:" << f.name << f.size << f.url.toString();
+            qCInfo(lcCoreDl) << "In the list:" << f.name << f.size << f.url.toString();
             // Another version than the one whose hash Emuji has: said now,
             // not after 200 MB that would be thrown away.
             const bool sameFile = source.url.isEmpty() || QUrl(source.url).path() == url.path();
@@ -274,7 +274,7 @@ void CoreDownloader::fetchFirmwareFile(int index)
     if (!sys)
         return done(false, {});
     if (index >= m_firmwareQueue.size()) {
-        qCInfo(lcCoreDl) << "Software di sistema pronto per" << m_systemName;
+        qCInfo(lcCoreDl) << "System software ready for" << m_systemName;
         done(true, {});
         return;
     }
@@ -284,7 +284,7 @@ void CoreDownloader::fetchFirmwareFile(int index)
     QDir().mkpath(Paths::biosDir(*sys));
     const QString target = QDir(Paths::biosDir(*sys)).filePath(name);
     const QString part = target + QStringLiteral(".part");
-    qCInfo(lcCoreDl) << "Scarico" << name << "da" << url.toString();
+    qCInfo(lcCoreDl) << "Downloading" << name << "from" << url.toString();
     // Sony's servers drop connections now and then: the download resumes
     // where it broke off, a few times (ResumableDownload).
     auto *dl = new ResumableDownload(m_net, url, part, kMaxFirmwareFile, this);
@@ -312,7 +312,7 @@ void CoreDownloader::fetchFirmwareFile(int index)
             // Not a byte of it: gone from the address Emuji knows, maybe
             // moved. The list knows.
             if (got == 0 && !m_firmwareListed && !error.startsWith(u"cannot write to disk")) {
-                qCWarning(lcCoreDl) << name << "non è più al suo indirizzo:" << error;
+                qCWarning(lcCoreDl) << name << "is no longer at its address:" << error;
                 fetchFirmwareList();
                 return;
             }
@@ -346,13 +346,13 @@ void CoreDownloader::fetchFirmwareFile(int index)
         }
         const bool sizeOk = entry.size <= 0 || got == entry.size;
         if (tooBig || !header || !sizeOk || !hashOk) {
-            qCWarning(lcCoreDl) << name << "scartato: dimensione" << got << "attesa" << entry.size << "intestazione" << header
-                                << "impronta" << (pinned.isEmpty() ? "non fissata" : hashOk ? "giusta" : "diversa");
+            qCWarning(lcCoreDl) << name << "discarded: size" << got << "expected" << entry.size << "header" << header
+                                << "hash" << (pinned.isEmpty() ? "not pinned" : hashOk ? "right" : "different");
             QFile::remove(part);
             // Pieced together from resumed connections and wrong: once more,
             // in one piece, before calling it anything else.
             if (dl->resumed() && !m_firmwareRetried) {
-                qCWarning(lcCoreDl) << name << "ripreso a pezzi e non valido: lo riscarico da capo";
+                qCWarning(lcCoreDl) << name << "resumed in pieces and not valid: downloading it again from the start";
                 m_firmwareRetried = true;
                 m_firmwareDone = before;
                 fetchFirmwareFile(index);
@@ -400,7 +400,7 @@ void CoreDownloader::download(const QString &systemId, const QString &context)
 
 void CoreDownloader::fetchIndex()
 {
-    qCInfo(lcCoreDl) << "Leggo l'elenco degli emulatori" << indexUrl().toString();
+    qCInfo(lcCoreDl) << "Reading the list of emulators" << indexUrl().toString();
     m_reply = m_net->get(QNetworkRequest(indexUrl()));
     connect(m_reply, &QNetworkReply::finished, this, [this] {
         QNetworkReply *reply = m_reply;
@@ -445,7 +445,7 @@ void CoreDownloader::fetchAssets()
         return;
     }
     const QUrl url(assets.value(u"url").toString());
-    qCInfo(lcCoreDl) << "Scarico i file di supporto" << url.toString();
+    qCInfo(lcCoreDl) << "Downloading the support files" << url.toString();
     m_progress = -1;
     Q_EMIT progressChanged();
 
@@ -480,7 +480,7 @@ void CoreDownloader::fetchAssets()
             done(false, tr("Could not save the files %1 needs in %2").arg(m_systemName, dir));
             return;
         }
-        qCInfo(lcCoreDl) << "File di supporto installati in" << dir;
+        qCInfo(lcCoreDl) << "Support files installed in" << dir;
         done(true, {});
     });
 }
@@ -556,7 +556,7 @@ void CoreDownloader::fetchCore()
         done(false, tr("No downloadable emulator for %1").arg(m_systemName));
         return;
     }
-    qCInfo(lcCoreDl) << "Scarico" << m_entry.value(u"name").toString() << m_entry.value(u"version").toString()
+    qCInfo(lcCoreDl) << "Downloading" << m_entry.value(u"name").toString() << m_entry.value(u"version").toString()
                      << url.toString();
 
     fetchZip(url, core.value(u"sha256").toString(), qint64(core.value(u"size").toDouble()),
@@ -591,7 +591,7 @@ void CoreDownloader::fetchCore()
                                 {QStringLiteral("commit"), m_entry.value(u"upstream").toObject().value(u"commit")},
                                 {QStringLiteral("sha256"), m_entry.value(u"core").toObject().value(u"sha256")}});
         m_outdated.remove(library);
-        qCInfo(lcCoreDl) << "Core installato:" << target;
+        qCInfo(lcCoreDl) << "Core installed:" << target;
         coreReady();
     });
 }
@@ -606,7 +606,7 @@ void CoreDownloader::done(bool ok, const QString &error)
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
         const QString installed = sys ? SystemCatalog::findCore(*sys) : QString();
         if (!installed.isEmpty() && !SystemCatalog::assetsMissing(*sys)) {
-            qCWarning(lcCoreDl) << "Aggiornamento non riuscito, resta quello installato:" << installed << "-" << error;
+            qCWarning(lcCoreDl) << "Update failed, the installed one stays:" << installed << "-" << error;
             m_outdated.remove(QFileInfo(installed).fileName());
             Q_EMIT busyChanged();
             if (!cancelled) // stopped by hand: the user may not want to play now

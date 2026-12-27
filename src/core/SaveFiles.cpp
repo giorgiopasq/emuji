@@ -32,7 +32,7 @@ bool writeWith(const File &file, const QList<File> &beside, const std::function<
         return false;
     for (size_t i = 1; i < written.size(); ++i)
         if (!written[i]->commit())
-            qCWarning(lcSaves) << "Non sostituito:" << written[i]->fileName() << "-" << written[i]->errorString();
+            qCWarning(lcSaves) << "Not replaced:" << written[i]->fileName() << "-" << written[i]->errorString();
     return true;
 }
 
@@ -59,7 +59,7 @@ bool read(const QString &path, QByteArray *content)
             if (f.error() == QFileDevice::NoError && content->size() == size)
                 return true;
         }
-        qCWarning(lcSaves) << "Salvataggio non leggibile:" << path << "-" << f.errorString();
+        qCWarning(lcSaves) << "Save not readable:" << path << "-" << f.errorString();
     }
     content->clear();
     return false;

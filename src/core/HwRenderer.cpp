@@ -99,7 +99,7 @@ bool HwRenderer::finishContext(retro_hw_context_type type)
         return false;
     }
     m_renderer = QString::fromLatin1(reinterpret_cast<const char *>(gl.GetString(GL_RENDERER)));
-    qCInfo(lcHw).noquote() << typeName(type) << apiName() << "su" << m_renderer
+    qCInfo(lcHw).noquote() << typeName(type) << apiName() << "on" << m_renderer
                            << "-" << reinterpret_cast<const char *>(gl.GetString(GL_VERSION));
     return true;
 }
@@ -109,7 +109,7 @@ bool HwRenderer::request(retro_hw_render_callback *cb, unsigned maxWidth, unsign
     if (!cb)
         return false;
     const auto type = cb->context_type;
-    qCInfo(lcHw).noquote() << "Il core chiede" << typeName(type) << cb->version_major << "." << cb->version_minor;
+    qCInfo(lcHw).noquote() << "The core asks for" << typeName(type) << cb->version_major << "." << cb->version_minor;
 
     if (type == RETRO_HW_CONTEXT_VULKAN || type == RETRO_HW_CONTEXT_D3D11
         || type == RETRO_HW_CONTEXT_D3D10 || type == RETRO_HW_CONTEXT_D3D12
@@ -123,7 +123,7 @@ bool HwRenderer::request(retro_hw_render_callback *cb, unsigned maxWidth, unsign
 
     const bool ok = openContext(type, cb->version_major, cb->version_minor, cb->debug_context);
     if (!ok) {
-        qCWarning(lcHw).noquote() << "Rendering hardware non disponibile:" << m_error;
+        qCWarning(lcHw).noquote() << "Hardware rendering not available:" << m_error;
         return false;
     }
     if (!createFramebuffer(qMax(1u, maxWidth), qMax(1u, maxHeight))) {

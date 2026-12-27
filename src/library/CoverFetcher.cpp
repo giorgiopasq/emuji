@@ -123,7 +123,7 @@ CoverFetcher::CoverFetcher(QObject *parent)
     const int cached = versionFile.open(QIODevice::ReadOnly) ? versionFile.readAll().trimmed().toInt() : 0;
     versionFile.close();
     if (cached != kMatcherVersion) {
-        qCInfo(lcCovers) << "Riconoscimento copertine aggiornato:" << cached << "->" << kMatcherVersion;
+        qCInfo(lcCovers) << "Cover matching updated:" << cached << "->" << kMatcherVersion;
         QDirIterator it(coversDir, {QStringLiteral("*.none")}, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext())
             QFile::remove(it.next());
@@ -164,7 +164,7 @@ void CoverFetcher::updateCoverFixes()
         const QByteArray data = reply->readAll();
         const QJsonObject fresh = QJsonDocument::fromJson(data).object();
         if (reply->error() != QNetworkReply::NoError || fresh.isEmpty()) {
-            qCInfo(lcCovers) << "Elenco delle correzioni copertine non aggiornato:" << reply->errorString();
+            qCInfo(lcCovers) << "List of cover corrections not updated:" << reply->errorString();
             return;
         }
         // Systems whose fixes changed: their cached boxes may be the wrong
@@ -190,7 +190,7 @@ void CoverFetcher::updateCoverFixes()
         QDir().mkpath(cacheRoot());
         writeWhole(coverFixesCache(), data);
         if (!changed.isEmpty()) {
-            qCInfo(lcCovers) << "Correzioni copertine aggiornate per" << changed;
+            qCInfo(lcCovers) << "Cover corrections updated for" << changed;
             Q_EMIT fixesChanged(changed);
         }
     });
@@ -289,7 +289,7 @@ void CoverFetcher::ensureIndex(const QString &systemId)
                     return;
                 self->m_indexLoading.remove(systemId);
                 self->m_indexes.insert(systemId, index);
-                qCInfo(lcCovers) << "Database" << systemId << ":" << index->byTitle.size() << "titoli";
+                qCInfo(lcCovers) << "Database" << systemId << ":" << index->byTitle.size() << "titles";
                 if (generation == self->m_generation)
                     self->pump();
             }, Qt::QueuedConnection);
@@ -314,7 +314,7 @@ void CoverFetcher::ensureIndex(const QString &systemId)
         if (arrivedWhole(reply, dat.size())) {
             writeWhole(file, dat);
         } else {
-            qCWarning(lcCovers) << "Database non scaricato:" << reply->errorString();
+            qCWarning(lcCovers) << "Database not downloaded:" << reply->errorString();
         }
         // Use whatever we have, even a stale copy.
         parseInBackground();
@@ -415,7 +415,7 @@ void CoverFetcher::fetchNext(std::shared_ptr<Job> job)
             // Network trouble (GitHub limits bursts of downloads): try the
             // same name again a little later, then give up for now without
             // remembering a miss.
-            qCWarning(lcCovers) << "Copertina non scaricata:" << reply->errorString();
+            qCWarning(lcCovers) << "Cover not downloaded:" << reply->errorString();
             if (job->attempts++ < 3) {
                 --job->next;
                 QTimer::singleShot(10000 * job->attempts, this, [this, job, generation] {
@@ -494,8 +494,8 @@ void CoverFetcher::finish(const Job &job, const QString &foundCover, const QStri
     if (coverPath.isEmpty()) {
         const QByteArray art = ownArt(job.req.systemId, job.req.path);
         if (!artNames(job.req.systemId).isEmpty())
-            qCInfo(lcCovers) << "Nessuna copertina nell'archivio per" << job.req.path
-                             << (art.isEmpty() ? "e nessuna immagine nel gioco" : ": uso l'immagine del gioco");
+            qCInfo(lcCovers) << "No cover in the archive for" << job.req.path
+                             << (art.isEmpty() ? "and no picture in the game" : ": using the game's picture");
         if (!art.isEmpty()) {
             if (writeWhole(base + QStringLiteral(".png"), art))
                 coverPath = base + QStringLiteral(".png");

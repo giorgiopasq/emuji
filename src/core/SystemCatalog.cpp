@@ -28,7 +28,7 @@ SystemCatalog::SystemCatalog()
 {
     QFile f(QStringLiteral(":/emuji/data/systems.json"));
     if (!f.open(QIODevice::ReadOnly))
-        qFatal("systems.json mancante dalle risorse");
+        qFatal("systems.json missing from the resources");
     const auto doc = QJsonDocument::fromJson(f.readAll());
     for (const auto &v : doc.object().value(QStringLiteral("systems")).toArray()) {
         const auto o = v.toObject();
@@ -369,7 +369,7 @@ void prepareStart(const SystemDef &system)
     for (const QString &rel : system.removeBeforeStart) {
         const QString path = dir + u'/' + rel;
         if (QFileInfo(path).isFile() && !QFile::remove(path))
-            qCWarning(lcCatalog) << "Non riesco a togliere" << path;
+            qCWarning(lcCatalog) << "Could not remove" << path;
     }
     // Vita3K's storage_location.txt names the folder it last used: another
     // one and it moves "its" data from there at the start, over what is in
@@ -383,9 +383,9 @@ void prepareStart(const SystemDef &system)
             current.close();
             QDir().mkpath(QFileInfo(note).absolutePath());
             if (!writeWhole(note, value))
-                qCWarning(lcCatalog) << "Non riesco a scrivere" << note;
+                qCWarning(lcCatalog) << "Could not write" << note;
             else
-                qCInfo(lcCatalog) << "Posizione dei dati dell'emulatore aggiornata:" << note;
+                qCInfo(lcCatalog) << "Location of the emulator's data updated:" << note;
         }
     }
 }

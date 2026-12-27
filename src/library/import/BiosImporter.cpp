@@ -96,7 +96,7 @@ QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDi
         if (QFileInfo(t).isFile())
             continue;
         if (QFileInfo::exists(t) || !moveFile(e, t)) { // something else by that name: stop
-            qCWarning(lcImport) << "Non riesco a spostare" << e << "->" << t;
+            qCWarning(lcImport) << "Could not move" << e << "->" << t;
             return result(b.name, sys->name, QStringLiteral("error"), shown);
         }
         completed = true;
@@ -104,12 +104,12 @@ QVariantMap placeBios(const Bios &b, const QString &path, const QString &gamesDi
     // Something by the BIOS's name that isn't a file (a folder): an error,
     // not "already there".
     if (QFileInfo::exists(target) && !QFileInfo(target).isFile()) {
-        qCWarning(lcImport) << "Al posto del BIOS c'è qualcos'altro:" << target;
+        qCWarning(lcImport) << "Something else is where the BIOS should be:" << target;
         return result(b.name, sys->name, QStringLiteral("error"), shown);
     }
     if (QFileInfo::exists(target)) {
         if (completed)
-            qCInfo(lcImport) << "BIOS" << sys->id << "già presente, completati i file che lo accompagnano";
+            qCInfo(lcImport) << "BIOS" << sys->id << "already there, the files that go with it completed";
         return result(b.name, sys->name, completed ? QStringLiteral("bios") : QStringLiteral("biosExists"), shown);
     }
     if (!moveFile(path, target))

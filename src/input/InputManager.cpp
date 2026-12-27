@@ -60,7 +60,7 @@ bool InputManager::initGamepads()
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4, "1");
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
-        qCWarning(lcInput) << "SDL gamepad non disponibile:" << SDL_GetError();
+        qCWarning(lcInput) << "SDL gamepad not available:" << SDL_GetError();
         return false;
     }
     m_sdlReady = true;
@@ -101,7 +101,7 @@ void InputManager::openPad(uint32_t instanceId)
     p.id = instanceId;
     m_pads.push_back(p);
     const QString name = QString::fromUtf8(SDL_GetGamepadName(pad));
-    qCInfo(lcInput) << "Controller collegato:" << name << "-> giocatore" << m_pads.size();
+    qCInfo(lcInput) << "Controller connected:" << name << "-> player" << m_pads.size();
     if (m_connectionHandler)
         m_connectionHandler(QCoreApplication::translate("InputManager", "%1 connected (player %2)").arg(name).arg(m_pads.size()));
 }

@@ -117,7 +117,7 @@ public:
             // silent black screen.
             if (!m_tooBigReported) {
                 m_tooBigReported = true;
-                qCWarning(lcHost) << "Fotogramma troppo grande:" << frame.size() << "massimo"
+                qCWarning(lcHost) << "Frame too large:" << frame.size() << "maximum"
                                   << ipc::kMaxWidth << "x" << ipc::kMaxHeight;
                 sendText(ipc::Msg::Text, tr("The picture is too large (%1×%2): choose a lower resolution")
                                              .arg(frame.width()).arg(frame.height()));
@@ -193,10 +193,10 @@ private:
         const bool chosen = !m_opening.isEmpty() || (point == resume::Status::Valid && !wanted);
         if (!resume::setAside(m_stateDir, resume::newStateName(chosen ? "before-" : "resume-"),
                               (chosen ? tr("Before starting over, %1") : tr("Resume point of %1")).arg(date))) {
-            qCWarning(lcHost) << "Non riesco a mettere da parte il punto di ripresa di prima";
+            qCWarning(lcHost) << "Could not set the previous resume point aside";
             return false;
         }
-        qCInfo(lcHost) << "Punto di ripresa di prima messo da parte tra i salvataggi";
+        qCInfo(lcHost) << "Previous resume point set aside among the saves";
         const QDir dir(m_stateDir);
         const QStringList kept = dir.entryList({QStringLiteral("before-*.state")}, QDir::Files, QDir::Name);
         for (qsizetype i = 0; i + 3 < kept.size(); ++i)
@@ -218,15 +218,15 @@ private:
         if (!m_savedSram.isEmpty() && (!m_sramTaken || m_savedSram.size() != sram.size())) {
             ok = saves::keepCopy(m_sramPath, m_savedSram);
             if (ok)
-                qCWarning(lcHost) << "Il salvataggio era di" << m_savedSram.size() << "byte," << m_coreTag << "ne usa"
-                                  << sram.size() << ": l'originale resta in una copia accanto";
+                qCWarning(lcHost) << "The save was" << m_savedSram.size() << "bytes," << m_coreTag << "uses"
+                                  << sram.size() << ": the original stays in a copy beside it";
         }
         ok = ok && writeFileAtomic(m_sramPath, sram);
         if (ok) {
             m_lastSram = sram;
             m_savedSram.clear();
         } else if (!m_sramFailed) {
-            qCWarning(lcHost) << "Salvataggio del gioco non scritto:" << m_sramPath;
+            qCWarning(lcHost) << "Game save not written:" << m_sramPath;
             sendText(ipc::Msg::Text, tr("The game's save could not be written: the disk may be full."));
         }
         m_sramFailed = !ok; // said once, until it works again
@@ -302,7 +302,7 @@ void Host::handle(const ipc::Packet &p)
         const bool named = p.text[0] != 0;
         const QString name = named ? QString::fromUtf8(p.text) : resume::slotName(p.a);
         if (!isPlainStateName(name)) {
-            qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
+            qCWarning(lcHost) << "State name refused:" << name;
             break;
         }
         const QByteArray data = m_core.serialize();
@@ -312,15 +312,15 @@ void Host::handle(const ipc::Packet &p)
         } else {
             const QString base = QDir(m_stateDir).filePath(name);
             QDir().mkpath(m_stateDir);
-            platform::setCrashActivity(QStringLiteral("salvataggio dello stato ") + name);
-            qCInfo(lcHost) << "Salvo lo stato" << name;
+            platform::setCrashActivity(QStringLiteral("saving state ") + name);
+            qCInfo(lcHost) << "Saving state" << name;
             const QByteArray picture = m_core.lastFrame().isNull() ? QByteArray() : png(m_core.lastFrame());
             const QByteArray file = state::pack(data, resume::noteFor(m_coreTag), picture);
             QList<saves::File> beside{{base + QStringLiteral(".core"), m_coreTag.toUtf8()}};
             if (!picture.isEmpty())
                 beside.append({base + QStringLiteral(".png"), picture});
             ok = !file.isEmpty() && saves::writeWith({base + QStringLiteral(".state"), file}, beside);
-            platform::setCrashActivity(QStringLiteral("gioco"));
+            platform::setCrashActivity(QStringLiteral("game"));
             if (named)
                 sendText(ipc::Msg::Text, ok ? tr("Save created") : tr("Could not write the quick save"));
             else
@@ -337,7 +337,7 @@ void Host::handle(const ipc::Packet &p)
         const bool named = p.text[0] != 0;
         const QString name = named ? QString::fromUtf8(p.text) : resume::slotName(p.a);
         if (!isPlainStateName(name)) {
-            qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
+            qCWarning(lcHost) << "State name refused:" << name;
             break;
         }
         // A state from another version of the emulator: refused, not loaded
@@ -345,16 +345,16 @@ void Host::handle(const ipc::Packet &p)
         // The resume point has its note in the manifest.
         const QString made = resume::madeBy(m_stateDir, name);
         if (!made.isEmpty() && !resume::sameCore(made, m_coreTag)) {
-            qCWarning(lcHost) << "Stato" << name << "fatto con" << made << ", non con" << m_coreTag << ": non caricato";
+            qCWarning(lcHost) << "State" << name << "made with" << made << ", not with" << m_coreTag << ": not loaded";
             sendText(ipc::Msg::Text, tr("This save was made with another version of the emulator and cannot be loaded"));
             break;
         }
-        platform::setCrashActivity(QStringLiteral("caricamento dello stato ") + name);
-        qCInfo(lcHost) << "Carico lo stato" << name;
+        platform::setCrashActivity(QStringLiteral("loading state ") + name);
+        qCInfo(lcHost) << "Loading state" << name;
         const QByteArray data = state::read(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
         const bool ok = !data.isEmpty() && m_core.unserialize(data);
-        qCInfo(lcHost) << (ok ? "Stato caricato" : "Stato non caricato");
-        platform::setCrashActivity(m_fast ? QStringLiteral("gioco, avanti veloce") : QStringLiteral("gioco"));
+        qCInfo(lcHost) << (ok ? "State loaded" : "State not loaded");
+        platform::setCrashActivity(m_fast ? QStringLiteral("game, fast forward") : QStringLiteral("game"));
         if (ok)
             m_audio.clear();
         if (named)
@@ -365,7 +365,7 @@ void Host::handle(const ipc::Packet &p)
     }
     case ipc::Msg::Stop: m_stop = true; break;
     case ipc::Msg::SetDisc:
-        qCInfo(lcHost) << "Cambio disco:" << p.a + 1;
+        qCInfo(lcHost) << "Changing disc:" << p.a + 1;
         if (m_core.setDisc(p.a)) {
             writeFileAtomic(discFile(), QByteArray::number(m_core.discIndex()));
             sendDiscs();
@@ -453,7 +453,7 @@ int Host::run(const QStringList &args)
         if (!code.isEmpty() && game != m_system->gameOptions.constEnd()) {
             for (auto it = game->begin(); it != game->end(); ++it)
                 options.insert(it.key(), it.value());
-            qCInfo(lcHost) << "Opzioni per questo gioco" << code << *game;
+            qCInfo(lcHost) << "Options for this game" << code << *game;
         }
     }
     for (int i = 0; i + 1 < args.size(); ++i) {
@@ -466,7 +466,7 @@ int Host::run(const QStringList &args)
     m_core.setOptionOverrides(options);
 
     QString error;
-    platform::setCrashActivity(QStringLiteral("caricamento dell'emulatore"));
+    platform::setCrashActivity(QStringLiteral("loading the emulator"));
     if (!m_core.load(arg("--core"), &error)) {
         sendText(ipc::Msg::Error, error);
         return 1;
@@ -513,13 +513,13 @@ int Host::run(const QStringList &args)
     // runs may not be the game, so don't keep a resume point of it.
     const bool loadedWithErrors = m_core.loggedErrors() > errorsBefore;
     if (loadedWithErrors)
-        qCWarning(lcHost) << "Il core ha segnalato errori durante il caricamento: nessun punto di ripresa alla chiusura";
+        qCWarning(lcHost) << "The core reported errors while loading: no resume point on closing";
     sendDiscs();
 
     m_lastSram = m_savedSram = sram;
     m_sramTaken = sram.isEmpty() || m_core.setSaveRam(sram);
     if (!m_sramTaken)
-        qCWarning(lcHost) << "Il core non ha preso il salvataggio: l'originale restera' in una copia se verra' riscritto";
+        qCWarning(lcHost) << "The core didn't take the save: the original will stay in a copy if it is rewritten";
 
     const bool audioOk = m_audio.open(m_core.avInfo().sampleRate);
 
@@ -553,18 +553,18 @@ int Host::run(const QStringList &args)
     if (wantResume && point == resume::Status::Changed)
         sendText(ipc::Msg::Text, tr("The game files have changed: starting from the beginning. The resume point stays among the game's saves."));
     if (wantResume && point == resume::Status::OtherCore) {
-        qCWarning(lcHost) << "Punto di ripresa fatto con un'altra versione dell'emulatore: si riparte dall'inizio";
+        qCWarning(lcHost) << "Resume point made with another version of the emulator: starting from the beginning";
         sendText(ipc::Msg::Text, tr("The emulator was updated since you left: starting from the beginning. The resume point stays among the game's saves."));
     }
     if (wantResume && point == resume::Status::Valid) {
-        platform::setCrashActivity(QStringLiteral("ripresa dal punto automatico"));
+        platform::setCrashActivity(QStringLiteral("resuming from the automatic point"));
         const QByteArray data = state::read(autoState);
         resumed = !data.isEmpty() && m_core.unserialize(data);
         if (!resumed && !data.isEmpty()) {
             m_core.run();
             resumed = m_core.unserialize(data);
         }
-        qCInfo(lcHost) << (resumed ? "Ripreso dal punto automatico" : "Ripresa dal punto automatico non riuscita");
+        qCInfo(lcHost) << (resumed ? "Resumed from the automatic point" : "Could not resume from the automatic point");
         if (resumed) {
             sendText(ipc::Msg::Text, tr("Resumed where you left off"));
         } else {
@@ -578,7 +578,7 @@ int Host::run(const QStringList &args)
     if (const QString name = m_opening; !name.isEmpty() && isPlainStateName(name)) {
         const QString made = resume::madeBy(m_stateDir, name);
         const QByteArray data = state::read(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
-        platform::setCrashActivity(QStringLiteral("caricamento dello stato ") + name);
+        platform::setCrashActivity(QStringLiteral("loading state ") + name);
         if (!data.isEmpty() && (made.isEmpty() || resume::sameCore(made, m_coreTag))) {
             opened = m_core.unserialize(data);
             if (!opened) {
@@ -588,7 +588,7 @@ int Host::run(const QStringList &args)
             if (!opened)
                 m_core.reset(); // half a state may be in it
         }
-        qCInfo(lcHost) << (opened ? "Stato caricato" : "Stato non caricato") << name << made;
+        qCInfo(lcHost) << (opened ? "State loaded" : "State not loaded") << name << made;
         sendText(ipc::Msg::Text, opened ? tr("Save loaded, with the version of the emulator that made it") : tr("This save could not be loaded"));
     }
     // A game that came back from its point is running, whatever was said while
@@ -596,11 +596,11 @@ int Host::run(const QStringList &args)
     const bool noPoint = loadedWithErrors && !resumed && !opened;
     if (noPoint && m_system->saveStates)
         sendText(ipc::Msg::Text, tr("The emulator reported a problem while loading: no resume point will be made this time. Save inside the game."));
-    platform::setCrashActivity(QStringLiteral("gioco"));
+    platform::setCrashActivity(QStringLiteral("game"));
 
     // Last, so that no other message covers it.
     if (m_core.hardwareRenderFailed()) {
-        qCWarning(lcHost).noquote() << "Rendering hardware non disponibile:" << m_core.hardwareRenderError();
+        qCWarning(lcHost).noquote() << "Hardware rendering not available:" << m_core.hardwareRenderError();
         sendText(ipc::Msg::Text, tr("The graphics card could not be used (%1): the picture will be low resolution.")
                                      .arg(m_core.hardwareRenderError()));
     }
@@ -662,8 +662,8 @@ int Host::run(const QStringList &args)
         }
 
         if (m_fast != wasFast) {
-            qCInfo(lcHost) << (m_fast ? "Avanti veloce attivo" : "Avanti veloce spento");
-            platform::setCrashActivity(m_fast ? QStringLiteral("gioco, avanti veloce") : QStringLiteral("gioco"));
+            qCInfo(lcHost) << (m_fast ? "Fast forward on" : "Fast forward off");
+            platform::setCrashActivity(m_fast ? QStringLiteral("game, fast forward") : QStringLiteral("game"));
             m_core.setFastForwarding(m_fast);
             ffTempo = kFastForwardSpeed;
             ffFrames = 0;
@@ -687,7 +687,7 @@ int Host::run(const QStringList &args)
             ipc::Packet p{ipc::Msg::Pacing};
             p.a = vsync ? 1 : 0;
             send(p);
-            qCInfo(lcHost) << (vsync ? "Vsync attivo a" : "Vsync non attivo, clock audio;") << tickHz << "Hz";
+            qCInfo(lcHost) << (vsync ? "Vsync on at" : "Vsync off, audio clock;") << tickHz << "Hz";
             wasVsync = vsync;
             nextFrame = clock::now();
         }
@@ -710,7 +710,7 @@ int Host::run(const QStringList &args)
         // time follows. Whether the screen still sets the pace is looked at
         // again before the next frame.
         if (const AvInfo av = m_core.avInfo(); av.fps > 1 && av.fps < 1000 && std::abs(av.fps - fps) > 1e-6) {
-            qCInfo(lcHost) << "Il gioco passa da" << fps << "a" << av.fps << "fotogrammi al secondo";
+            qCInfo(lcHost) << "The game goes from" << fps << "to" << av.fps << "frames a second";
             fps = av.fps;
             frameTime = frameTimeFor(fps);
             nextFrame = clock::now();
@@ -720,7 +720,7 @@ int Host::run(const QStringList &args)
                 m_audio.setRateCorrection(tickHz / fps);
         }
         if (const double rate = m_core.avInfo().sampleRate; rate >= 1000 && rate != sampleRate) {
-            qCInfo(lcHost) << "Audio del gioco da" << sampleRate << "a" << rate << "Hz";
+            qCInfo(lcHost) << "Game audio from" << sampleRate << "to" << rate << "Hz";
             sampleRate = rate;
             m_audio.setSourceRate(rate);
         }
@@ -738,7 +738,7 @@ int Host::run(const QStringList &args)
             const double span = std::chrono::duration<double>(runEnd - perf.since).count();
             if (span >= 10.0) {
                 if (!m_fast)
-                    qCInfo(lcHost, "Prestazioni: %.1f fps, fotogramma piu' lento %.0f ms, emulatore %.1f ms in media (max %.0f), vuoti audio %d",
+                    qCInfo(lcHost, "Performance: %.1f fps, slowest frame %.0f ms, emulator %.1f ms on average (max %.0f), audio gaps %d",
                            perf.frames / span, perf.worstGap, perf.runTotal / perf.frames, perf.worstRun,
                            m_audio.takeUnderruns());
                 perf = {};
@@ -761,8 +761,8 @@ int Host::run(const QStringList &args)
                     // Plenty queued: the emulator is held back, try a bit faster.
                     ffTempo = std::min(double(kFastForwardSpeed), ffTempo * 1.05);
                 m_audio.setSpeed(ffTempo);
-                qCDebug(lcHost) << "Avanti veloce:" << reached << "x raggiunto, audio" << ffTempo << "x, in coda"
-                                << queued << "ms, vuoti" << m_audio.takeUnderruns();
+                qCDebug(lcHost) << "Fast forward:" << reached << "x reached, audio" << ffTempo << "x, queued"
+                                << queued << "ms, gaps" << m_audio.takeUnderruns();
                 ffFrames = 0;
                 ffSince = clock::now();
             }
@@ -789,7 +789,7 @@ int Host::run(const QStringList &args)
     }
 
     // --- shutdown: never lose progress -----------------------------------
-    platform::setCrashActivity(QStringLiteral("chiusura del gioco"));
+    platform::setCrashActivity(QStringLiteral("closing the game"));
     // The game's own save first: it is small, and matters most when there is
     // little room left.
     m_sramFailed = false; // said again: this is the last chance to know
@@ -813,7 +813,7 @@ int Host::run(const QStringList &args)
                             || (!moved && saves::writeWith({QDir(m_stateDir).filePath(resume::newStateName("save-") + QStringLiteral(".state")), file})));
         if (!ok) {
             allSaved = false;
-            qCWarning(lcHost) << "Punto di ripresa non scritto: resta quello di prima";
+            qCWarning(lcHost) << "Resume point not written: the previous one stays";
             sendText(ipc::Msg::Text, tr("The resume point could not be saved: the disk may be full. The one from before, if any, is still there."));
         }
     }

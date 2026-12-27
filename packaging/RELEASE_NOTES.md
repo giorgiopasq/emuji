@@ -32,6 +32,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - **A resume point is never written over by a game that didn't start from it.**
   After an update of the emulator, or if the point can't be loaded, Emuji says
   so before starting, and keeps the point among the game's saves.
+- **Quick saves survive the updates of the emulators.** Only the version that
+  made a save can read it: Emuji now keeps every version it replaces, and opens
+  each save with its own.
 - **One Emuji at a time.** Opening a game with Emuji already open plays it in
   that window, instead of a second Emuji writing the same saves.
 - **A failed update of an emulator doesn't stop the game**: the one installed is used.
@@ -41,6 +44,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - Large libraries with covers beside the games are read in a moment, not minutes.
 - With an emulator busy or stuck, the window stays responsive and no key stays pressed.
 - Closing the terminal Emuji was started from saves the game.
+- The logs are in English.
 
 ### New in 0.38.0
 

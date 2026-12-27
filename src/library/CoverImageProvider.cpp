@@ -126,7 +126,7 @@ QImage CoverImageProvider::requestImage(const QString &id, QSize *size, const QS
     const QUrl file(url);
     QImage image(file.isLocalFile() ? file.toLocalFile() : QString());
     if (image.isNull())
-        qWarning().noquote() << "Copertina non leggibile:" << file.toLocalFile();
+        qWarning().noquote() << "Cover not readable:" << file.toLocalFile();
     image = trimmed(image);
     if (!image.isNull() && requestedSize.height() > 0 && image.height() > requestedSize.height())
         image = image.scaledToHeight(requestedSize.height(), Qt::SmoothTransformation);

@@ -122,7 +122,7 @@ bool HwRenderer::initDisplay()
             return false;
         EGLint maj = 0, min = 0;
         if (!eglInitialize(d, &maj, &min)) {
-            qCDebug(lcHw) << "eglInitialize fallito per" << how;
+            qCDebug(lcHw) << "eglInitialize failed for" << how;
             return false;
         }
         qCInfo(lcHw).noquote() << "EGL" << maj << "." << min << "via" << how
@@ -317,7 +317,7 @@ bool HwRenderer::createGlxContext(retro_hw_context_type type, unsigned major, un
     if (!ctx && !gles) {
         // The exact version/profile was refused: the driver's default
         // context (usually the newest compatibility profile) runs the same code.
-        qCInfo(lcHw) << "GLX ha rifiutato la versione richiesta (errore X" << g_lastXError << "), provo il contesto predefinito";
+        qCInfo(lcHw) << "GLX refused the version asked for (X error" << g_lastXError << "), trying the default context";
         const int fallback[] = {0};
         ctx = glx.CreateContextAttribs(dpy, config, nullptr, 1, fallback);
         glx.Sync(dpy, 0);
@@ -367,7 +367,7 @@ bool HwRenderer::openContext(retro_hw_context_type type, unsigned major, unsigne
         ok = createGlxContext(type, major, minor, debug);
         if (!ok) {
             glxError = m_error;
-            qCWarning(lcHw).noquote() << "GLX non disponibile (" << m_error << "), provo EGL";
+            qCWarning(lcHw).noquote() << "GLX not available (" << m_error << "), trying EGL";
         }
     }
     if (!ok && forced != "glx") {
