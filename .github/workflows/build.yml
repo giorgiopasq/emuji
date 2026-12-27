@@ -119,8 +119,13 @@ jobs:
           version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
           DESTDIR=$PWD/AppDir cmake --install build --prefix /usr
           base=https://github.com/linuxdeploy
-          curl -sSLo linuxdeploy $base/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          curl -sSLo linuxdeploy-plugin-qt $base/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          # These versions and no others: what they build is what users run.
+          curl -fsSLo linuxdeploy $base/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          curl -fsSLo linuxdeploy-plugin-qt $base/linuxdeploy-plugin-qt/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-qt-x86_64.AppImage
+          sha256sum -c - <<'EOF'
+          c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy
+          15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724  linuxdeploy-plugin-qt
+          EOF
           chmod +x linuxdeploy linuxdeploy-plugin-qt
           ./linuxdeploy --appdir AppDir --plugin qt \
             --desktop-file AppDir/usr/share/applications/io.github.emuji.Emuji.desktop \
@@ -296,7 +301,7 @@ jobs:
           git checkout -q FETCH_HEAD
           sed -n 's/^project(emuji VERSION \([0-9.]*\).*/version=\1/p' CMakeLists.txt >> "$GITHUB_ENV"
 
-      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+      - uses: flathub-infra/flatpak-github-actions/flatpak-builder@933e9e8ca36e85046ebca8e211f0785c6becac40 # master, 2026-12
         with:
           bundle: Emuji-${{ env.version }}-x86_64.flatpak
           manifest-path: packaging/flatpak/io.github.emuji.Emuji.yml
@@ -318,7 +323,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: msys2/setup-msys2@v2
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         with:
           msystem: UCRT64
           update: true
