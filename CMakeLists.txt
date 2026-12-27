@@ -378,6 +378,15 @@ target_include_directories(host_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(host_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(host_test "host_test_data" PREFIX /emuji FILES data/systems.json)
 
+# The game's picture in a window that changes size.
+add_executable(view_test EXCLUDE_FROM_ALL tests/view_test.cpp src/ui/GameView.cpp src/ui/GameView.h
+    src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
+    src/core/Emulator.cpp src/core/CoreTags.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/input/InputManager.cpp src/library/GameIdentity.cpp)
+target_include_directories(view_test PRIVATE src src/core src/ui third_party/libretro)
+target_link_libraries(view_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+qt_add_resources(view_test "view_test_data" PREFIX /emuji FILES data/systems.json)
+
 # Windows: the program is Emuji.exe (on Linux the command stays "emuji").
 if (WIN32)
     set_target_properties(emuji PROPERTIES OUTPUT_NAME Emuji)
@@ -440,6 +449,8 @@ target_include_directories(fakesave PRIVATE third_party/libretro)
 set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 add_test(NAME core_update COMMAND core_update_test $<TARGET_FILE:fakesave>)
+add_test(NAME view COMMAND view_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
+set_tests_properties(view PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_test(NAME host COMMAND host_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
@@ -457,7 +468,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test host_test core_update_test importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test view_test core_update_test importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

@@ -70,6 +70,11 @@ private:
     QPointer<Emulator> m_emulator;
     QSize m_frameSize;
     bool m_drawFrame = true;
+    // The item's size, for pictureRect(). Not width() and height(): bindings
+    // on `picture` would depend on them as well as on pictureChanged, be
+    // evaluated twice for one resize, the second time inside the first, and
+    // Qt would go on with observers already freed.
+    QSizeF m_size;
     mutable class FrameTextureProvider *m_provider = nullptr; // render thread
     bool m_integer = false;
     bool m_smooth = true;

@@ -76,6 +76,7 @@ void GameView::setDrawFrame(bool on)
 
 void GameView::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
 {
+    m_size = newGeometry.size();
     QQuickItem::geometryChange(newGeometry, oldGeometry);
     Q_EMIT pictureChanged();
 }
@@ -152,16 +153,16 @@ void GameView::setSmoothFiltering(bool on)
 
 QRectF GameView::pictureRect() const
 {
-    if (!m_emulator || m_frameSize.isEmpty() || width() <= 0 || height() <= 0)
+    if (!m_emulator || m_frameSize.isEmpty() || m_size.width() <= 0 || m_size.height() <= 0)
         return {};
     double aspect = m_emulator->aspectRatio();
     if (aspect <= 0)
         aspect = double(m_frameSize.width()) / m_frameSize.height();
 
-    double w = width();
+    double w = m_size.width();
     double h = w / aspect;
-    if (h > height()) {
-        h = height();
+    if (h > m_size.height()) {
+        h = m_size.height();
         w = h * aspect;
     }
     if (m_integer) {
@@ -172,7 +173,7 @@ QRectF GameView::pictureRect() const
             w = h * aspect;
         }
     }
-    return QRectF((width() - w) / 2.0, (height() - h) / 2.0, w, h);
+    return QRectF((m_size.width() - w) / 2.0, (m_size.height() - h) / 2.0, w, h);
 }
 
 QSGNode *GameView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
