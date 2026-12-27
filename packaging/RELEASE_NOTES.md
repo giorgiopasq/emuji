@@ -1,24 +1,33 @@
-Emuji **0.38.4**, public beta, for Linux and Windows.
+Emuji **0.38.5**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.4-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.4-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.4-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.5-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.5-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.5-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.4_amd64.deb`,
-  `sudo apt install ./emuji_0.38.4_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.4-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.4-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.4-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.4-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.4-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.5_amd64.deb`,
+  `sudo apt install ./emuji_0.38.5_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.5-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.5-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.5-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.5-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.5-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.4-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.5-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.38.5
+
+- **Nintendo 3DS games can be resumed where you left them.** Their emulator
+  reports harmless errors at every start, and Emuji took them for a game that
+  had not loaded.
+- For the other systems, a game played for a minute always gets its resume
+  point, whatever its emulator said while loading.
+- PlayStation Vita: no more notices of how many pipelines were compiled.
 
 ### New in 0.38.4
 

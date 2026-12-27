@@ -31,6 +31,9 @@ struct SystemDef {
     bool hwSharedContext = false; // grant RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT (Dolphin)
     bool preferVulkan = false;
     bool saveStates = true;
+    // The core logs errors at every start, with every game (Azahar: no network, no
+    // console keys): they say nothing about how the game was loaded.
+    bool usualLoadErrors = false;
     bool experimental = false;    // shown as such: many games may not work yet       // "saveStates": false where the core can't serialize
     // "consoleStorage": the core keeps a console's storage (installed
     // firmware, saves, installed games) in its system folder: that folder is

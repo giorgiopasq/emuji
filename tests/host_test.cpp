@@ -225,7 +225,15 @@ static void resumePoints()
     point = state();
     qputenv("FAKE_LOAD_ERROR", "1");
     play(false);
-    check(state() == point && said.join(u' ').contains(u"no resume point will be made"), "an error while loading: no point is made, and it is said at once");
+    check(state() == point && said.join(u' ').contains(u"No resume point was made"), "an error while loading, closed soon: no point is made, and it is said");
+    // Played for a minute (of the game: here they are short).
+    said.clear();
+    emu.start(game, false);
+    emu.setFastForward(true);
+    spin(24000);
+    emu.stopAndWait();
+    check(state() != point && !said.join(u' ').contains(u"No resume point"), "but played for a minute, it is surely the game: its point is made");
+    point = state();
     play(true, 900);
     qunsetenv("FAKE_LOAD_ERROR");
     check(state() != point && said.join(u' ').contains(u"Resumed"), "but a game that resumed is running: its point is made");

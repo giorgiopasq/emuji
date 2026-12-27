@@ -63,6 +63,7 @@ SystemCatalog::SystemCatalog()
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
         s.preferVulkan = o.value(QStringLiteral("renderer")).toString() == u"vulkan";
         s.saveStates = o.value(QStringLiteral("saveStates")).toBool(true);
+        s.usualLoadErrors = o.value(QStringLiteral("usualLoadErrors")).toBool();
         s.experimental = o.value(QStringLiteral("experimental")).toBool();
         s.consoleStorage = o.value(QStringLiteral("consoleStorage")).toBool();
         for (const auto &f : o.value(QStringLiteral("firmwareLinks")).toArray())

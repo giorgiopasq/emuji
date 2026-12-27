@@ -118,6 +118,7 @@
       "experimental": true,
       "extensions": ["3ds", "cci", "cxi", "3dsx"],
       "cores": ["azahar"],
+      "usualLoadErrors": true,
       "requiresHwRender": true,
       "hwSharedContext": true,
       "database": "no-intro/Nintendo - Nintendo 3DS",
@@ -404,7 +405,8 @@
       "keyboardProfile": "playstation",
       "options": {
         "vita3k_backend_renderer": "Vulkan",
-        "vita3k_resolution_multiplier": "2"
+        "vita3k_resolution_multiplier": "2",
+        "vita3k_compile_overlay": "disabled"
       }
     }
   ]

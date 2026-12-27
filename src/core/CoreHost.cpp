@@ -518,10 +518,11 @@ int Host::run(const QStringList &args)
         return 1;
     }
     // The core complained while loading (missing track, bad BIOS...): what
-    // runs may not be the game, so don't keep a resume point of it.
-    const bool loadedWithErrors = m_core.loggedErrors() > errorsBefore;
+    // runs may not be the game. No resume point of it, unless it is played for
+    // a while: then it is, whatever was said.
+    const bool loadedWithErrors = !m_system->usualLoadErrors && m_core.loggedErrors() > errorsBefore;
     if (loadedWithErrors)
-        qCWarning(lcHost) << "The core reported errors while loading: no resume point on closing";
+        qCWarning(lcHost) << "The core reported errors while loading: no resume point if it is closed soon";
     sendDiscs();
 
     m_lastSram = m_savedSram = sram;
@@ -602,9 +603,7 @@ int Host::run(const QStringList &args)
     }
     // A game that came back from its point is running, whatever was said while
     // it loaded.
-    const bool noPoint = loadedWithErrors && !resumed && !opened;
-    if (noPoint && m_system->saveStates)
-        sendText(ipc::Msg::Text, tr("The emulator reported a problem while loading: no resume point will be made this time. Save inside the game."));
+    const bool doubtful = loadedWithErrors && !resumed && !opened;
     platform::setCrashActivity(QStringLiteral("game"));
 
     // Last, so that no other message covers it.
@@ -803,6 +802,10 @@ int Host::run(const QStringList &args)
     // little room left.
     m_sramFailed = false; // said again: this is the last chance to know
     bool allSaved = saveSram();
+    constexpr int kSurelyPlayed = 60; // seconds
+    const bool noPoint = doubtful && frameCounter < kSurelyPlayed * fps;
+    if (noPoint && m_system->saveStates)
+        sendText(ipc::Msg::Text, tr("No resume point was made: the emulator reported a problem while loading the game, and it was closed soon after."));
     const QByteArray raw = noPoint ? QByteArray() : m_core.serialize();
     // The emulator has done its part: from here on it is only a matter of
     // writing, and a slow disk gets the time it needs.
