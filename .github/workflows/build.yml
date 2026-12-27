@@ -113,7 +113,9 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
           QMAKE: /usr/lib/qt6/bin/qmake6
           QML_SOURCES_PATHS: ${{ github.workspace }}/qml
-          EXTRA_QT_MODULES: svg;waylandclient
+          # "waylandcompositor" is the plugin's name for what windows and
+          # OpenGL need on Wayland; Emuji is a client only.
+          EXTRA_QT_MODULES: svg;waylandclient;waylandcompositor
           EXTRA_PLATFORM_PLUGINS: libqwayland-egl.so;libqwayland-generic.so
         run: |
           version=$(sed -n 's/^project(emuji VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
@@ -162,6 +164,27 @@ jobs:
           if ./Emuji-*-x86_64.AppImage > /tmp/out 2>&1; then echo "started without EGL?"; exit 1; fi
           cat /tmp/out; grep -q "lacks libEGL.so.1" /tmp/out
           sudo mv /tmp/libOpenGL.so.0 /tmp/libEGL.so.1 $libs/
+
+      # The same in a Wayland session (Plasma, Sway...), where Qt picks
+      # Wayland by itself: a compositor in a virtual screen, software OpenGL.
+      - name: AppImage starts on Wayland
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+          EMUJI_SMOKE_TEST: 1
+          LIBGL_ALWAYS_SOFTWARE: 1
+        run: |
+          sudo apt-get install -y --no-install-recommends weston libgl1-mesa-dri
+          export XDG_RUNTIME_DIR=$(mktemp -d) HOME=$(mktemp -d)
+          Xvfb :82 -screen 0 1400x900x24 &
+          sleep 2
+          DISPLAY=:82 weston --backend=x11-backend.so --socket=wl-test > /tmp/weston.log 2>&1 &
+          sleep 5
+          if ! DISPLAY=:82 WAYLAND_DISPLAY=wl-test XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE WAYLAND_DEBUG=1 \
+               timeout 120 ./Emuji-*-x86_64.AppImage > /tmp/out 2>&1; then
+            grep -v "^\[" /tmp/out | tail -30; tail -5 /tmp/weston.log; exit 1
+          fi
+          # A window of its own on Wayland, not through X.
+          grep -q "get_toplevel" /tmp/out && echo "a Wayland window, drawn $(grep -c 'commit()' /tmp/out) times"
 
       - uses: actions/upload-artifact@v4
         with:
