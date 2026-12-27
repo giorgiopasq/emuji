@@ -168,6 +168,7 @@ private:
     QImage m_frame;
     QSocketNotifier *m_notifier = nullptr;
     bool m_stopSent = false;
+    bool m_savingOnStop = false; // it has begun to write them
     bool m_savedOnStop = false; // the host said everything is saved
     void hostSaved();
     int closingTime() const; // ms for an emulator to close, after its saves

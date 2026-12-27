@@ -18,7 +18,10 @@
 #include <QSet>
 #include <QUuid>
 
+#include <chrono>
 #include <cstdlib>
+#include <functional>
+#include <numeric>
 
 namespace emuji::resume {
 
@@ -121,7 +124,8 @@ QStringList filesOf(const QString &launched, bool followOwn)
 // sixteen pieces of it, spread from start to end. Tells a copy from another
 // dump or a re-made image without reading gigabytes; a patch of a few bytes
 // in the middle of a large image, with the same size, can escape it.
-QString shortPrint(const QString &path)
+// `go`: called after every megabyte; false stops there.
+QString shortPrint(const QString &path, const std::function<bool()> &go = {})
 {
     constexpr qint64 whole = 64LL << 20, piece = 1LL << 20;
     constexpr int pieces = 16;
@@ -131,7 +135,15 @@ QString shortPrint(const QString &path)
     const qint64 size = f.size();
     QCryptographicHash hash(QCryptographicHash::Sha1);
     if (size <= whole) {
-        if (!hash.addData(&f))
+        for (;;) {
+            const QByteArray data = f.read(piece);
+            if (data.isEmpty())
+                break;
+            hash.addData(data);
+            if (go && !go())
+                return {};
+        }
+        if (f.error() != QFile::NoError || f.pos() != size)
             return {};
         return QString::fromLatin1(hash.result().toHex());
     }
@@ -143,6 +155,8 @@ QString shortPrint(const QString &path)
         if (data.size() != piece)
             return {};
         hash.addData(data);
+        if (go && !go())
+            return {};
     }
     return QStringLiteral("p:") + QString::fromLatin1(hash.result().toHex());
 }
@@ -258,7 +272,78 @@ QStringList gameFiles(const QString &launched)
     return filesOf(launched, true);
 }
 
-QByteArray build(const QString &launched, const QString &core)
+Prints::Prints(const QString &launched, const QString &stateDir, int delayMs, int pauseMs)
+{
+    const bool own = isOwnList(launched);
+    QHash<QString, QJsonObject> noted;
+    const QJsonArray before = manifestOf(stateDir).value(QStringLiteral("files")).toArray();
+    for (const QJsonValue &v : before) {
+        const QString path = v.toObject().value(QStringLiteral("path")).toString();
+        noted.insert(own ? path.section(u'/', -1) : path, v.toObject());
+    }
+    QList<GameFile> toRead;
+    for (const GameFile &f : filesNow(launched)) {
+        const QJsonObject o = noted.value(f.name);
+        const QString print = o.value(QStringLiteral("print")).toString();
+        if (!print.isEmpty() && f.size == qint64(o.value(QStringLiteral("size")).toDouble())
+            && std::abs(f.mtime - qint64(o.value(QStringLiteral("mtime")).toDouble())) <= 2000)
+            m_known.insert(f.path, {f.size, f.mtime, print});
+        else if (f.size >= 0)
+            toRead.append(f);
+    }
+    if (toRead.isEmpty())
+        return;
+    // A cartridge is read in a moment: at once, for short sessions too.
+    const qint64 all = std::accumulate(toRead.cbegin(), toRead.cend(), qint64(0), [](qint64 n, const GameFile &f) { return n + f.size; });
+    if (all <= (64LL << 20)) {
+        delayMs = 0;
+        pauseMs = 0;
+    }
+    m_thread = std::thread([this, toRead, delayMs, pauseMs] {
+        if (!pause(delayMs))
+            return;
+        for (const GameFile &f : toRead) {
+            const QString print = shortPrint(f.path, [this, pauseMs] { return pause(pauseMs); });
+            const std::lock_guard lock(m_mutex);
+            if (m_stop)
+                return;
+            if (!print.isEmpty())
+                m_known.insert(f.path, {f.size, f.mtime, print});
+        }
+    });
+}
+
+Prints::~Prints()
+{
+    {
+        const std::lock_guard lock(m_mutex);
+        m_stop = true;
+    }
+    m_wake.notify_all();
+    if (m_thread.joinable())
+        m_thread.join();
+}
+
+bool Prints::pause(int ms)
+{
+    std::unique_lock lock(m_mutex);
+    return !m_wake.wait_for(lock, std::chrono::milliseconds(ms), [this] { return m_stop; });
+}
+
+QString Prints::of(const QString &path, qint64 size, qint64 mtime) const
+{
+    const std::lock_guard lock(m_mutex);
+    const auto known = m_known.constFind(path);
+    return known != m_known.cend() && known->size == size && known->mtime == mtime ? known->print : QString();
+}
+
+void Prints::wait()
+{
+    if (m_thread.joinable())
+        m_thread.join();
+}
+
+QByteArray build(const QString &launched, const QString &core, const Prints *prints)
 {
     QJsonObject root;
     root.insert(QStringLiteral("version"), kVersion);
@@ -267,7 +352,7 @@ QByteArray build(const QString &launched, const QString &core)
     QJsonArray files;
     for (const GameFile &f : filesNow(launched)) {
         QJsonObject o{{QStringLiteral("path"), f.name}, {QStringLiteral("size"), double(f.size)}, {QStringLiteral("mtime"), double(f.mtime)}};
-        if (const QString print = shortPrint(f.path); !print.isEmpty())
+        if (const QString print = prints ? prints->of(f.path, f.size, f.mtime) : shortPrint(f.path); !print.isEmpty())
             o.insert(QStringLiteral("print"), print);
         files.append(o);
     }

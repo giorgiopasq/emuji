@@ -31,6 +31,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
   another.
 - A game file replaced by another of the same name goes on from the saves that
   were there, and a copy of them is kept.
+- **Closing a game from a slow disk no longer loses the resume point**: a disc in
+  many tracks was read whole while closing (since 0.38.1). Now it is read little
+  by little while you play, once.
 - When the saves of a renamed game can't be moved, the game isn't started
   without them: Emuji says why.
 - Two games never write in the same saves at once, not even in folders where a

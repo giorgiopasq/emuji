@@ -1832,12 +1832,12 @@
         <translation>Ein anderes Emuji ist geöffnet und verwendet dieselben Spielstände. Schließe es und starte das Spiel dann erneut.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="344"/>
+        <location filename="../src/core/Emulator.cpp" line="346"/>
         <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>Der Emulator wurde unerwartet beendet (%1). Deine Spielstände bis vor wenigen Sekunden sind sicher.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="347"/>
+        <location filename="../src/core/Emulator.cpp" line="349"/>
         <source>The emulator could not run this game.</source>
         <translation>Der Emulator konnte dieses Spiel nicht starten.</translation>
     </message>
@@ -1911,7 +1911,7 @@
         <translation>Vor dem Neubeginn, %1</translation>
     </message>
     <message>
-        <location filename="../src/core/ResumeManifest.cpp" line="348"/>
+        <location filename="../src/core/ResumeManifest.cpp" line="433"/>
         <location filename="../src/core/CoreHost.cpp" line="197"/>
         <source>Resume point of %1</source>
         <translation>Fortsetzungspunkt vom %1</translation>
@@ -1938,7 +1938,7 @@
     </message>
     <message>
         <location filename="../src/core/CoreHost.cpp" line="363"/>
-        <location filename="../src/core/CoreHost.cpp" line="600"/>
+        <location filename="../src/core/CoreHost.cpp" line="601"/>
         <source>This save could not be loaded</source>
         <translation>Dieser Spielstand konnte nicht geladen werden</translation>
     </message>
@@ -1983,42 +1983,42 @@
         <translation>Der Spielstand dieses Spiels ist vorhanden, aber nicht lesbar. Das Spiel wurde nicht gestartet, weil er sonst ersetzt worden wäre. Prüfe den Datenträger oder den synchronisierten Ordner und versuche es erneut. (%1)</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="562"/>
+        <location filename="../src/core/CoreHost.cpp" line="563"/>
         <source>The game files have changed: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>Die Spieldateien haben sich geändert: Start von vorn. Der Fortsetzungspunkt bleibt bei den Spielständen des Spiels.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="565"/>
+        <location filename="../src/core/CoreHost.cpp" line="566"/>
         <source>The emulator was updated since you left: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>Der Emulator wurde seit dem letzten Mal aktualisiert: Start von vorn. Der Fortsetzungspunkt bleibt bei den Spielständen des Spiels.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="577"/>
+        <location filename="../src/core/CoreHost.cpp" line="578"/>
         <source>Resumed where you left off</source>
         <translation>Dort fortgesetzt, wo du aufgehört hast</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="580"/>
+        <location filename="../src/core/CoreHost.cpp" line="581"/>
         <source>The resume point could not be loaded: starting from the beginning. It stays among the game&apos;s saves.</source>
         <translation>Der Fortsetzungspunkt konnte nicht geladen werden: Start von vorn. Er bleibt bei den Spielständen des Spiels.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="600"/>
+        <location filename="../src/core/CoreHost.cpp" line="601"/>
         <source>Save loaded, with the version of the emulator that made it</source>
         <translation>Spielstand geladen, mit der Emulatorversion, die ihn erstellt hat</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="606"/>
+        <location filename="../src/core/CoreHost.cpp" line="607"/>
         <source>The emulator reported a problem while loading: no resume point will be made this time. Save inside the game.</source>
         <translation>Der Emulator hat beim Laden ein Problem gemeldet: Diesmal wird kein Fortsetzungspunkt angelegt. Speichere im Spiel.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="612"/>
+        <location filename="../src/core/CoreHost.cpp" line="613"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Die Grafikkarte konnte nicht verwendet werden (%1): Das Bild hat eine niedrige Auflösung.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="825"/>
+        <location filename="../src/core/CoreHost.cpp" line="829"/>
         <source>The resume point could not be saved: the disk may be full. The one from before, if any, is still there.</source>
         <translation>Der Fortsetzungspunkt konnte nicht gespeichert werden: Der Datenträger ist möglicherweise voll. Der vorherige, falls vorhanden, ist noch da.</translation>
     </message>

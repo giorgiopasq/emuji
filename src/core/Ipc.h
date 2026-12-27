@@ -47,6 +47,7 @@ enum class Msg : uint32_t {
     StateSaved,      // text = state name, a = ok
     Discs,           // a = number of discs, b = current one, text = labels separated by '\n'
     Saved,           // stopping: done with the saves (a = 1: some could not be written), the emulator is shutting down
+    Saving,          // stopping: about to write them
 };
 
 struct Packet {

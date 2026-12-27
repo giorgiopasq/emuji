@@ -557,6 +557,7 @@ int Host::run(const QStringList &args)
     // files. A point not loaded, whatever the reason, is never written over:
     // it is set aside on closing.
     const resume::Status point = resume::check(m_stateDir, romPath, m_coreTag);
+    const resume::Prints prints(romPath, m_stateDir); // for the point made on closing
     bool resumed = false;
     if (wantResume && point == resume::Status::Changed)
         sendText(ipc::Msg::Text, tr("The game files have changed: starting from the beginning. The resume point stays among the game's saves."));
@@ -803,9 +804,12 @@ int Host::run(const QStringList &args)
     m_sramFailed = false; // said again: this is the last chance to know
     bool allSaved = saveSram();
     const QByteArray raw = noPoint ? QByteArray() : m_core.serialize();
+    // The emulator has done its part: from here on it is only a matter of
+    // writing, and a slow disk gets the time it needs.
+    send(ipc::Packet{ipc::Msg::Saving});
     if (!raw.isEmpty()) {
         const int disc = m_core.discCount() > 1 ? m_core.discIndex() : -1;
-        const QByteArray manifest = resume::build(romPath, m_coreTag);
+        const QByteArray manifest = resume::build(romPath, m_coreTag, &prints);
         const QByteArray picture = m_core.lastFrame().isNull() ? QByteArray() : png(m_core.lastFrame());
         const QByteArray file = state::pack(raw, resume::noteFor(m_coreTag, manifest, disc), picture);
         QList<saves::File> beside{{resume::manifestPath(m_stateDir), manifest}};

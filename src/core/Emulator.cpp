@@ -241,6 +241,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_sentKeys = 0;
     m_stopSent = false;
     m_savedOnStop = false;
+    m_savingOnStop = false;
     m_started = false;
     m_error.clear();
     Q_EMIT errorChanged();
@@ -282,6 +283,7 @@ void Emulator::readPackets()
             break;
         case ipc::Msg::Text: Q_EMIT message(QString::fromUtf8(p.text)); break;
         case ipc::Msg::Error: setError(QString::fromUtf8(p.text)); break;
+        case ipc::Msg::Saving: m_savingOnStop = true; break;
         case ipc::Msg::Saved:
             if (p.a != 0)
                 qCWarning(lcEmu) << "The core host could not write all the saves";
@@ -429,6 +431,7 @@ void Emulator::stopAndWait()
         }
         ipc::Packet p{};
         while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1) {
+            m_savingOnStop = m_savingOnStop || p.type == ipc::Msg::Saving;
             saved = p.type == ipc::Msg::Saved;
             if (saved) {
                 sinceSaved.start();
@@ -444,7 +447,7 @@ void Emulator::stopAndWait()
             killed = true;
             continue;
         }
-        if (!saved && t.elapsed() > 8000) {
+        if (!saved && t.elapsed() > (m_savingOnStop ? 30000 : 8000)) {
             m_process.kill();
             break;
         }

@@ -7,6 +7,9 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 
 #include <QtEndian>
@@ -634,6 +637,57 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     qunsetenv("FAKE_CARD");
 }
 
+// The files of a game are read while it is played, never while it closes.
+static void prints(const QString &dir)
+{
+    const QString cue = dir + QStringLiteral("/Game.cue"), states = dir + QStringLiteral("/States");
+    QByteArray list;
+    QStringList tracks;
+    for (int i = 1; i <= 3; ++i) { // (sparse: 40 MB each)
+        tracks << dir + QStringLiteral("/Track %1.bin").arg(i);
+        write(tracks.last(), "track " + QByteArray::number(i));
+        QFile::resize(tracks.last(), 40 << 20);
+        list += "FILE \"Track " + QByteArray::number(i) + ".bin\" BINARY\n";
+    }
+    write(cue, list);
+    auto noted = [&](const QByteArray &manifest) {
+        int n = 0;
+        for (const QJsonValue &v : QJsonDocument::fromJson(manifest).object().value(QStringLiteral("files")).toArray())
+            n += v.toObject().contains(QStringLiteral("print"));
+        return n;
+    };
+    QElapsedTimer t;
+    t.start();
+    QByteArray early;
+    {
+        const resume::Prints p(cue, states, 60000);
+        early = resume::build(cue, QStringLiteral("c"), &p);
+    }
+    std::printf("     (%lld ms)\n", static_cast<long long>(t.elapsed()));
+    check(noted(early) == 0 && t.elapsed() < 1000, "closed at once: nothing is read, nor waited for");
+    write(resume::statePath(states), state::pack("s", resume::noteFor(QStringLiteral("c"), early), {}));
+    check(resume::check(states, cue, QStringLiteral("c")) == resume::Status::Valid, "and its resume point is good");
+    QByteArray full;
+    {
+        resume::Prints p(cue, states, 0, 0);
+        p.wait();
+        full = resume::build(cue, QStringLiteral("c"), &p);
+    }
+    check(noted(full) == 4 && full == resume::build(cue, QStringLiteral("c")), "played for a while: all of them, the same as ever");
+    write(resume::statePath(states), state::pack("s", resume::noteFor(QStringLiteral("c"), full), {}));
+    {
+        const resume::Prints p(cue, states, 60000);
+        check(resume::build(cue, QStringLiteral("c"), &p) == full, "the next time they are known already");
+    }
+    QFile f(tracks[1]);
+    f.open(QIODevice::ReadWrite);
+    f.setFileTime(QDateTime::fromSecsSinceEpoch(1700000000), QFileDevice::FileModificationTime);
+    f.close();
+    check(resume::check(states, cue, QStringLiteral("c")) == resume::Status::Valid, "a copy without its date: still the same game");
+    const resume::Prints p(cue, states, 60000);
+    check(noted(resume::build(cue, QStringLiteral("c"), &p)) == 3, "but a file with another date is read again");
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -645,6 +699,7 @@ int main(int argc, char **argv)
     renames(tmp.filePath(QStringLiteral("names")));
     conflicts(tmp.filePath(QStringLiteral("taken")));
     fingerprints();
+    prints(tmp.filePath(QStringLiteral("prints")));
     if (argc == 3)
         played(tmp.filePath(QStringLiteral("play")), app.arguments().at(1), app.arguments().at(2));
     return bad ? 1 : 0;

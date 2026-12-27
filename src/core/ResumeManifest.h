@@ -13,9 +13,14 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QJsonObject>
 #include <QString>
 #include <QStringList>
+
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 namespace emuji::resume {
 
@@ -39,9 +44,39 @@ bool sameCore(const QString &made, const QString &now);
 // Absolute paths of every file the game is made of, launched file first.
 QStringList gameFiles(const QString &launched);
 
+// The content of a game's files in short, for the manifest. Read while the game
+// runs, slowly, so as not to disturb it, and never on closing: a disc in
+// twenty tracks takes seconds, and from a slow disk longer than a game is
+// given to close. What the last manifest knows of files that haven't changed
+// isn't read again. A file not read yet has none: it is then known by size and
+// date alone, until a later session.
+class Prints
+{
+public:
+    Prints(const QString &launched, const QString &stateDir, int delayMs = 20000, int pauseMs = 250);
+    ~Prints();
+    Prints(const Prints &) = delete;
+    Prints &operator=(const Prints &) = delete;
+    QString of(const QString &path, qint64 size, qint64 mtime) const; // empty: not known (yet)
+    void wait(); // for all of them (tests)
+
+private:
+    struct Known {
+        qint64 size, mtime;
+        QString print;
+    };
+    bool pause(int ms); // false: stopping
+    mutable std::mutex m_mutex;
+    std::condition_variable m_wake;
+    bool m_stop = false;
+    QHash<QString, Known> m_known;
+    std::thread m_thread;
+};
+
 // JSON manifest for these files, and the emulator that made the state
 // ("SwanStation 1.0.0 c79458a": its name and version as it reports them).
-QByteArray build(const QString &launched, const QString &core = {});
+// Without `prints` the files are read now.
+QByteArray build(const QString &launched, const QString &core = {}, const Prints *prints = nullptr);
 
 // What goes in the note of a state: who made it and, for the resume point,
 // the manifest and the disc in the console (-1: a game on one disc).
