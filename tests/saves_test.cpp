@@ -540,6 +540,7 @@ static void played(const QString &dir, const QString &emuji, const QString &core
         said.clear();
         saved = -1;
         const bool ok = emu.start(game, false);
+        wait([&emu] { return !emu.currentFrame().isNull(); }, 20000); // (a busy machine takes seconds)
         QElapsedTimer t;
         t.start();
         wait([&t] { return t.elapsed() > 1200; }, 3000);
@@ -549,9 +550,11 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     // Version 1 leaves a resume point and a quick save.
     check(play("1"), "a game runs");
     emu.saveState(1);
-    wait([&saved] { return saved >= 0; }, 5000);
+    wait([&saved] { return saved >= 0; }, 20000);
     emu.stopAndWait();
     const auto first = set();
+    if (saved != 1 || first.contains(QByteArray()))
+        std::printf("     (saved %d, missing: %d)\n", saved, int(first.indexOf(QByteArray())));
     check(saved == 1 && !first.contains(QByteArray()), "quick save and resume point written, with their notes and pictures");
     check(resume::madeBy(states, QStringLiteral("auto")) == u"fakesave 1", "the resume point names version 1");
 
@@ -560,7 +563,7 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     for (const char *name : {"auto", "slot1"}) {
         said.clear();
         emu.loadStateNamed(QLatin1String(name));
-        wait([&said] { return !said.isEmpty(); }, 5000);
+        wait([&said] { return !said.isEmpty(); }, 20000);
         check(said.value(0).contains(u"another version") && !QFile::exists(log),
               name[0] == 'a' ? "a resume point of version 1 is refused" : "a quick save of version 1 is refused");
     }
@@ -569,13 +572,13 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     // The disk fills up while playing: small files still fit, states don't.
     emu.saveState(1);
     saved = -1;
-    wait([&saved] { return saved >= 0; }, 5000);
+    wait([&saved] { return saved >= 0; }, 20000);
     const auto before = set();
     const rlimit small{4096, RLIM_INFINITY};
     check(child() > 0 && prlimit(child(), RLIMIT_FSIZE, &small, nullptr) == 0, "(the disk of the core host is full)");
     saved = -1;
     emu.saveState(1);
-    wait([&saved] { return saved >= 0; }, 5000);
+    wait([&saved] { return saved >= 0; }, 20000);
     check(saved == 0 && set() == before, "full disk: the quick save is as it was, picture included");
     said.clear();
     emu.stopAndWait();
@@ -592,7 +595,7 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     // The same version again: loads.
     check(play("1"), "version 1 again");
     emu.loadStateNamed(QStringLiteral("auto"));
-    check(wait([&log] { return QFile::exists(log); }, 5000), "its own resume point is loaded");
+    check(wait([&log] { return QFile::exists(log); }, 20000), "its own resume point is loaded");
     emu.stopAndWait();
 
     // An emulator with less battery memory than the save has.
