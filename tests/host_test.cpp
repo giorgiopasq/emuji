@@ -431,7 +431,11 @@ int main(int argc, char **argv)
     QTemporaryDir tmp;
     g_dir = QFileInfo(tmp.path()).canonicalFilePath();
     g_game = g_dir + QStringLiteral("/Game.gba");
-    g_count = g_dir + QStringLiteral("/count");
+    // Written at every frame: in memory where there is a folder for that. On a
+    // CI machine whose disk stood still for half a second, the speeds measured
+    // were the disk's.
+    QTemporaryDir memory(QStringLiteral("/dev/shm/emuji-test-XXXXXX"));
+    g_count = (QDir(QStringLiteral("/dev/shm")).exists() && memory.isValid() ? memory.path() : g_dir) + QStringLiteral("/count");
     write(g_game, QByteArray(1024, 'g'));
     const QString cores = g_dir + QStringLiteral("/cores");
     QDir().mkpath(cores);
