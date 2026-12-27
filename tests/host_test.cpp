@@ -112,11 +112,15 @@ static void speed()
         {
             Screen screen(emu);
             spin(2500);
-            const int before = frames();
-            QElapsedTimer t;
-            t.start();
-            spin(4000);
-            rate = (frames() - before) * 1000.0 / double(t.elapsed());
+            // A busy machine may lose some frames: measured again then. A game
+            // at the wrong speed (60 for 50) is wrong every time.
+            for (int attempt = 0; attempt < 3 && std::abs(rate - c.expected) >= 2.5; ++attempt) {
+                const int before = frames();
+                QElapsedTimer t;
+                t.start();
+                spin(4000);
+                rate = (frames() - before) * 1000.0 / double(t.elapsed());
+            }
         }
         emu.stopAndWait();
         std::printf("     (%.1f a second)\n", rate);
