@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -86,5 +87,19 @@ int main(int argc, char **argv)
     check(!QUrl::fromPercentEncoding(urlNoLogs.toUtf8()).contains(u"line 2999")
               && !QUrl::fromPercentEncoding(urlNoLogs.toUtf8()).contains(u"emuji-core.log"),
           "logs off: no line of the log in the GitHub address");
+    // Settings that can't be written: setting Emuji up doesn't say it worked.
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("emuji-test"));
+        QCoreApplication::setApplicationName(QStringLiteral("emuji-test"));
+        QFile file(tmp.path() + QStringLiteral("/not a folder"));
+        file.open(QIODevice::WriteOnly);
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, file.fileName());
+        Settings unwritable;
+        check(!unwritable.setupFolders(tmp.path() + QStringLiteral("/new")) && !unwritable.completeOnboarding(tmp.path() + QStringLiteral("/new")),
+              "settings that can't be written: said");
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, tmp.path() + QStringLiteral("/config"));
+        Settings writable;
+        check(writable.completeOnboarding(tmp.path() + QStringLiteral("/new")), "that can: done");
+    }
     return bad ? 1 : 0;
 }

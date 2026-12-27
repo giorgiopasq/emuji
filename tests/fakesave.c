@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A libretro core that only has saves, for saves_test. From the environment:
 //   FAKE_VERSION  the version it reports     FAKE_SRAM  bytes of battery memory
+//   FAKE_CARD     a file written while closing, after FAKE_CARD_SECONDS
+//   FAKE_LATE     the battery memory appears only after some frames
 //   FAKE_LOG      a file that gets a line each time a state is really loaded
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <windows.h>
+static void pause_seconds(int s) { Sleep((DWORD)s * 1000); }
+#else
+#include <unistd.h>
+static void pause_seconds(int s) { sleep((unsigned)s); }
+#endif
 
 #include "libretro.h"
 
@@ -89,7 +98,20 @@ void retro_cheat_reset(void) {}
 void retro_cheat_set(unsigned index, bool enabled, const char *code) { (void)index; (void)enabled; (void)code; }
 bool retro_load_game(const struct retro_game_info *game) { return game != NULL; }
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num) { (void)type; (void)info; (void)num; return false; }
-void retro_unload_game(void) {}
+void retro_unload_game(void)
+{
+    // An emulator that writes a memory card of its own while closing, slowly.
+    const char *card = getenv("FAKE_CARD");
+    if (card) {
+        pause_seconds(atoi(env("FAKE_CARD_SECONDS", "3")));
+        FILE *f = fopen(card, "w");
+        if (f) {
+            fputs("whole", f);
+            fclose(f);
+        }
+    }
+}
 unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }
 void *retro_get_memory_data(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? sram : NULL; }
-size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? (size_t)atoi(env("FAKE_SRAM", "1024")) : 0; }
+// FAKE_LATE: no battery memory until the game has run a little.
+size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM && (!getenv("FAKE_LATE") || frame > 10) ? (size_t)atoi(env("FAKE_SRAM", "1024")) : 0; }

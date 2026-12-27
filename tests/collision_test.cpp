@@ -36,17 +36,15 @@ int main(int argc, char **argv)
     LibraryModel model;
     model.setCoverFetching(false);
     int step = 0;
-    QObject::connect(&model, &LibraryModel::scanningChanged, &app, [&] {
-        if (model.scanning())
-            return;
+    QObject::connect(&model, &LibraryModel::identified, &app, [&] {
         if (step == 0) {
             step = 1;
-            QTimer::singleShot(1000, &app, [&] {
+            QTimer::singleShot(0, &app, [&] {
                 touch(games + QStringLiteral("/Metal Gear Solid/disc1.gb"), QByteArray(4096, 'm'));
                 model.rescan(games);
             });
         } else {
-            QTimer::singleShot(1000, &app, [&] {
+            QTimer::singleShot(0, &app, [&] {
                 QStringList ids;
                 for (int i = 0; i < model.rowCount(); ++i)
                     ids << model.data(model.index(i), LibraryModel::GameIdRole).toString();

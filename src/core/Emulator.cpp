@@ -311,14 +311,21 @@ void Emulator::cleanup()
         m_process.release(); // the frames' memory and what goes with it
 }
 
+int Emulator::closingTime() const
+{
+    // Normally over in an instant: this is for a slow disk, or an emulator
+    // stuck while closing. RPCS3 takes seconds to end its threads, with the
+    // games' saves long written: not worth all the wait.
+    return m_systemId == u"ps3" ? 3000 : 10000;
+}
+
 void Emulator::hostSaved()
 {
-    // The game is saved; what the emulator still does is its own shutdown
-    // (seconds for RPCS3): after a moment it is ended, and the library is
-    // back right away.
+    // Emuji's part is saved. The emulator still closes the game, and may write
+    // something of its own then (a memory card): it gets the time to.
     m_savedOnStop = true;
     const quint64 generation = m_hostGeneration;
-    QTimer::singleShot(1500, this, [this, generation] {
+    QTimer::singleShot(closingTime(), this, [this, generation] {
         if (generation != m_hostGeneration || !m_process.running())
             return;
         qCInfo(lcEmu) << "Core host salvato, chiusura lenta: lo termino";
@@ -349,20 +356,27 @@ void Emulator::stopAndWait()
     bool crashed = false;
     QString why;
     bool saved = m_savedOnStop, killed = false;
+    QElapsedTimer sinceSaved;
+    sinceSaved.start();
     while (!m_process.reap(&crashed, &why)) {
-        // Saved: its own shutdown is not worth waiting for.
         ipc::Packet p{};
         while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1) {
             saved = p.type == ipc::Msg::Saved;
+            if (saved) {
+                sinceSaved.start();
+                if (p.a != 0)
+                    qCWarning(lcEmu) << "Il core host non ha potuto scrivere tutti i salvataggi";
+            }
             if (p.type == ipc::Msg::Text) // a save that could not be written
                 Q_EMIT message(QString::fromUtf8(p.text));
         }
-        if (saved && !killed && t.elapsed() > 300) {
+        if (saved && !killed && sinceSaved.elapsed() > closingTime()) {
+            qCWarning(lcEmu) << "Core host salvato, chiusura lenta: lo termino";
             m_process.kill();
             killed = true;
             continue;
         }
-        if (t.elapsed() > 8000) {
+        if (!saved && t.elapsed() > 8000) {
             m_process.kill();
             break;
         }

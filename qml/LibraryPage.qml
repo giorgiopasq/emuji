@@ -238,9 +238,12 @@ Rectangle {
         property string path
         property string gameTitle
 
+        property var extras: [] // files in its folder that may not be the game's
+
         function remove(permanently) {
             removeDialog.close()
-            const error = page.library.removeGame(removeDialog.path, page.settings.gamesDir, permanently)
+            const error = page.library.removeGame(removeDialog.path, page.settings.gamesDir, permanently,
+                                                  extrasBox.checked)
             page.rescan()
             if (error !== "")
                 page.notice(error)
@@ -252,6 +255,8 @@ Rectangle {
         function ask(path, gameTitle) {
             removeDialog.path = path
             removeDialog.gameTitle = gameTitle
+            removeDialog.extras = page.library.removalExtras(path, page.settings.gamesDir)
+            extrasBox.checked = false
             open()
         }
 
@@ -272,6 +277,27 @@ Rectangle {
                            + "or delete them for good to free the space now. "
                            + "Your saves stay: add the game again and you carry on where you were.")
                 wrapMode: Text.WordWrap
+            }
+            // What else is in its folder stays, unless the user says so.
+            Label {
+                Layout.fillWidth: true
+                visible: removeDialog.extras.length > 0
+                text: qsTr("In its folder there are also files that may not be part of the game. They stay where they are:")
+                wrapMode: Text.WordWrap
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: removeDialog.extras.length > 0
+                text: removeDialog.extras.slice(0, 6).join("\n")
+                      + (removeDialog.extras.length > 6 ? "\n" + qsTr("and %n more", "", removeDialog.extras.length - 6) : "")
+                textFormat: Text.PlainText
+                color: Theme.textDim
+                elide: Text.ElideMiddle
+            }
+            CheckBox {
+                id: extrasBox
+                visible: removeDialog.extras.length > 0
+                text: qsTr("Remove these too")
             }
 
             RowLayout {

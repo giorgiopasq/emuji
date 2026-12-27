@@ -119,6 +119,13 @@ QString gameFingerprint(const QString &path)
     return fp;
 }
 
+QString lastFingerprint(const QString &path)
+{
+    QMutexLocker lock(&g_cacheMutex);
+    loadCache();
+    return g_cache.value(path).toObject().value(QStringLiteral("fp")).toString();
+}
+
 static void saveFingerprintCache()
 {
     QMutexLocker lock(&g_cacheMutex);
@@ -174,6 +181,14 @@ bool GameIndex::save() const
     }
     QDir().mkpath(m_savesRoot);
     return writeWhole(m_file, QJsonDocument(root).toJson());
+}
+
+QSet<QString> GameIndex::names() const
+{
+    QSet<QString> out;
+    for (const Record &r : m_records)
+        out.insert(r.systemId + u'/' + r.name);
+    return out;
 }
 
 QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QString, QString>> &games)

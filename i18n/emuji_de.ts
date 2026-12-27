@@ -102,7 +102,7 @@
     </message>
     <message>
         <location filename="../qml/LibraryPage.qml" line="57"/>
-        <location filename="../qml/LibraryPage.qml" line="380"/>
+        <location filename="../qml/LibraryPage.qml" line="406"/>
         <source>Library</source>
         <translation>Bibliothek</translation>
     </message>
@@ -112,13 +112,13 @@
         <translation>Spiel entfernen…</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="258"/>
+        <location filename="../qml/LibraryPage.qml" line="263"/>
         <source>Remove “%1”?</source>
         <translation>„%1“ entfernen?</translation>
     </message>
     <message>
         <location filename="../qml/LibraryPage.qml" line="223"/>
-        <location filename="../qml/LibraryPage.qml" line="283"/>
+        <location filename="../qml/LibraryPage.qml" line="309"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -143,128 +143,146 @@
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="249"/>
+        <location filename="../qml/LibraryPage.qml" line="252"/>
         <source>“%1” moved to the trash</source>
         <translation>„%1“ in den Papierkorb verschoben</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="271"/>
+        <location filename="../qml/LibraryPage.qml" line="276"/>
         <source>Move the game&apos;s files to the trash, where you can still get them back, or delete them for good to free the space now. Your saves stay: add the game again and you carry on where you were.</source>
         <translation>Verschiebe die Dateien des Spiels in den Papierkorb, wo du sie noch zurückholen kannst, oder lösche sie endgültig, um den Platz sofort freizugeben. Deine Spielstände bleiben: Füge das Spiel wieder hinzu und du machst dort weiter, wo du warst.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="289"/>
+        <location filename="../qml/LibraryPage.qml" line="285"/>
+        <source>In its folder there are also files that may not be part of the game. They stay where they are:</source>
+        <translation>In seinem Ordner liegen auch Dateien, die vielleicht nicht zum Spiel gehören. Sie bleiben, wo sie sind:</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/LibraryPage.qml" line="292"/>
+        <source>and %n more</source>
+        <translation>
+            <numerusform>und %n weitere</numerusform>
+            <numerusform>und %n weitere</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="300"/>
+        <source>Remove these too</source>
+        <translation>Diese auch entfernen</translation>
+    </message>
+    <message>
+        <location filename="../qml/LibraryPage.qml" line="315"/>
         <source>Move to trash</source>
         <translation>In den Papierkorb</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="296"/>
+        <location filename="../qml/LibraryPage.qml" line="322"/>
         <source>Delete for good</source>
         <translation>Endgültig löschen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="338"/>
+        <location filename="../qml/LibraryPage.qml" line="364"/>
         <source>BETA</source>
         <translation>BETA</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="381"/>
+        <location filename="../qml/LibraryPage.qml" line="407"/>
         <source>Recently played</source>
         <translation>Zuletzt gespielt</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="384"/>
+        <location filename="../qml/LibraryPage.qml" line="410"/>
         <source>Report a problem</source>
         <translation>Problem melden</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="385"/>
+        <location filename="../qml/LibraryPage.qml" line="411"/>
         <source>Support us</source>
         <translation>Unterstütze uns</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="386"/>
+        <location filename="../qml/LibraryPage.qml" line="412"/>
         <source>Quit</source>
         <translation>Beenden</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="448"/>
+        <location filename="../qml/LibraryPage.qml" line="474"/>
         <source>exp.</source>
         <translation>exp.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="510"/>
+        <location filename="../qml/LibraryPage.qml" line="536"/>
         <source>Experimental: many games don&apos;t work yet, and a powerful computer is needed</source>
         <translation>Experimentell: Viele Spiele laufen noch nicht, und es braucht einen leistungsstarken Computer</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="546"/>
+        <location filename="../qml/LibraryPage.qml" line="572"/>
         <source>+ Add BIOS</source>
         <translation>+ BIOS hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="549"/>
+        <location filename="../qml/LibraryPage.qml" line="575"/>
         <source>The console BIOS or system software files you have: Emuji recognises them and puts them where the emulators look</source>
         <translation>Die BIOS- oder Systemsoftware-Dateien deiner Konsolen: Emuji erkennt sie und legt sie dorthin, wo die Emulatoren sie suchen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="553"/>
-        <location filename="../qml/LibraryPage.qml" line="704"/>
+        <location filename="../qml/LibraryPage.qml" line="579"/>
+        <location filename="../qml/LibraryPage.qml" line="730"/>
         <source>+ Add games</source>
         <translation>+ Spiele hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="556"/>
+        <location filename="../qml/LibraryPage.qml" line="582"/>
         <source>Games you downloaded: they are put in the right place (Ctrl+O)</source>
         <translation>Heruntergeladene Spiele: Sie landen am richtigen Ort (Strg+O)</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="564"/>
+        <location filename="../qml/LibraryPage.qml" line="590"/>
         <source>Refresh</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="572"/>
+        <location filename="../qml/LibraryPage.qml" line="598"/>
         <source>Open folder</source>
         <translation>Ordner öffnen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="581"/>
+        <location filename="../qml/LibraryPage.qml" line="607"/>
         <source>Light mode</source>
         <translation>Heller Modus</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="581"/>
+        <location filename="../qml/LibraryPage.qml" line="607"/>
         <source>Dark mode</source>
         <translation>Dunkler Modus</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="697"/>
+        <location filename="../qml/LibraryPage.qml" line="723"/>
         <source>No games yet. Add the games you downloaded: Emuji recognises them and puts them in the right place.</source>
         <translation>Noch keine Spiele. Füge deine heruntergeladenen Spiele hinzu: Emuji erkennt sie und legt sie an den richtigen Ort.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="383"/>
+        <location filename="../qml/LibraryPage.qml" line="409"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="248"/>
+        <location filename="../qml/LibraryPage.qml" line="251"/>
         <source>“%1” deleted</source>
         <translation>„%1“ gelöscht</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="694"/>
+        <location filename="../qml/LibraryPage.qml" line="720"/>
         <source>No games match &quot;%1&quot;.</source>
         <translation>Keine Spiele passen zu „%1“.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="695"/>
+        <location filename="../qml/LibraryPage.qml" line="721"/>
         <source>Games you play will appear here.</source>
         <translation>Hier erscheinen die Spiele, die du spielst.</translation>
     </message>
     <message>
-        <location filename="../qml/LibraryPage.qml" line="698"/>
+        <location filename="../qml/LibraryPage.qml" line="724"/>
         <source>No games for this system yet.</source>
         <translation>Noch keine Spiele für dieses System.</translation>
     </message>
@@ -375,12 +393,17 @@
         <translation>Halte Esc 2 Sekunden lang gedrückt, um den Vollbildmodus zu verlassen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="200"/>
+        <location filename="../qml/Main.qml" line="177"/>
+        <source>Looking for the saves of this game…</source>
+        <translation>Die Spielstände dieses Spiels werden gesucht…</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="210"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Die Spieldateien haben sich geändert: Es beginnt von vorne</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="259"/>
+        <location filename="../qml/Main.qml" line="269"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n umbenanntes Spiel erkannt: Spielstände aktualisiert</numerusform>
@@ -388,162 +411,162 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="262"/>
+        <location filename="../qml/Main.qml" line="272"/>
         <source>There were already saves of another game called &quot;%1&quot;. They are kept as &quot;%2&quot;.</source>
         <translation>Es gab bereits Spielstände eines anderen Spiels namens „%1“. Sie bleiben als „%2“ erhalten.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="369"/>
+        <location filename="../qml/Main.qml" line="379"/>
         <source>This image cannot be used as a cover</source>
         <translation>Dieses Bild kann nicht als Cover verwendet werden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="537"/>
+        <location filename="../qml/Main.qml" line="547"/>
         <source>Resume</source>
         <translation>Fortsetzen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="539"/>
+        <location filename="../qml/Main.qml" line="549"/>
         <source>Quick save</source>
         <translation>Schnellspeichern</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="540"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>Load quick save</source>
         <translation>Schnellspeicherstand laden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="541"/>
+        <location filename="../qml/Main.qml" line="551"/>
         <source>Saves…</source>
         <translation>Spielstände…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="547"/>
+        <location filename="../qml/Main.qml" line="557"/>
         <source>Change disc</source>
         <translation>Disc wechseln</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="551"/>
+        <location filename="../qml/Main.qml" line="561"/>
         <source>Restart game</source>
         <translation>Spiel neu starten</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="552"/>
+        <location filename="../qml/Main.qml" line="562"/>
         <source>Exit full screen</source>
         <translation>Vollbild beenden</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="552"/>
+        <location filename="../qml/Main.qml" line="562"/>
         <source>Full screen</source>
         <translation>Vollbild</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="553"/>
+        <location filename="../qml/Main.qml" line="563"/>
         <source>Close game</source>
         <translation>Spiel schließen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="562"/>
+        <location filename="../qml/Main.qml" line="572"/>
         <source>Disc</source>
         <translation>Disc</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="623"/>
+        <location filename="../qml/Main.qml" line="625"/>
         <source>This game is no longer where it was: the library has been updated</source>
         <translation>Dieses Spiel ist nicht mehr dort, wo es war: Die Bibliothek wurde aktualisiert</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="675"/>
+        <location filename="../qml/Main.qml" line="683"/>
         <source>Add games</source>
         <translation>Spiele hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="689"/>
+        <location filename="../qml/Main.qml" line="697"/>
         <source>Add BIOS</source>
         <translation>BIOS hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="733"/>
+        <location filename="../qml/Main.qml" line="741"/>
         <source>Adding your games…</source>
         <translation>Deine Spiele werden hinzugefügt…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="755"/>
+        <location filename="../qml/Main.qml" line="763"/>
         <source>Added: %1</source>
         <translation>Hinzugefügt: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="755"/>
+        <location filename="../qml/Main.qml" line="763"/>
         <source>Nothing added</source>
         <translation>Nichts hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="764"/>
+        <location filename="../qml/Main.qml" line="772"/>
         <source>Nothing to add in what you picked.</source>
         <translation>In deiner Auswahl ist nichts hinzuzufügen.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="790"/>
+        <location filename="../qml/Main.qml" line="798"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · in Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="791"/>
+        <location filename="../qml/Main.qml" line="799"/>
         <source>%1 BIOS · in %2</source>
         <translation>%1-BIOS · in %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="792"/>
+        <location filename="../qml/Main.qml" line="800"/>
         <source>This BIOS is already there</source>
         <translation>Dieses BIOS ist schon da</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="793"/>
+        <location filename="../qml/Main.qml" line="801"/>
         <source>Already in your library</source>
         <translation>Schon in deiner Bibliothek</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="794"/>
+        <location filename="../qml/Main.qml" line="802"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>Kein Spiel, das Emuji kennt: bleibt, wo es war</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="795"/>
+        <location filename="../qml/Main.qml" line="803"/>
         <source>Could not be added: %1</source>
         <translation>Konnte nicht hinzugefügt werden: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="822"/>
+        <location filename="../qml/Main.qml" line="830"/>
         <source>Downloading the %1 system software from PlayStation&apos;s servers…</source>
         <translation>Lade die %1-Systemsoftware von den PlayStation-Servern…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="823"/>
+        <location filename="../qml/Main.qml" line="831"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Emulator für %1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="837"/>
+        <location filename="../qml/Main.qml" line="845"/>
         <source>Sony&apos;s official files, a few hundred MB, only the first time: the game starts as soon as they are ready.</source>
         <translation>Offizielle Sony-Dateien, einige hundert MB, nur beim ersten Mal: Das Spiel startet, sobald sie bereit sind.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="838"/>
+        <location filename="../qml/Main.qml" line="846"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Nur beim ersten Mal: Das Spiel startet, sobald alles bereit ist.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="842"/>
+        <location filename="../qml/Main.qml" line="850"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="873"/>
+        <location filename="../qml/Main.qml" line="881"/>
         <source>Press Start + Select to open the Emuji menu.</source>
         <translation>Drücke Start + Select, um das Emuji-Menü zu öffnen.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="874"/>
+        <location filename="../qml/Main.qml" line="882"/>
         <source>Press F11 to exit full screen. Press Esc to open the Emuji menu.</source>
         <translation>Drücke F11, um den Vollbildmodus zu verlassen. Drücke Esc, um das Emuji-Menü zu öffnen.</translation>
     </message>
@@ -708,8 +731,8 @@
     <message>
         <location filename="../qml/Onboarding.qml" line="294"/>
         <location filename="../qml/Onboarding.qml" line="305"/>
-        <source>Could not create the folder. Check the path and the permissions.</source>
-        <translation>Der Ordner konnte nicht erstellt werden. Prüfe den Pfad und die Berechtigungen.</translation>
+        <source>Could not use this folder, or save Emuji&apos;s settings. Check the path, the permissions and the free space.</source>
+        <translation>Dieser Ordner konnte nicht verwendet oder Emujis Einstellungen konnten nicht gespeichert werden. Prüfe Pfad, Berechtigungen und freien Speicher.</translation>
     </message>
     <message>
         <location filename="../qml/Onboarding.qml" line="300"/>
@@ -821,12 +844,12 @@
 <context>
     <name>SaveStates</name>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="78"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="82"/>
         <source>Resume point</source>
         <translation>Fortsetzungspunkt</translation>
     </message>
     <message>
-        <location filename="../src/library/SaveStatesModel.cpp" line="81"/>
+        <location filename="../src/library/SaveStatesModel.cpp" line="85"/>
         <source>Quick save</source>
         <translation>Schnellspeicherstand</translation>
     </message>
@@ -839,52 +862,57 @@
         <translation>Spielstände von %1</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="36"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="37"/>
         <source>Rename save</source>
         <translation>Spielstand umbenennen</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="54"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="55"/>
         <source>Delete save</source>
         <translation>Spielstand löschen</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="58"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="59"/>
         <source>Delete &quot;%1&quot;? This cannot be undone.</source>
         <translation>„%1“ löschen? Das kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="68"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="60"/>
+        <source>“%1” could not be deleted: it is still there.</source>
+        <translation>„%1“ konnte nicht gelöscht werden und ist noch vorhanden.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SaveStatesDialog.qml" line="69"/>
         <source>Load</source>
         <translation>Laden</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="72"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="73"/>
         <source>Overwrite with the current game</source>
         <translation>Mit dem aktuellen Spiel überschreiben</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="78"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="79"/>
         <source>Rename…</source>
         <translation>Umbenennen…</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="89"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="90"/>
         <source>Delete…</source>
         <translation>Löschen…</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="107"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="116"/>
         <source>Double-click a save to load it; right-click for more. The resume point is written every time you close the game.</source>
         <translation>Doppelklicke auf einen Spielstand, um ihn zu laden; Rechtsklick für weitere Aktionen. Der Fortsetzungspunkt wird bei jedem Schließen des Spiels gespeichert.</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="110"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="119"/>
         <source>New save</source>
         <translation>Neuer Spielstand</translation>
     </message>
     <message>
-        <location filename="../qml/SaveStatesDialog.qml" line="189"/>
+        <location filename="../qml/SaveStatesDialog.qml" line="198"/>
         <source>No saves yet for this game.</source>
         <translation>Noch keine Spielstände für dieses Spiel.</translation>
     </message>
@@ -1039,8 +1067,8 @@
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="36"/>
-        <source>Could not use this folder. Check the path and the permissions.</source>
-        <translation>Dieser Ordner kann nicht verwendet werden. Prüfe Pfad und Berechtigungen.</translation>
+        <source>Could not use this folder, or save Emuji&apos;s settings. Check the path, the permissions and the free space.</source>
+        <translation>Dieser Ordner konnte nicht verwendet oder Emujis Einstellungen konnten nicht gespeichert werden. Prüfe Pfad, Berechtigungen und freien Speicher.</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="59"/>
@@ -1650,23 +1678,23 @@
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="263"/>
+        <location filename="../src/core/CoreHost.cpp" line="264"/>
         <source>Game restarted</source>
         <translation>Spiel neu gestartet</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="275"/>
+        <location filename="../src/core/CoreHost.cpp" line="276"/>
         <source>This system does not support quick saves</source>
         <translation>Dieses System unterstützt keine Schnellspeicherstände</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="291"/>
+        <location filename="../src/core/CoreHost.cpp" line="292"/>
         <source>Quick save %1 created</source>
         <translation>Schnellspeicherstand %1 erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="289"/>
-        <location filename="../src/core/CoreHost.cpp" line="291"/>
+        <location filename="../src/core/CoreHost.cpp" line="290"/>
+        <location filename="../src/core/CoreHost.cpp" line="292"/>
         <source>Could not write the quick save</source>
         <translation>Der Schnellspeicherstand konnte nicht geschrieben werden</translation>
     </message>
@@ -1681,82 +1709,87 @@
         <translation>Disc %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="193"/>
+        <location filename="../src/core/CoreHost.cpp" line="194"/>
         <source>The game&apos;s save could not be written: the disk may be full.</source>
         <translation>Der Spielstand konnte nicht geschrieben werden: Der Datenträger ist möglicherweise voll.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="289"/>
+        <location filename="../src/core/CoreHost.cpp" line="290"/>
         <source>Save created</source>
         <translation>Spielstand erstellt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="313"/>
+        <location filename="../src/core/CoreHost.cpp" line="314"/>
         <source>This save was made with another version of the emulator and cannot be loaded</source>
         <translation>Dieser Spielstand wurde mit einer anderen Version des Emulators erstellt und kann nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="325"/>
+        <location filename="../src/core/CoreHost.cpp" line="326"/>
         <source>Save loaded</source>
         <translation>Spielstand geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="325"/>
+        <location filename="../src/core/CoreHost.cpp" line="326"/>
         <source>This save could not be loaded</source>
         <translation>Dieser Spielstand konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="327"/>
+        <location filename="../src/core/CoreHost.cpp" line="328"/>
         <source>Quick save %1 loaded</source>
         <translation>Schnellspeicherstand %1 geladen</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="327"/>
+        <location filename="../src/core/CoreHost.cpp" line="328"/>
         <source>No quick save in slot %1</source>
         <translation>Kein Schnellspeicherstand in Platz %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="338"/>
+        <location filename="../src/core/CoreHost.cpp" line="339"/>
         <source>Disc %1 inserted</source>
         <translation>Disc %1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="339"/>
+        <location filename="../src/core/CoreHost.cpp" line="340"/>
         <source>%1 inserted</source>
         <translation>%1 eingelegt</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="341"/>
+        <location filename="../src/core/CoreHost.cpp" line="342"/>
         <source>Could not change disc</source>
         <translation>Disc konnte nicht gewechselt werden</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="455"/>
+        <location filename="../src/core/CoreHost.cpp" line="456"/>
         <source>This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, plays only games dumped decrypted from your own console.</source>
         <translation>Dieses 3DS-Spiel ist verschlüsselt. Azahar, der Emulator, den Emuji für den 3DS nutzt, startet nur Spiele, die entschlüsselt von deiner eigenen Konsole ausgelesen wurden.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="507"/>
+        <location filename="../src/core/CoreHost.cpp" line="465"/>
+        <source>The save of this game is there but can&apos;t be read, so the game was not started: it would have been replaced. Check the disk or the synced folder, then try again. (%1)</source>
+        <translation>Der Spielstand dieses Spiels ist vorhanden, aber nicht lesbar. Das Spiel wurde nicht gestartet, weil er sonst ersetzt worden wäre. Prüfe den Datenträger oder den synchronisierten Ordner und versuche es erneut. (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/CoreHost.cpp" line="519"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>Die Spieldateien haben sich geändert: Es beginnt von vorne</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="510"/>
+        <location filename="../src/core/CoreHost.cpp" line="522"/>
         <source>The emulator was updated since you left: starting from the beginning</source>
         <translation>Der Emulator wurde seit dem letzten Spiel aktualisiert: Es geht von vorne los</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="522"/>
+        <location filename="../src/core/CoreHost.cpp" line="534"/>
         <source>Resumed where you left off</source>
         <translation>Dort fortgesetzt, wo du aufgehört hast</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="529"/>
+        <location filename="../src/core/CoreHost.cpp" line="541"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>Die Grafikkarte konnte nicht verwendet werden (%1): Das Bild hat eine niedrige Auflösung.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="714"/>
+        <location filename="../src/core/CoreHost.cpp" line="726"/>
         <source>The resume point could not be saved: the disk may be full. The one from before, if any, is still there.</source>
         <translation>Der Fortsetzungspunkt konnte nicht gespeichert werden: Der Datenträger ist möglicherweise voll. Der vorherige, falls vorhanden, ist noch da.</translation>
     </message>
@@ -1764,22 +1797,22 @@
 <context>
     <name>emuji::LibraryModel</name>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="336"/>
+        <location filename="../src/library/LibraryModel.cpp" line="397"/>
         <source>This game is no longer in the library.</source>
         <translation>Dieses Spiel ist nicht mehr in der Bibliothek.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="342"/>
+        <location filename="../src/library/LibraryModel.cpp" line="403"/>
         <source>Only games in the Games folder can be removed.</source>
         <translation>Nur Spiele im Ordner Games können entfernt werden.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="362"/>
+        <location filename="../src/library/LibraryModel.cpp" line="423"/>
         <source>These files could not be deleted: %1</source>
         <translation>Diese Dateien konnten nicht gelöscht werden: %1</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="388"/>
+        <location filename="../src/library/LibraryModel.cpp" line="449"/>
         <source>These files could not be moved to the trash: %1</source>
         <translation>Diese Dateien konnten nicht in den Papierkorb verschoben werden: %1</translation>
     </message>

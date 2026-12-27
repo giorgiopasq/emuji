@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QIODevice>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -20,6 +21,9 @@ namespace emuji {
 
 // Content fingerprint; cached by path, size and modification time.
 QString gameFingerprint(const QString &path);
+// The one it had when last computed, even if the file is no longer there;
+// empty if never.
+QString lastFingerprint(const QString &path);
 // The same from an open file of `size` bytes. Empty if it can't be read whole.
 QString contentFingerprint(QIODevice &file, qint64 size);
 
@@ -57,6 +61,11 @@ public:
     QList<Rename> reconcile(const QList<std::tuple<QString, QString, QString>> &games);
 
     bool save() const;
+    // "<system>/<name>" of every game known.
+    QSet<QString> names() const;
+    bool knows(const QString &fingerprint) const { return m_records.contains(fingerprint); }
+    // Some files could not be moved yet.
+    bool unfinished() const { return !m_moves.isEmpty(); }
 
 private:
     QList<Rename> plan(const QList<std::tuple<QString, QString, QString>> &games);

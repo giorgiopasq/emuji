@@ -38,7 +38,7 @@ int main(int argc, char **argv)
     touch(games + QStringLiteral("/Game Boy/Mario.gb"), QByteArray(32768, 'm'));
     touch(games + QStringLiteral("/Game Boy/Pokemon Ultra Sun.gb"), QByteArray(32768, 'p')); // a title shown in Emuji's language
     touch(games + QStringLiteral("/NES/Metroid/Metroid.nes"), QByteArray(40976, 'n'));
-    touch(games + QStringLiteral("/NES/Metroid/manual.pdf"));
+    touch(games + QStringLiteral("/NES/Metroid/Metroid.pdf"));
     touch(games + QStringLiteral("/NES/Kid Icarus/Kid Icarus.nes"), QByteArray(40976, 'k'));
     touch(games + QStringLiteral("/GBA/Pack/One.gba"), QByteArray(65536, '1'));
     touch(games + QStringLiteral("/GBA/Pack/Two.gba"), QByteArray(65536, '2'));
@@ -138,8 +138,6 @@ int main(int argc, char **argv)
         step = 2;
         check(model.titleFor(games + QStringLiteral("/Game Boy/Kirby.gb")) == u"Kirby's Dream Land",
               "title: the user's name survives a rescan");
-        check(model.movedGame(games + QStringLiteral("/Game Boy/Mario.gb"), QStringLiteral("Mario"))
-                  == games + QStringLiteral("/Game Boy/Mario/Mario.gb"), "moved game found in its new folder");
         QTimer::singleShot(500, &app, [&] {
             auto there = [&games](const char *p) { return QFileInfo::exists(games + u'/' + QLatin1String(p)); };
             check(model.removeGame(games + QStringLiteral("/Game Boy/Zelda.gb"), games).isEmpty(), "loose game removed");

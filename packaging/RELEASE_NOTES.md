@@ -33,6 +33,16 @@ Your saves again, in the rarer cases.
   tells you. Two games that swap names swap their saves too.
 - **Saves don't move while a game is running**, and a move interrupted halfway
   is finished at the next start.
+- **Two games never share their saves**, even with the same name in folders of
+  the same name. Before, the last one played would write over the other.
+- **A save that can't be read is not a new game.** If it is there but the disk,
+  or a synced folder, doesn't give it, the game isn't started and you are told:
+  it would have been replaced by an empty one.
+- **Removing a game leaves what isn't the game's.** Files of yours in its
+  folder, and discs another playlist uses, stay where they are.
+- **A game you moved is found by its content**, not by its name: another one of
+  the same name is never started in its place.
+- **Emulators get the time to close**, for those that write a memory card then.
 - **A full disk no longer cuts short** the names you gave your games, when you
   played them, and Emuji's index of the saves.
 
