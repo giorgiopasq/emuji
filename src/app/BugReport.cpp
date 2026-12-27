@@ -29,6 +29,7 @@
 
 #include "app/Settings.h"
 #include "core/Platform.h"
+#include "core/ReplyCheck.h"
 #ifdef interface
 #undef interface // windows.h (pulled in by Qt's OpenGL headers) defines it
 #endif
@@ -389,8 +390,11 @@ void BugReport::send(const QString &message, const QString &email, bool withLogs
     once->setParent(reply);
     connect(this, &BugReport::stopped, once, [once] { once->stop(); });
     m_reply = reply;
-    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 got, qint64) {
-        if (got > kMaxAnswer)
+    // The answer as it comes, and no more of it than an answer needs.
+    m_answer.clear();
+    connect(reply, &QNetworkReply::readyRead, this, [this, reply] {
+        m_answer += reply->read(kMaxAnswer + 1 - m_answer.size());
+        if (m_answer.size() > kMaxAnswer)
             reply->abort();
     });
     connect(reply, &QNetworkReply::finished, this, [this, reply] { finished(reply); });
@@ -425,18 +429,25 @@ void BugReport::finished(QNetworkReply *reply)
 {
     reply->deleteLater();
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    const QJsonObject answer = QJsonDocument::fromJson(reply->readAll()).object();
+    if (reply->isOpen() && m_answer.size() <= kMaxAnswer)
+        m_answer += reply->read(kMaxAnswer + 1 - m_answer.size());
+    // Too long, or cut short: not an answer, whatever it seems to say.
+    const bool whole = m_answer.size() <= kMaxAnswer && arrivedWhole(reply, m_answer.size());
+    const QJsonObject answer = whole || status >= 300 ? QJsonDocument::fromJson(m_answer.left(kMaxAnswer)).object() : QJsonObject();
     const QString id = answer.value(u"id").toString();
     const QString code = answer.value(u"error").toString();
     static const QRegularExpression valid(QStringLiteral("^EMJ-[A-Za-z0-9-]{1,40}$"));
 
-    if (!m_timedOut && status >= 200 && status < 300 && answer.value(u"ok").toBool() && valid.match(id).hasMatch()) {
+    if (!m_timedOut && whole && status >= 200 && status < 300 && answer.value(u"ok").toBool() && valid.match(id).hasMatch()) {
         qCInfo(lcReport) << "Segnalazione ricevuta:" << id;
         return end(id, {});
     }
     qCWarning(lcReport) << "Segnalazione non inviata: HTTP" << status << code.left(60) << reply->error() << (m_timedOut ? "tempo scaduto" : "");
     if (m_timedOut)
         return end({}, tr("The server did not answer in time. Check the connection and try again."));
+    // Accepted, it seems, but without a confirmation that can be trusted.
+    if (status >= 200 && status < 300 && !(answer.contains(u"ok") && !answer.value(u"ok").toBool()))
+        return end({}, tr("The server gave no valid confirmation: the report may or may not have arrived. You can try again."));
     switch (status) {
     case 0:
         if (reply->error() == QNetworkReply::SslHandshakeFailedError)

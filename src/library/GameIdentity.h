@@ -60,6 +60,10 @@ public:
     // from there, never starting over with half a set at each name.
     QList<Rename> reconcile(const QList<std::tuple<QString, QString, QString>> &games);
 
+    // The name of the saves of a game that isn't in the library (opened from
+    // a file manager): the one it has, or `name` if no other game has it.
+    QString nameFor(const QString &fingerprint, const QString &systemId, const QString &name);
+
     bool save() const;
     // "<system>/<name>" of every game known.
     QSet<QString> names() const;

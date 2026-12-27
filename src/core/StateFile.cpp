@@ -20,9 +20,16 @@ namespace {
 const QByteArray kMagic("EMUJIZ1\0", 8);
 constexpr qsizetype kHead = 8 + 8; // magic, size of the raw state
 // After the compressed state, where zlib (and so older versions) stops
-// reading: the note, its size, this.
-const QByteArray kNoteMagic("EMUJINT1", 8);
-constexpr qsizetype kTail = 4 + 8;
+// reading, a tail: the note, its checksum, its size, a mark. That a file must
+// have one is said at its start too, in the second byte of the zlib header
+// (0x5E for 0x01: a level of compression no one had used here, and that no
+// reader looks at): a file cut short is damaged, not one from before.
+constexpr char kWithNote = 0x5E;
+const QByteArray kNoteMagic("EMUJINT2", 8);
+constexpr qsizetype kTail = 4 + 4 + 8;
+// 0.37.3 only: no checksum, nothing at the start.
+const QByteArray kNoteMagic1("EMUJINT1", 8);
+constexpr qsizetype kTail1 = 4 + 8;
 constexpr quint32 kMaxNote = 4 * 1024 * 1024;
 
 QByteArray hash(const QByteArray &data)
@@ -36,13 +43,50 @@ QByteArray readFile(const QString &path)
     return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
 }
 
-// Size of the note in a file that ends with `tail`, or -1.
-qint64 noteSize(const QByteArray &tail, qint64 fileSize)
+quint32 checksum(const QByteArray &data)
 {
-    if (tail.size() != kTail || !tail.endsWith(kNoteMagic))
-        return -1;
-    const quint32 size = qFromLittleEndian<quint32>(tail.constData());
-    return size <= kMaxNote && kHead + qint64(size) + kTail <= fileSize ? qint64(size) : -1;
+    return quint32(crc32(0, reinterpret_cast<const Bytef *>(data.constData()), uInt(data.size())));
+}
+
+struct Tail {
+    enum { None, Good, Damaged } is = None;
+    qint64 size = 0; // of all of it
+    QJsonObject note;
+};
+
+Tail readTail(QFile &f)
+{
+    Tail out;
+    const qint64 all = f.size();
+    if (all < kHead + 2 || !f.seek(0))
+        return out;
+    const QByteArray head = f.read(kHead + 2);
+    if (!head.startsWith(kMagic))
+        return out;
+    const bool expected = head.at(kHead + 1) == kWithNote;
+    if (expected)
+        out.is = Tail::Damaged; // until it proves good
+    if (all < kHead + 2 + kTail1 || !f.seek(all - kTail1))
+        return out;
+    const QByteArray end = f.read(kTail1); // the size and the mark
+    if (end.size() != kTail1)
+        return out;
+    const bool first = !expected && end.endsWith(kNoteMagic1);
+    if (!first && !(expected && end.endsWith(kNoteMagic)))
+        return out;
+    out.is = Tail::Damaged;
+    const qint64 size = qFromLittleEndian<quint32>(end.constData());
+    out.size = size + (first ? kTail1 : kTail);
+    if (size > kMaxNote || out.size > all - kHead - 2 || !f.seek(all - out.size))
+        return out;
+    const QByteArray note = f.read(size);
+    const QByteArray sum = first ? QByteArray() : f.read(4);
+    if (note.size() != size || (!first && (sum.size() != 4 || qFromLittleEndian<quint32>(sum.constData()) != checksum(note))))
+        return out;
+    out.note = QJsonDocument::fromJson(note).object();
+    if (!out.note.isEmpty())
+        out.is = Tail::Good;
+    return out;
 }
 
 } // namespace
@@ -60,22 +104,28 @@ QByteArray pack(const QByteArray &raw, QJsonObject note, const QByteArray &png)
                      reinterpret_cast<const Bytef *>(raw.constData()), uLong(raw.size()), 1) != Z_OK)
         return {};
     out.truncate(kHead + qsizetype(bound));
-    char size[4];
-    qToLittleEndian<quint32>(quint32(text.size()), size);
-    return out + text + QByteArray(size, 4) + kNoteMagic;
+    out[kHead + 1] = kWithNote;
+    char numbers[8];
+    qToLittleEndian<quint32>(checksum(text), numbers);
+    qToLittleEndian<quint32>(quint32(text.size()), numbers + 4);
+    return out + text + QByteArray(numbers, 8) + kNoteMagic;
 }
 
 QByteArray read(const QString &path)
 {
-    const QByteArray file = readFile(path);
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const Tail tail = readTail(f);
+    if (tail.is == Tail::Damaged || !f.seek(0))
+        return {};
+    const QByteArray file = f.readAll();
     if (!file.startsWith(kMagic) || file.size() < kHead)
         return file;
-    const qint64 note = noteSize(file.right(kTail), file.size());
-    const qsizetype packed = file.size() - kHead - (note >= 0 ? qsizetype(note) + kTail : 0);
     // Without a note: perhaps not one of ours after all (a raw state that
     // happens to start with the magic), handed over as it is, the core checks
     // it. With one it is ours, and damaged.
-    const QByteArray otherwise = note >= 0 ? QByteArray() : file;
+    const QByteArray otherwise = tail.is == Tail::Good ? QByteArray() : file;
     const quint64 size = qFromLittleEndian<quint64>(file.constData() + kMagic.size());
     // The biggest real states (Wii) are around 100 MB; zlib can't expand
     // more than about a thousand times. Anything beyond is not allocated.
@@ -83,22 +133,25 @@ QByteArray read(const QString &path)
         return otherwise;
     QByteArray raw(qsizetype(size), Qt::Uninitialized);
     uLongf len = uLongf(size);
-    if (uncompress(reinterpret_cast<Bytef *>(raw.data()), &len,
-                   reinterpret_cast<const Bytef *>(file.constData() + kHead), uLong(packed)) != Z_OK
+    uLong used = uLong(file.size() - kHead - tail.size);
+    const uLong given = used;
+    if (uncompress2(reinterpret_cast<Bytef *>(raw.data()), &len, reinterpret_cast<const Bytef *>(file.constData() + kHead), &used) != Z_OK
         || len != size)
         return otherwise;
-    return raw;
+    // Something after the state that is no note: one of 0.37.3, cut short.
+    return used == given ? raw : QByteArray();
 }
 
 QJsonObject note(const QString &path)
 {
     QFile f(path);
-    if (!f.open(QIODevice::ReadOnly) || f.size() < kHead + kTail || f.read(kMagic.size()) != kMagic || !f.seek(f.size() - kTail))
-        return {};
-    const qint64 size = noteSize(f.read(kTail), f.size());
-    if (size < 0 || !f.seek(f.size() - kTail - size))
-        return {};
-    return QJsonDocument::fromJson(f.read(size)).object();
+    return f.open(QIODevice::ReadOnly) ? readTail(f).note : QJsonObject();
+}
+
+bool damaged(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) && readTail(f).is == Tail::Damaged;
 }
 
 QString picture(const QString &stateDir, const QString &name)

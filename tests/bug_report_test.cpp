@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFont>
 #include <QGuiApplication>
 #include <QProcess>
 #include <QSettings>
@@ -32,6 +33,7 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <tuple>
 
 #include "app/BugReport.h"
 #include "app/Settings.h"
@@ -339,6 +341,14 @@ int main(int argc, char **argv)
     refused("200 with something else for a code", 200, R"({"ok":true,"id":"<b>hello</b>"})");
     refused("200 that is not JSON", 200, "welcome to this hotel");
     refused("an endless answer", 200, QByteArray(3000000, 'x'));
+    // Good at the end, but too long, or cut short.
+    refused("a confirmation after 90,000 spaces", 200, QByteArray(90000, ' ') + R"({"ok":true,"id":"EMJ-1"})");
+    refused("a refusal with a body too long", 429, QByteArray(90000, ' '));
+    server.answer = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\nConnection: close\r\n\r\n"
+                    R"({"ok":true,"id":"EMJ-1"})";
+    report.send(message, {}, false);
+    waitFor([&] { return !report.sending(); });
+    check(report.reportId().isEmpty() && report.error().contains(u"may or may not"), "a confirmation cut short isn't one, and it says so");
 
     // A redirect is not followed, not even to a server that would accept.
     {
@@ -440,6 +450,37 @@ int main(int argc, char **argv)
             check(item("reportPreview")->property("count").toInt() > 20, "\"Show what is sent\" shows it");
             shot("preview");
             check(server.requests.isEmpty(), "still nothing sent");
+            // A small window, a handheld, large text: the buttons are there.
+            auto inside = [&](const char *name) {
+                auto *i = qobject_cast<QQuickItem *>(item(name));
+                const QRectF at = i->mapRectToScene(QRectF(0, 0, i->width(), i->height()));
+                return i->isVisible() && at.top() >= 0 && at.bottom() <= view->height() && at.left() >= 0 && at.right() <= view->width();
+            };
+            const QFont normal = view->property("font").value<QFont>();
+            const qreal usual = qobject_cast<QQuickItem *>(item("reportLogs"))->height();
+            for (const auto &[w, h, size] : {std::tuple(800, 480, 0), std::tuple(640, 360, 0), std::tuple(800, 480, 20), std::tuple(1280, 800, 26)}) {
+                view->resize(w, h);
+                QFont f = normal;
+                if (size)
+                    f.setPixelSize(size);
+                view->setProperty("font", f);
+                settle();
+                if (size == 26)
+                    check(qobject_cast<QQuickItem *>(item("reportLogs"))->height() > usual * 1.2, "(the text is larger)");
+                const QByteArray what = "Send and Cancel in sight at " + QByteArray::number(w) + "x" + QByteArray::number(h)
+                                        + (size ? " with large text" : "") + ", the preview open";
+                check(inside("reportSend") && inside("reportCancel"), what.constData());
+                shot(("small-" + QByteArray::number(w) + "-" + QByteArray::number(size)).constData());
+            }
+            view->setProperty("font", normal);
+            view->resize(800, 480);
+            settle();
+            auto *button = qobject_cast<QQuickItem *>(item("reportShow"));
+            button->forceActiveFocus();
+            settle();
+            check(inside("reportShow"), "what has the focus is scrolled into sight");
+            view->resize(900, 760);
+            settle();
             press("reportShow");
 
             server.reply(429, R"({"ok":false,"error":"rate"})");

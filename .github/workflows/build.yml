@@ -80,6 +80,26 @@ jobs:
       - name: Package
         run: cd build && cpack -G DEB
 
+      # The .deb on a bare Debian 13, with nothing but what it asks for. It can
+      # start and still have no icons: what it says is looked at too.
+      - name: The .deb on Debian 13
+        run: |
+          cat > /tmp/try.sh <<'EOF'
+          set -e
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get -qq install -y --no-install-recommends xvfb xauth >/dev/null
+          apt-get -qq install -y --no-install-recommends /deb/emuji_*.deb >/dev/null
+          export HOME=/tmp/home EMUJI_SMOKE_TEST=1
+          mkdir -p $HOME
+          timeout 120 xvfb-run -a emuji > /tmp/out 2>&1 || { cat /tmp/out; exit 1; }
+          cat /tmp/out $HOME/.local/share/emuji/emuji.log | sort -u | tail -40
+          if grep -hiE "error decoding|unsupported image format|is not installed|cannot open: qrc" /tmp/out $HOME/.local/share/emuji/emuji.log; then
+            echo "something it needs is missing"; exit 1
+          fi
+          EOF
+          docker run --rm -v "$PWD/build:/deb:ro" -v /tmp/try.sh:/try.sh:ro debian:trixie bash /try.sh
+
       # AppImage: one file for any distribution with glibc 2.39 or newer
       # (Fedora 40+, Arch, SteamOS, openSUSE Tumbleweed...), Qt inside.
       - name: AppImage

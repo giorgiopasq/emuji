@@ -31,6 +31,19 @@ The emulators are downloaded by Emuji the first time a system is used, from
   connection. If it doesn't get through, your text stays and you can try again.
 - GitHub issues stay open to whoever prefers them.
 
+### Fixed in 0.38.0
+
+- **A new game never gets the saves of a renamed one.** With a game renamed and
+  another put at its old name between two starts, the saves stayed at the old
+  name. They now follow the game they were made with.
+- **Removing a game leaves every file that isn't surely its own**, also those of
+  the same name: `Mario.pdf`, or the `Mario.sav` of another emulator.
+- **A saved state cut short is recognised** as damaged, instead of being taken
+  for an old one and perhaps given to the wrong emulator.
+- **Opening a game from the file manager** uses the same saves as from the
+  library, also when two games have the same file name.
+- **Debian 13**: the package asks for the icons' plugin too.
+
 ### Fixed in 0.37.3
 
 Your saves again, in the rarer cases.

@@ -130,6 +130,8 @@ QJsonObject manifestOf(const QString &stateDir)
     const QJsonObject note = state::note(statePath(stateDir));
     if (!note.isEmpty())
         return note.value(QStringLiteral("manifest")).toObject();
+    if (state::damaged(statePath(stateDir)))
+        return {};
     QFile f(manifestPath(stateDir));
     return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
 }
@@ -201,8 +203,9 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
 
 QString madeBy(const QString &stateDir, const QString &name)
 {
-    const QJsonObject note = state::note(QDir(stateDir).filePath(name + QStringLiteral(".state")));
-    if (!note.isEmpty())
+    const QString file = QDir(stateDir).filePath(name + QStringLiteral(".state"));
+    const QJsonObject note = state::note(file);
+    if (!note.isEmpty() || state::damaged(file))
         return note.value(QStringLiteral("core")).toString();
     // From before 0.37.3: beside it.
     if (name == u"auto")

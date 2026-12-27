@@ -203,6 +203,27 @@ static void moved(const QString &dir)
     check(find(QStringLiteral("GBA/never there.gba")) && path.isEmpty(), "a game Emuji never knew: not found, nothing started");
 }
 
+// A game opened by its path alone (command line, file manager).
+static void opened(const QString &dir)
+{
+    Library lib(dir + QStringLiteral("/Games"));
+    write(lib.games + QStringLiteral("/GBA/Italia/Game.gba"), QByteArray(4096, 'i'));
+    write(lib.games + QStringLiteral("/GBA/USA/Game.gba"), QByteArray(4096, 'u'));
+    write(lib.games + QStringLiteral("/GBA/Other.gba"), QByteArray(4096, 'o'));
+    write(dir + QStringLiteral("/Downloads/Other.gba"), QByteArray(4096, 'x'));
+    write(dir + QStringLiteral("/Downloads/Lone.gba"), QByteArray(4096, 'l'));
+    write(dir + QStringLiteral("/Downloads/copy.gba"), QByteArray(4096, 'u'));
+    lib.scan();
+    auto id = [&](const QString &path) { return lib.model.gameIdFor(path); };
+    check(id(lib.games + QStringLiteral("/GBA/Italia/Game.gba")) == u"Italia - Game" && id(lib.games + QStringLiteral("/GBA/USA/Game.gba")) == u"USA - Game",
+          "two of the same name opened directly: each its own saves, as from the library");
+    const QString other = id(dir + QStringLiteral("/Downloads/Other.gba"));
+    check(other != u"Other" && other.startsWith(u"Other - ") && id(dir + QStringLiteral("/Downloads/Other.gba")) == other,
+          "one from elsewhere with the name of a game in the library: its own, always the same");
+    check(id(dir + QStringLiteral("/Downloads/Lone.gba")) == u"Lone", "with a name of its own: that one");
+    check(id(dir + QStringLiteral("/Downloads/copy.gba")) == u"USA - Game", "a copy of a game in the library: its saves");
+}
+
 static void removal(const QString &dir)
 {
     Library lib(dir + QStringLiteral("/Games"));
@@ -211,10 +232,15 @@ static void removal(const QString &dir)
     put("GBA/Mario/Mario.gba", QByteArray(4096, 'm'));
     put("GBA/Mario/Mario.sav");
     put("GBA/Mario/Thumbs.db");
+    put("GBA/Mario/Mario.pdf");
+    put("GBA/Mario/Mario.zip");
     put("GBA/Mario/Tesi/capitolo 1.odt");
     put("GBA/Mario/foto.raw");
     put("GBA/Zelda/Zelda.gba", QByteArray(4096, 'z'));
-    put("GBA/Zelda/Zelda.txt");
+    put("GBA/Zelda/desktop.ini");
+    put("PSX/Solo/Solo.cue", "FILE \"Solo.bin\" BINARY\n");
+    put("PSX/Solo/Solo.bin", QByteArray(4096, 's'));
+    put("PSX/Solo/Solo.sbi");
     // Two playlists with a disc in common, one folder each.
     put("PSX/Story/common.cue", "FILE \"common.bin\" BINARY\n");
     put("PSX/Story/common.bin", QByteArray(4096, 'c'));
@@ -227,13 +253,17 @@ static void removal(const QString &dir)
     lib.scan();
     const QString mario = lib.games + QStringLiteral("/GBA/Mario/Mario.gba");
     const QStringList extras = lib.model.removalExtras(mario, lib.games);
-    check(extras == QStringList({QStringLiteral("GBA/Mario/Tesi/capitolo 1.odt"), QStringLiteral("GBA/Mario/foto.raw")}),
+    check(extras == QStringList({QStringLiteral("GBA/Mario/Mario.pdf"), QStringLiteral("GBA/Mario/Mario.sav"), QStringLiteral("GBA/Mario/Mario.zip"),
+                                    QStringLiteral("GBA/Mario/Tesi/capitolo 1.odt"), QStringLiteral("GBA/Mario/foto.raw")}),
           "the user's own files in a game's folder are found");
-    check(lib.model.removeGame(mario, lib.games, true).isEmpty() && !there("GBA/Mario/Mario.gba") && !there("GBA/Mario/Mario.sav")
+    check(lib.model.removeGame(mario, lib.games, true).isEmpty() && !there("GBA/Mario/Mario.gba") && there("GBA/Mario/Mario.sav")
+              && there("GBA/Mario/Mario.pdf") && there("GBA/Mario/Mario.zip")
               && there("GBA/Mario/Tesi/capitolo 1.odt") && there("GBA/Mario/foto.raw"),
-          "the game deleted for good: they stay");
+          "the game deleted for good: they stay, whatever their names");
     check(lib.model.removeGame(lib.games + QStringLiteral("/GBA/Zelda/Zelda.gba"), lib.games, true).isEmpty() && !there("GBA/Zelda"),
           "nothing else in the folder: it goes too");
+    check(lib.model.removeGame(lib.games + QStringLiteral("/PSX/Solo/Solo.cue"), lib.games, true).isEmpty() && !there("PSX/Solo"),
+          "a disc with its tracks and its .sbi: all of it");
     check(lib.model.removeGame(lib.games + QStringLiteral("/PSX/Game A.m3u"), lib.games, true).isEmpty() && !there("PSX/A")
               && !there("PSX/Game A.m3u") && there("PSX/Story/common.cue") && there("PSX/Story/common.bin") && there("PSX/B/b.bin")
               && there("PSX/Game B.m3u"),
@@ -272,7 +302,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, moved, removal, states}) {
+    for (const auto part : {ids, overlapping, moved, opened, removal, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);

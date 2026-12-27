@@ -232,8 +232,9 @@ set(CPACK_PACKAGE_CONTACT "Emuji <noreply@localhost>")
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+# (Debian 13 has the SVG plugins, that is the icons, in a package of their own.)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qt5compat-graphicaleffects, libqt6svg6, qt6-image-formats-plugins, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
+    "qml6-module-qtquick, qml6-module-qtquick-dialogs, qml6-module-qt5compat-graphicaleffects, libqt6svg6, qt6-svg-plugins | libqt6svg6 (<< 6.7.2-5~), qt6-image-formats-plugins, qml6-module-qtcore, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript")
 # Emuji is itself a libretro frontend: distribution core packages
 # (libretro-*) depend on "retroarch | libretro-frontend", so without this
 # line apt would pull RetroArch in. No core is recommended: missing cores are

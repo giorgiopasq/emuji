@@ -53,11 +53,45 @@ Dialog {
     contentItem: ColumnLayout {
         spacing: 12
 
-        // Before: what happened, and what will be sent.
-        ColumnLayout {
+        // Before: what happened, and what will be sent. In a small window, or
+        // with large text, this part scrolls: the buttons below always show.
+        Flickable {
+            id: page
+            objectName: "reportPage"
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: form.implicitHeight
+            Layout.minimumHeight: 0
             visible: !dialog.arrived
+            clip: true
+            contentHeight: form.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                policy: page.contentHeight > page.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            }
+            // Keys and controllers move the focus: what has it is in sight.
+            function show(item) {
+                for (let up = item; up; up = up.parent) {
+                    if (up !== form)
+                        continue
+                    const y = item.mapToItem(form, 0, 0).y
+                    if (y < contentY)
+                        contentY = Math.max(0, y - 8)
+                    else if (y + item.height > contentY + height)
+                        contentY = Math.min(contentHeight - height, Math.max(0, y + Math.min(item.height, height) - height + 8))
+                    return
+                }
+            }
+            Connections {
+                target: page.Window.window
+                function onActiveFocusItemChanged() {
+                    if (page.visible && page.Window.window)
+                        page.show(page.Window.window.activeFocusItem)
+                }
+            }
+        ColumnLayout {
+            id: form
+            width: page.width - (page.contentHeight > page.height + 1 ? 14 : 0)
             enabled: !dialog.sending
             spacing: 12
             Label {
@@ -113,9 +147,7 @@ Dialog {
             // Line by line: the logs can be long.
             Rectangle {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
                 Layout.preferredHeight: 200
-                Layout.minimumHeight: 80
                 visible: dialog.showAll
                 radius: Theme.radiusSmall
                 color: Theme.surface
@@ -146,6 +178,7 @@ Dialog {
                 wrapMode: Text.WordWrap
             }
         }
+        }
         Label {
             objectName: "reportFailure"
             Layout.fillWidth: true
@@ -172,6 +205,7 @@ Dialog {
             }
             Item { Layout.fillWidth: true }
             PillButton {
+                objectName: "reportCancel"
                 text: qsTr("Cancel")
                 onClicked: dialog.sending ? dialog.bugReport.cancel() : dialog.close()
             }

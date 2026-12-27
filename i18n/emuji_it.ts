@@ -393,17 +393,17 @@
         <translation>Tieni premuto Esc per 2 secondi per uscire dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="177"/>
+        <location filename="../qml/Main.qml" line="198"/>
         <source>Looking for the saves of this game…</source>
         <translation>Cerco i salvataggi di questo gioco…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="210"/>
+        <location filename="../qml/Main.qml" line="231"/>
         <source>The game files have changed: starting from the beginning</source>
         <translation>I file del gioco sono cambiati: riparte dall&apos;inizio</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/Main.qml" line="269"/>
+        <location filename="../qml/Main.qml" line="290"/>
         <source>%n renamed game(s) recognised: saves updated</source>
         <translation>
             <numerusform>%n gioco rinominato riconosciuto: salvataggi aggiornati</numerusform>
@@ -411,162 +411,162 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="272"/>
+        <location filename="../qml/Main.qml" line="293"/>
         <source>There were already saves of another game called &quot;%1&quot;. They are kept as &quot;%2&quot;.</source>
         <translation>C&apos;erano già salvataggi di un altro gioco di nome &quot;%1&quot;. Sono conservati come &quot;%2&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="379"/>
+        <location filename="../qml/Main.qml" line="400"/>
         <source>This image cannot be used as a cover</source>
         <translation>Questa immagine non può essere usata come copertina</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="547"/>
+        <location filename="../qml/Main.qml" line="568"/>
         <source>Resume</source>
         <translation>Riprendi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="549"/>
+        <location filename="../qml/Main.qml" line="570"/>
         <source>Quick save</source>
         <translation>Salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="550"/>
+        <location filename="../qml/Main.qml" line="571"/>
         <source>Load quick save</source>
         <translation>Carica salvataggio rapido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="551"/>
+        <location filename="../qml/Main.qml" line="572"/>
         <source>Saves…</source>
         <translation>Salvataggi…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="557"/>
+        <location filename="../qml/Main.qml" line="578"/>
         <source>Change disc</source>
         <translation>Cambia disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="561"/>
+        <location filename="../qml/Main.qml" line="582"/>
         <source>Restart game</source>
         <translation>Riavvia il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="562"/>
+        <location filename="../qml/Main.qml" line="583"/>
         <source>Exit full screen</source>
         <translation>Esci dallo schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="562"/>
+        <location filename="../qml/Main.qml" line="583"/>
         <source>Full screen</source>
         <translation>Schermo intero</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="563"/>
+        <location filename="../qml/Main.qml" line="584"/>
         <source>Close game</source>
         <translation>Chiudi il gioco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="572"/>
+        <location filename="../qml/Main.qml" line="593"/>
         <source>Disc</source>
         <translation>Disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="625"/>
+        <location filename="../qml/Main.qml" line="646"/>
         <source>This game is no longer where it was: the library has been updated</source>
         <translation>Questo gioco non è più dove si trovava: la libreria è stata aggiornata</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="683"/>
+        <location filename="../qml/Main.qml" line="704"/>
         <source>Add games</source>
         <translation>Aggiungi giochi</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="697"/>
+        <location filename="../qml/Main.qml" line="718"/>
         <source>Add BIOS</source>
         <translation>Aggiungi BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="741"/>
+        <location filename="../qml/Main.qml" line="762"/>
         <source>Adding your games…</source>
         <translation>Aggiungo i tuoi giochi…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="763"/>
+        <location filename="../qml/Main.qml" line="784"/>
         <source>Added: %1</source>
         <translation>Aggiunti: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="763"/>
+        <location filename="../qml/Main.qml" line="784"/>
         <source>Nothing added</source>
         <translation>Nessun file aggiunto</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="772"/>
+        <location filename="../qml/Main.qml" line="793"/>
         <source>Nothing to add in what you picked.</source>
         <translation>Tra i file scelti non c’è niente da aggiungere.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="798"/>
+        <location filename="../qml/Main.qml" line="819"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · in Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="799"/>
+        <location filename="../qml/Main.qml" line="820"/>
         <source>%1 BIOS · in %2</source>
         <translation>BIOS %1 · in %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="800"/>
+        <location filename="../qml/Main.qml" line="821"/>
         <source>This BIOS is already there</source>
         <translation>Questo BIOS c’è già</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="801"/>
+        <location filename="../qml/Main.qml" line="822"/>
         <source>Already in your library</source>
         <translation>Già nella tua libreria</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="802"/>
+        <location filename="../qml/Main.qml" line="823"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>Non è un gioco che Emuji conosce: lasciato dov’era</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="803"/>
+        <location filename="../qml/Main.qml" line="824"/>
         <source>Could not be added: %1</source>
         <translation>Non è stato possibile aggiungerlo: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="830"/>
+        <location filename="../qml/Main.qml" line="851"/>
         <source>Downloading the %1 system software from PlayStation&apos;s servers…</source>
         <translation>Scarico il software di sistema %1 dai server PlayStation…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="831"/>
+        <location filename="../qml/Main.qml" line="852"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Scarico l&apos;emulatore per %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="845"/>
+        <location filename="../qml/Main.qml" line="866"/>
         <source>Sony&apos;s official files, a few hundred MB, only the first time: the game starts as soon as they are ready.</source>
         <translation>File ufficiali Sony, qualche centinaio di MB, solo la prima volta: il gioco parte appena sono pronti.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="846"/>
+        <location filename="../qml/Main.qml" line="867"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la prima volta: il gioco parte appena è pronto.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="850"/>
+        <location filename="../qml/Main.qml" line="871"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="881"/>
+        <location filename="../qml/Main.qml" line="902"/>
         <source>Press Start + Select to open the Emuji menu.</source>
         <translation>Premi Start + Select per aprire il menu di Emuji.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="882"/>
+        <location filename="../qml/Main.qml" line="903"/>
         <source>Press F11 to exit full screen. Press Esc to open the Emuji menu.</source>
         <translation>Premi F11 per uscire dalla modalità a schermo intero. Premi Esc per aprire il menu di Emuji.</translation>
     </message>
@@ -743,7 +743,7 @@
 <context>
     <name>ReportDialog</name>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="212"/>
+        <location filename="../qml/ReportDialog.qml" line="246"/>
         <source>Copy</source>
         <translation>Copia</translation>
     </message>
@@ -753,73 +753,73 @@
         <translation>Segnala un problema</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="65"/>
-        <location filename="../qml/ReportDialog.qml" line="78"/>
+        <location filename="../qml/ReportDialog.qml" line="99"/>
+        <location filename="../qml/ReportDialog.qml" line="112"/>
         <source>What happened? Which game, and what did you do just before?</source>
         <translation>Cosa è successo? Con quale gioco, e cosa stavi facendo poco prima?</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="77"/>
+        <location filename="../qml/ReportDialog.qml" line="111"/>
         <source>For example: Ys VIII (Vita) starts, but the characters are invisible.</source>
         <translation>Per esempio: Ys VIII (Vita) parte, ma i personaggi sono invisibili.</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="84"/>
+        <location filename="../qml/ReportDialog.qml" line="118"/>
         <source>The text is too long: shorten it a little.</source>
         <translation>Il testo è troppo lungo: accorcialo un po&apos;.</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="99"/>
+        <location filename="../qml/ReportDialog.qml" line="133"/>
         <source>Email (optional): only if you want an answer</source>
         <translation>Email (facoltativa): solo se vuoi una risposta</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="106"/>
+        <location filename="../qml/ReportDialog.qml" line="140"/>
         <source>Attach Emuji&apos;s logs</source>
         <translation>Allega i log di Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="109"/>
+        <location filename="../qml/ReportDialog.qml" line="143"/>
         <source>Hide what is sent</source>
         <translation>Nascondi che cosa viene inviato</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="109"/>
+        <location filename="../qml/ReportDialog.qml" line="143"/>
         <source>Show what is sent</source>
         <translation>Mostra che cosa viene inviato</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="144"/>
+        <location filename="../qml/ReportDialog.qml" line="176"/>
         <source>It goes to Emuji&apos;s developers (report.emuji.org) when you press Send, not before. Your user name is taken out of folder names; the names of your games stay in the logs.</source>
         <translation>Arriva a chi sviluppa Emuji (report.emuji.org) quando premi Invia, non prima. Il tuo nome utente viene tolto dai nomi delle cartelle; i nomi dei tuoi giochi restano nei log.</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="170"/>
+        <location filename="../qml/ReportDialog.qml" line="203"/>
         <source>Sending…</source>
         <translation>Invio in corso…</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="180"/>
+        <location filename="../qml/ReportDialog.qml" line="214"/>
         <source>Try again</source>
         <translation>Riprova</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="180"/>
+        <location filename="../qml/ReportDialog.qml" line="214"/>
         <source>Send</source>
         <translation>Invia</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="195"/>
+        <location filename="../qml/ReportDialog.qml" line="229"/>
         <source>Thank you, the report has arrived. This is its code, should you want to mention it:</source>
         <translation>Grazie, la segnalazione è arrivata. Questo è il suo codice, se vorrai citarla:</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="175"/>
+        <location filename="../qml/ReportDialog.qml" line="209"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/ReportDialog.qml" line="223"/>
+        <location filename="../qml/ReportDialog.qml" line="257"/>
         <source>Done</source>
         <translation>Fatto</translation>
     </message>
@@ -1527,68 +1527,73 @@
 <context>
     <name>emuji::BugReport</name>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="354"/>
-        <location filename="../src/app/BugReport.cpp" line="453"/>
+        <location filename="../src/app/BugReport.cpp" line="355"/>
+        <location filename="../src/app/BugReport.cpp" line="464"/>
         <source>Write what happened first.</source>
         <translation>Scrivi prima che cosa è successo.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="356"/>
+        <location filename="../src/app/BugReport.cpp" line="357"/>
         <source>The text is too long: shorten it a little.</source>
         <translation>Il testo è troppo lungo: accorcialo un po&apos;.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="358"/>
+        <location filename="../src/app/BugReport.cpp" line="359"/>
         <source>The report could not be sent.</source>
         <translation>Non è stato possibile inviare la segnalazione.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="369"/>
+        <location filename="../src/app/BugReport.cpp" line="370"/>
         <source>The logs could not be prepared: untick &quot;Attach Emuji&apos;s logs&quot; and try again.</source>
         <translation>Non è stato possibile preparare i log: togli la spunta da &quot;Allega i log di Emuji&quot; e riprova.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="439"/>
+        <location filename="../src/app/BugReport.cpp" line="447"/>
         <source>The server did not answer in time. Check the connection and try again.</source>
         <translation>Il server non ha risposto in tempo. Controlla la connessione e riprova.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="443"/>
+        <location filename="../src/app/BugReport.cpp" line="450"/>
+        <source>The server gave no valid confirmation: the report may or may not have arrived. You can try again.</source>
+        <translation>Il server non ha dato una conferma valida: la segnalazione potrebbe essere arrivata oppure no. Puoi riprovare.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/BugReport.cpp" line="454"/>
         <source>No secure connection to the server: nothing was sent. If you are on a hotel or office network, try another one.</source>
         <translation>Nessuna connessione sicura con il server: non è stato inviato nulla. Se sei sulla rete di un hotel o di un ufficio, provane un&apos;altra.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="446"/>
+        <location filename="../src/app/BugReport.cpp" line="457"/>
         <source>The connection dropped before the server answered: the report may not have arrived. Try again.</source>
         <translation>La connessione è caduta prima della risposta del server: la segnalazione potrebbe non essere arrivata. Riprova.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="447"/>
+        <location filename="../src/app/BugReport.cpp" line="458"/>
         <source>The server can&apos;t be reached. Check the connection and try again.</source>
         <translation>Il server non è raggiungibile. Controlla la connessione e riprova.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="448"/>
+        <location filename="../src/app/BugReport.cpp" line="459"/>
         <source>The report is too big: untick &quot;Attach Emuji&apos;s logs&quot; and try again.</source>
         <translation>La segnalazione è troppo grande: togli la spunta da &quot;Allega i log di Emuji&quot; e riprova.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="451"/>
+        <location filename="../src/app/BugReport.cpp" line="462"/>
         <source>The email address doesn&apos;t look right: correct it, or leave it empty.</source>
         <translation>L&apos;indirizzo email non sembra giusto: correggilo, o lascialo vuoto.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="455"/>
+        <location filename="../src/app/BugReport.cpp" line="466"/>
         <source>You have already sent several reports: try again later.</source>
         <translation>Hai già inviato diverse segnalazioni, riprova più tardi.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="457"/>
+        <location filename="../src/app/BugReport.cpp" line="468"/>
         <source>The server is not available right now: try again in a few minutes.</source>
         <translation>Il server non è disponibile in questo momento: riprova tra qualche minuto.</translation>
     </message>
     <message>
-        <location filename="../src/app/BugReport.cpp" line="460"/>
+        <location filename="../src/app/BugReport.cpp" line="471"/>
         <source>The server did not accept the report (code %1). Try again, or update Emuji if there is a newer version.</source>
         <translation>Il server non ha accettato la segnalazione (codice %1). Riprova, o aggiorna Emuji se c&apos;è una versione più recente.</translation>
     </message>
@@ -1882,22 +1887,22 @@
 <context>
     <name>emuji::LibraryModel</name>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="397"/>
+        <location filename="../src/library/LibraryModel.cpp" line="412"/>
         <source>This game is no longer in the library.</source>
         <translation>Questo gioco non è più nella libreria.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="403"/>
+        <location filename="../src/library/LibraryModel.cpp" line="418"/>
         <source>Only games in the Games folder can be removed.</source>
         <translation>Si possono rimuovere solo i giochi nella cartella Games.</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="423"/>
+        <location filename="../src/library/LibraryModel.cpp" line="438"/>
         <source>These files could not be deleted: %1</source>
         <translation>Questi file non sono stati eliminati: %1</translation>
     </message>
     <message>
-        <location filename="../src/library/LibraryModel.cpp" line="449"/>
+        <location filename="../src/library/LibraryModel.cpp" line="464"/>
         <source>These files could not be moved to the trash: %1</source>
         <translation>Questi file non sono stati spostati nel cestino: %1</translation>
     </message>

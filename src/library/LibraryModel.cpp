@@ -325,6 +325,21 @@ void LibraryModel::findMovedGame(const QString &path, const QString &gameId, con
     rescan(gamesDir);
 }
 
+QString LibraryModel::gameIdFor(const QString &path) const
+{
+    const int row = rowOf(path);
+    if (row >= 0)
+        return m_entries.at(row).gameId;
+    const SystemDef *system = SystemCatalog::instance().forFile(path);
+    const QString base = QFileInfo(path).completeBaseName();
+    if (!system)
+        return base;
+    GameIndex index(Paths::dataRoot());
+    const QString name = index.nameFor(gameFingerprint(path), system->id, base);
+    index.save();
+    return name;
+}
+
 bool LibraryModel::gameReady(const QString &path) const
 {
     const int row = rowOf(path);
@@ -487,6 +502,7 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                     self->endResetModel();
                 }
                 self->m_scanning = false;
+                self->m_scanned = true;
                 // For bug reports: what the scan found, and how many covers.
                 {
                     QMap<QString, QPair<int, int>> perSystem; // games, with a cover

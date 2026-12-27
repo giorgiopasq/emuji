@@ -139,15 +139,19 @@ RemovalPlan planRemoval(const LibraryEntry &e, const QVector<LibraryEntry> &libr
         return std::any_of(others.cbegin(), others.cend(), [&dir](const QString &o) { return isInside(o, dir); });
     };
 
-    // The game's own files: those above, the ones of the same name beside
-    // each (its .sbi, its .sub, its picture), its cover, its folders. Never a
-    // disc that another playlist lists too.
+    // The game's own files: those above, the parts of a disc image of the same
+    // name beside each, its cover, its folders. Never a disc that another
+    // playlist lists too, nor anything else of the same name: a manual, notes,
+    // the save of another emulator are the user's.
+    static const QStringList parts{QStringLiteral("cue"), QStringLiteral("ccd"), QStringLiteral("img"), QStringLiteral("sub"),
+                                   QStringLiteral("sbi"), QStringLiteral("mds"), QStringLiteral("mdf"), QStringLiteral("toc"),
+                                   QStringLiteral("bin")};
     QStringList own;
     for (const QString &f : std::as_const(files)) {
         own << f;
         const QFileInfo fi(f);
         for (const QFileInfo &sib : fi.absoluteDir().entryInfoList(QDir::Files | QDir::Hidden))
-            if (sib.completeBaseName().compare(fi.completeBaseName(), Qt::CaseInsensitive) == 0)
+            if (parts.contains(sib.suffix().toLower()) && sib.completeBaseName().compare(fi.completeBaseName(), Qt::CaseInsensitive) == 0)
                 own << QDir::cleanPath(sib.absoluteFilePath());
     }
     if (!e.localCover.isEmpty())

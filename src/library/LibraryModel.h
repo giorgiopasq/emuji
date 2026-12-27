@@ -93,6 +93,10 @@ public:
     // scan they may not be: a game just renamed is recognised by its content,
     // which takes a moment. Then ask for it with prepareGame(), answered by
     // gamePrepared().
+    // The name of a game's saves, for one opened by its path alone (command
+    // line, file manager). Meant for after the first scan.
+    Q_INVOKABLE QString gameIdFor(const QString &path) const;
+    Q_INVOKABLE bool scanned() const { return m_scanned && !m_scanning; }
     Q_INVOKABLE bool gameReady(const QString &path) const;
     Q_INVOKABLE void prepareGame(const QString &path);
     Q_INVOKABLE bool fileExists(const QString &path) const;
@@ -139,6 +143,7 @@ private:
     class CoverFetcher *m_covers = nullptr;
     QVector<Entry> m_entries;
     bool m_scanning = false;
+    bool m_scanned = false; // at least once
     bool m_playing = false;
     bool m_identifyLater = false; // when the running game ends
     bool m_identifying = false;

@@ -25,6 +25,9 @@ QByteArray pack(const QByteArray &raw, QJsonObject note, const QByteArray &png);
 QByteArray read(const QString &path);
 // Its note; empty for a state from before 0.37.3.
 QJsonObject note(const QString &path);
+// A state that has, or had, a note that can't be read: what is beside it is
+// not to be asked instead.
+bool damaged(const QString &path);
 // The picture of state `name`, or empty: none, or it is another state's.
 QString picture(const QString &stateDir, const QString &name);
 

@@ -34,11 +34,10 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     const QString games = root + QStringLiteral("/Games"), saves = root + QStringLiteral("/Saves");
     touch(games + QStringLiteral("/Game Boy/Zelda.gb"), QByteArray(32768, 'z'));
-    touch(games + QStringLiteral("/Game Boy/Zelda.txt"));            // same name: goes with it
+    touch(games + QStringLiteral("/Game Boy/Zelda.txt"));            // same name: the user's, stays
     touch(games + QStringLiteral("/Game Boy/Mario.gb"), QByteArray(32768, 'm'));
     touch(games + QStringLiteral("/Game Boy/Pokemon Ultra Sun.gb"), QByteArray(32768, 'p')); // a title shown in Emuji's language
     touch(games + QStringLiteral("/NES/Metroid/Metroid.nes"), QByteArray(40976, 'n'));
-    touch(games + QStringLiteral("/NES/Metroid/Metroid.pdf"));
     touch(games + QStringLiteral("/NES/Kid Icarus/Kid Icarus.nes"), QByteArray(40976, 'k'));
     touch(games + QStringLiteral("/GBA/Pack/One.gba"), QByteArray(65536, '1'));
     touch(games + QStringLiteral("/GBA/Pack/Two.gba"), QByteArray(65536, '2'));
@@ -141,7 +140,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(500, &app, [&] {
             auto there = [&games](const char *p) { return QFileInfo::exists(games + u'/' + QLatin1String(p)); };
             check(model.removeGame(games + QStringLiteral("/Game Boy/Zelda.gb"), games).isEmpty(), "loose game removed");
-            check(!there("Game Boy/Zelda.gb") && !there("Game Boy/Zelda.txt"), "its file and the one of the same name gone");
+            check(!there("Game Boy/Zelda.gb") && there("Game Boy/Zelda.txt"), "its file gone, the notes of the same name still there");
             check(there("Game Boy/Mario/Mario.gb"), "the other game stays");
             check(model.removeGame(games + QStringLiteral("/NES/Metroid/Metroid.nes"), games).isEmpty()
                       && !there("NES/Metroid") && there("NES"), "game in its own folder: the folder goes, NES/ stays");

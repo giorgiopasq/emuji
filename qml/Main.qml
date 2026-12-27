@@ -160,6 +160,27 @@ ApplicationWindow {
         toastTimer.restart()
     }
 
+    // Opened by its path alone: once the library knows its games, and so
+    // which saves are this one's.
+    property var openLater: null
+    function open(path, resume) {
+        if (root.library.scanned())
+            root.play(path, resume, root.library.gameIdFor(path))
+        else
+            root.openLater = { path: path, resume: resume }
+    }
+    Connections {
+        target: root.library
+        function onScanningChanged() {
+            if (!root.openLater || !root.library.scanned())
+                return
+            const game = root.openLater
+            root.openLater = null
+            // After the scan has begun to look at the names (gameReady).
+            Qt.callLater(root.open, game.path, game.resume)
+        }
+    }
+
     function play(path, resume, gameId) {
         gameId = gameId || ""
         // Moved since the last scan (into a folder of its own, say): look

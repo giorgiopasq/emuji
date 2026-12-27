@@ -82,6 +82,7 @@ private:
     QTimer m_timeout;
     bool m_timedOut = false;
     QString m_id, m_error;
+    QByteArray m_answer;
 
     QString m_system;
     QByteArray m_appLog, m_gameLog; // cleaned, UTF-8, cut to fit

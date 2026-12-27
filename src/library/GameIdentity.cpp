@@ -191,6 +191,21 @@ QSet<QString> GameIndex::names() const
     return out;
 }
 
+QString GameIndex::nameFor(const QString &fingerprint, const QString &systemId, const QString &name)
+{
+    const auto known = m_records.constFind(fingerprint);
+    if (known != m_records.cend() && known->systemId == systemId)
+        return known->name;
+    if (fingerprint.isEmpty())
+        return name;
+    const bool taken = std::any_of(m_records.cbegin(), m_records.cend(), [&](const Record &r) {
+        return r.systemId == systemId && r.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+    const QString own = taken ? name.left(80).trimmed() + QStringLiteral(" - ") + fingerprint.right(10) : name;
+    m_records.insert(fingerprint, {systemId, own});
+    return own;
+}
+
 QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QString, QString>> &games)
 {
     // First what was left halfway.
@@ -251,12 +266,14 @@ QList<GameIndex::Rename> GameIndex::plan(const QList<std::tuple<QString, QString
             continue;
         if (!there.isEmpty()) {
             // Another game has the old name. If it had it already, so are the
-            // saves; if it came from another name (two names swapped), they
-            // are this one's. If it is new, no telling yet: next time.
+            // saves; if it came from another name (two names swapped) or Emuji
+            // has never seen it, they are this one's: the game they were made
+            // with is here, and known. One that couldn't be read is perhaps
+            // this very game: no telling, next time.
             bool its = false, unknown = false;
             for (const QString &other : there) {
                 const auto r = before.constFind(other);
-                unknown = unknown || r == before.constEnd();
+                unknown = unknown || other.isEmpty();
                 its = its || (r != before.constEnd() && r->systemId == sys && r->name == from);
             }
             if (its)

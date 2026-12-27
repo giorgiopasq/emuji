@@ -507,9 +507,9 @@ int main(int argc, char *argv[])
         QTimer::singleShot(3000, &app, [] { QCoreApplication::exit(0); });
 
     if (!args.isEmpty() && settings.onboardingDone()) {
-        QMetaObject::invokeMethod(engine.rootObjects().first(), "play",
-                                  Q_ARG(QVariant, args.first()), Q_ARG(QVariant, !parser.isSet(noResume)),
-                                  Q_ARG(QVariant, QString()));
+        QMetaObject::invokeMethod(engine.rootObjects().first(), "open",
+                                  Q_ARG(QVariant, QDir::cleanPath(QFileInfo(args.first()).absoluteFilePath())),
+                                  Q_ARG(QVariant, !parser.isSet(noResume)));
     }
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stopAndWait);

@@ -524,8 +524,8 @@ int Host::run(const QStringList &args)
     if (resumeStatus == resume::Status::Valid) {
         platform::setCrashActivity(QStringLiteral("ripresa dal punto automatico"));
         const QByteArray data = state::read(autoState);
-        bool ok = m_core.unserialize(data);
-        if (!ok) {
+        bool ok = !data.isEmpty() && m_core.unserialize(data);
+        if (!ok && !data.isEmpty()) {
             m_core.run();
             ok = m_core.unserialize(data);
         }

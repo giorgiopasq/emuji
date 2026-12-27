@@ -141,7 +141,9 @@ static void interrupted(const QString &dir)
     check(uncompress(reinterpret_cast<Bytef *>(out.data()), &len, reinterpret_cast<const Bytef *>(now.constData() + 16), uLong(now.size() - 16)) == Z_OK
               && out == raw, "an older Emuji reads the new file (it stops before the note)");
     const qsizetype noteSize = qsizetype(qFromLittleEndian<quint32>(now.constData() + now.size() - 12));
-    write(file, now.left(now.size() - 12 - noteSize));
+    QByteArray older = now.left(now.size() - 16 - noteSize);
+    older[17] = 0x01; // the zlib header as it was
+    write(file, older);
     write(at + QStringLiteral("/slot1.core"), "core A 1");
     check(state::read(file) == raw && resume::madeBy(at, QStringLiteral("slot1")) == u"core A 1" && !state::picture(at, QStringLiteral("slot1")).isEmpty(),
           "a state from before: read, with the note and the picture beside it");
@@ -149,6 +151,39 @@ static void interrupted(const QString &dir)
     damaged[20] = char(damaged[20] ^ 0x55);
     write(file, damaged);
     check(state::read(file).isEmpty(), "a damaged state is not given to the emulator");
+    // Cut short anywhere, or one byte wrong anywhere: refused, and never under
+    // the name in the old file beside it (core A).
+    auto refusedAs = [&](const QByteArray &data) {
+        write(file, data);
+        return state::read(file).isEmpty() && resume::madeBy(at, QStringLiteral("slot1")).isEmpty();
+    };
+    bool cut = true, wrong = true;
+    for (qsizetype n = 1; n <= now.size() - 18; ++n)
+        cut = cut && refusedAs(now.left(now.size() - n));
+    check(cut, "a new state cut short by any number of bytes: refused, not taken for an old one");
+    for (qsizetype i = 18; i < now.size(); ++i) {
+        QByteArray one = now;
+        one[i] = char(one[i] ^ 0x01);
+        write(file, one);
+        const QString made = resume::madeBy(at, QStringLiteral("slot1"));
+        // (A few bits are padding of the compression: then the state is whole.)
+        const QByteArray got = state::read(file);
+        wrong = wrong && (got.isEmpty() || got == raw) && (made.isEmpty() || made == u"core B 1");
+    }
+    check(wrong, "one bit wrong anywhere: refused, or harmless; never another state or name");
+    // Those that 0.37.3 wrote: read, and refused when cut.
+    QByteArray first = now.left(now.size() - 16 - noteSize);
+    first[17] = 0x01;
+    const QByteArray note = now.mid(now.size() - 16 - noteSize, noteSize);
+    const QByteArray v1 = first + note + now.mid(now.size() - 12, 4) + "EMUJINT1";
+    write(file, v1);
+    check(state::read(file) == raw && resume::madeBy(at, QStringLiteral("slot1")) == u"core B 1", "a state of 0.37.3 is read, with its note");
+    cut = true;
+    for (qsizetype n = 1; n < noteSize + 12; ++n) {
+        write(file, v1.left(v1.size() - n));
+        cut = cut && state::read(file).isEmpty();
+    }
+    check(cut, "and refused when cut");
 }
 
 static void playlists(const QString &dir)
@@ -299,6 +334,36 @@ static void conflicts(const QString &root)
     scan({{ft, G, taken}});
     scan({{ft, G, taken}, {fl, G, zed}});
     check(read(srm(taken)) == "progress", "a save stays with the game that has been played with it");
+
+    // The original renamed and a game never seen at its old name, between two
+    // scans: the saves go with the original, in any order, for good.
+    bool follows = true;
+    for (const bool newFirst : {false, true}) {
+        fresh();
+        write(srm(taken), "80 hours");
+        write(st(taken), "its state");
+        scan({{fl, G, taken}});
+        Games now{{fl, G, zed}, {ft, G, taken}};
+        if (newFirst)
+            std::reverse(now.begin(), now.end());
+        for (int n = 0; n < 3; ++n) {
+            scan(now);
+            follows = follows && read(srm(zed)) == "80 hours" && read(st(zed)) == "its state" && !QFile::exists(srm(taken))
+                      && !QFile::exists(st(taken));
+        }
+        write(srm(taken), "the new one's");
+        scan(now);
+        follows = follows && read(srm(taken)) == "the new one's" && read(srm(zed)) == "80 hours";
+    }
+    check(follows, "a new game at the old name of a renamed one doesn't get its saves");
+    // Unless the one at the old name couldn't be read: perhaps the same game.
+    fresh();
+    write(srm(taken), "80 hours");
+    scan({{fl, G, taken}});
+    scan({{fl, G, zed}, {QString(), G, taken}});
+    check(read(srm(taken)) == "80 hours", "one that couldn't be read: nothing moves until it can");
+    scan({{fl, G, zed}, {ft, G, taken}});
+    check(read(srm(zed)) == "80 hours", "then they do");
 
     // The index can't be written: nothing moves.
 #ifdef __linux__

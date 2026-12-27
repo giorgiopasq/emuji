@@ -87,14 +87,19 @@ Things that work for now but should be looked at again later. Newest first.
   milliseconds.
 
 ## Game identity
-- Same-named games in different folders get "<folder> - <name>" saves
-  (0.9.2). If even the folder names match, they still clash; a fingerprint
-  suffix would be the last resort.
+- Same-named games in different folders get "<folder> - <name>" saves, with as
+  many folders as it takes to tell them apart; names still alike, or too long,
+  get a short mark made from the path (0.37.3).
+- The saves follow the game they were made with, by content. A patched copy put
+  at the name of the original, with the original kept under a new one, starts
+  without saves: they went with the original (0.38).
 - The index lives in `Saves/library.json` and is updated at each scan. Two
   copies of the same ROM with different names share a fingerprint; only a
   true rename (old name gone) moves saves.
 - Cores that name extra save files their own way (not `<name>.*` or
-  `<name>_N.*`) are not followed on rename.
+  `<name>_N.mcd`) are not followed on rename; and two ROMs with the same file
+  name in one system still share them, since cores name them after the ROM.
+  To solve before any synchronisation.
 - Decide how emulator cores are supplied and updated (see the discussion of
   bundling vs. downloading): pending.
 
