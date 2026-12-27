@@ -400,6 +400,17 @@ jobs:
           $log = Join-Path $env:LOCALAPPDATA "emuji\emuji.log"
           if (Test-Path $log) { Get-Content $log }
           if ($p.ExitCode -ne 0) { throw "Emuji.exe exited with $($p.ExitCode)" }
+          # Started twice: the second hands over to the first and leaves.
+          Remove-Item Env:EMUJI_SMOKE_TEST
+          $first = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 8
+          $second = Start-Process -FilePath $exe.FullName -PassThru
+          $left = $second.WaitForExit(20000)
+          if (-not $left) { $second.Kill() }
+          $stays = -not $first.HasExited
+          if ($stays) { $first.Kill() }
+          if (-not $left -or $second.ExitCode -ne 0 -or -not $stays) { throw "two starts: the second left: $left, the first stays: $stays" }
+          "started twice: the second left at once, the first stayed"
           # Every emulator, downloaded from emuji-cores and loaded, as the first
           # game of each system would.
           $failed = @()
