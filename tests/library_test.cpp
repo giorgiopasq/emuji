@@ -3,12 +3,14 @@
 // moved game found by its content, names looked at to the end even when scans
 // overlap, and nothing removed that isn't the game's. Waits for the library to
 // say it is done, never for a time.
+#include <QBuffer>
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
 #include <QSet>
 #include <QTemporaryDir>
 
@@ -369,6 +371,36 @@ static void removal(const QString &dir)
     check(lib.model.removeGame(mario, lib.games, true, true).isEmpty() && !there("GBA/Mario"), "asked for those too: the whole folder");
 }
 
+// A big folder with a picture beside every game: no time that grows with the
+// square of the games.
+static void covers(const QString &dir)
+{
+    QImage image(300, 300, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    auto time = [&](int n) {
+        const QString games = QStringLiteral("%1/%2").arg(dir).arg(n);
+        for (int i = 0; i < n; ++i) {
+            write(QStringLiteral("%1/GBA/Game %2.gba").arg(games).arg(i), "rom" + QByteArray::number(i));
+            write(QStringLiteral("%1/GBA/Game %2.png").arg(games).arg(i), png);
+        }
+        QElapsedTimer t;
+        t.start();
+        const auto found = scanLibrary(games, {}, [] { return false; });
+        const qint64 took = t.elapsed();
+        const bool all = found && found->size() == n
+                         && std::all_of(found->cbegin(), found->cend(), [](const LibraryEntry &e) { return e.localCover.endsWith(e.title + QStringLiteral(".png")); });
+        std::printf("     (%d games: %lld ms)\n", n, static_cast<long long>(took));
+        return all ? took : -1;
+    };
+    const qint64 few = time(500), many = time(4000);
+    check(few >= 0 && many >= 0, "every game has the picture beside it");
+    check(many < std::max<qint64>(few, 50) * 25 && many < 20000, "eight times the games, not sixty times the time");
+}
+
 static void states(const QString &dir)
 {
     SaveStatesModel model;
@@ -398,7 +430,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, moved, opened, discs, removal, states}) {
+    for (const auto part : {ids, overlapping, moved, opened, discs, removal, covers, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);

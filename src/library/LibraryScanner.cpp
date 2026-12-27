@@ -57,32 +57,67 @@ namespace {
 // downloaded box. Merely there: the only image in the game's own folder
 // (often whatever came in the archive with the game): used only when no box
 // was downloaded. Only images Qt can actually read count.
-QString localCoverFor(const LibraryEntry &e, bool ownFolder, bool *named)
+// Every folder is read once and an image opened only if it may be a cover:
+// with a picture beside each of two thousand games, going through all of them
+// for each game took half a minute.
+class LocalCovers
 {
-    *named = false;
-    static const QStringList kinds = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
-                                      QStringLiteral("webp")};
-    static const QStringList names = {QStringLiteral("cover"), QStringLiteral("folder"), QStringLiteral("boxart"),
-                                      QStringLiteral("front")};
-    const QFileInfo game(e.identityPath.isEmpty() || QFileInfo(e.path).suffix() != u"m3u" ? e.path : e.identityPath);
-    QStringList images;
-    for (const QFileInfo &f : game.absoluteDir().entryInfoList(QDir::Files))
-        if (kinds.contains(f.suffix().toLower()) && QImageReader(f.absoluteFilePath()).canRead())
-            images << f.absoluteFilePath();
-    *named = true;
-    for (const QString &i : std::as_const(images))
-        if (QFileInfo(i).completeBaseName().compare(game.completeBaseName(), Qt::CaseInsensitive) == 0)
-            return i;
-    if (!ownFolder) {
+public:
+    QString of(const LibraryEntry &e, bool ownFolder, bool *named)
+    {
+        static const QStringList names = {QStringLiteral("cover"), QStringLiteral("folder"), QStringLiteral("boxart"),
+                                          QStringLiteral("front")};
+        const QFileInfo game(e.identityPath.isEmpty() || QFileInfo(e.path).suffix() != u"m3u" ? e.path : e.identityPath);
+        const Folder &folder = read(game.absolutePath());
+        *named = true;
+        for (const QString &i : folder.byName.value(game.completeBaseName().toLower()))
+            if (readable(i))
+                return i;
         *named = false;
-        return {};
+        if (!ownFolder)
+            return {};
+        QString only;
+        int count = 0;
+        for (const QString &i : folder.images) {
+            if (!readable(i))
+                continue;
+            if (names.contains(QFileInfo(i).completeBaseName().toLower())) {
+                *named = true;
+                return i;
+            }
+            only = i;
+            ++count;
+        }
+        return count == 1 ? only : QString();
     }
-    for (const QString &i : std::as_const(images))
-        if (names.contains(QFileInfo(i).completeBaseName().toLower()))
-            return i;
-    *named = false;
-    return images.size() == 1 ? images.first() : QString();
-}
+
+private:
+    struct Folder {
+        QStringList images;
+        QHash<QString, QStringList> byName; // lower case, without extension
+    };
+    const Folder &read(const QString &path)
+    {
+        const auto known = m_folders.constFind(path);
+        if (known != m_folders.cend())
+            return *known;
+        static const QStringList kinds = {QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("jpeg"),
+                                          QStringLiteral("webp")};
+        Folder folder;
+        const QDir dir(path);
+        for (const QString &name : dir.entryList(QDir::Files, QDir::Name | QDir::IgnoreCase)) {
+            const QFileInfo f(name);
+            if (!kinds.contains(f.suffix().toLower()))
+                continue;
+            folder.images << dir.absoluteFilePath(name);
+            folder.byName[f.completeBaseName().toLower()] << folder.images.last();
+        }
+        return *m_folders.insert(path, folder);
+    }
+    static bool readable(const QString &image) { return QImageReader(image).canRead(); }
+
+    QHash<QString, Folder> m_folders;
+};
 
 // Still being copied in by the importer: inside a folder ending in
 // .emuji-part that carries Emuji's mark, or the note of an import of
@@ -245,6 +280,7 @@ std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QS
     QHash<QString, int> perFolder;
     for (const Entry &e : std::as_const(found))
         ++perFolder[QFileInfo(e.identityPath.isEmpty() ? e.path : e.identityPath).absolutePath()];
+    LocalCovers localCovers;
     for (Entry &e : found) {
         e.lastPlayed = qint64(recent.value(e.systemId + u'/' + e.gameId).toDouble());
         e.userTitle = titles.value(e.systemId + u'/' + e.gameId).toString();
@@ -254,7 +290,7 @@ std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QS
         const bool ownFolder = perFolder.value(dir) == 1
                                && QDir(rootClean).relativeFilePath(dir).count(u'/') >= 1;
         if (isInside(dir + u'/', rootClean) || dir == rootClean)
-            e.localCover = localCoverFor(e, ownFolder, &e.localCoverNamed);
+            e.localCover = localCovers.of(e, ownFolder, &e.localCoverNamed);
         const QString custom = Paths::customCoverPath(e.systemId, e.gameId);
         e.customCover = QFileInfo::exists(custom);
         e.cover = coverUrl(e, custom);
