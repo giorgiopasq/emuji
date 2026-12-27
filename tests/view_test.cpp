@@ -11,6 +11,7 @@
 
 #include <cstdio>
 
+#include "isolate.h"
 #include "core/Emulator.h"
 #include "core/Platform.h"
 #include "ui/GameView.h"
@@ -21,6 +22,7 @@ int main(int argc, char **argv)
 {
     qputenv("QT_QUICK_BACKEND", "software");
     qputenv("SDL_AUDIODRIVER", "dummy");
+    isolateData();
     QTemporaryDir tmp;
     for (const char *v : {"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "LOCALAPPDATA"})
         qputenv(v, QFile::encodeName(tmp.path()));

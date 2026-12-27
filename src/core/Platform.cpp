@@ -42,9 +42,16 @@ void *openLibrary(const QString &path, QString *error)
     // name ("vulkan-1.dll") the call fails outright, and Vulkan was never
     // offered to a core on Windows. Bare names: Windows' own folders.
     const bool fullPath = QDir::isAbsolutePath(path);
+    // A damaged library is an error to return: without this Windows opens a
+    // window of its own about it, and everything waits for that.
+    DWORD before = 0;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &before);
     HMODULE h = LoadLibraryExW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(path).utf16()), nullptr,
                                fullPath ? LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS
                                         : LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    const DWORD loadError = GetLastError();
+    SetThreadErrorMode(before, nullptr);
+    SetLastError(loadError);
     if (!h && error) {
         wchar_t *msg = nullptr;
         FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,

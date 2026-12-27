@@ -16,6 +16,8 @@
 #include <functional>
 #include <thread>
 
+#include "isolate.h"
+#include "core/CoreTags.h"
 #include "core/Emulator.h"
 #include "core/OldCores.h"
 #include "core/ResumeManifest.h"
@@ -344,6 +346,18 @@ static void oldEmulators()
           "without that version: said, and the save is left alone");
     emu.stopAndWait();
     QFile::remove(core + QStringLiteral(".json"));
+
+    // A damaged emulator is told at once, with no window of the system's.
+#ifdef _WIN32
+    const QByteArray broken = "MZ and nothing else";
+#else
+    const QByteArray broken = "\x7f" "ELF and nothing else";
+#endif
+    const QString file = g_dir + QStringLiteral("/broken") + platform::coreSuffix();
+    write(file, broken);
+    QElapsedTimer t;
+    t.start();
+    check(CoreTags::of(file, g_dir, qEnvironmentVariable("EMUJI_CORE_HOST")).isEmpty() && t.elapsed() < 6000, "a damaged emulator: an error, not a wait");
 }
 
 #ifdef __linux__
@@ -393,6 +407,7 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     if (argc < 3)
         return 2;
+    isolateData();
     QTemporaryDir tmp;
     g_dir = QFileInfo(tmp.path()).canonicalFilePath();
     g_game = g_dir + QStringLiteral("/Game.gba");

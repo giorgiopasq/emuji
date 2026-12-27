@@ -13,6 +13,7 @@
 
 #include <cstdio>
 
+#include "isolate.h"
 #include "core/CoreDownloader.h"
 #include "core/SystemCatalog.h"
 
@@ -20,6 +21,7 @@ using namespace emuji;
 
 int main(int argc, char **argv)
 {
+    isolateData();
     QTemporaryDir tmp;
     for (const char *v : {"XDG_DATA_HOME", "XDG_CACHE_HOME", "LOCALAPPDATA", "EMUJI_DATA_DIR"})
         qputenv(v, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
