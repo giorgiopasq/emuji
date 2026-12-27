@@ -274,8 +274,9 @@ static void owners(const QString &dir)
 {
     const QString save = dir + QStringLiteral("/Saves/gba/"), index = dir + QStringLiteral("/Saves/library.json");
     const QDateTime date = QDateTime::fromSecsSinceEpoch(851466720); // 24 December 1996, 23:32
-    auto rom = [&](const QString &path, char c) {
-        write(path, QByteArray(300000, c));
+    int n = 0;
+    auto rom = [&](const QString &path, char c) { // (each set has games of its own)
+        write(path, QByteArray(299999, c) + char(n));
         QFile f(path);
         if (f.open(QIODevice::ReadWrite))
             f.setFileTime(date, QFileDevice::FileModificationTime);
@@ -305,7 +306,6 @@ static void owners(const QString &dir)
         }
         return a;
     };
-    int n = 0;
     // A library with "Old", played, then renamed "New", and another game put
     // in its place.
     struct Set {
@@ -372,10 +372,41 @@ static void owners(const QString &dir)
         write(index, read(index).left(40));
         const Answer a = play(*s.lib, s.old);
         const QString kept = s.name + QStringLiteral(" (other save)");
-        check(!a.atOnce && a.started && srm(kept) == "80 hours", "a damaged index and saves that say nothing: copied before anyone plays on them");
+        check(a.started && srm(kept) == "80 hours", "a damaged index and saves that say nothing: copied before anyone plays on them");
         write(save + s.name + QStringLiteral(".srm"), "another story");
         s.lib->scan();
         check(srm(kept) == "80 hours" && QDir(save).entryList({s.name + QStringLiteral(" (other*.srm")}).size() == 1, "once");
+    }
+    for (const bool scanned : {false, true}) {
+        // The same with no index at all, asked before the first scan and
+        // after one that has made it again.
+        Set s = swapped();
+        QFile::remove(save + s.name + QStringLiteral(".game"));
+        QFile::remove(index);
+        const QString kept = s.name + QStringLiteral(" (other save)");
+        if (scanned) {
+            QFile::rename(s.old, s.old + QStringLiteral(".away"));
+            s.lib->scan();
+            QFile::rename(s.old + QStringLiteral(".away"), s.old);
+            s.lib->scan();
+            s.lib->scan();
+            check(!QFile::exists(save + kept + QStringLiteral(".srm")), "saves brought here: nothing is copied until they are played");
+        }
+        check(play(*s.lib, s.old).started && srm(kept) == "80 hours", "no index, saves that say nothing: copied first");
+        write(save + s.name + QStringLiteral(".srm"), "another story");
+        check(play(*s.lib, s.old).started && srm(kept) == "80 hours" && QDir(save).entryList({s.name + QStringLiteral(" (other*.srm")}).size() == 1, "once");
+    }
+    {
+        // Brought from another emulator, scanned, and renamed before being played.
+        ++n;
+        Library lib(dir + QStringLiteral("/Owners%1").arg(n));
+        rom(lib.games + QStringLiteral("/GBA/Brought.gba"), 'q');
+        write(save + QStringLiteral("Brought.srm"), "from elsewhere");
+        lib.scan();
+        QFile::rename(lib.games + QStringLiteral("/GBA/Brought.gba"), lib.games + QStringLiteral("/GBA/Renamed.gba"));
+        lib.scan();
+        check(srm(QStringLiteral("Renamed")) == "from elsewhere", "saves from another emulator follow their game too");
+        check(play(lib, lib.games + QStringLiteral("/GBA/Renamed.gba")).started && srm(QStringLiteral("Renamed (other save)")) == "from elsewhere", "and are copied when it is first played");
     }
     {
         // What 0.38.3 remembered of the files: size and date.
@@ -424,6 +455,7 @@ static void owners(const QString &dir)
         const QString path = lib.games + QStringLiteral("/GBA/Blocked.gba");
         rom(path, 'z');
         QDir().mkpath(save + QStringLiteral("Blocked.game/in the way"));
+        QDir().mkpath(save + QStringLiteral(".probe")); // (the check uses no name of anyone's)
         QFile::remove(index);
         QDir().mkpath(index + QStringLiteral("/in the way"));
         lib.scan();

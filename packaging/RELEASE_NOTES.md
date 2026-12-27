@@ -25,7 +25,8 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - **Every save knows its game.** Which game the saves are of is now written
   beside them, before the first one: they find it even if Emuji is closed
   abruptly, if its index is lost or damaged, or on another computer. If nothing
-  says whose old saves are, a copy is kept before they are used.
+  says whose some saves are (from another emulator, say), a copy is kept before
+  they are first used.
 - Two games of the same name, size and date are no longer taken for one
   another.
 - A game file replaced by another of the same name goes on from the saves that

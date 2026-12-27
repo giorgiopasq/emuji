@@ -15,6 +15,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
+#include <QTemporaryFile>
 
 #include <algorithm>
 #include <utility>
@@ -284,8 +285,6 @@ bool GameIndex::save() const
     saveFingerprintCache();
     if (readOnly())
         return m_state == State::Later; // (one out of reach is tried again)
-    if (m_state == State::Damaged && m_unsorted)
-        return false;
     if (m_state == State::Damaged) {
         // For who wants to look into it; the one from before goes.
         const QString kept = m_file + QStringLiteral(".damaged");
@@ -321,9 +320,21 @@ static QString readOwner(const QString &file)
     return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.read(4096)).object().value(QStringLiteral("game")).toString() : QString();
 }
 
-static QByteArray ownerText(const QString &fingerprint)
+// `guess`: they were found at its name, and nothing said whose they were (saves
+// from another emulator, an index lost). They follow the game like any other,
+// and are copied before it is first played on them.
+static QByteArray ownerText(const QString &fingerprint, bool guess = false)
 {
-    return QJsonDocument(QJsonObject{{QStringLiteral("version"), 1}, {QStringLiteral("game"), fingerprint}}).toJson();
+    QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("game"), fingerprint}};
+    if (guess)
+        o.insert(QStringLiteral("guess"), true);
+    return QJsonDocument(o).toJson();
+}
+
+static bool isGuess(const QString &file)
+{
+    QFile f(file);
+    return f.open(QIODevice::ReadOnly) && QJsonDocument::fromJson(f.read(4096)).object().value(QStringLiteral("guess")).toBool();
 }
 
 QString GameIndex::owner(const QString &systemId, const QString &name) const
@@ -338,8 +349,8 @@ bool GameIndex::foreign(const QString &fingerprint, const QString &systemId, con
         return false;
     if (const QString known = owner(systemId, name); !known.isEmpty())
         return known != fingerprint;
-    if (m_state == State::Unreadable || m_state == State::Damaged)
-        return true; // the index may have said whose (see keepUnowned)
+    if (m_state == State::Unreadable)
+        return true; // the index may say whose, and can't be asked
     const auto own = m_records.constFind(fingerprint);
     if (own != m_records.cend() && own->systemId == systemId && own->name == name)
         return false;
@@ -359,10 +370,21 @@ GameIndex::Claim GameIndex::claim(const QString &fingerprint, const QString &sys
         return foreign(fingerprint, systemId, name) ? Claim::Foreign : Claim::Done;
     if (blocked(fingerprint, systemId, name))
         return Claim::Foreign;
-    bool written = owner(systemId, name) == fingerprint;
+    const QString file = ownerFile(systemId, name), its = owner(systemId, name);
+    const auto known = m_records.constFind(fingerprint);
+    const bool sure = its.isEmpty() ? known != m_records.cend() && known->systemId == systemId && known->name == name : !isGuess(file);
+    if (!sure && hasSaves(systemId, name)) {
+        const QString kept = freeName(systemId, name);
+        if (!copyGameFiles(systemId, name, kept)) {
+            dropCopy(systemId, kept);
+            return Claim::Unwritable;
+        }
+        qCInfo(lcIdentity) << "Nothing said whose the saves of" << name << "are: a copy is kept as" << kept;
+    }
+    bool written = sure && its == fingerprint;
     if (!written) {
         QDir().mkpath(m_savesRoot + u'/' + systemId);
-        written = writeWhole(ownerFile(systemId, name), ownerText(fingerprint));
+        written = writeWhole(file, ownerText(fingerprint));
     }
     if (!m_records.contains(fingerprint) && !readOnly()) {
         m_records.insert(fingerprint, {systemId, name});
@@ -373,37 +395,11 @@ GameIndex::Claim GameIndex::claim(const QString &fingerprint, const QString &sys
     // A folder where nothing can be written (or a full disk): the game can be
     // played, it says itself that it isn't saved, and no save is left without
     // its owner. But if a save could be written, not this way.
-    const QString probe = m_savesRoot + u'/' + systemId + QStringLiteral("/.probe");
-    const bool writable = writeWhole(probe, ownerText(fingerprint));
-    QFile::remove(probe);
-    qCWarning(lcIdentity) << "Whose saves these are could not be written:" << ownerFile(systemId, name) << writable;
+    QTemporaryFile probe(m_savesRoot + u'/' + systemId + QStringLiteral("/.probe-XXXXXX"));
+    const QByteArray text = ownerText(fingerprint);
+    const bool writable = probe.open() && probe.write(text) == text.size() && probe.flush();
+    qCWarning(lcIdentity) << "Whose saves these are could not be written:" << file << writable;
     return writable ? Claim::Unwritable : Claim::Done;
-}
-
-// The index was damaged, and with it went whose the saves without an owner
-// beside them (from before 0.38.4) were. They go to the game that has their
-// name, which is nearly always the right one: with a copy first, for when it
-// isn't. False if some couldn't be copied: they stay nobody's, the index
-// isn't made again yet, and their game isn't started.
-bool GameIndex::keepUnowned(const QList<std::tuple<QString, QString, QString>> &games)
-{
-    QHash<QString, int> holders;
-    for (const auto &[fp, sys, name] : games)
-        ++holders[sys + u'/' + name];
-    bool ok = true;
-    for (const auto &[fp, sys, name] : games) {
-        if (!hasSaves(sys, name) || !owner(sys, name).isEmpty())
-            continue;
-        const QString kept = freeName(sys, name);
-        if (fp.isEmpty() || holders.value(sys + u'/' + name) > 1 || !copyGameFiles(sys, name, kept)
-            || !writeWhole(ownerFile(sys, name), ownerText(fp))) {
-            dropCopy(sys, kept);
-            ok = false;
-            continue;
-        }
-        qCInfo(lcIdentity) << "Nothing says whose the saves of" << name << "are: a copy is kept as" << kept;
-    }
-    return ok;
 }
 
 // Half a copy is no use.
@@ -461,7 +457,7 @@ bool GameIndex::inPlace(const QString &fingerprint, const QString &systemId, con
         return false;
     if (hasSaves(systemId, name)) {
         const QString its = owner(systemId, name);
-        if (its.isEmpty() ? m_state == State::Unreadable || m_state == State::Damaged : its != fingerprint)
+        if (its.isEmpty() ? m_state == State::Unreadable : its != fingerprint)
             return false;
     }
     const auto known = m_records.constFind(fingerprint);
@@ -484,7 +480,8 @@ QString GameIndex::nameFor(const QString &fingerprint, const QString &systemId, 
                               return r.systemId == systemId && r.name.compare(name, Qt::CaseInsensitive) == 0;
                           });
     const QString own = taken ? name.left(80).trimmed() + QStringLiteral(" - ") + fingerprint.right(10) : name;
-    m_records.insert(fingerprint, {systemId, own});
+    if (!hasSaves(systemId, own) || !owner(systemId, own).isEmpty()) // (else claim() has to know that it is a guess)
+        m_records.insert(fingerprint, {systemId, own});
     return own;
 }
 
@@ -505,8 +502,6 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
         stuck(records, moves, plan(games));
         return {};
     }
-    if (m_state == State::Damaged)
-        m_unsorted = !keepUnowned(games);
     // First what was left halfway.
     QList<Rename> done = runMoves();
     if (m_moves.isEmpty())
@@ -522,7 +517,7 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
         }
         done += runMoves();
     }
-    handOver(games, records);
+    handOver(games, records, done);
     return done;
 }
 
@@ -531,7 +526,8 @@ QList<GameIndex::Rename> GameIndex::reconcile(const QList<std::tuple<QString, QS
 // its saves to the new one: a translation, a corrected copy, another revision
 // go on from there. But they may be two different games: what there was is
 // copied first, and still belongs to the one from before.
-void GameIndex::handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before)
+void GameIndex::handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before,
+                         const QList<Rename> &moved)
 {
     QHash<QString, QSet<QString>> holders;
     for (const auto &[fp, sys, name] : games)
@@ -549,10 +545,18 @@ void GameIndex::handOver(const QList<std::tuple<QString, QString, QString>> &gam
                     from = r.key();
         const auto own = m_records.constFind(fp);
         if (from.isEmpty()) {
-            if (own != m_records.cend() && own->systemId == sys && own->name == name) {
-                QFile f(ownerFile(sys, name)); // (written once for all the saves there are: no waiting for the disk)
-                if (f.open(QIODevice::WriteOnly))
-                    f.write(ownerText(fp));
+            if (own == m_records.cend() || own->systemId != sys || own->name != name)
+                continue;
+            const auto was = before.constFind(fp);
+            const bool sure = (was != before.cend() && was->systemId == sys && was->name == name)
+                              || std::any_of(moved.cbegin(), moved.cend(), [&sys = sys, &name = name](const Rename &r) {
+                                     return !r.other && !r.empty && r.systemId == sys && r.to == name;
+                                 });
+            QFile f(ownerFile(sys, name)); // (written once for all the saves there are: no waiting for the disk)
+            const QByteArray text = ownerText(fp, !sure);
+            if ((!f.open(QIODevice::WriteOnly) || f.write(text) != text.size()) && !sure) {
+                m_records.remove(fp); // the index alone would make it sure
+                changed = true;
             }
             continue;
         }
@@ -668,7 +672,7 @@ QList<GameIndex::Rename> GameIndex::plan(const QList<std::tuple<QString, QString
             for (const QString &o : std::as_const(owners))
                 m_records[o].name = aside.to;
         }
-        add({sys, from, name});
+        add({sys, from, name, false, !saved(sys, from)});
         m_records[fp] = {sys, name};
     }
     // A move left unfinished, to a name that changes again: what remains of it
@@ -753,6 +757,10 @@ QString GameIndex::freeName(const QString &systemId, const QString &name) const
 bool GameIndex::moveGameFiles(const Rename &r) const
 {
     const QDir saves(QDir(m_savesRoot).filePath(r.systemId));
+    // Without saves of its own, what is beside them speaks for nothing: not
+    // for those it finds at its new name.
+    if (!hasSaves(r.systemId, r.from) && hasSaves(r.systemId, r.to))
+        QFile::remove(ownerFile(r.systemId, r.from));
     QList<std::pair<QString, QString>> all; // folder, what follows the game's name
     for (const QString &file : gameFiles(r.systemId, r.from))
         if (file != r.from + kOwner)

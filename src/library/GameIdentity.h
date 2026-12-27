@@ -122,15 +122,14 @@ private:
     QString owner(const QString &systemId, const QString &name) const; // empty: not written
     bool foreign(const QString &fingerprint, const QString &systemId, const QString &name) const;
     void readOwners();
-    bool keepUnowned(const QList<std::tuple<QString, QString, QString>> &games);
-    void handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before);
+    void handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before,
+                  const QList<Rename> &moved);
     void dropCopy(const QString &systemId, const QString &kept) const;
     bool copyGameFiles(const QString &systemId, const QString &from, const QString &to) const;
 
     QString m_file;
     enum class State { Valid, Absent, Damaged, Unreadable, Later };
     mutable State m_state = State::Valid;
-    bool m_unsorted = true; // while damaged: not before keepUnowned() has seen to every game
     QList<std::pair<QString, QString>> m_copies;
     QList<Rename> m_stuck; // to be done, and the index can't be written
     QString m_savesRoot;
