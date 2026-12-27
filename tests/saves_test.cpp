@@ -528,6 +528,8 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     Emulator emu;
     int saved = -1;
     QObject::connect(&emu, &Emulator::message, [&said](const QString &m) { said << m; });
+    // (Not on this computer either: asked for. Nothing answers here.)
+    QObject::connect(&emu, &Emulator::olderCoreNeeded, &emu, [&said](const QString &, const QString &, const QString &) { said << QStringLiteral("another version"); });
     QObject::connect(&emu, &Emulator::stateSaved, [&saved](const QString &, bool ok) { saved = ok; });
     auto play = [&](const char *version) {
         qputenv("FAKE_VERSION", version);

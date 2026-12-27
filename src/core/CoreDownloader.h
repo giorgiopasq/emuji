@@ -53,6 +53,10 @@ public:
     Q_INVOKABLE QString missingCoreFor(const QString &gamePath) const;
     // Downloads the core for a system; `context` is handed back in finished().
     Q_INVOKABLE void download(const QString &systemId, const QString &context);
+    // The version of an emulator that made a save (resume::madeBy), when it
+    // isn't on this computer: Emuji reinstalled, or the saves come from another
+    // one. Put beside the others (OldCores.h); then olderFinished.
+    Q_INVOKABLE void fetchOlder(const QString &systemId, const QString &made, const QString &context);
     Q_INVOKABLE void cancel();
     // PS3, PS Vita: system id whose system software is missing and can be
     // fetched from Sony's update servers, or empty.
@@ -68,6 +72,8 @@ public:
     void checkUpdates();
 
 Q_SIGNALS:
+    // Of fetchOlder(). `error`: the reason alone, to go after "...: ".
+    void olderFinished(bool ok, const QString &error, const QString &context);
     // The emulator installed is used instead: finished(true) follows.
     void updateFailed(const QString &systemName, const QString &error);
     void busyChanged();
@@ -78,6 +84,7 @@ private:
     void fetchIndex();
     void fetchCore();
     static void finishInstalls();
+    QString m_older; // the version a save was made with, when that is what is wanted
     void installCore(const QString &library, const QString &tag);
     void fetchZip(const QUrl &url, const QString &sha256, qint64 size, const QString &failed,
                   const QString &damaged, std::function<void(const QByteArray &)> use);

@@ -201,5 +201,36 @@ int main(int argc, char **argv)
         { CoreDownloader dl; dl.checkUpdates(); }
         check(content(recordPath) == R"({"version":"2"})" && !QFile::exists(incoming), "after: completed, never with the old one's record");
     }
+    // A save of a version that isn't on this computer any more.
+    {
+        const QByteArray third = before + "version 3";
+        publish(third); // (its zip in `file`; the list as an update left it)
+        QDir(Paths::userCoreDir() + QStringLiteral("/previous")).removeRecursively();
+        const QByteArray sha = QCryptographicHash::hash(file, QCryptographicHash::Sha256).toHex();
+        const QByteArray lib = library.toUtf8();
+        auto build = [&](const QByteArray &version, const QByteArray &commit, const QByteArray &hash) {
+            return QByteArray(R"("library":")" + lib + R"(","version":")" + version + R"(","upstream":{"commit":")" + commit
+                              + R"("},"core":{"url":")" + base + R"(/core.zip","sha256":")" + hash + R"("})");
+        };
+        const QByteArray now = build("9", "999999999999", "00") + R"(,"previous":[{)" + build("8", "888888888888", "00") + "},{"
+                               + build("7", "777777777777", sha) + "}]";
+        list = R"({"cores":{"mgba":{"systems":["gba"],)" + now + R"(,"platforms":{"windows-x64":{)" + now + "}}}}}";
+        const QByteArray installedBefore = content(core), recordBefore = content(recordPath);
+        auto fetch = [&](const char *made) {
+            CoreDownloader dl;
+            int result = -1;
+            QObject::connect(&dl, &CoreDownloader::olderFinished, &dl, [&result](bool ok) { result = ok; });
+            dl.fetchOlder(QStringLiteral("gba"), QLatin1String(made), QStringLiteral("{}"));
+            wait([&] { return result >= 0; });
+            return result == 1;
+        };
+        const QString host = QFileInfo(app.arguments().value(2)).absoluteFilePath();
+        check(!fetch("fakesave 1 1234567"), "a version never published: it can't be had");
+        check(!fetch("fakesave 1 8888888"), "one that arrives damaged: neither");
+        check(fetch("fakesave 1 7777777"), "one published before: downloaded");
+        const QString found = OldCores::thatMade(QStringLiteral("fakesave 1 7777777"), *gba, host);
+        check(found.contains(u"/previous/") && content(found) == third, "and there for the save that needs it");
+        check(content(core) == installedBefore && content(recordPath) == recordBefore, "with the installed one as it was");
+    }
     return bad ? 1 : 0;
 }

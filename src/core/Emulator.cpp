@@ -107,7 +107,11 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     case resume::Status::None: break;
     case resume::Status::Valid: info[QStringLiteral("status")] = QStringLiteral("valid"); break;
     case resume::Status::Changed: info[QStringLiteral("status")] = QStringLiteral("changed"); break;
-    case resume::Status::OtherCore: info[QStringLiteral("status")] = QStringLiteral("updated"); break;
+    case resume::Status::OtherCore:
+        info[QStringLiteral("status")] = QStringLiteral("updated");
+        info[QStringLiteral("made")] = resume::madeBy(dir, QStringLiteral("auto"));
+        info[QStringLiteral("system")] = system->id;
+        break;
     }
     if (const QFileInfo point(resume::statePath(dir)); point.exists())
         info[QStringLiteral("date")] = QLocale().toString(point.lastModified(), QLocale::ShortFormat);
@@ -496,8 +500,12 @@ bool Emulator::needsOtherCore(QString name)
     if (made.isEmpty() || now.isEmpty() || resume::sameCore(made, now))
         return false;
     const QString path = OldCores::thatMade(made, *system, hostBinary());
-    if (path.isEmpty() || path == m_corePath)
-        return false; // the core host says it can't be loaded
+    if (path == m_corePath)
+        return false;
+    if (path.isEmpty()) {
+        Q_EMIT olderCoreNeeded(m_systemId, made, name);
+        return true;
+    }
     // Closing the game makes a new resume point, and tidies up the oldest of
     // those left by starting over: what is being opened is neither any more.
     if (const QString kept = resume::keepForGood(m_stateDir, name); !kept.isEmpty())

@@ -1,24 +1,38 @@
-Emuji **0.38.1**, public beta, for Linux and Windows.
+Emuji **0.38.2**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.1-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.1-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.1-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.2-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.38.2-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.2-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.1_amd64.deb`,
-  `sudo apt install ./emuji_0.38.1_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.1-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.1-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.1-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.1-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.1-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.2_amd64.deb`,
+  `sudo apt install ./emuji_0.38.2_amd64.deb`
+- **Linux, Fedora**: `emuji-0.38.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.2-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.38.2-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.2-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.38.2-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.1-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.38.2-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### Fixed in 0.38.2
+
+- **A game put in the place of one just renamed never gets its saves**, however
+  soon it is started. Emuji looks at what the game is, not at its name.
+- **Two Emuji can no longer write the same saves**, whatever keeps them from
+  seeing each other (a Flatpak beside a .deb, a window that hangs): the second
+  one opens, and says why it doesn't start the game.
+- **An updated emulator is tried before it replaces the one that works.** If it
+  doesn't start on your computer, the one you have stays. An installation cut
+  short is completed or undone at the next start.
+- **Quick saves open on another computer too**, or after reinstalling: if the
+  version of the emulator that made a save isn't there, Emuji downloads it.
+- The window no longer waits long for old versions of the emulators.
 
 ### Fixed in 0.38.1
 

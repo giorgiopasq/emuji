@@ -430,8 +430,8 @@ opens the save states of the running game, each with a screenshot and a date:
   the same name), and the emulator's version. A state can be read only by the
   version that made it, so every emulator an update replaces is kept (in
   `cores/previous`, for good) and quick saves and resume points open with
-  their own. If the game's content changed, or that version is not on this
-  computer, the game starts from the beginning and Emuji says so before
+  their own. If the game's content changed, or that version is neither on
+  this computer nor published any more, the game starts from the beginning and Emuji says so before
   starting: a state loaded into another dump, or by another version, can
   crash the emulator or spoil the game. A point the game didn't start from is
   never written over: it stays among the game's saves.
@@ -468,7 +468,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.38.1_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.38.2_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

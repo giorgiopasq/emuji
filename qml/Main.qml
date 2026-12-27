@@ -237,6 +237,15 @@ ApplicationWindow {
         // user chose ("ask", "always", "never").
         if (resume) {
             const info = root.emulator.resumeInfo(path, gameId)
+            // Made with a version that isn't here (Emuji reinstalled, saves
+            // from another computer): looked for once, then it is what it is.
+            const wanted = path + " " + info.made
+            if (info.status === "updated" && root.settings.resumeBehavior !== "never" && root.olderTried !== wanted) {
+                root.olderTried = wanted
+                root.coreDownloader.fetchOlder(info.system, info.made, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
+                return
+            }
+            root.olderTried = ""
             // It can't be used: said before the game starts, not after. (Not
             // to who never resumes. It is kept among the saves in any case.)
             if ((info.status === "changed" || info.status === "updated") && root.settings.resumeBehavior !== "never") {
@@ -279,9 +288,14 @@ ApplicationWindow {
             }
         }
     }
+    property string olderTried: ""
     // A save made with a version of the emulator that an update has replaced.
     Connections {
         target: root.emulator
+        function onOlderCoreNeeded(system, made, state) {
+            root.emulator.setPaused(true)
+            root.coreDownloader.fetchOlder(system, made, JSON.stringify({ state: state }))
+        }
         function onRestartIntoState(gameId, state) { root.startGame(root.lastGamePath, false, gameId, state) }
     }
     function startGame(path, resume, gameId, state = "") {
@@ -330,6 +344,18 @@ ApplicationWindow {
             }
             const c = JSON.parse(context)
             root.play(c.path, c.resume, c.gameId)
+        }
+        function onOlderFinished(ok, error, context) {
+            const c = JSON.parse(context)
+            if (!c.state) {
+                root.play(c.path, c.resume, c.gameId) // the dialog says it, if it isn't here
+                return
+            }
+            root.emulator.setPaused(false)
+            if (ok)
+                root.emulator.loadStateNamed(c.state)
+            else if (error !== "")
+                root.showToast(qsTr("This save needs an earlier version of the emulator, which could not be downloaded: %1").arg(error))
         }
     }
 

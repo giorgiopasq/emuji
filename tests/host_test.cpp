@@ -336,14 +336,15 @@ static void oldEmulators()
         there |= read(dir.filePath(f)) == content;
     check(there, "and isn't tidied away by its own opening");
 
-    // Its version is nowhere: refused in words, the save stays.
+    // Its version is nowhere: asked for, the save stays.
+    QString needed;
+    QObject::connect(&emu, &Emulator::olderCoreNeeded, [&](const QString &, const QString &made) { needed = made; });
     QDir(QDir(Paths::userCoreDir()).filePath(QStringLiteral("previous"))).removeRecursively();
     emu.start(game, false);
     spin(700);
     said.clear();
     emu.loadState(1);
-    check(wait([&] { return said.join(u' ').contains(u"another version"); }, 5000) && read(at + QStringLiteral("/slot1.state")) == first,
-          "without that version: said, and the save is left alone");
+    check(needed.contains(u"aaaaaaa") && read(at + QStringLiteral("/slot1.state")) == first, "without that version: it is asked for, and the save is left alone");
     emu.stopAndWait();
     QFile::remove(core + QStringLiteral(".json"));
 

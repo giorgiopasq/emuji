@@ -124,8 +124,10 @@ public:
     QImage currentFrame();
 
 Q_SIGNALS:
-    // The state asked for needs the version of the emulator that made it: the
-    // game is to be started again with start(..., state).
+    // The state asked for needs `made`, the version of the emulator that made
+    // it, which isn't on this computer: once it is, loadStateNamed() again.
+    void olderCoreNeeded(const QString &systemId, const QString &made, const QString &state);
+    // It is: the game is to be started again with start(..., state).
     void restartIntoState(const QString &gameId, const QString &state);
     // A controller key for the menus while the game is paused (Qt::Key).
     void navigationKey(int key);

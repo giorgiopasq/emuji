@@ -5,6 +5,7 @@
 #include "CoreTags.h"
 #include "OldCores.h"
 #include "Platform.h"
+#include "ResumeManifest.h"
 #include "core/WriteWhole.h"
 
 #include <QCoreApplication>
@@ -48,6 +49,7 @@ QJsonObject forThisPlatform(const QJsonObject &entry)
         return {};
     QJsonObject merged = entry;
     merged.remove(QStringLiteral("platforms"));
+    merged.remove(QStringLiteral("previous"));
     merged.remove(QStringLiteral("assets")); // the Linux ones; the platform's own come next
     for (auto it = p.begin(); it != p.end(); ++it)
         merged.insert(it.key(), it.value());
@@ -81,6 +83,24 @@ bool sha256Matches(const QByteArray &data, const QString &expected)
 }
 
 // What was installed, beside the emulator (<library>.json).
+// The build that says it is `made` ("LRPS2 b87aa77": it ends with the source's
+// commit), among those published now and the ones before them.
+QJsonObject buildThatMade(const QString &made, const QJsonObject &cores, const SystemDef &system)
+{
+    for (const QString &id : system.cores) {
+        const QJsonObject now = forThisPlatform(cores.value(id).toObject());
+        QJsonArray all = now.value(u"previous").toArray();
+        all.prepend(now);
+        for (const QJsonValue &v : std::as_const(all)) {
+            const QJsonObject build = v.toObject();
+            const QString commit = build.value(u"upstream").toObject().value(u"commit").toString().left(7);
+            if (commit.size() == 7 && made.contains(commit) && build.value(u"library") == QString(id + platform::coreSuffix()))
+                return build;
+        }
+    }
+    return {};
+}
+
 // A rename that replaces, on every system.
 bool replaceFile(const QString &from, const QString &to)
 {
@@ -413,6 +433,16 @@ void CoreDownloader::download(const QString &systemId, const QString &context)
     fetchIndex();
 }
 
+void CoreDownloader::fetchOlder(const QString &systemId, const QString &made, const QString &context)
+{
+    if (m_busy || made.isEmpty() || !SystemCatalog::instance().byId(systemId)) {
+        Q_EMIT olderFinished(false, {}, context);
+        return;
+    }
+    m_older = made;
+    download(systemId, context);
+}
+
 void CoreDownloader::fetchIndex()
 {
     qCInfo(lcCoreDl) << "Reading the list of emulators" << indexUrl().toString();
@@ -424,6 +454,14 @@ void CoreDownloader::fetchIndex()
             return;
         const QJsonObject cores = QJsonDocument::fromJson(reply->readAll()).object().value(u"cores").toObject();
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+        if (!m_older.isEmpty()) {
+            m_entry = buildThatMade(m_older, cores, *sys);
+            if (m_entry.isEmpty())
+                done(false, tr("it is no longer published"));
+            else
+                fetchCore();
+            return;
+        }
         // The system's preferred emulator among those published.
         for (const QString &id : sys->cores) {
             const QJsonObject entry = forThisPlatform(cores.value(id).toObject());
@@ -654,7 +692,16 @@ void CoreDownloader::installCore(const QString &library, const QString &tag)
     if (m_cancelled)
         return failed({});
     if (tag.isEmpty())
-        return failed(tr("The new version of the emulator doesn't start on this computer"));
+        return failed(m_older.isEmpty() ? tr("The new version of the emulator doesn't start on this computer")
+                                        : tr("it doesn't start on this computer"));
+    if (!m_older.isEmpty()) {
+        // For one save: beside the installed one, not in its place.
+        if (!resume::sameCore(m_older, tag))
+            return failed(tr("it is no longer published"));
+        const bool kept = OldCores::keep(staged);
+        QDir(incoming).removeRecursively();
+        return done(kept, kept ? QString() : tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
+    }
     // The one replaced stays, for the quick saves only it can read. (PS3 and
     // PS Vita have none, and theirs are the biggest.)
     const auto &systems = SystemCatalog::instance().systems();
@@ -690,6 +737,12 @@ void CoreDownloader::done(bool ok, const QString &error)
 {
     m_busy = false;
     const bool cancelled = std::exchange(m_cancelled, false);
+    if (!std::exchange(m_older, {}).isEmpty()) {
+        qCInfo(lcCoreDl) << "Earlier version:" << ok << error;
+        Q_EMIT busyChanged();
+        Q_EMIT olderFinished(ok, error, m_context);
+        return;
+    }
     // An update that fails is no reason not to play: the emulator installed
     // is there, whole. It is tried again at the next start of Emuji.
     if (!ok && !m_firmware) {

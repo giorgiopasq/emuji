@@ -84,10 +84,11 @@ QString thatMade(const QString &made, const SystemDef &system, const QString &ho
     if (installed.isEmpty() || made.isEmpty())
         return installed;
     const QString now = CoreTags::of(installed, systemDir, host, qMin(8000, left()));
-    if (!now.isEmpty() && resume::sameCore(made, now))
+    if (now == made)
         return installed;
-    // The newest first. The very same build before one that may be the same.
-    QString maybe;
+    // The very same version before one that may be the same (its commit isn't
+    // known): the installed one, then the newest.
+    QString maybe = !now.isEmpty() && resume::sameCore(made, now) ? installed : QString();
     for (const QString &path : kept(system)) {
         const QString tag = CoreTags::of(path, systemDir, host, qMin(4000, left()));
         if (tag == made)
