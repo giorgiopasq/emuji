@@ -379,6 +379,15 @@ target_include_directories(host_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(host_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(host_test "host_test_data" PREFIX /emuji FILES data/systems.json)
 
+# The consoles' system software: the known version, wherever Sony has it.
+add_executable(firmware_test EXCLUDE_FROM_ALL tests/firmware_test.cpp src/core/CoreDownloader.cpp src/core/CoreDownloader.h
+    src/core/ResumableDownload.cpp src/core/ResumableDownload.h src/core/ZipReader.cpp src/core/SystemCatalog.cpp
+    src/core/DiscImage.cpp src/core/Platform.cpp)
+target_include_directories(firmware_test PRIVATE src src/core)
+target_link_libraries(firmware_test PRIVATE Qt6::Core Qt6::Qml Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+set_source_files_properties(tests/data/firmware-systems.json PROPERTIES QT_RESOURCE_ALIAS data/systems.json)
+qt_add_resources(firmware_test "firmware_test_data" PREFIX /emuji FILES tests/data/firmware-systems.json)
+
 # The game's picture in a window that changes size.
 add_executable(view_test EXCLUDE_FROM_ALL tests/view_test.cpp src/ui/GameView.cpp src/ui/GameView.h
     src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
@@ -461,6 +470,7 @@ if (NOT WIN32)
 endif()
 add_test(NAME view COMMAND view_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 set_tests_properties(view PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+add_test(NAME firmware COMMAND firmware_test)
 add_test(NAME host COMMAND host_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
@@ -478,7 +488,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test host_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

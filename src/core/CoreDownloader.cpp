@@ -175,6 +175,16 @@ bool sonyUrl(const QUrl &url)
 // A PS3 update is about 200 MB, the biggest Vita package 130 MB.
 constexpr qint64 kMaxFirmwareFile = qint64(1) << 30;
 
+// Those already there (added by hand, or fetched before) are kept.
+QList<SystemDef::FirmwareSource> missingFirmware(const SystemDef &system)
+{
+    QList<SystemDef::FirmwareSource> missing = system.firmwareFiles;
+    const QDir bios(Paths::biosDir(system));
+    for (const QFileInfo &e : bios.entryInfoList(QDir::Files))
+        missing.removeIf([&e](const auto &f) { return e.fileName().compare(f.name, Qt::CaseInsensitive) == 0; });
+    return missing;
+}
+
 } // namespace
 
 void CoreDownloader::downloadFirmware(const QString &systemId, const QString &context)
@@ -190,10 +200,20 @@ void CoreDownloader::downloadFirmware(const QString &systemId, const QString &co
     m_progress = -1;
     m_firmwareQueue.clear();
     m_firmwareTotal = m_firmwareDone = 0;
-    m_firmwareRetried = false;
+    m_firmwareRetried = m_firmwareListed = false;
     Q_EMIT busyChanged();
     Q_EMIT progressChanged();
-    fetchFirmwareList();
+    bool addresses = true;
+    for (const SystemDef::FirmwareSource &source : missingFirmware(*sys)) {
+        FirmwareFile f{source.name, QUrl(source.url), source.size};
+        addresses &= sonyUrl(f.url);
+        m_firmwareTotal += f.size;
+        m_firmwareQueue.append(f);
+    }
+    if (addresses)
+        fetchFirmwareFile(0);
+    else
+        fetchFirmwareList();
 }
 
 void CoreDownloader::fetchFirmwareList()
@@ -201,7 +221,10 @@ void CoreDownloader::fetchFirmwareList()
     const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
     if (!sys)
         return done(false, {});
-    // Sony's update list names the current files and their sizes.
+    // Sony's update list names the newest files, and for the Vita their sizes.
+    m_firmwareListed = true;
+    m_firmwareQueue.clear();
+    m_firmwareTotal = m_firmwareDone = 0;
     const QUrl listUrl = overHttp(QUrl(sys->firmwareList));
     qCInfo(lcCoreDl) << "Leggo l'elenco aggiornamenti Sony" << listUrl.toString();
     QNetworkRequest request(listUrl);
@@ -213,33 +236,31 @@ void CoreDownloader::fetchFirmwareList()
         if (failedReply(reply, tr("Could not reach PlayStation's servers: %1")))
             return;
         const QString list = QString::fromUtf8(reply->read(1 << 20));
-        const QDir bios(Paths::biosDir(*sys));
-        for (const auto &[name, pattern] : sys->firmwareFiles) {
-            // Already there (added by hand, or fetched before): kept.
-            bool have = false;
-            for (const QFileInfo &e : bios.entryInfoList(QDir::Files))
-                have |= e.fileName().compare(name, Qt::CaseInsensitive) == 0;
-            if (have)
-                continue;
-            const auto m = QRegularExpression(pattern).match(list);
+        for (const SystemDef::FirmwareSource &source : missingFirmware(*sys)) {
+            const auto m = QRegularExpression(source.pattern).match(list);
             const QUrl url(m.captured(1).trimmed());
             if (!m.hasMatch() || !sonyUrl(url)) {
-                done(false, tr("PlayStation's servers no longer list %1: add it with Add BIOS").arg(name));
+                done(false, tr("PlayStation's servers no longer list %1: add it with Add BIOS").arg(source.name));
                 return;
             }
-            FirmwareFile f{name, url, 0};
+            FirmwareFile f{source.name, url, 0};
             // Sizes as the list gives them (Vita): progress, and a check.
             const QRegularExpression sizeRe(QStringLiteral("size=\"(\\d+)\"[^>]*>\\s*$"));
             if (const auto sz = sizeRe.match(list.left(m.capturedStart(1))); sz.hasMatch())
                 f.size = sz.captured(1).toLongLong();
             if (f.size < 0 || f.size > kMaxFirmwareFile)
                 f.size = 0;
+            qCInfo(lcCoreDl) << "Nell'elenco:" << f.name << f.size << f.url.toString();
+            // Another version than the one whose hash Emuji has: said now,
+            // not after 200 MB that would be thrown away.
+            const bool sameFile = source.url.isEmpty() || QUrl(source.url).path() == url.path();
+            if (!sameFile || (source.size > 0 && f.size > 0 && source.size != f.size)) {
+                done(false, tr("PlayStation's servers now give another version of %1, one this Emuji doesn't know yet. "
+                               "Nothing was downloaded. Update Emuji, or add the file yourself with Add BIOS.").arg(f.name));
+                return;
+            }
             m_firmwareTotal += f.size;
             m_firmwareQueue.append(f);
-        }
-        if (m_firmwareQueue.isEmpty()) {
-            done(true, {});
-            return;
         }
         fetchFirmwareFile(0);
     });
@@ -286,6 +307,13 @@ void CoreDownloader::fetchFirmwareFile(int index)
         }
         if (!ok && !tooBig) {
             QFile::remove(part);
+            // Not a byte of it: gone from the address Emuji knows, maybe
+            // moved. The list knows.
+            if (got == 0 && !m_firmwareListed && !error.startsWith(u"cannot write to disk")) {
+                qCWarning(lcCoreDl) << name << "non è più al suo indirizzo:" << error;
+                fetchFirmwareList();
+                return;
+            }
             if (error.startsWith(u"cannot write to disk"))
                 done(false, tr("Could not save %1: the disk is full or can't be written to.").arg(name));
             else
@@ -304,7 +332,10 @@ void CoreDownloader::fetchFirmwareFile(int index)
         // Wiki's MD5 and SHA-1, Scoop's SHA-256). Every file needs one: a
         // file with no pinned hash, or another one, is never installed.
         const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
-        const QString pinned = sys ? sys->firmwareSha256.value(name) : QString();
+        QString pinned;
+        for (const SystemDef::FirmwareSource &source : sys ? sys->firmwareFiles : QList<SystemDef::FirmwareSource>())
+            if (source.name == name)
+                pinned = source.sha256;
         bool hashOk = false;
         if (!pinned.isEmpty() && !tooBig && header) {
             QFile f(part);

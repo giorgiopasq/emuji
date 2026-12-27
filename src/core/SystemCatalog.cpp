@@ -78,10 +78,10 @@ SystemCatalog::SystemCatalog()
             s.firmwareList = dl.value(QStringLiteral("list")).toString();
             for (const auto &f : dl.value(QStringLiteral("files")).toArray()) {
                 const QJsonObject fo = f.toObject();
-                s.firmwareFiles.append({fo.value(QStringLiteral("name")).toString(), fo.value(QStringLiteral("pattern")).toString()});
-                if (fo.contains(QStringLiteral("sha256")))
-                    s.firmwareSha256.insert(fo.value(QStringLiteral("name")).toString(),
-                                            fo.value(QStringLiteral("sha256")).toString().toLower());
+                s.firmwareFiles.append({fo.value(QStringLiteral("name")).toString(), fo.value(QStringLiteral("url")).toString(),
+                                        qint64(fo.value(QStringLiteral("size")).toDouble()),
+                                        fo.value(QStringLiteral("sha256")).toString().toLower(),
+                                        fo.value(QStringLiteral("pattern")).toString()});
             }
         }
         s.portDevice = unsigned(o.value(QStringLiteral("portDevice")).toInt());

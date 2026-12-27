@@ -98,10 +98,11 @@ private:
     bool m_firmware = false;
     struct FirmwareFile {
         QString name;  // in Bios/<system>
-        QUrl url;      // Sony's address, from its update list
-        qint64 size;   // as the list gives it, 0 if it doesn't
+        QUrl url;      // at Sony's
+        qint64 size;   // 0 if not known
     };
     QList<FirmwareFile> m_firmwareQueue;
+    bool m_firmwareListed = false;  // addresses from Sony's list, not from systems.json
     bool m_firmwareRetried = false; // the current file was already downloaded again from scratch
     QPointer<class ResumableDownload> m_firmwareDownload;
     qint64 m_firmwareTotal = 0, m_firmwareDone = 0;

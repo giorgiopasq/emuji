@@ -1,0 +1,64 @@
+{
+ "_comment": "One curated core per system, preferred first. Cores are matched by libretro file stem (<stem>_libretro.so). 'database' is the libretro-database DAT (metadat/<database>.dat); its last path component is also the libretro-thumbnails system name.",
+ "systems": [
+  {
+   "id": "ps3",
+   "name": "PlayStation 3",
+   "languageOption": {
+    "key": "rpcs3_language",
+    "values": {
+     "en": "english",
+     "it": "italian",
+     "fr": "french",
+     "de": "german",
+     "es": "spanish"
+    }
+   },
+   "analogStick": true,
+   "experimental": true,
+   "extensions": [
+    "sfb",
+    "sfo",
+    "iso",
+    "pkg"
+   ],
+   "cores": [
+    "rpcs3"
+   ],
+   "requiresHwRender": true,
+   "renderer": "vulkan",
+   "saveStates": false,
+   "consoleStorage": true,
+   "database": "redump/Sony - PlayStation 3",
+   "biosFolder": "ps3",
+   "biosAnyOf": [
+    "PS3UPDAT.PUP"
+   ],
+   "firmwareLinks": [
+    "PS3UPDAT.PUP"
+   ],
+   "firmwareInstalled": "rpcs3/dev_flash/sys/external/liblv2.sprx",
+   "removeBeforeStart": [
+    "rpcs3/config/vfs.yml",
+    "rpcs3/vfs.yml"
+   ],
+   "firmwareDownload": {
+    "list": "http://fus01.ps3.update.playstation.net/list.txt",
+    "files": [
+     {
+      "name": "PS3UPDAT.PUP",
+      "url": "http://deu01.ps3.update.playstation.net/known/PS3UPDAT.PUP",
+      "pattern": "CDN=(http[^;]+/PS3UPDAT\\.PUP)",
+      "sha256": "cdf40198cae6bd5ea94cd0efbf1a2fb1c9a569fa36cfd6a2855a2873b8c5251c"
+     }
+    ]
+   },
+   "keyboardProfile": "playstation",
+   "options": {
+    "rpcs3_renderer": "vulkan",
+    "rpcs3_resolution_scale": "150",
+    "rpcs3_shader_mode": "async_interpreter"
+   }
+  }
+ ]
+}

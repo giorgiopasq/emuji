@@ -44,14 +44,18 @@ struct SystemDef {
     QStringList removeBeforeStart; // removed before each start; the core writes them again
     QString storageNote;           // a file that must name the core's own folder...
     QString storageNoteValue;      // ...<system dir>/<this>, rewritten before each start
-    // Sony's own update list for the console, and the files Emuji fetches
-    // from it into Bios/<biosFolder>: name -> regular expression whose first
-    // group is the file's address in the list.
+    // What Emuji fetches from Sony into Bios/<biosFolder>: the version it
+    // knows, by its own address. Sony's update list, which only names the
+    // newest one, is asked where a file is when it isn't there any more.
+    struct FirmwareSource {
+        QString name;
+        QString url;     // of this very version; empty: from the list
+        qint64 size = 0; // 0: not known
+        QString sha256;  // lower case hex; without one the file is never installed
+        QString pattern; // its first group is the file's address in the list
+    };
     QString firmwareList;
-    QList<QPair<QString, QString>> firmwareFiles;
-    // Known SHA-256 of a file (lower case hex), for a console whose system
-    // software won't change any more (PS Vita 3.74): checked after download.
-    QHash<QString, QString> firmwareSha256;
+    QList<FirmwareSource> firmwareFiles;
     // libretro device for every controller port; 0 = plain joypad. Wii:
     // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
     unsigned portDevice = 0;
