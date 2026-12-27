@@ -33,7 +33,7 @@ Rectangle {
             folderError.text = ""
             const path = page.settings.urlToPath(selectedFolder)
             if (page.settings.resolveRoot(path) === "" || !page.settings.completeOnboarding(path))
-                folderError.text = qsTr("Could not use this folder. Check the path and the permissions.")
+                folderError.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
         }
     }
 

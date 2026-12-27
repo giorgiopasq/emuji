@@ -14,6 +14,10 @@
 
 namespace emuji {
 
+// Gives every game its own gameId (the name of its saves): two different
+// files of a system never share one, wherever they are below `root`.
+void makeIdsUnique(QVector<LibraryEntry> &found, const QString &root);
+
 // The games below `folder`, except in the `skip` folders; nothing when
 // cancelled() said so meanwhile.
 std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QStringList &skip,

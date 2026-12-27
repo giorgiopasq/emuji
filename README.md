@@ -438,8 +438,10 @@ opens the save states of the running game, each with a screenshot and a date:
 
 Right-click on a
 game in the list to play it, play it from the start, show it in its folder,
-rename it, or remove it: its files (its own folder, when it has one) go to the
-system trash or are deleted for good, as you choose; its saves stay.
+rename it, or remove it: its files go to the system trash or are deleted for
+good, as you choose; its saves stay. Its folder goes too, unless there is
+something in it that may not be the game's: Emuji lists it, and leaves it there
+unless you tick the box.
 
 A game is shown by its official name from the database ("Final Fantasy XIII",
 "Tales of Hearts R"), found by the code inside the game where it has one (PS3

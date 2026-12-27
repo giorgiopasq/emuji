@@ -167,6 +167,7 @@ private:
     QByteArray m_lastSram;
     QByteArray m_savedSram; // as found on disk, until this emulator first writes its own
     bool m_sramFailed = false;
+    bool m_sramTaken = true; // the emulator has the save that was on disk
 
     // Writes the battery save if it changed. False when it couldn't.
     bool saveSram()
@@ -178,7 +179,7 @@ private:
         // it): what doesn't fit in this one would be lost. The file stays, as
         // a copy beside; without room for the copy, nothing is overwritten.
         bool ok = true;
-        if (!m_savedSram.isEmpty() && m_savedSram.size() != sram.size()) {
+        if (!m_savedSram.isEmpty() && (!m_sramTaken || m_savedSram.size() != sram.size())) {
             ok = saves::keepCopy(m_sramPath, m_savedSram);
             if (ok)
                 qCWarning(lcHost) << "Il salvataggio era di" << m_savedSram.size() << "byte," << m_coreTag << "ne usa"
@@ -456,6 +457,16 @@ int Host::run(const QStringList &args)
                                      "plays only games dumped decrypted from your own console."));
         return 1;
     }
+    // A save that is there but can't be read (in use, a disk or a network
+    // folder in trouble, a synced file not downloaded yet) is not a new game:
+    // played like that, it would be replaced by an empty one.
+    QByteArray sram;
+    if (!saves::read(m_sramPath, &sram)) {
+        sendText(ipc::Msg::Error, tr("The save of this game is there but can't be read, so the game was not started: "
+                                     "it would have been replaced. Check the disk or the synced folder, then try again. (%1)")
+                                      .arg(m_sramPath));
+        return 1;
+    }
     const int errorsBefore = m_core.loggedErrors();
     if (!m_core.loadGame(romPath, &error)) {
         // The core speaks of the folder it sees; the user knows Bios/<system>.
@@ -474,9 +485,10 @@ int Host::run(const QStringList &args)
         qCWarning(lcHost) << "Il core ha segnalato errori durante il caricamento: nessun punto di ripresa alla chiusura";
     sendDiscs();
 
-    m_lastSram = m_savedSram = readFile(m_sramPath);
-    if (!m_lastSram.isEmpty())
-        m_core.setSaveRam(m_lastSram);
+    m_lastSram = m_savedSram = sram;
+    m_sramTaken = sram.isEmpty() || m_core.setSaveRam(sram);
+    if (!m_sramTaken)
+        qCWarning(lcHost) << "Il core non ha preso il salvataggio: l'originale restera' in una copia se verra' riscritto";
 
     const bool audioOk = m_audio.open(m_core.avInfo().sampleRate);
 

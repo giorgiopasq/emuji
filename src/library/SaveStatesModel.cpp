@@ -11,10 +11,14 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLoggingCategory>
 #include <QLocale>
 #include <QUrl>
+#include <QUuid>
 
 #include <algorithm>
+
+Q_LOGGING_CATEGORY(lcStates, "emuji.states", QtInfoMsg)
 
 namespace emuji {
 
@@ -103,7 +107,10 @@ void SaveStatesModel::refresh()
 
 QString SaveStatesModel::newName() const
 {
-    return QStringLiteral("save-") + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    // The date is for whoever looks in the folder; the end makes it one of a
+    // kind (two in a second, the clock set back, another computer).
+    return QStringLiteral("save-") + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-"))
+           + QUuid::createUuid().toString(QUuid::Id128).left(12);
 }
 
 bool SaveStatesModel::rename(const QString &name, const QString &title)
@@ -121,10 +128,18 @@ bool SaveStatesModel::remove(const QString &name)
     if (m_dir.isEmpty() || !resume::isPlainName(name))
         return false;
     const QDir dir(m_dir);
-    bool ok = QFile::remove(dir.filePath(name + QStringLiteral(".state")));
-    QFile::remove(dir.filePath(name + QStringLiteral(".png")));
-    QFile::remove(dir.filePath(name + QStringLiteral(".json")));
-    QFile::remove(dir.filePath(name + QStringLiteral(".core")));
+    // The state first: while it is there, so is all that says what it is.
+    const QString file = dir.filePath(name + QStringLiteral(".state"));
+    const bool ok = QFile::remove(file) || !QFileInfo::exists(file);
+    QStringList beside{QStringLiteral(".png"), QStringLiteral(".json"), QStringLiteral(".core")};
+    if (name == u"auto")
+        beside << QStringLiteral(".manifest");
+    if (ok) {
+        for (const QString &ending : std::as_const(beside))
+            QFile::remove(dir.filePath(name + ending));
+    } else {
+        qCWarning(lcStates) << "Non riesco a eliminare" << file;
+    }
     refresh();
     return ok;
 }

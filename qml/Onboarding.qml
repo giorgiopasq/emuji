@@ -291,7 +291,7 @@ Page {
                     }
                     if (page.step === 1) {
                         if (!page.settings.setupFolders(page.location)) {
-                            errorLabel.text = qsTr("Could not create the folder. Check the path and the permissions.")
+                            errorLabel.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
                             return
                         }
                         // An Emuji folder that already has its BIOS.
@@ -302,7 +302,7 @@ Page {
                         return
                     }
                     if (!page.settings.completeOnboarding(page.location))
-                        errorLabel.text = qsTr("Could not create the folder. Check the path and the permissions.")
+                        errorLabel.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
                 }
             }
         }

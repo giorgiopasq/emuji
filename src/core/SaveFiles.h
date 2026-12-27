@@ -22,6 +22,11 @@ struct File {
 // must be true together belongs inside it: see StateFile.h.
 bool writeWith(const File &file, const QList<File> &beside = {});
 
+// Reads a save. True with its content, or with nothing when there is no such
+// file; false when it is there, or may be, and can't be read whole (tried for
+// about a second: a file can be in use for a moment).
+bool read(const QString &path, QByteArray *content);
+
 // Keeps `content` beside `path` as "<path>-<size>" ("Game.srm-32768"),
 // never over a copy already there. True when a copy exists.
 bool keepCopy(const QString &path, const QByteArray &content);

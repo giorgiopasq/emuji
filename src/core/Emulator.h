@@ -158,6 +158,7 @@ private:
     bool m_stopSent = false;
     bool m_savedOnStop = false; // the host said everything is saved
     void hostSaved();
+    int closingTime() const; // ms for an emulator to close, after its saves
     std::atomic<bool> m_started{false}; // read by the render thread
 
     std::unique_ptr<InputManager> m_input; // keyboard state only, on this side

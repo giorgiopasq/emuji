@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The library, from the folder to the saves: every game its own saves, a
+// moved game found by its content, names looked at to the end even when scans
+// overlap, and nothing removed that isn't the game's. Waits for the library to
+// say it is done, never for a time.
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QSet>
+#include <QTemporaryDir>
+
+#include <cstdio>
+#include <functional>
+
+#include "core/SystemCatalog.h"
+#include "library/GameIdentity.h"
+#include "library/LibraryModel.h"
+#include "library/LibraryScanner.h"
+#include "library/SaveStatesModel.h"
+
+using namespace emuji;
+
+static int bad = 0;
+static void check(bool ok, const char *what)
+{
+    std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+    std::fflush(stdout);
+    bad += !ok;
+}
+static void write(const QString &path, const QByteArray &data)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(data) != data.size())
+        qFatal("cannot write %s", qPrintable(path));
+}
+static QByteArray read(const QString &path)
+{
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+}
+static bool waitFor(const std::function<bool()> &done, int ms = 60000)
+{
+    QElapsedTimer t;
+    t.start();
+    while (!done() && t.elapsed() < ms)
+        QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
+    return done();
+}
+
+namespace {
+struct Library {
+    LibraryModel model;
+    QString games;
+    int identified = 0;
+    explicit Library(const QString &folder) : games(folder)
+    {
+        model.setCoverFetching(false);
+        QObject::connect(&model, &LibraryModel::identified, &model, [this] { ++identified; });
+    }
+    bool scan()
+    {
+        const int before = identified;
+        model.rescan(games);
+        return waitFor([&] { return identified > before; });
+    }
+    QString id(const QString &path) const
+    {
+        for (int i = 0; i < model.rowCount(); ++i)
+            if (model.data(model.index(i), LibraryModel::PathRole).toString() == games + u'/' + path)
+                return model.data(model.index(i), LibraryModel::GameIdRole).toString();
+        return {};
+    }
+};
+} // namespace
+
+static void ids(const QString &dir)
+{
+    // Ten thousand games, names and folders repeated on purpose.
+    QVector<LibraryEntry> all;
+    const QStringList names{QStringLiteral("Game"), QStringLiteral("game"), QStringLiteral("disc1"), QStringLiteral("A - B"), QStringLiteral("B")};
+    const QStringList folders{QStringLiteral("Pokemon"), QStringLiteral("pokemon"), QStringLiteral("A"), QStringLiteral("A - B"), QString(150, u'x')};
+    for (int i = 0; all.size() < 10000; ++i) {
+        LibraryEntry e;
+        e.systemId = i % 2 ? QStringLiteral("gba") : QStringLiteral("psx");
+        e.title = e.gameId = names[i % names.size()];
+        QString where;
+        for (int n = i / names.size(), depth = 0; depth < 6; ++depth, n /= 6)
+            if (n % 6 < folders.size())
+                where += folders[n % 6] + u'/';
+        e.path = QStringLiteral("/games/") + where + e.title + (i % 3 ? QStringLiteral(".iso") : QStringLiteral(".cso"));
+        all << e;
+    }
+    QSet<QString> paths;
+    all.erase(std::remove_if(all.begin(), all.end(), [&](const LibraryEntry &e) {
+                  const QString k = e.systemId + e.path;
+                  const bool twice = paths.contains(k);
+                  paths.insert(k);
+                  return twice;
+              }), all.end());
+    auto again = all;
+    makeIdsUnique(all, QStringLiteral("/games"));
+    std::reverse(again.begin(), again.end());
+    makeIdsUnique(again, QStringLiteral("/games"));
+    std::reverse(again.begin(), again.end());
+    QSet<QString> seen;
+    bool fits = true, stable = true;
+    for (int i = 0; i < all.size(); ++i) {
+        seen.insert(all[i].systemId + u'/' + all[i].gameId.toLower());
+        fits = fits && all[i].gameId.toUtf8().size() <= 180 && !all[i].gameId.contains(u'/');
+        stable = stable && all[i].gameId == again[i].gameId;
+    }
+    std::printf("     (%d games)\n", int(all.size()));
+    check(all.size() > 5000 && seen.size() == all.size(), "thousands of games of the same names: no two share their saves");
+    check(fits && stable, "names that fit on a disk, the same whatever the order files are found in");
+
+    // Through a scan, with two games that shared their saves until now.
+    Library lib(dir + QStringLiteral("/Games"));
+    write(lib.games + QStringLiteral("/GBA/Italia/Pokemon/Game.gba"), QByteArray(4096, 'i'));
+    write(lib.games + QStringLiteral("/GBA/USA/Pokemon/Game.gba"), QByteArray(4096, 'u'));
+    check(lib.scan(), "scanned");
+    const QString it = lib.id(QStringLiteral("GBA/Italia/Pokemon/Game.gba")), us = lib.id(QStringLiteral("GBA/USA/Pokemon/Game.gba"));
+    check(it == u"Italia - Pokemon - Game" && us == u"USA - Pokemon - Game", "same name, same folder name: the folder above tells them apart");
+}
+
+static void overlapping(const QString &dir)
+{
+    Library lib(dir + QStringLiteral("/Games"));
+    const QString save = dir + QStringLiteral("/Saves/gba/");
+    write(lib.games + QStringLiteral("/GBA/Old.gba"), QByteArray(8 << 20, 'o'));
+    lib.scan();
+    write(save + QStringLiteral("Old.srm"), "80 hours");
+    QFile::rename(lib.games + QStringLiteral("/GBA/Old.gba"), lib.games + QStringLiteral("/GBA/New.gba"));
+    // The second scan begins while the names of the first are being looked at,
+    // and finds nothing new.
+    int scans = 0;
+    const auto c = QObject::connect(&lib.model, &LibraryModel::scanningChanged, &lib.model, [&] {
+        if (!lib.model.scanning() && ++scans == 1)
+            lib.model.rescan(lib.games);
+    });
+    lib.model.rescan(lib.games);
+    waitFor([&] { return scans >= 2; });
+    QObject::disconnect(c);
+    // Asked to play at once: it has to wait for its saves.
+    const QString now = lib.games + QStringLiteral("/GBA/New.gba");
+    bool prepared = false;
+    QByteArray atStart;
+    QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&](const QString &path) {
+        prepared = path == now;
+        atStart = read(save + QStringLiteral("New.srm"));
+    });
+    const bool ready = lib.model.gameReady(now);
+    lib.model.prepareGame(now);
+    check(waitFor([&] { return prepared; }) && atStart == "80 hours", "a scan that finds nothing new finishes the look the first had begun");
+    check(!ready, "until then the renamed game says it isn't ready");
+    check(lib.scan() && lib.model.gameReady(now), "and nothing is left to look at");
+
+    // A new game among many doesn't wait for the others.
+    write(lib.games + QStringLiteral("/GBA/Brand new.gba"), QByteArray(4096, 'b'));
+    prepared = false;
+    const QString fresh = lib.games + QStringLiteral("/GBA/Brand new.gba");
+    QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&](const QString &path) { prepared = path == fresh; });
+    const auto p = QObject::connect(&lib.model, &LibraryModel::countChanged, &lib.model, [&] { lib.model.prepareGame(fresh); });
+    lib.scan();
+    check(waitFor([&] { return prepared; }, 5000), "a game just added can be played");
+    QObject::disconnect(p);
+}
+
+static void moved(const QString &dir)
+{
+    Library lib(dir + QStringLiteral("/Games"));
+    const QString a = QStringLiteral("GBA/Final Fantasy/disc1.gba"), b = QStringLiteral("GBA/Metal Gear/disc1.gba");
+    write(lib.games + u'/' + a, QByteArray(4096, 'a'));
+    write(lib.games + u'/' + b, QByteArray(4096, 'b'));
+    lib.scan();
+    QString path, id;
+    int answers = 0;
+    QObject::connect(&lib.model, &LibraryModel::movedGameFound, &lib.model, [&](const QString &p, const QString &i) {
+        path = p;
+        id = i;
+        ++answers;
+    });
+    auto find = [&](const QString &what) {
+        const int before = answers;
+        lib.model.findMovedGame(lib.games + u'/' + what, lib.id(what), lib.games);
+        return waitFor([&] { return answers > before; });
+    };
+    // Gone: the other of the same name is not it.
+    QDir().mkpath(dir + QStringLiteral("/away"));
+    QFile::rename(lib.games + u'/' + a, dir + QStringLiteral("/away/disc1.gba"));
+    check(find(a) && path.isEmpty(), "a game taken away: another of the same name isn't started in its place");
+    // Back elsewhere, under another name.
+    QFile::rename(dir + QStringLiteral("/away/disc1.gba"), lib.games + QStringLiteral("/GBA/FF.gba"));
+    lib.scan();
+    write(dir + QStringLiteral("/Saves/gba/FF.srm"), "ff");
+    QDir().mkpath(lib.games + QStringLiteral("/GBA/RPG"));
+    QFile::rename(lib.games + QStringLiteral("/GBA/FF.gba"), lib.games + QStringLiteral("/GBA/RPG/Final.gba"));
+    check(find(QStringLiteral("GBA/FF.gba")) && path == lib.games + QStringLiteral("/GBA/RPG/Final.gba") && id == u"Final",
+          "moved and renamed: found by its content, with its own saves' name");
+    check(read(dir + QStringLiteral("/Saves/gba/Final.srm")) == "ff", "and its save is there already");
+    check(find(QStringLiteral("GBA/never there.gba")) && path.isEmpty(), "a game Emuji never knew: not found, nothing started");
+}
+
+static void removal(const QString &dir)
+{
+    Library lib(dir + QStringLiteral("/Games"));
+    auto there = [&](const char *p) { return QFileInfo::exists(lib.games + u'/' + QString::fromUtf8(p)); };
+    auto put = [&](const char *p, const QByteArray &d = "x") { write(lib.games + u'/' + QString::fromUtf8(p), d); };
+    put("GBA/Mario/Mario.gba", QByteArray(4096, 'm'));
+    put("GBA/Mario/Mario.sav");
+    put("GBA/Mario/Thumbs.db");
+    put("GBA/Mario/Tesi/capitolo 1.odt");
+    put("GBA/Mario/foto.raw");
+    put("GBA/Zelda/Zelda.gba", QByteArray(4096, 'z'));
+    put("GBA/Zelda/Zelda.txt");
+    // Two playlists with a disc in common, one folder each.
+    put("PSX/Story/common.cue", "FILE \"common.bin\" BINARY\n");
+    put("PSX/Story/common.bin", QByteArray(4096, 'c'));
+    put("PSX/A/a.cue", "FILE \"a.bin\" BINARY\n");
+    put("PSX/A/a.bin", QByteArray(4096, 'a'));
+    put("PSX/B/b.cue", "FILE \"b.bin\" BINARY\n");
+    put("PSX/B/b.bin", QByteArray(4096, 'b'));
+    put("PSX/Game A.m3u", "A/a.cue\nStory/common.cue\n");
+    put("PSX/Game B.m3u", "B/b.cue\nStory/common.cue\n");
+    lib.scan();
+    const QString mario = lib.games + QStringLiteral("/GBA/Mario/Mario.gba");
+    const QStringList extras = lib.model.removalExtras(mario, lib.games);
+    check(extras == QStringList({QStringLiteral("GBA/Mario/Tesi/capitolo 1.odt"), QStringLiteral("GBA/Mario/foto.raw")}),
+          "the user's own files in a game's folder are found");
+    check(lib.model.removeGame(mario, lib.games, true).isEmpty() && !there("GBA/Mario/Mario.gba") && !there("GBA/Mario/Mario.sav")
+              && there("GBA/Mario/Tesi/capitolo 1.odt") && there("GBA/Mario/foto.raw"),
+          "the game deleted for good: they stay");
+    check(lib.model.removeGame(lib.games + QStringLiteral("/GBA/Zelda/Zelda.gba"), lib.games, true).isEmpty() && !there("GBA/Zelda"),
+          "nothing else in the folder: it goes too");
+    check(lib.model.removeGame(lib.games + QStringLiteral("/PSX/Game A.m3u"), lib.games, true).isEmpty() && !there("PSX/A")
+              && !there("PSX/Game A.m3u") && there("PSX/Story/common.cue") && there("PSX/Story/common.bin") && there("PSX/B/b.bin")
+              && there("PSX/Game B.m3u"),
+          "a disc that another playlist needs stays, with its tracks");
+    put("GBA/Mario/Mario.gba", QByteArray(4096, 'm'));
+    lib.scan();
+    check(lib.model.removeGame(mario, lib.games, true, true).isEmpty() && !there("GBA/Mario"), "asked for those too: the whole folder");
+}
+
+static void states(const QString &dir)
+{
+    SaveStatesModel model;
+    const QString at = dir + QStringLiteral("/States");
+    QDir().mkpath(at);
+    model.setDirectory(at);
+    QSet<QString> names;
+    for (int i = 0; i < 1000; ++i)
+        names.insert(model.newName());
+    check(names.size() == 1000, "a thousand new saves in a second: a thousand names");
+    // A state that can't be deleted (here: a folder that isn't empty).
+    write(at + QStringLiteral("/one.state/in"), "x");
+    write(at + QStringLiteral("/one.core"), "core 1");
+    write(at + QStringLiteral("/one.json"), "{}");
+    check(!model.remove(QStringLiteral("one")) && read(at + QStringLiteral("/one.core")) == "core 1" && QFile::exists(at + QStringLiteral("/one.json")),
+          "a state that can't be deleted keeps its notes, and it is said");
+    write(at + QStringLiteral("/two.state"), "x");
+    write(at + QStringLiteral("/two.core"), "core 1");
+    check(model.remove(QStringLiteral("two")) && !QFile::exists(at + QStringLiteral("/two.state")) && !QFile::exists(at + QStringLiteral("/two.core")),
+          "one that can goes with them");
+}
+
+int main(int argc, char **argv)
+{
+    QTemporaryDir tmp;
+    for (const char *var : {"XDG_CACHE_HOME", "XDG_DATA_HOME", "LOCALAPPDATA"})
+        qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
+    QGuiApplication app(argc, argv);
+    int n = 0;
+    for (const auto part : {ids, overlapping, moved, removal, states}) {
+        const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
+        Paths::configure(dir + QStringLiteral("/Saves"), {});
+        part(dir);
+    }
+    return bad ? 1 : 0;
+}

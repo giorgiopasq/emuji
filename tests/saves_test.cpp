@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What must never be lost: battery saves, states, resume points.
-// saves_test [<emuji> <fakesave core>]: with the two arguments (Linux) also
+// saves_test [<emuji> <fakesave core>]: with the two arguments also
 // whole games, played by a real core host.
 #include <QCoreApplication>
 #include <QDir>
@@ -20,6 +20,7 @@
 #include <zlib.h>
 
 #include "core/Emulator.h"
+#include "core/Platform.h"
 #include "core/ResumeManifest.h"
 #include "core/StateFile.h"
 #include "core/SaveFiles.h"
@@ -399,6 +400,16 @@ static void fingerprints()
 #ifdef __linux__
 #include <sys/resource.h>
 
+static pid_t child()
+{
+    QDirIterator it(QStringLiteral("/proc/self/task"), QDir::Dirs | QDir::NoDotAndDotDot);
+    while (it.hasNext())
+        if (const int pid = read(it.next() + QStringLiteral("/children")).split(' ').first().toInt())
+            return pid;
+    return 0;
+}
+#endif
+
 static bool wait(const std::function<bool()> &done, int ms)
 {
     QElapsedTimer t;
@@ -408,20 +419,11 @@ static bool wait(const std::function<bool()> &done, int ms)
     return done();
 }
 
-static pid_t child()
-{
-    QDirIterator it(QStringLiteral("/proc/self/task"), QDir::Dirs | QDir::NoDotAndDotDot);
-    while (it.hasNext())
-        if (const int pid = read(it.next() + QStringLiteral("/children")).split(' ').first().toInt())
-            return pid;
-    return 0;
-}
-
 static void played(const QString &dir, const QString &emuji, const QString &core)
 {
     const QString cores = dir + QStringLiteral("/cores"), data = dir + QStringLiteral("/Saves"), log = dir + QStringLiteral("/loaded");
     QDir().mkpath(cores);
-    QFile::copy(core, cores + QStringLiteral("/mgba_libretro.so"));
+    QFile::copy(core, cores + QStringLiteral("/mgba") + platform::coreSuffix());
     qputenv("EMUJI_CORE_HOST", emuji.toLocal8Bit());
     qputenv("EMUJI_CORE_DIR", cores.toLocal8Bit());
     qputenv("EMUJI_DATA_DIR", data.toLocal8Bit());
@@ -439,7 +441,9 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     };
 
     QStringList said;
+#ifdef __linux__
     std::signal(SIGXFSZ, SIG_IGN); // the core host inherits it
+#endif
     Emulator emu;
     int saved = -1;
     QObject::connect(&emu, &Emulator::message, [&said](const QString &m) { said << m; });
@@ -474,6 +478,7 @@ static void played(const QString &dir, const QString &emuji, const QString &core
               name[0] == 'a' ? "a resume point of version 1 is refused" : "a quick save of version 1 is refused");
     }
 
+#ifdef __linux__
     // The disk fills up while playing: small files still fit, states don't.
     emu.saveState(1);
     saved = -1;
@@ -490,6 +495,12 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     check(set() == before, "full disk at the end: the resume point is as it was, all of it");
     check(said.join(u' ').contains(u"resume point could not be saved"), "and it is said");
     check(read(srm).size() == 1024, "the game's own save, small, is written");
+#else
+    // (There, the resume point is still version 1's. Here, one is made.)
+    emu.stopAndWait();
+    play("1");
+    emu.stopAndWait();
+#endif
 
     // The same version again: loads.
     check(play("1"), "version 1 again");
@@ -505,8 +516,39 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     emu.stopAndWait();
     check(read(srm).size() == 8192 && read(srm).mid(1, 100) == QByteArray(100, 'S'), "it reads what it can and writes its own size");
     check(read(srm + QStringLiteral("-32768")) == big, "the whole original is kept beside");
+    qunsetenv("FAKE_SRAM");
+
+    // A save that is there and can't be read (here: a folder in its place).
+    const QString other = dir + QStringLiteral("/Other.gba"), otherSrm = data + QStringLiteral("/gba/Other.srm");
+    write(other, QByteArray(1024, 'o'));
+    QDir().mkpath(otherSrm);
+    said.clear();
+    emu.start(other, false);
+    check(wait([&emu] { return !emu.running(); }, 10000) && emu.errorString().contains(u"can't be read") && QFileInfo(otherSrm).isDir(),
+          "a save that can't be read: the game isn't started, and it is said why");
+    QDir().rmdir(otherSrm);
+
+    // An emulator that shows its save memory late never got the save.
+    const QByteArray kept(1024, 'K');
+    write(srm, kept);
+    qputenv("FAKE_LATE", "1");
+    check(play("1"), "an emulator whose save memory comes late");
+    emu.stopAndWait();
+    qunsetenv("FAKE_LATE");
+    check(read(srm + QStringLiteral("-1024")) == kept, "the save it was not given is kept in a copy");
+
+    // An emulator that writes its own memory card while closing.
+    const QString card = dir + QStringLiteral("/card");
+    qputenv("FAKE_CARD", card.toLocal8Bit());
+    check(play("1"), "an emulator that takes three seconds to close");
+    emu.stop();
+    check(wait([&emu] { return !emu.running(); }, 15000) && read(card) == "whole", "game closed: its memory card is written");
+    QFile::remove(card);
+    check(play("1"), "again");
+    emu.stopAndWait();
+    check(read(card) == "whole", "Emuji closed: too");
+    qunsetenv("FAKE_CARD");
 }
-#endif
 
 int main(int argc, char **argv)
 {
@@ -519,9 +561,7 @@ int main(int argc, char **argv)
     renames(tmp.filePath(QStringLiteral("names")));
     conflicts(tmp.filePath(QStringLiteral("taken")));
     fingerprints();
-#ifdef __linux__
     if (argc == 3)
         played(tmp.filePath(QStringLiteral("play")), app.arguments().at(1), app.arguments().at(2));
-#endif
     return bad ? 1 : 0;
 }

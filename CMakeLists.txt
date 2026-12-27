@@ -314,6 +314,11 @@ add_executable(collision_test EXCLUDE_FROM_ALL tests/collision_test.cpp
 target_include_directories(collision_test PRIVATE src)
 target_link_libraries(collision_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
 qt_add_resources(collision_test "collision_test_data" PREFIX /emuji FILES data/systems.json)
+add_executable(library_test EXCLUDE_FROM_ALL tests/library_test.cpp
+    ${EMUJI_LIBRARY_SOURCES} src/library/SaveStatesModel.cpp src/core/ResumeManifest.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/Background.cpp)
+target_include_directories(library_test PRIVATE src)
+target_link_libraries(library_test PRIVATE Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
+qt_add_resources(library_test "library_test_data" PREFIX /emuji FILES data/systems.json)
 add_executable(disc_test EXCLUDE_FROM_ALL tests/disc_test.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp)
 target_include_directories(disc_test PRIVATE src)
 target_link_libraries(disc_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
@@ -399,21 +404,25 @@ add_test(NAME resumable_download COMMAND resumable_download_test)
 add_test(NAME folder_move COMMAND folder_move_test)
 add_test(NAME background COMMAND background_test)
 add_test(NAME natural_sort COMMAND natural_sort_test)
-if (WIN32)
-    add_test(NAME saves COMMAND saves_test)
-else()
+add_test(NAME library COMMAND library_test)
+set_tests_properties(library PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+# Saves follow their game when it is renamed, and two games never share one:
+# where a mistake loses a user's saves. On every system.
+add_test(NAME rename COMMAND rename_test)
+add_test(NAME collision COMMAND collision_test)
+add_test(NAME cover_trim COMMAND cover_trim_test)
+set_tests_properties(cover_trim rename collision PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+if(NOT WIN32) # these need a home and a trash of their own
     add_test(NAME remove COMMAND remove_test)
-    # Saves follow their game when it is renamed, and two games never share
-    # one: where a mistake loses a user's saves.
-    add_test(NAME rename COMMAND rename_test)
-    add_test(NAME collision COMMAND collision_test)
-    add_test(NAME cover_trim COMMAND cover_trim_test)
     add_test(NAME bug_report COMMAND bug_report_test)
-    set_tests_properties(bug_report PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-    set_tests_properties(cover_trim PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-    set_tests_properties(remove PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-    set_tests_properties(rename collision PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+    set_tests_properties(remove bug_report PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 endif()
+
+# fakesave: whole games in a real core host, for their saves.
+add_library(fakesave MODULE EXCLUDE_FROM_ALL tests/fakesave.c)
+target_include_directories(fakesave PRIVATE third_party/libretro)
+set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
+add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
 # through the Vulkan frontend (needs a Vulkan driver: lavapipe in the CI).
@@ -426,17 +435,13 @@ target_include_directories(fakegl PRIVATE third_party/libretro third_party/khron
 set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
-# fakesave: whole games in a real core host, for their saves.
-add_library(fakesave MODULE EXCLUDE_FROM_ALL tests/fakesave.c)
-target_include_directories(fakesave PRIVATE third_party/libretro)
-set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
-add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
 add_custom_target(checks DEPENDS saves_test importer_check disc_limits_test crash_log_test zip_limits_test
-    resumable_download_test folder_move_test background_test natural_sort_test)
+    resumable_download_test folder_move_test background_test natural_sort_test library_test
+    rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)
     add_dependencies(checks emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)
 endif()

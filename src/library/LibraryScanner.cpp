@@ -9,6 +9,7 @@
 #include "core/StateFile.h"
 #include "core/SystemCatalog.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -131,6 +132,65 @@ QString folderGameTitle(const SystemDef &sys, const QFileInfo &fi)
 
 } // namespace
 
+void makeIdsUnique(QVector<LibraryEntry> &found, const QString &root)
+{
+    // Names are compared as the least careful disk does (Windows: any case).
+    auto key = [](const LibraryEntry &e) { return e.systemId + u'/' + e.gameId.toLower(); };
+    auto clashing = [&] {
+        QHash<QString, QList<int>> byId;
+        for (int i = 0; i < found.size(); ++i)
+            byId[key(found[i])] << i;
+        QList<int> out;
+        for (const QList<int> &same : std::as_const(byId))
+            if (same.size() > 1)
+                out << same;
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+    auto foldersOf = [&](const LibraryEntry &e) {
+        const QString dir = QDir(root).relativeFilePath(QFileInfo(e.path).absolutePath());
+        return dir == u"." ? QStringList() : dir.split(u'/', Qt::SkipEmptyParts);
+    };
+    // The folder in front: "Final Fantasy VII - disc1"; where that is the same
+    // too, the one above it as well, and so on. A copy at the top of the Games
+    // folder keeps the plain name.
+    QHash<int, int> depth;
+    for (;;) {
+        bool longer = false;
+        for (const int i : clashing()) {
+            const QStringList folders = foldersOf(found[i]);
+            if (depth.value(i) >= folders.size())
+                continue;
+            const int n = ++depth[i];
+            found[i].gameId = folders.mid(folders.size() - n).join(QStringLiteral(" - ")) + QStringLiteral(" - ") + found[i].title;
+            longer = true;
+        }
+        if (!longer)
+            break;
+    }
+    // Names that are too long for a file, or still the same (one folder with
+    // "Game.cso" and "Game.iso", "A - B/C" and "A/B - C"): a short mark made
+    // from where the file is, so the same at every scan. The first by path
+    // keeps the plain name, unless it is too long.
+    auto mark = [&](LibraryEntry &e) {
+        const QByteArray where = QDir(root).relativeFilePath(e.path).toUtf8();
+        e.gameId = e.title.left(80).trimmed() + QStringLiteral(" - ")
+                   + QString::fromLatin1(QCryptographicHash::hash(where, QCryptographicHash::Sha1).toHex().left(10));
+    };
+    for (LibraryEntry &e : found)
+        if (e.gameId != e.title && e.gameId.toUtf8().size() > 180)
+            mark(e);
+    QHash<QString, int> first;
+    for (const int i : clashing()) {
+        const auto it = first.constFind(key(found[i]));
+        if (it == first.cend() || found[i].path < found[*it].path)
+            first.insert(key(found[i]), i);
+    }
+    for (const int i : clashing())
+        if (first.value(key(found[i]), i) != i)
+            mark(found[i]);
+}
+
 std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QStringList &skip,
                                                  const std::function<bool()> &cancelled)
 {
@@ -174,21 +234,8 @@ std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QS
         }
     }
     groupDiscs(found);
-    // Same file name for different games of a system (two "disc1.chd" in
-    // different folders): saves would clash, so those get the folder name
-    // in front: "Final Fantasy VII - disc1". A copy at the top of the
-    // Games folder keeps the plain name.
-    QHash<QString, int> titleCount;
-    for (const Entry &e : std::as_const(found))
-        ++titleCount[e.systemId + u'/' + e.title];
     const QString rootClean = QDir::cleanPath(folder);
-    for (Entry &e : found) {
-        if (titleCount.value(e.systemId + u'/' + e.title) < 2)
-            continue;
-        const QDir dir = QFileInfo(e.path).absoluteDir();
-        if (QDir::cleanPath(dir.absolutePath()) != rootClean)
-            e.gameId = dir.dirName() + QStringLiteral(" - ") + e.title;
-    }
+    makeIdsUnique(found, rootClean);
     const QJsonObject recent = names::read(names::File::Recent);
     const QJsonObject titles = names::read(names::File::Titles);
     const QJsonObject sortNames = names::read(names::File::SortAs);

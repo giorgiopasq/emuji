@@ -465,6 +465,16 @@ QString Settings::resolveRoot(const QString &location) const
     return dir.filePath(QStringLiteral("Emuji"));
 }
 
+// The settings are on disk: said only when they are.
+static bool written(QSettings &s)
+{
+    s.sync();
+    if (s.status() == QSettings::NoError)
+        return true;
+    qWarning() << "Impostazioni non scritte in" << s.fileName();
+    return false;
+}
+
 bool Settings::setupFolders(const QString &location)
 {
     const QString root = resolveRoot(location);
@@ -477,8 +487,12 @@ bool Settings::setupFolders(const QString &location)
     if (!ok)
         return false;
     QSettings s;
+    const QVariant before = s.value(kRoot);
     s.setValue(kRoot, root);
-    s.sync();
+    if (!written(s)) {
+        s.setValue(kRoot, before);
+        return false;
+    }
     applyPaths();
     Q_EMIT changed();
     return true;
@@ -493,7 +507,8 @@ bool Settings::completeOnboarding(const QString &location)
     s.setValue(kLanguage, m_language); // keep the choice even if the system language changes later
     s.setValue(kOnboarding, kOnboardingVersion);
     s.remove(QStringLiteral("onboarding/done"));
-    s.sync();
+    if (!written(s))
+        return false;
     Q_EMIT changed();
     return true;
 }

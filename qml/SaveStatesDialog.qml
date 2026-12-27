@@ -18,6 +18,7 @@ Dialog {
     anchors.centerIn: parent
 
     onAboutToShow: {
+        failure.text = ""
         states.directory = emulator.stateDirectory
         states.refresh()
     }
@@ -56,7 +57,7 @@ Dialog {
         anchors.centerIn: parent
         standardButtons: Dialog.Yes | Dialog.No
         Label { text: qsTr("Delete \"%1\"? This cannot be undone.").arg(deleteDialog.saveTitle) }
-        onAccepted: states.remove(name)
+        onAccepted: failure.text = states.remove(name) ? "" : qsTr("“%1” could not be deleted: it is still there.").arg(saveTitle)
     }
 
     Menu {
@@ -97,6 +98,14 @@ Dialog {
 
     contentItem: ColumnLayout {
         spacing: 10
+
+        Label {
+            id: failure
+            Layout.fillWidth: true
+            visible: text !== ""
+            color: "#e53935"
+            wrapMode: Text.WordWrap
+        }
 
         RowLayout {
             Layout.fillWidth: true

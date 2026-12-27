@@ -9,6 +9,7 @@
 
 #include <QAbstractListModel>
 #include <QString>
+#include <QSet>
 #include <QUrl>
 #include <QVariantList>
 #include <QVector>
@@ -84,21 +85,37 @@ public:
     Q_INVOKABLE bool setCustomCover(const QString &gamePath, const QUrl &image);
     // Back to the automatic cover.
     Q_INVOKABLE void resetCover(const QString &gamePath);
-    // Removes a game's files (its folder, when the folder holds this game
-    // only): to the system trash, or deleted for good when permanently is
-    // true. Saves and save states stay. Only games inside gamesDir. Empty on
-    // success, otherwise what went wrong.
-    // A game that is no longer at oldPath, found again after a rescan
-    // (moved into another folder): its new path, or empty.
-    Q_INVOKABLE QString movedGame(const QString &oldPath, const QString &gameId) const;
+    // A game that is no longer at `path`: scans again and looks for the very
+    // same file (its content, not its name) elsewhere in the Games folder.
+    // Answered by movedGameFound().
+    Q_INVOKABLE void findMovedGame(const QString &path, const QString &gameId, const QString &gamesDir);
+    // Whether this game's saves are where it will look for them. Right after a
+    // scan they may not be: a game just renamed is recognised by its content,
+    // which takes a moment. Then ask for it with prepareGame(), answered by
+    // gamePrepared().
+    Q_INVOKABLE bool gameReady(const QString &path) const;
+    Q_INVOKABLE void prepareGame(const QString &path);
     Q_INVOKABLE bool fileExists(const QString &path) const;
-    Q_INVOKABLE QString removeGame(const QString &gamePath, const QString &gamesDir, bool permanently = false);
+    // Removes a game's files: to the system trash, or deleted for good when
+    // `permanently` is true. Its folder goes too when nothing else is in it.
+    // Anything there that Emuji doesn't know to be the game's stays, unless
+    // `withExtras`. Saves and save states stay. Only games inside gamesDir.
+    // Empty on success, otherwise what went wrong.
+    Q_INVOKABLE QString removeGame(const QString &gamePath, const QString &gamesDir, bool permanently = false,
+                                   bool withExtras = false);
+    // Those other files, as paths below gamesDir.
+    Q_INVOKABLE QStringList removalExtras(const QString &gamePath, const QString &gamesDir) const;
     // Automatic cover download (on by default).
     void setCoverFetching(bool on);
 
 Q_SIGNALS:
     void scanningChanged();
     void countChanged();
+    // Every game of the last scan has been recognised, and its saves are at
+    // its name (or will be tried again at the next scan).
+    void identified();
+    void movedGameFound(const QString &path, const QString &gameId); // empty: not found
+    void gamePrepared(const QString &path);
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);
     // Another game's saves were at a renamed game's new name: they are kept,
@@ -116,13 +133,22 @@ private:
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();
     void identifyGames(int generation);
+    void identificationDone();
     void applyRenames(int count);
 
     class CoverFetcher *m_covers = nullptr;
     QVector<Entry> m_entries;
     bool m_scanning = false;
     bool m_playing = false;
-    bool m_identifyLater = false;
+    bool m_identifyLater = false; // when the running game ends
+    bool m_identifying = false;
+    bool m_identifyAgain = false; // something was left: also if the next scan finds nothing new
+    QSet<QString> m_knownNames;   // "<system>/<gameId>" whose saves are in place
+    QSet<QString> m_toPrepare;
+    struct Lost {
+        QString systemId, gameId, fingerprint;
+        bool wanted = false;
+    } m_lost;
     std::shared_ptr<std::atomic<int>> m_generation = std::make_shared<std::atomic<int>>(0);
 };
 

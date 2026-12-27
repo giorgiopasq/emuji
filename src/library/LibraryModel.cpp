@@ -24,6 +24,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <utility>
 
 Q_LOGGING_CATEGORY(lcLibrary, "emuji.library", QtInfoMsg)
 
@@ -307,21 +308,69 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
     };
 }
 
-QString LibraryModel::movedGame(const QString &oldPath, const QString &gameId) const
+static QString identityOf(const LibraryEntry &e)
 {
-    // After a rescan: the same game (same saves name, or same file name),
-    // now somewhere else in the Games folder.
-    const QFileInfo old(oldPath);
-    for (const Entry &e : m_entries) {
-        if (QDir::cleanPath(e.path) == QDir::cleanPath(oldPath) || !QFileInfo::exists(e.path))
-            continue;
-        const QFileInfo now(e.path);
-        if (now.suffix().compare(old.suffix(), Qt::CaseInsensitive) != 0)
-            continue;
-        if ((!gameId.isEmpty() && e.gameId == gameId) || now.fileName() == old.fileName())
-            return e.path;
+    return e.identityPath.isEmpty() ? e.path : e.identityPath;
+}
+
+void LibraryModel::findMovedGame(const QString &path, const QString &gameId, const QString &gamesDir)
+{
+    const int row = rowOf(path);
+    m_lost = {};
+    m_lost.wanted = true;
+    if (row >= 0) {
+        const Entry &e = m_entries.at(row);
+        m_lost = {e.systemId, gameId.isEmpty() ? e.gameId : gameId, lastFingerprint(identityOf(e)), true};
     }
-    return {};
+    rescan(gamesDir);
+}
+
+bool LibraryModel::gameReady(const QString &path) const
+{
+    const int row = rowOf(path);
+    return !m_identifying || row < 0 || m_knownNames.contains(m_entries.at(row).systemId + u'/' + m_entries.at(row).gameId);
+}
+
+void LibraryModel::prepareGame(const QString &path)
+{
+    if (gameReady(path)) {
+        Q_EMIT gamePrepared(path);
+        return;
+    }
+    m_toPrepare.insert(path);
+    // This one first: in a large library just added, the others can take
+    // minutes. New to Emuji, it has no saves to wait for.
+    const Entry e = m_entries.at(rowOf(path));
+    QPointer<LibraryModel> self(this);
+    background::run([self, e, path] {
+        const QString fp = gameFingerprint(identityOf(e));
+        QMetaObject::invokeMethod(qApp, [self, e, path, fp] {
+            if (!self || !self->m_toPrepare.contains(path) || fp.isEmpty() || GameIndex(Paths::dataRoot()).knows(fp))
+                return; // known under another name: when all is in place
+            self->m_knownNames.insert(e.systemId + u'/' + e.gameId);
+            self->m_toPrepare.remove(path);
+            Q_EMIT self->gamePrepared(path);
+        }, Qt::QueuedConnection);
+    });
+}
+
+void LibraryModel::identificationDone()
+{
+    m_identifying = false;
+    if (m_lost.wanted) {
+        const Lost lost = m_lost;
+        m_lost = {};
+        const Entry *found = nullptr;
+        for (const Entry &e : std::as_const(m_entries))
+            if (!lost.fingerprint.isEmpty() && e.systemId == lost.systemId && lastFingerprint(identityOf(e)) == lost.fingerprint
+                && QFileInfo::exists(e.path) && (!found || e.gameId == lost.gameId))
+                found = &e;
+        Q_EMIT movedGameFound(found ? found->path : QString(), found ? found->gameId : QString());
+    }
+    const QSet<QString> waiting = std::exchange(m_toPrepare, {});
+    for (const QString &path : waiting)
+        Q_EMIT gamePrepared(path);
+    Q_EMIT identified();
 }
 
 bool LibraryModel::fileExists(const QString &path) const
@@ -329,7 +378,19 @@ bool LibraryModel::fileExists(const QString &path) const
     return QFileInfo::exists(path);
 }
 
-QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir, bool permanently)
+QStringList LibraryModel::removalExtras(const QString &gamePath, const QString &gamesDir) const
+{
+    const int row = rowOf(gamePath);
+    if (row < 0)
+        return {};
+    const QDir root(QDir::cleanPath(QDir(gamesDir).absolutePath()));
+    QStringList out = planRemoval(m_entries.at(row), m_entries, root.path()).extras;
+    for (QString &path : out)
+        path = root.relativeFilePath(path);
+    return out;
+}
+
+QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDir, bool permanently, bool withExtras)
 {
     const int row = rowOf(gamePath);
     if (row < 0)
@@ -337,7 +398,7 @@ QString LibraryModel::removeGame(const QString &gamePath, const QString &gamesDi
     const Entry e = m_entries.at(row);
     const QString root = QDir::cleanPath(QDir(gamesDir).absolutePath());
 
-    const RemovalPlan plan = planRemoval(e, m_entries, root);
+    const RemovalPlan plan = planRemoval(e, m_entries, root, withExtras);
     if (plan.outside)
         return tr("Only games in the Games folder can be removed.");
     const QStringList &targets = plan.targets;
@@ -441,8 +502,15 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
                                                 << (unchanged ? "(invariata)" : "") << "- copertine:" << parts.join(QStringLiteral(", "));
                 }
                 Q_EMIT self->scanningChanged();
-                if (unchanged)
+                // Nothing new, but the names may still have to be looked at:
+                // this scan has stopped the look that followed the last one.
+                if (unchanged) {
+                    if (self->m_identifying || self->m_identifyAgain)
+                        self->identifyGames(generation);
+                    else
+                        self->identificationDone();
                     return;
+                }
                 Q_EMIT self->countChanged();
                 self->requestCovers();
                 self->identifyGames(generation);
@@ -453,10 +521,12 @@ void LibraryModel::rescan(const QString &folder, const QStringList &skip)
 
 void LibraryModel::identifyGames(int generation)
 {
+    m_identifying = true;
+    m_knownNames = GameIndex(Paths::dataRoot()).names();
     // Fingerprints in the background, then the index on this thread.
     QList<std::tuple<QString, QString, QString>> games; // path, system, name
     for (const Entry &e : std::as_const(m_entries))
-        games.append({e.identityPath.isEmpty() ? e.path : e.identityPath, e.systemId, e.gameId});
+        games.append({identityOf(e), e.systemId, e.gameId});
     QPointer<LibraryModel> self(this);
     auto gen = m_generation;
     background::run([self, gen, generation, games] {
@@ -472,12 +542,16 @@ void LibraryModel::identifyGames(int generation)
             // Never under a running game: it would write its save, on closing,
             // over the one just brought to its name.
             if (self->m_playing) {
-                self->m_identifyLater = true;
+                self->m_identifyLater = true; // (still "identifying")
                 return;
             }
             GameIndex index(Paths::dataRoot());
             const auto renames = index.reconcile(identified);
-            index.save();
+            const bool saved = index.save();
+            // A file that couldn't be read, saves that couldn't be moved.
+            self->m_identifyAgain = !saved || index.unfinished()
+                                    || std::any_of(identified.cbegin(), identified.cend(),
+                                                   [](const auto &g) { return std::get<0>(g).isEmpty(); });
             if (!renames.isEmpty()) {
                 // When played and the user's names follow the saves.
                 QList<names::Rename> moved;
@@ -493,6 +567,7 @@ void LibraryModel::identifyGames(int generation)
                     && std::none_of(renames.cbegin(), renames.cend(),
                                     [&r](const auto &next) { return next.systemId == r.systemId && next.from == r.to; }))
                     Q_EMIT self->savesSetAside(r.from, r.to);
+            self->identificationDone();
         }, Qt::QueuedConnection);
     });
 }

@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QElapsedTimer>
 #include <QHash>
@@ -498,5 +499,19 @@ int main(int argc, char **argv)
     report.send(message, {}, false);
     waitFor([&] { return !report.sending(); });
     check(report.error().contains(u"reached"), "no server: says so");
+    // Settings that can't be written: setting Emuji up doesn't say it worked.
+    {
+        QCoreApplication::setOrganizationName(QStringLiteral("emuji-test"));
+        QCoreApplication::setApplicationName(QStringLiteral("emuji-test"));
+        QFile file(tmp.path() + QStringLiteral("/not a folder"));
+        file.open(QIODevice::WriteOnly);
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, file.fileName());
+        Settings unwritable;
+        check(!unwritable.setupFolders(tmp.path() + QStringLiteral("/new")) && !unwritable.completeOnboarding(tmp.path() + QStringLiteral("/new")),
+              "settings that can't be written: said");
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, tmp.path() + QStringLiteral("/config"));
+        Settings writable;
+        check(writable.completeOnboarding(tmp.path() + QStringLiteral("/new")), "that can: done");
+    }
     return bad ? 1 : 0;
 }

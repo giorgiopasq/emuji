@@ -5,7 +5,10 @@
 #include <QLoggingCategory>
 #include <QSaveFile>
 
+#include <chrono>
+#include <filesystem>
 #include <memory>
+#include <thread>
 #include <vector>
 
 Q_LOGGING_CATEGORY(lcSaves, "emuji.saves", QtInfoMsg)
@@ -29,6 +32,35 @@ bool writeWith(const File &file, const QList<File> &beside)
         if (!ready[i]->commit())
             qCWarning(lcSaves) << "Non sostituito:" << ready[i]->fileName() << "-" << ready[i]->errorString();
     return true;
+}
+
+bool read(const QString &path, QByteArray *content)
+{
+#ifdef _WIN32
+    const std::filesystem::path file(path.toStdWString());
+#else
+    const std::filesystem::path file(QFile::encodeName(path).toStdString());
+#endif
+    for (int attempt = 0; attempt < 5; ++attempt) {
+        if (attempt > 0)
+            std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        content->clear();
+        // Not QFile::exists(): it says no for a folder that can't be looked into.
+        std::error_code error;
+        const auto status = std::filesystem::symlink_status(file, error);
+        if (status.type() == std::filesystem::file_type::not_found)
+            return true;
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly)) {
+            const qint64 size = f.size();
+            *content = f.readAll();
+            if (f.error() == QFileDevice::NoError && content->size() == size)
+                return true;
+        }
+        qCWarning(lcSaves) << "Salvataggio non leggibile:" << path << "-" << f.errorString();
+    }
+    content->clear();
+    return false;
 }
 
 bool keepCopy(const QString &path, const QByteArray &content)
