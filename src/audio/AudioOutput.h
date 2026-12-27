@@ -26,6 +26,8 @@ public:
 
     bool open(double sourceRate);
     void close();
+    // The core changed its rate while running.
+    void setSourceRate(double rate);
     bool isOpen() const { return m_stream != nullptr; }
 
     void push(const int16_t *samples, size_t frames);

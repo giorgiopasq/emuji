@@ -49,6 +49,25 @@ bool AudioOutput::open(double sourceRate)
     return true;
 }
 
+void AudioOutput::setSourceRate(double rate)
+{
+    if (rate <= 0 || rate == m_sourceRate)
+        return;
+    m_sourceRate = rate;
+    m_sourceRateInt = static_cast<int>(std::lround(rate));
+    if (m_stretch)
+        m_stretch->setSampleRate(static_cast<unsigned>(m_sourceRateInt));
+    if (!m_stream)
+        return;
+    SDL_AudioSpec spec{};
+    spec.format = SDL_AUDIO_S16;
+    spec.channels = 2;
+    spec.freq = m_sourceRateInt;
+    // What is queued is played at the rate it was made for.
+    if (!SDL_SetAudioStreamFormat(m_stream, &spec, nullptr))
+        qCWarning(lcAudio) << "Frequenza audio non cambiata:" << SDL_GetError();
+}
+
 void AudioOutput::close()
 {
     if (m_stream) {

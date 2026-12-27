@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.38.0 LANGUAGES C CXX)
+project(emuji VERSION 0.38.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -362,6 +362,13 @@ add_executable(saves_test EXCLUDE_FROM_ALL tests/saves_test.cpp src/core/SaveFil
 target_include_directories(saves_test PRIVATE src src/core third_party/libretro)
 target_link_libraries(saves_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(saves_test "saves_test_data" PREFIX /emuji FILES data/systems.json)
+# The same from the outside: speed, keys, resume points.
+add_executable(host_test EXCLUDE_FROM_ALL tests/host_test.cpp src/core/SaveFiles.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp
+    src/core/Emulator.cpp src/core/IpcPlatform.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp
+    src/input/InputManager.cpp src/library/GameIdentity.cpp)
+target_include_directories(host_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(host_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
+qt_add_resources(host_test "host_test_data" PREFIX /emuji FILES data/systems.json)
 
 # Windows: the program is Emuji.exe (on Linux the command stays "emuji").
 if (WIN32)
@@ -424,6 +431,7 @@ add_library(fakesave MODULE EXCLUDE_FROM_ALL tests/fakesave.c)
 target_include_directories(fakesave PRIVATE third_party/libretro)
 set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
+add_test(NAME host COMMAND host_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 
 # fakevk: a libretro core drawing with Vulkan, and the check that runs it
 # through the Vulkan frontend (needs a Vulkan driver: lavapipe in the CI).
@@ -440,7 +448,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

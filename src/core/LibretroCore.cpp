@@ -284,8 +284,21 @@ bool LibretroCore::setInitialDisc(int index, const QString &contentPath)
 
 void LibretroCore::run()
 {
-    if (m_gameLoaded)
-        m_api.run();
+    if (!m_gameLoaded)
+        return;
+    m_api.run();
+    // By the letter SET_GEOMETRY changes the picture only, but Dolphin uses it
+    // alone the first time a game settles on 50 or 60 Hz: the core is asked.
+    // Not one that announces its timing: what it said last holds.
+    if (m_askTiming) {
+        m_askTiming = false;
+        retro_system_av_info info{};
+        m_api.get_system_av_info(&info);
+        if (info.timing.fps > 0)
+            m_avInfo.fps = info.timing.fps;
+        if (info.timing.sample_rate > 0)
+            m_avInfo.sampleRate = info.timing.sample_rate;
+    }
 }
 
 void LibretroCore::reset()
@@ -487,10 +500,12 @@ bool LibretroCore::environment(unsigned cmd, void *data)
         av.timing.fps = m_avInfo.fps;
         av.timing.sample_rate = m_avInfo.sampleRate;
         updateAvInfo(av);
+        m_askTiming = !m_timingAnnounced;
         return true;
     }
 
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+        m_timingAnnounced = true;
         updateAvInfo(*static_cast<const retro_system_av_info *>(data));
         return true;
 

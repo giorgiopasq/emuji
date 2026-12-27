@@ -502,7 +502,8 @@ int Host::run(const QStringList &args)
     m_input.setConnectionHandler([this](const QString &text) { sendText(ipc::Msg::Text, text); });
     m_input.initGamepads();
 
-    const double fps = m_core.avInfo().fps > 0 ? m_core.avInfo().fps : 60.0;
+    double fps = m_core.avInfo().fps > 0 ? m_core.avInfo().fps : 60.0;
+    double sampleRate = m_core.avInfo().sampleRate;
     {
         ipc::Packet p{ipc::Msg::Started};
         p.d = fps;
@@ -543,7 +544,10 @@ int Host::run(const QStringList &args)
     }
 
     // --- main loop -----------------------------------------------------------
-    const auto frameTime = std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / fps));
+    auto frameTimeFor = [](double rate) {
+        return std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(1.0 / rate));
+    };
+    auto frameTime = frameTimeFor(fps);
     auto nextFrame = clock::now();
     bool wasPaused = false;
     bool wasFast = false;
@@ -639,6 +643,25 @@ int Host::run(const QStringList &args)
         m_input.poll();
         const auto runStart = clock::now();
         m_core.run();
+        // A game that goes from 60 to 50 Hz (most European PlayStation 2 ones
+        // do, after the console's own screen) or back: everything that keeps
+        // time follows. Whether the screen still sets the pace is looked at
+        // again before the next frame.
+        if (const AvInfo av = m_core.avInfo(); av.fps > 1 && av.fps < 1000 && std::abs(av.fps - fps) > 1e-6) {
+            qCInfo(lcHost) << "Il gioco passa da" << fps << "a" << av.fps << "fotogrammi al secondo";
+            fps = av.fps;
+            frameTime = frameTimeFor(fps);
+            nextFrame = clock::now();
+            ffFrames = 0;
+            ffSince = nextFrame;
+            if (vsync)
+                m_audio.setRateCorrection(tickHz / fps);
+        }
+        if (const double rate = m_core.avInfo().sampleRate; rate >= 1000 && rate != sampleRate) {
+            qCInfo(lcHost) << "Audio del gioco da" << sampleRate << "a" << rate << "Hz";
+            sampleRate = rate;
+            m_audio.setSourceRate(rate);
+        }
         // For bug reports (emuji-core.log): every 10 s, the frame rate, the
         // slowest frame, the time the emulator itself took and audio gaps.
         {

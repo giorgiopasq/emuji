@@ -196,6 +196,8 @@ private:
     bool m_fastForwarding = false;
 
     QImage m_frame; // last frame, XRGB8888
+    bool m_timingAnnounced = false; // the core uses SET_SYSTEM_AV_INFO
+    bool m_askTiming = false;
     HwRenderer m_hw;
     VkRenderer m_vk;
     bool m_preferVulkan = false;

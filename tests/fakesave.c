@@ -3,6 +3,9 @@
 //   FAKE_VERSION  the version it reports     FAKE_SRAM  bytes of battery memory
 //   FAKE_CARD     a file written while closing, after FAKE_CARD_SECONDS
 //   FAKE_LATE     the battery memory appears only after some frames
+//   FAKE_FPS, FAKE_NEW_FPS, FAKE_NEW_SOUND, FAKE_GEOMETRY_ONLY
+//                 the rate it starts with, and changes to after 30 frames
+//   FAKE_COUNT    a file with the frames run and whether Start is pressed
 //   FAKE_LOG      a file that gets a line each time a state is really loaded
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,6 +29,10 @@ static unsigned frame;
 static unsigned char sram[65536];
 static unsigned pixels[W * H];
 
+static retro_environment_t environment;
+static retro_input_state_t input_state;
+static double rate, sound = 48000;
+
 static const char *env(const char *name, const char *otherwise)
 {
     const char *v = getenv(name);
@@ -35,13 +42,14 @@ static const char *env(const char *name, const char *otherwise)
 void retro_set_environment(retro_environment_t cb)
 {
     int format = RETRO_PIXEL_FORMAT_XRGB8888;
+    environment = cb;
     cb(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format);
 }
 void retro_set_video_refresh(retro_video_refresh_t cb) { video = cb; }
 void retro_set_audio_sample(retro_audio_sample_t cb) { (void)cb; }
 void retro_set_audio_sample_batch(retro_audio_sample_batch_t cb) { audio_batch = cb; }
 void retro_set_input_poll(retro_input_poll_t cb) { input_poll = cb; }
-void retro_set_input_state(retro_input_state_t cb) { (void)cb; }
+void retro_set_input_state(retro_input_state_t cb) { input_state = cb; }
 void retro_init(void) {}
 void retro_deinit(void) {}
 unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -57,20 +65,36 @@ void retro_get_system_av_info(struct retro_system_av_info *info)
 {
     memset(info, 0, sizeof(*info));
     info->geometry = (struct retro_game_geometry){W, H, W, H, 4.0f / 3.0f};
-    info->timing = (struct retro_system_timing){60.0, 48000.0};
+    if (rate == 0)
+        rate = atof(env("FAKE_FPS", "60"));
+    info->timing = (struct retro_system_timing){rate, sound};
 }
 void retro_set_controller_port_device(unsigned port, unsigned device) { (void)port; (void)device; }
 void retro_reset(void) {}
 void retro_run(void)
 {
-    static short silence[800 * 2];
+    static short silence[4800 * 2];
     input_poll();
     ++frame;
+    if (frame == 30 && getenv("FAKE_NEW_FPS")) {
+        struct retro_system_av_info info;
+        rate = atof(getenv("FAKE_NEW_FPS"));
+        sound = atof(env("FAKE_NEW_SOUND", "48000"));
+        retro_get_system_av_info(&info);
+        environment(getenv("FAKE_GEOMETRY_ONLY") ? RETRO_ENVIRONMENT_SET_GEOMETRY : RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info);
+    }
+    if (getenv("FAKE_COUNT")) { // frames run, and the Start button
+        FILE *f = fopen(getenv("FAKE_COUNT"), "w");
+        if (f) {
+            fprintf(f, "%u %d\n", frame, input_state(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START));
+            fclose(f);
+        }
+    }
     sram[0] = (unsigned char)frame; // the game "saves" all the time
     for (int i = 0; i < W * H; ++i)
         pixels[i] = frame * 2654435761u + (unsigned)i * 40503u;
     video(pixels, W, H, W * 4);
-    audio_batch(silence, 800);
+    audio_batch(silence, (size_t)(sound / (rate > 0 ? rate : 60)));
 }
 size_t retro_serialize_size(void) { return STATE; }
 bool retro_serialize(void *data, size_t size)
