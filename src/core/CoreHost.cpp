@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cerrno>
 #include <cmath>
+#include <csignal>
 #include <cstring>
 #include <thread>
 
@@ -837,6 +838,13 @@ int runCoreHost(const QStringList &args)
 {
     // The frame loop waits in 0.5 ms steps: sleeps must be that fine (Windows).
     platform::FineTimers fineTimers;
+#ifndef _WIN32
+    // Closing the terminal, Ctrl+C, the end of the session reach this process
+    // too. The app is the one that answers, by asking for the game to be saved;
+    // and if the app is gone, so is the channel, which ends the game as well.
+    for (const int sig : {SIGHUP, SIGINT, SIGTERM})
+        std::signal(sig, SIG_IGN);
+#endif
     // UI language for the messages we send.
     const int li = args.indexOf(QStringLiteral("--language"));
     QTranslator translator;

@@ -166,6 +166,17 @@ static void twice()
     }
 }
 
+static void signalled(int sig, const char *what)
+{
+    const Place place(QByteArray("signal" + QByteArray::number(sig)).constData());
+    const auto p = place.start({QStringLiteral("--no-resume"), place.game(1)}, true);
+    wait([&] { return place.playing().size() == 1; });
+    wait([] { return false; }, 1500);
+    if (p->processId() > 0)
+        ::kill(-pid_t(p->processId()), sig);
+    check(gone(*p) && QFile::exists(place.state(1)), what);
+}
+
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
@@ -174,5 +185,8 @@ int main(int argc, char **argv)
     g_core = QFileInfo(app.arguments().value(2)).absoluteFilePath();
     g_dir = tmp.path();
     twice();
+    signalled(SIGHUP, "terminal closed: the game is saved");
+    signalled(SIGINT, "Ctrl+C: the game is saved");
+    signalled(SIGTERM, "end of the session: the game is saved");
     return bad ? 1 : 0;
 }
