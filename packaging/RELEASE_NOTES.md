@@ -28,6 +28,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - For the other systems, a game played for a minute always gets its resume
   point, whatever its emulator said while loading.
 - PlayStation Vita: no more notices of how many pipelines were compiled.
+- The lines a crash leaves in the logs are in English, like the rest.
 
 ### New in 0.38.4
 

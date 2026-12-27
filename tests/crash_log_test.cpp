@@ -48,7 +48,7 @@ int main(int argc, char **argv)
         SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX); // no dialog in the CI
 #endif
         platform::installCrashLog(QString::fromLocal8Bit(argv[2]));
-        platform::setCrashActivity(QStringLiteral("prova di crash"));
+        platform::setCrashActivity(QStringLiteral("a trial crash"));
         if (qstrcmp(argv[1], "overflow") == 0)
             return overflow(argc);
         if (qstrcmp(argv[1], "thread") == 0)
@@ -61,7 +61,7 @@ int main(int argc, char **argv)
     const QString log = dir.filePath(QStringLiteral("emuji-core.log"));
     QFile f(log);
     f.open(QIODevice::WriteOnly);
-    f.write("una riga prima\n");
+    f.write("a line before\n");
     f.close();
     QProcess p;
     p.start(QCoreApplication::applicationFilePath(), {QStringLiteral("crash"), log});
@@ -70,8 +70,8 @@ int main(int argc, char **argv)
     const QString text = QString::fromUtf8(f.readAll());
     std::printf("%s", qPrintable(text));
     const bool crashed = p.exitStatus() == QProcess::CrashExit || p.exitCode() != 0;
-    const bool ok = crashed && text.startsWith(u"una riga prima") && text.contains(u"CRASH: ")
-                    && text.contains(u"crash_log_test") && text.contains(u"durante: prova di crash");
+    const bool ok = crashed && text.startsWith(u"a line before") && text.contains(u"CRASH: ")
+                    && text.contains(u"crash_log_test") && text.contains(u"during: a trial crash");
     std::printf("%s crash line in the log\n", ok ? "ok  " : "FAIL");
 
     QFile::remove(log);

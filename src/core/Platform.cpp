@@ -360,7 +360,7 @@ LONG WINAPI crashFilter(EXCEPTION_POINTERS *ep)
             offset -= reinterpret_cast<uintptr_t>(mod);
         }
         char line[512];
-        const int n = std::snprintf(line, sizeof(line), "CRASH: eccezione 0x%08lX in %s+0x%llx, durante: %s\r\n",
+        const int n = std::snprintf(line, sizeof(line), "CRASH: exception 0x%08lX in %s+0x%llx, during: %s\r\n",
                                     static_cast<unsigned long>(rec->ExceptionCode), module, offset, g_activity);
         DWORD written = 0;
         if (n > 0)
@@ -405,7 +405,7 @@ void crashHandler(int sig, siginfo_t *, void *context)
     }
     if (g_crashFd >= 0) {
         char line[512];
-        const int n = std::snprintf(line, sizeof(line), "CRASH: segnale %d (%s) in %s+0x%llx, durante: %s\n", sig,
+        const int n = std::snprintf(line, sizeof(line), "CRASH: signal %d (%s) in %s+0x%llx, during: %s\n", sig,
                                     sigabbrev_np(sig) ? sigabbrev_np(sig) : "?", module, offset, g_activity);
         if (n > 0) {
             [[maybe_unused]] const ssize_t w = write(g_crashFd, line, size_t(std::min(n, int(sizeof(line)) - 1)));
