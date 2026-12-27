@@ -178,7 +178,9 @@ int main(int argc, char **argv)
     }
     const QByteArray second = before + "version 2"; // (what follows a library is ignored)
     {
+        qputenv("FAKE_SLOW", "1"); // (an old computer, an antivirus: nothing wrong with it)
         const auto r = publish(second);
+        qunsetenv("FAKE_SLOW");
         check(r.ok && !r.warned && content(core) == second && content(recordPath).contains(R"("version": "2")") && !QFile::exists(incoming),
               "one that does is installed, with its record");
         QDirIterator it(Paths::userCoreDir() + QStringLiteral("/previous"), {library}, QDir::Files, QDirIterator::Subdirectories);

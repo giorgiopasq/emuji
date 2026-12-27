@@ -24,15 +24,18 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 - **Every save knows its game.** Which game the saves are of is now written
   beside them, before the first one: they find it even if Emuji is closed
-  abruptly, if its index is lost or damaged, or on another computer.
+  abruptly, if its index is lost or damaged, or on another computer. If nothing
+  says whose old saves are, a copy is kept before they are used.
 - Two games of the same name, size and date are no longer taken for one
   another.
 - A game file replaced by another of the same name goes on from the saves that
   were there, and a copy of them is kept.
 - When the saves of a renamed game can't be moved, the game isn't started
   without them: Emuji says why.
-- Two Emuji never play on the same saves, not even in folders where a lock
-  can't be written.
+- Two games never write in the same saves at once, not even in folders where a
+  lock can't be created or from two packages of Emuji.
+- The first start reads every game file again, once: in a large library it can
+  take some minutes, and meanwhile games can be played.
 - An update of an emulator that ends with an error doesn't replace the one that
   works, and an interrupted installation is always put right.
 - Nothing is published any more without its attestation of origin.

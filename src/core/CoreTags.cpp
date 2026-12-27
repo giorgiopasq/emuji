@@ -98,7 +98,8 @@ Trial tryOut(const QString &path, const QString &systemDir, const QString &host,
     do
         trial.ended = process.waitForFinished(100) || process.state() == QProcess::NotRunning;
     while (!trial.ended && t.elapsed() < timeoutMs && !background::stopping());
-    trial.clean = trial.ended && process.error() == QProcess::UnknownError && process.exitStatus() == QProcess::NormalExit
+    // (Not by error(): it still says "timed out" after a wait of the loop above.)
+    trial.clean = trial.ended && process.error() != QProcess::FailedToStart && process.exitStatus() == QProcess::NormalExit
                   && process.exitCode() == 0;
     if (!trial.ended) {
         process.kill();

@@ -8,6 +8,9 @@
 #include <QTemporaryDir>
 
 #include <cstdio>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #include "core/SavesLock.h"
 #include "isolate.h"
@@ -25,7 +28,7 @@ int main(int argc, char **argv)
     isolateData();
     if (argc > 1) {
         FolderLock lock;
-        std::puts(lock.acquire(app.arguments().value(1)) ? "held" : "refused");
+        std::puts(lock.acquire(app.arguments().value(1), 0, app.arguments().value(2)) ? "held" : "refused");
         std::fflush(stdout);
         std::getchar();
         return 0;
@@ -78,5 +81,44 @@ int main(int argc, char **argv)
     third.waitForFinished();
     other.kill();
     other.waitForFinished();
+    // The same folder from another package, user or computer: nothing on this
+    // computer is shared, only a subfolder that can be written.
+    const QString sub = tmp.filePath(QStringLiteral("gba/.playing.lock"));
+    QDir().mkpath(QFileInfo(sub).absolutePath());
+    QTemporaryDir elsewhere;
+    auto apart = [&](QProcess &p) {
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("XDG_CACHE_HOME"), elsewhere.path());
+        p.setProcessEnvironment(env);
+        p.start(app.applicationFilePath(), {nowhere, sub});
+        p.waitForReadyRead(20000);
+        return p.readAllStandardOutput().trimmed();
+    };
+    mine.release();
+    check(mine.acquire(nowhere, 0, sub) && apart(third) == "refused", "nor from another package: the lock is beside the saves");
+    third.kill();
+    third.waitForFinished();
+    mine.release();
+    check(apart(third) == "held", "(and it is free again)");
+    third.kill();
+    third.waitForFinished();
+#ifndef _WIN32
+    // Its file was made by another user.
+    check(start(other) == "held", "(held)");
+    if (geteuid() != 0) {
+        QFile::setPermissions(file, QFile::ReadOwner);
+        QProcess theirs;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("XDG_CACHE_HOME"), elsewhere.path());
+        theirs.setProcessEnvironment(env);
+        theirs.start(app.applicationFilePath(), {file});
+        theirs.waitForReadyRead(20000);
+        check(theirs.readAllStandardOutput().trimmed() == "refused", "a lock that can only be read counts too");
+        theirs.kill();
+        theirs.waitForFinished();
+    }
+    other.kill();
+    other.waitForFinished();
+#endif
     return bad ? 1 : 0;
 }

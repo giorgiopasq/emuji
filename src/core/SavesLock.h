@@ -24,7 +24,9 @@ public:
     // one among this user's own files, for the disks that know no locks and
     // the folders where nothing can be created (their subfolders may well be
     // writable). True if at least one is held and nobody has the other.
-    bool acquire(const QString &file, int waitMs = 0);
+    // `beside`: one more, closer to what is written, for a `file` that can't
+    // be created: other users, packages and computers see it too.
+    bool acquire(const QString &file, int waitMs = 0, const QString &beside = {});
     void release();
 
 private:
@@ -38,7 +40,7 @@ private:
 #endif
     static Try attempt(const QString &file, Handle *handle);
     static void close(Handle *handle);
-    Handle m_there = kNone, m_here = kNone;
+    Handle m_there = kNone, m_beside = kNone, m_here = kNone;
     QString m_file; // held
 };
 

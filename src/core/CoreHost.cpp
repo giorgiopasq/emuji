@@ -415,7 +415,7 @@ int Host::run(const QStringList &args)
     QDir().mkpath(arg("--system-dir"));
     // Until this process ends, last writes included. The one before may still
     // be saving, if its Emuji crashed.
-    if (const QString file = arg("--lock"); !file.isEmpty() && !m_lock.acquire(file, 10000)) {
+    if (const QString file = arg("--lock"); !file.isEmpty() && !m_lock.acquire(file, 10000, saves::playingLock(arg("--save-dir")))) {
         sendText(ipc::Msg::Error, tr("Another game is still using the same saves. Wait a moment, then start the game again."));
         return 5;
     }

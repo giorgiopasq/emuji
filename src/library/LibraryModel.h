@@ -100,9 +100,8 @@ public:
     Q_INVOKABLE bool gameReady(const QString &path) const;
     Q_INVOKABLE void prepareGame(const QString &path);
     // Just before the game starts: whose the saves at `gameId` are is on disk
-    // before the first of them. False if they are another game's.
-    Q_INVOKABLE bool claimGame(const QString &path, const QString &gameId);
-    Q_INVOKABLE QString savesFolder(const QString &path) const; // as shown to the user
+    // before the first of them. Empty, or why the game can't start.
+    Q_INVOKABLE QString claimGame(const QString &path, const QString &gameId);
     Q_INVOKABLE bool fileExists(const QString &path) const;
     // Removes a game's files: to the system trash, or deleted for good when
     // `permanently` is true. Its folder goes too when nothing else is in it.
@@ -126,7 +125,7 @@ Q_SIGNALS:
     void gamePrepared(const QString &path);
     // The saves at this game's name are another's and can't be moved away.
     void savesInUse(const QString &path); // by another Emuji
-    void savesNotReady(const QString &path, const QString &folder); // empty: only a later Emuji can move them
+    void savesNotReady(const QString &path, const QString &why);
     // Renamed games were recognised and their saves followed them.
     void gamesRenamed(int count);
     // Another game's saves were at a renamed game's new name: they are kept,
@@ -140,6 +139,8 @@ public:
     static QString cleanTitle(const QString &fileTitle) { return emuji::cleanTitle(fileTitle); }
 
 private:
+    QString whyNot(const QString &path, bool later) const;
+    QString savesFolder(const QString &path) const; // as shown to the user
     int rowOf(const QString &path) const; // -1 if not in the library
     void onCoverReady(const QString &path, const QString &cover, const QString &title);
     void requestCovers();

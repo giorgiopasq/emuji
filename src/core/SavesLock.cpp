@@ -40,7 +40,10 @@ FolderLock::Try FolderLock::attempt(const QString &file, Handle *handle)
     return Try::Got;
 #else
     // flock: seen from inside a Flatpak too, and never left behind.
-    const int fd = ::open(QFile::encodeName(file).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+    // (Made by another user, it can only be read: enough to hold it.)
+    int fd = ::open(QFile::encodeName(file).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+    if (fd < 0)
+        fd = ::open(QFile::encodeName(file).constData(), O_RDONLY | O_CLOEXEC);
     if (fd < 0)
         return Try::None;
     int rc = 0;
@@ -79,14 +82,18 @@ static QString ownLock(const QString &file)
     return locks + u'/' + QString::fromLatin1(QCryptographicHash::hash(all.toUtf8(), QCryptographicHash::Sha1).toHex());
 }
 
-bool FolderLock::acquire(const QString &file, int waitMs)
+bool FolderLock::acquire(const QString &file, int waitMs, const QString &beside)
 {
     if (m_file == file)
         return true;
     release();
     const QString own = ownLock(file);
     for (int waited = 0;; waited += 50) {
-        const Try there = attempt(file, &m_there), here = there == Try::Busy ? Try::Busy : attempt(own, &m_here);
+        Try there = attempt(file, &m_there);
+        if (there != Try::Busy && !beside.isEmpty())
+            if (const Try t = attempt(beside, &m_beside); t != Try::None)
+                there = t;
+        const Try here = there == Try::Busy ? Try::Busy : attempt(own, &m_here);
         if (there != Try::Busy && here != Try::Busy && (there == Try::Got || here == Try::Got)) {
             m_file = file;
             if (there == Try::None)
@@ -108,6 +115,7 @@ void FolderLock::release()
 {
     m_file.clear();
     close(&m_there);
+    close(&m_beside);
     close(&m_here);
 }
 

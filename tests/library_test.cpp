@@ -11,6 +11,10 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -278,7 +282,7 @@ static void owners(const QString &dir)
     };
     struct Answer {
         bool atOnce = false, started = false, refused = false;
-        QString folder;
+        QString why;
     };
     // As the window does.
     auto play = [](Library &lib, const QString &path) {
@@ -286,9 +290,9 @@ static void owners(const QString &dir)
         a.atOnce = lib.model.gameReady(path);
         if (!a.atOnce) {
             const auto c1 = QObject::connect(&lib.model, &LibraryModel::gamePrepared, &lib.model, [&] { a.started = true; });
-            const auto c2 = QObject::connect(&lib.model, &LibraryModel::savesNotReady, &lib.model, [&](const QString &, const QString &f) {
+            const auto c2 = QObject::connect(&lib.model, &LibraryModel::savesNotReady, &lib.model, [&](const QString &, const QString &why) {
                 a.refused = true;
-                a.folder = f;
+                a.why = why;
             });
             lib.model.prepareGame(path);
             waitFor([&] { return a.started || a.refused; });
@@ -296,7 +300,7 @@ static void owners(const QString &dir)
             QObject::disconnect(c2);
         }
         if (a.atOnce || a.started) {
-            a.started = lib.model.gameReady(path) && lib.model.claimGame(path, QFileInfo(path).completeBaseName());
+            a.started = lib.model.gameReady(path) && lib.model.claimGame(path, QFileInfo(path).completeBaseName()).isEmpty();
             a.refused = !a.started;
         }
         return a;
@@ -362,11 +366,80 @@ static void owners(const QString &dir)
         check(read(index).contains("\"games\"") && read(index + QStringLiteral(".damaged")).size() == 40, "it is made again, and the damaged one kept");
     }
     {
+        // Saves from before 0.38.4, with nothing beside them, and the index damaged.
+        Set s = swapped();
+        QFile::remove(save + s.name + QStringLiteral(".game"));
+        write(index, read(index).left(40));
+        const Answer a = play(*s.lib, s.old);
+        const QString kept = s.name + QStringLiteral(" (other save)");
+        check(!a.atOnce && a.started && srm(kept) == "80 hours", "a damaged index and saves that say nothing: copied before anyone plays on them");
+        write(save + s.name + QStringLiteral(".srm"), "another story");
+        s.lib->scan();
+        check(srm(kept) == "80 hours" && QDir(save).entryList({s.name + QStringLiteral(" (other*.srm")}).size() == 1, "once");
+    }
+    {
+        // What 0.38.3 remembered of the files: size and date.
+        Set s = swapped();
+        QFile::remove(save + s.name + QStringLiteral(".game"));
+        const QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/emuji/fingerprints.json");
+        s.lib->scan();
+        QFile::remove(s.old);
+        QFile::rename(s.now, s.old);
+        s.lib->scan();
+        QFile::remove(save + s.name + QStringLiteral(".game"));
+        QJsonObject all = QJsonDocument::fromJson(read(cache)).object();
+        QJsonObject one = all.value(s.old).toObject();
+        const bool there = !one.isEmpty();
+        one.remove(QStringLiteral("ctime"));
+        one.remove(QStringLiteral("sample"));
+        QFile::rename(s.old, s.now);
+        rom(s.old, 'b');
+        QProcess again; // (the cache is read once: another process)
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        const QString home = dir + QStringLiteral("/oldcache");
+        for (const char *v : {"XDG_CACHE_HOME", "LOCALAPPDATA"})
+            env.insert(QLatin1String(v), home);
+        write(home + QStringLiteral("/emuji/fingerprints.json"), QJsonDocument(QJsonObject{{s.old, one}}).toJson());
+        again.setProcessEnvironment(env);
+        again.start(QCoreApplication::applicationFilePath(), {QStringLiteral("--fingerprint"), s.old});
+        again.waitForFinished(60000);
+        const QByteArray fp = again.readAllStandardOutput().trimmed();
+        check(there && !fp.isEmpty() && fp != one.value(QStringLiteral("fp")).toString().toUtf8(), "what an earlier Emuji remembered isn't trusted: the file is read again");
+        s.lib->scan();
+    }
+    {
+        // A later Emuji that keeps something else in there.
+        Set s = swapped();
+        const QByteArray before = read(index), newer = R"({"version": 2, "entries": []})";
+        write(index, newer);
+        const Answer a = play(*s.lib, s.old);
+        check(a.refused && read(index) == newer && !read(index + QStringLiteral(".damaged")).contains("entries"), "an index of a later Emuji made in another way: not taken for a damaged one");
+        write(index, before);
+        s.lib->scan();
+    }
+    {
+        // Whose the saves are can't be written, the saves can.
+        ++n;
+        Library lib(dir + QStringLiteral("/Owners%1").arg(n));
+        const QString path = lib.games + QStringLiteral("/GBA/Blocked.gba");
+        rom(path, 'z');
+        QDir().mkpath(save + QStringLiteral("Blocked.game/in the way"));
+        QFile::remove(index);
+        QDir().mkpath(index + QStringLiteral("/in the way"));
+        lib.scan();
+        const QString why = lib.model.claimGame(path, QStringLiteral("Blocked"));
+        check(!why.isEmpty() && !why.contains(u"another game"), "no way to write whose the saves are: not started, and said why");
+        QDir(save + QStringLiteral("Blocked.game")).removeRecursively();
+        check(lib.model.claimGame(path, QStringLiteral("Blocked")).isEmpty(), "and as soon as there is, it is");
+        QDir(index).removeRecursively();
+        lib.scan();
+    }
+    {
         Set s = swapped();
         const QByteArray newer = read(index).replace("\"version\": 1", "\"version\": 2");
         write(index, newer);
         const Answer a = play(*s.lib, s.old), b = play(*s.lib, s.now);
-        check(a.refused && a.folder.isEmpty() && srm(s.name) == "80 hours" && read(index) == newer, "an index of a later Emuji: not played on another's saves, and said why");
+        check(a.refused && a.why.contains(u"newer version") && srm(s.name) == "80 hours" && read(index) == newer, "an index of a later Emuji: not played on another's saves, and said why");
         check(b.refused, "nor its own game without them");
         rom(s.lib->games + QStringLiteral("/GBA/Third%1.gba").arg(n), 'd');
         s.lib->scan();
@@ -415,7 +488,7 @@ static void owners(const QString &dir)
             QFile::setPermissions(root, QFile::ReadOwner | QFile::ExeOwner);
             const Answer a = play(*s.lib, s.old), b = play(*s.lib, s.now);
             QFile::setPermissions(root, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
-            check(a.refused && !a.folder.isEmpty() && b.refused && srm(s.name) == "80 hours", "an index that can't be written: neither is played on the wrong saves");
+            check(a.refused && a.why.contains(QDir::toNativeSeparators(save.chopped(1))) && b.refused && srm(s.name) == "80 hours", "an index that can't be written: neither is played on the wrong saves");
             const Answer c = play(*s.lib, s.old), d = play(*s.lib, s.now);
             check(c.started && d.started && srm(s.name).isEmpty() && news() == "80 hours", "and when it can, both are");
         }
@@ -683,6 +756,11 @@ static void states(const QString &dir)
 
 int main(int argc, char **argv)
 {
+    if (argc == 3 && QByteArray(argv[1]) == "--fingerprint") {
+        QCoreApplication app(argc, argv);
+        std::puts(qPrintable(gameFingerprint(app.arguments().at(2))));
+        return 0;
+    }
     QTemporaryDir tmp;
     for (const char *var : {"XDG_CACHE_HOME", "XDG_DATA_HOME", "LOCALAPPDATA"})
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));

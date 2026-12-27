@@ -357,19 +357,30 @@ bool LibraryModel::gameReady(const QString &path) const
            || GameIndex(Paths::dataRoot()).inPlace(knownFingerprint(file), e.systemId, e.gameId);
 }
 
-bool LibraryModel::claimGame(const QString &path, const QString &gameId)
+QString LibraryModel::claimGame(const QString &path, const QString &gameId)
 {
     // (In use by another Emuji: Emulator::start() says so.)
     if (!saves::claim(Paths::dataRoot()))
-        return true;
+        return {};
     const int row = rowOf(path);
     const SystemDef *system = SystemCatalog::instance().forFile(path);
     const QString systemId = row >= 0 ? m_entries.at(row).systemId : system ? system->id : QString();
     if (systemId.isEmpty())
-        return true;
+        return {};
     const QString file = row >= 0 ? identityOf(m_entries.at(row)) : path;
-    return GameIndex(Paths::dataRoot())
-        .claim(gameFingerprint(file), systemId, gameId.isEmpty() ? QFileInfo(path).completeBaseName() : gameId);
+    GameIndex index(Paths::dataRoot());
+    switch (index.claim(gameFingerprint(file), systemId, gameId.isEmpty() ? QFileInfo(path).completeBaseName() : gameId)) {
+    case GameIndex::Claim::Done: return {};
+    case GameIndex::Claim::Foreign: return whyNot(path, index.later());
+    case GameIndex::Claim::Unwritable: break;
+    }
+    return tr("The game was not started: Emuji could not write which game its saves are of. Check that this folder can be written: %1").arg(savesFolder(path));
+}
+
+QString LibraryModel::whyNot(const QString &path, bool later) const
+{
+    return later ? tr("The game was not started: its saves were last used by a newer version of Emuji. Update Emuji, then start the game again.")
+                 : tr("The game was not started: the saves of another game are still under its name and could not be moved. Check that this folder can be written: %1").arg(savesFolder(path));
 }
 
 QString LibraryModel::savesFolder(const QString &path) const
@@ -425,7 +436,7 @@ void LibraryModel::identificationDone()
     for (const QString &path : waiting) {
         const int row = rowOf(path);
         if (row >= 0 && !m_settled.contains(identityOf(m_entries.at(row))))
-            Q_EMIT savesNotReady(path, index.later() ? QString() : savesFolder(path));
+            Q_EMIT savesNotReady(path, whyNot(path, index.later()));
         else
             Q_EMIT gamePrepared(path);
     }
