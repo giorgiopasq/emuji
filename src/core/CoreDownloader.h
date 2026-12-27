@@ -68,6 +68,8 @@ public:
     void checkUpdates();
 
 Q_SIGNALS:
+    // The emulator installed is used instead: finished(true) follows.
+    void updateFailed(const QString &systemName, const QString &error);
     void busyChanged();
     void progressChanged();
     void finished(bool ok, const QString &error, const QString &context);
@@ -105,6 +107,7 @@ private:
     qint64 m_firmwareTotal = 0, m_firmwareDone = 0;
     QJsonObject m_entry; // the chosen core in index.json
     bool isOutdated(const SystemDef &system) const;
+    bool m_cancelled = false;
     QSet<QString> m_outdated; // library file names with a newer build published
 };
 

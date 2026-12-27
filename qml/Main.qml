@@ -297,6 +297,9 @@ ApplicationWindow {
 
     Connections {
         target: root.coreDownloader
+        function onUpdateFailed(systemName, error) {
+            root.showToast(qsTr("The emulator of %1 could not be updated: the one you have is used. (%2)").arg(systemName).arg(error))
+        }
         function onFinished(ok, error, context) {
             if (!ok) {
                 root.showToast(error)

@@ -17,6 +17,8 @@
 #include <QRegularExpression>
 #include <QUrl>
 
+#include <utility>
+
 #include "ResumableDownload.h"
 #include "SystemCatalog.h"
 #include "ZipReader.h"
@@ -504,6 +506,7 @@ bool CoreDownloader::failedReply(const QNetworkReply *reply, const QString &mess
 
 void CoreDownloader::cancel()
 {
+    m_cancelled = m_busy;
     if (m_reply)
         m_reply->abort();
     if (m_firmwareDownload)
@@ -561,6 +564,22 @@ void CoreDownloader::fetchCore()
 void CoreDownloader::done(bool ok, const QString &error)
 {
     m_busy = false;
+    const bool cancelled = std::exchange(m_cancelled, false);
+    // An update that fails is no reason not to play: the emulator installed
+    // is there, whole. It is tried again at the next start of Emuji.
+    if (!ok && !m_firmware) {
+        const SystemDef *sys = SystemCatalog::instance().byId(m_systemId);
+        const QString installed = sys ? SystemCatalog::findCore(*sys) : QString();
+        if (!installed.isEmpty() && !SystemCatalog::assetsMissing(*sys)) {
+            qCWarning(lcCoreDl) << "Aggiornamento non riuscito, resta quello installato:" << installed << "-" << error;
+            m_outdated.remove(QFileInfo(installed).fileName());
+            Q_EMIT busyChanged();
+            if (!cancelled) // stopped by hand: the user may not want to play now
+                Q_EMIT updateFailed(m_systemName, error);
+            Q_EMIT finished(!cancelled, error, m_context);
+            return;
+        }
+    }
     Q_EMIT busyChanged();
     Q_EMIT finished(ok, error, m_context);
 }
