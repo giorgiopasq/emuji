@@ -14,9 +14,11 @@
 #ifdef _WIN32
 #include <windows.h>
 static void pause_seconds(int s) { Sleep((DWORD)s * 1000); }
+static void replace(const char *from, const char *to) { MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING); }
 #else
 #include <unistd.h>
 static void pause_seconds(int s) { sleep((unsigned)s); }
+static void replace(const char *from, const char *to) { rename(from, to); }
 #endif
 
 #include "libretro.h"
@@ -84,11 +86,14 @@ void retro_run(void)
         retro_get_system_av_info(&info);
         environment(getenv("FAKE_GEOMETRY_ONLY") ? RETRO_ENVIRONMENT_SET_GEOMETRY : RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO, &info);
     }
-    if (getenv("FAKE_COUNT")) { // frames run, and the Start button
-        FILE *f = fopen(getenv("FAKE_COUNT"), "w");
+    if (getenv("FAKE_COUNT") && *getenv("FAKE_COUNT")) { // frames run, and the Start button
+        char whole[4096]; // never seen half written
+        snprintf(whole, sizeof whole, "%s.new", getenv("FAKE_COUNT"));
+        FILE *f = fopen(whole, "w");
         if (f) {
             fprintf(f, "%u %d\n", frame, input_state(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START));
             fclose(f);
+            replace(whole, getenv("FAKE_COUNT"));
         }
     }
     sram[0] = (unsigned char)frame; // the game "saves" all the time

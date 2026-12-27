@@ -135,7 +135,8 @@ jobs:
           # Used only where the system has none: see packaging/appimage/AppRun.
           mkdir -p AppDir/usr/lib/fallback
           cp -L /usr/lib/x86_64-linux-gnu/libOpenGL.so.0 AppDir/usr/lib/fallback/
-          rm -f AppDir/AppRun
+          # Our AppRun alone, not wrapped in the plugin's (it sets a GTK 2 theme).
+          rm -rf AppDir/AppRun AppDir/AppRun.wrapped AppDir/apprun-hooks
           ./linuxdeploy --appdir AppDir --custom-apprun packaging/appimage/AppRun --output appimage
           mv Emuji-*.AppImage "Emuji-$version-x86_64.AppImage"
           ls -l *.AppImage
