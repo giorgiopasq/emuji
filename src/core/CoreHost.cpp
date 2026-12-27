@@ -241,7 +241,6 @@ private:
         m_sramFailed = !ok; // said once, until it works again
         return ok;
     }
-    QImage m_lastFrame;
     bool m_tooBigReported = false;
 
     bool m_stop = false;
@@ -324,7 +323,7 @@ void Host::handle(const ipc::Packet &p)
             QDir().mkpath(m_stateDir);
             platform::setCrashActivity(QStringLiteral("salvataggio dello stato ") + name);
             qCInfo(lcHost) << "Salvo lo stato" << name;
-            const QByteArray picture = m_lastFrame.isNull() ? QByteArray() : png(m_lastFrame);
+            const QByteArray picture = m_core.lastFrame().isNull() ? QByteArray() : png(m_core.lastFrame());
             const QByteArray file = state::pack(data, resume::noteFor(m_coreTag), picture);
             QList<saves::File> beside{{base + QStringLiteral(".core"), m_coreTag.toUtf8()}};
             if (!picture.isEmpty())
@@ -423,10 +422,7 @@ int Host::run(const QStringList &args)
 
     // --- wire the core ---------------------------------------------------
     LibretroCore::Host host;
-    host.onFrame = [this](const QImage &frame) {
-        m_lastFrame = frame;
-        publish(frame);
-    };
+    host.onFrame = [this](const QImage &frame) { publish(frame); };
     host.onAudio = [this](const int16_t *samples, size_t frames) { m_audio.push(samples, frames); };
     host.onPollInput = [] {};
     host.onInputState = [this](unsigned port, unsigned device, unsigned index, unsigned id) {
@@ -791,7 +787,7 @@ int Host::run(const QStringList &args)
     if (!raw.isEmpty()) {
         const int disc = m_core.discCount() > 1 ? m_core.discIndex() : -1;
         const QByteArray manifest = resume::build(romPath, m_coreTag);
-        const QByteArray picture = m_lastFrame.isNull() ? QByteArray() : png(m_lastFrame);
+        const QByteArray picture = m_core.lastFrame().isNull() ? QByteArray() : png(m_core.lastFrame());
         const QByteArray file = state::pack(raw, resume::noteFor(m_coreTag, manifest, disc), picture);
         QList<saves::File> beside{{resume::manifestPath(m_stateDir), manifest}};
         if (!picture.isEmpty())

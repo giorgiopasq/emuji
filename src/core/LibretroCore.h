@@ -67,6 +67,9 @@ public:
     LibretroCore(const LibretroCore &) = delete;
     LibretroCore &operator=(const LibretroCore &) = delete;
 
+    // The last picture, to save it: not to be kept, or drawing the next one
+    // starts with a copy of all of it.
+    const QImage &lastFrame() const { return m_frame; }
     void setHost(Host host) { m_host = std::move(host); }
     void setSystemDirectory(const QString &dir) { m_systemDir = dir.toUtf8(); }
     void setTargetRefreshRate(double hz) { m_targetRefresh = hz; } // the display's, 0 if unknown
