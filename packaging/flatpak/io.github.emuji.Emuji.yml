@@ -26,9 +26,12 @@ modules:
       - -DBUILD_SHARED_LIBS=ON
       - -DSOUNDSTRETCH=OFF
     sources:
-      - type: git
-        url: https://codeberg.org/soundtouch/soundtouch.git
-        tag: 2.3.3
+      # In the repository: its home (codeberg.org/soundtouch) was down for an
+      # hour, and with it a release. The very file of Ubuntu's signed source
+      # package soundtouch 2.3.2+ds1-1build1, the version the .deb runs with.
+      - type: archive
+        path: sources/soundtouch-2.3.2.tar.xz
+        sha256: 9f07b1583d798c3b1caa4a45941468992441688ce5c9164bed7121f12d3032a5
 
   - name: sdl3
     buildsystem: cmake-ninja
