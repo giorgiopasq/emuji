@@ -61,10 +61,11 @@ jobs:
       # The system software Emuji downloads from Sony (plain HTTP: Sony has no
       # working HTTPS) must match the SHA-256 pinned in systems.json. A
       # warning, not a failure: Sony's servers are not ours, and a new Sony
-      # version means a new pin (see CoreDownloader::fetchFirmwareFile).
+      # version means a new pin (see CoreDownloader::fetchFirmwareFile). But a
+      # download in which nothing ever arrives nor fails is ours: it was
+      # taken for Sony's servers being slow from 0.35.9 to 0.38.0.
       - name: System software matches its pinned hash
         timeout-minutes: 15
-        continue-on-error: true
         run: |
           for sys in ps3 psvita; do
             dir=$(mktemp -d)
@@ -72,6 +73,9 @@ jobs:
               echo "$sys: downloaded and verified"
             else
               grep -h "coredownload\\|firmware" "$dir/emuji/emuji.log" 2>/dev/null | tail -8
+              if ! grep -qE "Ricevuti|interrotto|scartato|Nell'elenco|indirizzo" "$dir/emuji/emuji.log"; then
+                echo "::error::$sys: the download never started"; exit 1
+              fi
               echo "::warning::$sys system software did not verify (a new version from Sony, or its servers down)"
             fi
             rm -rf "$dir"

@@ -62,6 +62,11 @@ void ResumableDownload::request(qint64 from)
         req.setRawHeader("Range", "bytes=" + QByteArray::number(from) + '-');
     m_reply = m_net->get(req);
     connect(m_reply, &QNetworkReply::readyRead, this, [this] {
+        // An error's page is not a piece of the file.
+        if (m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() >= 400) {
+            m_reply->readAll();
+            return;
+        }
         if (!m_checkedStatus) {
             m_checkedStatus = true;
             // Asked for the rest, got the whole file (200, not 206): start
@@ -137,8 +142,10 @@ void ResumableDownload::onFinished()
     const QString why = reply->error() == QNetworkReply::NoError ? QStringLiteral("connection closed before the end")
                                                                  : reply->errorString();
     // A dropped connection, a timeout, a server error: try again, from
-    // what already arrived, a little later each time.
-    if (++m_attempt < m_maxAttempts) {
+    // what already arrived, a little later each time. Not there at all: no
+    // use in asking again.
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 403 && status != 404 && status != 410 && ++m_attempt < m_maxAttempts) {
         qCWarning(lcResume).noquote() << "Download interrotto (" + why + "), tentativo"
                                       << m_attempt + 1 << "di" << m_maxAttempts << "da" << have << "byte";
         if (have > 0)

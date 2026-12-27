@@ -345,6 +345,7 @@ void CoreDownloader::fetchFirmwareFile(int index)
         m_firmwareRetried = false;
         fetchFirmwareFile(index + 1);
     });
+    dl->start();
 }
 
 void CoreDownloader::download(const QString &systemId, const QString &context)
