@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LibraryModel.h"
+#include "DiscGroups.h"
 #include "CoverFetcher.h"
 #include "GameIdentity.h"
 #include "GameRemoval.h"
@@ -575,6 +576,8 @@ void LibraryModel::identifyGames(int generation)
                     moved.append({r.systemId, r.from, r.to});
                 names::rename(moved);
             }
+            for (const Entry &e : std::as_const(self->m_entries))
+                adoptOldCards(e, self->m_entries);
             if (!renames.isEmpty())
                 self->applyRenames(int(std::count_if(renames.cbegin(), renames.cend(), [](const auto &r) { return !r.other; })));
             for (const auto &r : renames)

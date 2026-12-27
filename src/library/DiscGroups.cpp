@@ -2,6 +2,7 @@
 #include "DiscGroups.h"
 #include "core/WriteWhole.h"
 #include "CoverFetcher.h"
+#include "GameIdentity.h"
 
 #include "core/DiscImage.h"
 #include "core/SystemCatalog.h"
@@ -218,31 +219,11 @@ void groupDiscs(QVector<LibraryEntry> &found)
         g.discCount = int(discs.size());
         g.discNumber = 0;
         g.identityPath = first.path;
-        QByteArray list;
+        // Its list and its memory card come with its name (finishDiscGroups).
         for (const Disc &d : discs) {
-            list += found.at(d.index).path.toUtf8() + '\n';
+            g.discs << found.at(d.index).path;
+            g.discNames << found.at(d.index).gameId;
             drop.insert(d.index);
-        }
-        // Named after the folder too: two sets with the same name in
-        // different folders get different lists.
-        const QString key = QString::fromLatin1(
-            QCryptographicHash::hash(QFileInfo(first.path).absolutePath().toUtf8(), QCryptographicHash::Sha1)
-                .toHex().left(8));
-        g.path = QDir(Paths::playlistDir(g.systemId)).filePath(base + u'-' + key + QStringLiteral(".m3u"));
-        writeIfChanged(g.path, list);
-
-        // Memory card: the set shares one; start from the newest a disc had.
-        const QString saveDir = Paths::saveDir(g.systemId);
-        const QString sram = QDir(saveDir).filePath(g.gameId + QStringLiteral(".srm"));
-        if (!QFileInfo::exists(sram)) {
-            QFileInfo newest;
-            for (const Disc &d : discs) {
-                const QFileInfo fi(QDir(saveDir).filePath(found.at(d.index).gameId + QStringLiteral(".srm")));
-                if (fi.exists() && (!newest.exists() || fi.lastModified() > newest.lastModified()))
-                    newest = fi;
-            }
-            if (newest.exists())
-                QFile::copy(newest.absoluteFilePath(), sram);
         }
         groups << g;
     }
@@ -254,6 +235,95 @@ void groupDiscs(QVector<LibraryEntry> &found)
             kept << found.at(i);
     kept += groups;
     found = std::move(kept);
+}
+
+// Copied, and only as a whole: the original stays where it is.
+static void copyWhole(const QString &from, const QString &to)
+{
+    const QString part = to + QStringLiteral(".emuji-part");
+    QFile::remove(part);
+    if (!QFile::copy(from, part) || QFileInfo(part).size() != QFileInfo(from).size() || !QFile::rename(part, to)) {
+        QFile::remove(part);
+        qCWarning(lcLibrary) << "Non riesco a copiare" << from << "in" << to;
+        return;
+    }
+    qCInfo(lcLibrary) << "Memory card:" << QFileInfo(to).fileName() << "da" << QFileInfo(from).fileName();
+}
+
+static QString folderMark(const QString &disc)
+{
+    return QString::fromLatin1(
+        QCryptographicHash::hash(QFileInfo(disc).absolutePath().toUtf8(), QCryptographicHash::Sha1).toHex().left(8));
+}
+
+static QFileInfo newestOf(const LibraryEntry &e, const QDir &saves, const QString &ending)
+{
+    QFileInfo newest;
+    for (const QString &name : e.discNames) {
+        const QFileInfo fi(saves.filePath(name + ending));
+        if (fi.exists() && (!newest.exists() || fi.lastModified() > newest.lastModified()))
+            newest = fi;
+    }
+    return newest;
+}
+
+void adoptOldCards(const LibraryEntry &e, const QVector<LibraryEntry> &library)
+{
+    if (e.discs.isEmpty() || e.systemId != u"ps2")
+        return;
+    const QDir saves(Paths::saveDir(e.systemId));
+    const QString card = saves.filePath(e.gameId + QStringLiteral(".ps2"));
+    if (QFileInfo::exists(card))
+        return;
+    // "<set>-<mark of the folder>.ps2", until 0.38.0. With another set of the
+    // same name in the library there is no telling whose they are, but for
+    // the one with the mark of this very folder.
+    const bool alone = std::none_of(library.cbegin(), library.cend(), [&e](const LibraryEntry &o) {
+        return !o.discs.isEmpty() && o.systemId == e.systemId && o.gameId != e.gameId
+               && o.title.compare(e.title, Qt::CaseInsensitive) == 0;
+    });
+    const QString mark = folderMark(e.discs.first());
+    static const QRegularExpression old(QStringLiteral("^(.*)-([0-9a-f]{8})\\.ps2$"));
+    QFileInfo newest;
+    for (const QFileInfo &fi : saves.entryInfoList({QStringLiteral("*.ps2")}, QDir::Files)) {
+        const auto m = old.match(fi.fileName());
+        if (!m.hasMatch() || (!alone && m.captured(2) != mark)
+            || (m.captured(1).compare(e.title, Qt::CaseInsensitive) != 0 && m.captured(1).compare(e.gameId, Qt::CaseInsensitive) != 0))
+            continue;
+        if (!newest.exists() || fi.lastModified() > newest.lastModified())
+            newest = fi;
+    }
+    // Or, from before the set was one game, the newest a disc of it had.
+    if (!newest.exists())
+        newest = newestOf(e, saves, QStringLiteral(".ps2"));
+    if (newest.exists())
+        copyWhole(newest.absoluteFilePath(), card);
+}
+
+void finishDiscGroups(QVector<LibraryEntry> &found)
+{
+    const QSet<QString> known = GameIndex(Paths::dataRoot()).names();
+    for (LibraryEntry &g : found) {
+        if (g.discs.isEmpty())
+            continue;
+        // The list has the name of the saves: emulators call the memory card
+        // after it (LRPS2: "<list>.ps2"). Nothing of where the folder is may
+        // be in it, or a folder moved, or another computer, is a new card.
+        g.path = QDir(Paths::playlistDir(g.systemId)).filePath(g.gameId + QStringLiteral(".m3u"));
+        writeIfChanged(g.path, (g.discs.join(u'\n') + u'\n').toUtf8());
+
+        // Memory card: the set shares one; start from the newest a disc had.
+        const QDir saves(Paths::saveDir(g.systemId));
+        const QString sram = saves.filePath(g.gameId + QStringLiteral(".srm"));
+        if (!QFileInfo::exists(sram))
+            if (const QFileInfo newest = newestOf(g, saves, QStringLiteral(".srm")); newest.exists())
+                copyWhole(newest.absoluteFilePath(), sram);
+        // A set Emuji knows by this name can be started at once. A new name
+        // may be that of a set renamed, whose card is about to follow it:
+        // looked at after that.
+        if (known.contains(g.systemId + u'/' + g.gameId))
+            adoptOldCards(g, found);
+    }
 }
 
 } // namespace emuji

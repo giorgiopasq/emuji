@@ -207,6 +207,22 @@ static void playlists(const QString &dir)
     write(d2, "another disc two");
     check(resume::check(states, own, QStringLiteral("Core 1")) == resume::Status::Changed, "disc 2 replaced: noticed");
     check(resume::madeBy(states, QStringLiteral("auto")) == u"Core 1", "the resume point says which emulator made it");
+    // The Emuji folder moved, or the saves on another computer; the list with
+    // another name; and a manifest as 0.38.0 wrote it.
+    write(resume::manifestPath(states), resume::build(own, QStringLiteral("Core 1")));
+    const QString elsewhere = dir + QStringLiteral("/Moved/deeper/Games"), other = lists + QStringLiteral("/psx/FF-0123abcd.m3u");
+    QDir().mkpath(dir + QStringLiteral("/Moved/deeper"));
+    const auto before = QFileInfo(d2).lastModified();
+    const QByteArray old038 = QStringLiteral(R"({"version":1,"core":"Core 1","files":[{"path":"FF-0123abcd.m3u","size":10,"mtime":1},)"
+                                             R"({"path":"../../Games/FF (Disc 1).bin","size":3,"mtime":%1},{"path":"../../Games/FF (Disc 2).bin","size":16,"mtime":%2}]})")
+                                  .arg(QFileInfo(d1).lastModified().toMSecsSinceEpoch()).arg(before.toMSecsSinceEpoch()).toUtf8();
+    check(QDir().rename(games, elsewhere), "(moved)");
+    write(other, (elsewhere + QStringLiteral("/FF (Disc 1).bin\n") + elsewhere + QStringLiteral("/FF (Disc 2).bin\n")).toUtf8());
+    check(resume::check(states, other, QStringLiteral("Core 1")) == resume::Status::Valid, "folder moved: the multi-disc resume point is still good");
+    write(resume::manifestPath(states), old038);
+    check(resume::check(states, other, QStringLiteral("Core 1")) == resume::Status::Valid, "one of 0.38.0 too");
+    write(elsewhere + QStringLiteral("/FF (Disc 2).bin"), "yet another disc two");
+    check(resume::check(states, other, QStringLiteral("Core 1")) == resume::Status::Changed, "a disc replaced after the move: noticed");
 }
 
 static void renames(const QString &dir)

@@ -110,20 +110,45 @@ QStringList filesOf(const QString &launched, bool followOwn)
     return out;
 }
 
-QJsonArray describe(const QString &launched, bool followOwn = true)
+// A list of Emuji's own names its discs by their full path, and is itself in
+// Emuji's data: for it the discs go by name alone, and the list is left out.
+// The same game in a folder moved, or on another computer, is the same.
+QJsonArray describe(const QString &launched)
 {
     const QDir base = QFileInfo(launched).absoluteDir();
+    const bool own = isOwnList(launched);
     QJsonArray files;
-    for (const QString &f : filesOf(launched, followOwn)) {
+    for (const QString &f : filesOf(launched, true)) {
+        if (own && isOwnList(f))
+            continue;
         const QFileInfo fi(f);
         QJsonObject o;
-        o.insert(QStringLiteral("path"), base.relativeFilePath(f));
+        o.insert(QStringLiteral("path"), own ? fi.fileName() : base.relativeFilePath(f));
         // A missing file is recorded too: if it appears later, the game changed.
         o.insert(QStringLiteral("size"), fi.exists() ? double(fi.size()) : -1.0);
         o.insert(QStringLiteral("mtime"), fi.exists() ? double(fi.lastModified().toMSecsSinceEpoch()) : -1.0);
         files.append(o);
     }
     return files;
+}
+
+// Whether the files noted in a manifest are those the game has now.
+bool sameFiles(const QJsonArray &noted, const QString &launched)
+{
+    if (!isOwnList(launched))
+        return noted == describe(launched);
+    // Until 0.38.0 the list was there too, with the way from it to the discs;
+    // until 0.37.1 the list alone: those resume points still count.
+    QJsonArray discs;
+    for (const QJsonValue &v : noted) {
+        QJsonObject o = v.toObject();
+        const QString path = o.value(QStringLiteral("path")).toString();
+        if (!path.contains(u'/') && path.endsWith(u".m3u", Qt::CaseInsensitive))
+            continue;
+        o.insert(QStringLiteral("path"), path.section(u'/', -1));
+        discs.append(o);
+    }
+    return discs.isEmpty() || discs == describe(launched);
 }
 
 // The resume point's manifest: in the state itself, or (from before 0.37.3)
@@ -192,10 +217,7 @@ Status check(const QString &stateDir, const QString &launched, const QString &co
     const QJsonObject root = manifestOf(stateDir);
     if (root.value(QStringLiteral("version")).toInt() != kVersion)
         return Status::Changed;
-    // Until 0.37.1 the manifest of a multi-disc game held Emuji's playlist
-    // only, not the discs: those resume points still count.
-    const QJsonArray files = root.value(QStringLiteral("files")).toArray();
-    if (files != describe(launched) && !(isOwnList(launched) && files == describe(launched, false)))
+    if (!sameFiles(root.value(QStringLiteral("files")).toArray(), launched))
         return Status::Changed;
     // Older resume points don't say which emulator made them: still used.
     const QString made = root.value(QStringLiteral("core")).toString();

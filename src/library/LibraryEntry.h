@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 namespace emuji {
 
@@ -20,6 +21,8 @@ struct LibraryEntry {
     int discCount = 1;
     int discNumber = 0;
     QString identityPath; // file that identifies the game (first disc of a group); empty = path
+    QStringList discs;    // the discs of a set Emuji put together, in order
+    QStringList discNames; // and the names their saves had, each by itself
     QString localCover;   // an image beside the game (its own folder), or empty
     bool localCoverNamed = false; // named for the game (wins over the downloaded box)
     QString userTitle;    // the name the user gave the game, or empty

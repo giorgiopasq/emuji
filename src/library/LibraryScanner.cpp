@@ -148,7 +148,7 @@ void makeIdsUnique(QVector<LibraryEntry> &found, const QString &root)
         return out;
     };
     auto foldersOf = [&](const LibraryEntry &e) {
-        const QString dir = QDir(root).relativeFilePath(QFileInfo(e.path).absolutePath());
+        const QString dir = QDir(root).relativeFilePath(QFileInfo(e.discs.isEmpty() ? e.path : e.discs.first()).absolutePath());
         return dir == u"." ? QStringList() : dir.split(u'/', Qt::SkipEmptyParts);
     };
     // The folder in front: "Final Fantasy VII - disc1"; where that is the same
@@ -236,6 +236,7 @@ std::optional<QVector<LibraryEntry>> scanLibrary(const QString &folder, const QS
     groupDiscs(found);
     const QString rootClean = QDir::cleanPath(folder);
     makeIdsUnique(found, rootClean);
+    finishDiscGroups(found);
     const QJsonObject recent = names::read(names::File::Recent);
     const QJsonObject titles = names::read(names::File::Titles);
     const QJsonObject sortNames = names::read(names::File::SortAs);

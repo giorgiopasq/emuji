@@ -353,7 +353,8 @@ QStringList GameIndex::gameFiles(const QString &systemId, const QString &name) c
 {
     // Saves/<system>/<name>.* and the PlayStation memory cards the core names
     // <name>_1.mcd. Only those: "Saga_1.srm" is the save of a game called "Saga_1".
-    const QRegularExpression own(QStringLiteral("^%1(\\.[^.]+|_\\d+\\.mcd)$").arg(QRegularExpression::escape(name)));
+    // And the PlayStation 2 cards of sets of discs until 0.38.0 (adoptOldCards).
+    const QRegularExpression own(QStringLiteral("^%1(\\.[^.]+|_\\d+\\.mcd|-[0-9a-f]{8}\\.ps2)$").arg(QRegularExpression::escape(name)));
     return QDir(QDir(m_savesRoot).filePath(systemId)).entryList(QDir::Files).filter(own);
 }
 

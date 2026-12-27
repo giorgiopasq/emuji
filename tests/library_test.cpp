@@ -3,6 +3,7 @@
 // moved game found by its content, names looked at to the end even when scans
 // overlap, and nothing removed that isn't the game's. Waits for the library to
 // say it is done, never for a time.
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -48,6 +49,26 @@ static bool waitFor(const std::function<bool()> &done, int ms = 60000)
     while (!done() && t.elapsed() < ms)
         QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 20);
     return done();
+}
+
+// The smallest PlayStation 2 disc Emuji recognises.
+static QByteArray ps2Disc(const QByteArray &content)
+{
+    constexpr int S = 2048;
+    auto le = [](quint32 v) { return QByteArray() + char(v) + char(v >> 8) + char(v >> 16) + char(v >> 24); };
+    auto be = [](quint32 v) { return QByteArray() + char(v >> 24) + char(v >> 16) + char(v >> 8) + char(v); };
+    auto record = [&](const QByteArray &name, quint32 at, quint32 size) {
+        QByteArray r(1, '\0'); // extended attributes
+        r += le(at) + be(at) + le(size) + be(size) + QByteArray(7 + 3, '\0') + QByteArray("\1\0\0\1", 4) + char(name.size()) + name;
+        if (r.size() % 2 == 0)
+            r += '\0';
+        return char(r.size() + 1) + r;
+    };
+    const QByteArray cnf = "BOOT2 = cdrom0:\\SLES_523.07;1\r\n";
+    QByteArray pvd("\1CD001\1\0PLAYSTATION", 19);
+    pvd = pvd.leftJustified(156, '\0') + record(QByteArray(1, '\0'), 19, S);
+    return QByteArray(16 * S, '\0') + pvd.leftJustified(S, '\0') + QByteArray(2 * S, '\0')
+           + record("SYSTEM.CNF;1", 20, quint32(cnf.size())).leftJustified(S, '\0') + cnf.leftJustified(S, '\0') + content;
 }
 
 namespace {
@@ -224,6 +245,81 @@ static void opened(const QString &dir)
     check(id(dir + QStringLiteral("/Downloads/copy.gba")) == u"USA - Game", "a copy of a game in the library: its saves");
 }
 
+// Games on several discs: what the emulator is given has one name, wherever
+// the Emuji folder is, and the memory card called after it follows the game.
+static void discs(const QString &dir)
+{
+    const QString cards = dir + QStringLiteral("/Saves/ps2/");
+    auto card = [&](const QString &name) { return cards + name + QStringLiteral(".ps2"); };
+    auto put = [&](const QString &games, const QString &folder, const QString &name) {
+        for (int n = 1; n < 3; ++n) // a PS2 disc is recognised by its SYSTEM.CNF; the folder will do here
+            write(QStringLiteral("%1/%2/%3 (Disc %4).iso").arg(games, folder, name).arg(n), ps2Disc(name.toUtf8() + char('0' + n)));
+    };
+    auto given = [](Library &lib, const QString &id) {
+        for (int i = 0; i < lib.model.rowCount(); ++i)
+            if (lib.model.data(lib.model.index(i), LibraryModel::GameIdRole).toString() == id)
+                return lib.model.data(lib.model.index(i), LibraryModel::PathRole).toString();
+        return QString();
+    };
+    auto dated = [](const QString &path, const QByteArray &data, qint64 seconds) {
+        write(path, data);
+        QFile f(path);
+        if (f.open(QIODevice::ReadWrite))
+            f.setFileTime(QDateTime::fromSecsSinceEpoch(seconds), QFileDevice::FileModificationTime);
+    };
+    // Cards from when their name had the folder in it, from two places.
+    dated(card(QStringLiteral("Xenosaga II-08911154")), "older", 1700000000);
+    dated(card(QStringLiteral("Xenosaga II-7d7b9b03")), "newest", 1700000900);
+    dated(card(QStringLiteral("Other II-7d7b9b04")), "another game", 1700009000);
+    put(dir + QStringLiteral("/Old/Games"), QStringLiteral("PS2"), QStringLiteral("Xenosaga II"));
+    QString first;
+    {
+        Library lib(dir + QStringLiteral("/Old/Games"));
+        check(lib.scan() && lib.model.rowCount() == 1, "two discs, one game");
+        first = QFileInfo(given(lib, QStringLiteral("Xenosaga II"))).fileName();
+    }
+    check(first == u"Xenosaga II.m3u", "the emulator is given a list with the name of the saves");
+    check(read(card(QStringLiteral("Xenosaga II"))) == "newest", "the newest of its old cards is the one in use");
+    check(read(card(QStringLiteral("Xenosaga II-08911154"))) == "older" && read(card(QStringLiteral("Xenosaga II-7d7b9b03"))) == "newest",
+          "and all of them are still there");
+    write(card(QStringLiteral("Xenosaga II")), "played on");
+    QDir().rename(dir + QStringLiteral("/Old"), dir + QStringLiteral("/New"));
+    {
+        Library lib(dir + QStringLiteral("/New/Games"));
+        lib.scan();
+        const QString now = given(lib, QStringLiteral("Xenosaga II"));
+        check(QFileInfo(now).fileName() == first && read(now).contains((dir + QStringLiteral("/New/Games")).toUtf8()),
+              "the folder moved: the same name, and the discs where they are now");
+        check(read(card(QStringLiteral("Xenosaga II"))) == "played on", "the same card, not an old one over it");
+        // Renamed.
+        for (int n = 1; n < 3; ++n)
+            QFile::rename(QStringLiteral("%1/PS2/Xenosaga II (Disc %2).iso").arg(lib.games).arg(n),
+                          QStringLiteral("%1/PS2/Jenseits (Disc %2).iso").arg(lib.games).arg(n));
+        lib.scan();
+        check(QFileInfo(given(lib, QStringLiteral("Jenseits"))).fileName() == u"Jenseits.m3u" && read(card(QStringLiteral("Jenseits"))) == "played on"
+                  && !QFile::exists(card(QStringLiteral("Xenosaga II"))),
+              "renamed: the card follows");
+        // Another set of the same name in another folder: its own list and card.
+        put(lib.games, QStringLiteral("PS2/Japan"), QStringLiteral("Jenseits"));
+        write(lib.games + QStringLiteral("/PS2/Japan/Jenseits (Disc 1).iso"), ps2Disc("another"));
+        lib.scan();
+        const QString one = given(lib, QStringLiteral("PS2 - Jenseits")), two = given(lib, QStringLiteral("Japan - Jenseits"));
+        check(!one.isEmpty() && !two.isEmpty() && one != two && read(card(QStringLiteral("PS2 - Jenseits"))) == "played on"
+                  && !QFile::exists(card(QStringLiteral("Japan - Jenseits"))),
+              "two sets of one name: a list and a card each");
+    }
+    // Renamed while its card still has the old kind of name.
+    const QString late = dir + QStringLiteral("/Late/Games");
+    put(late, QStringLiteral("PS2"), QStringLiteral("Late"));
+    Library lib(late);
+    lib.scan();
+    write(card(QStringLiteral("Late-0123abcd")), "late");
+    for (int n = 1; n < 3; ++n)
+        QFile::rename(QStringLiteral("%1/PS2/Late (Disc %2).iso").arg(late).arg(n), QStringLiteral("%1/PS2/Later (Disc %2).iso").arg(late).arg(n));
+    lib.scan();
+    check(read(card(QStringLiteral("Later"))) == "late", "renamed before its old card was taken over: found all the same");
+}
+
 static void removal(const QString &dir)
 {
     Library lib(dir + QStringLiteral("/Games"));
@@ -302,7 +398,7 @@ int main(int argc, char **argv)
         qputenv(var, QFile::encodeName(tmp.filePath(QStringLiteral("home"))));
     QGuiApplication app(argc, argv);
     int n = 0;
-    for (const auto part : {ids, overlapping, moved, opened, removal, states}) {
+    for (const auto part : {ids, overlapping, moved, opened, discs, removal, states}) {
         const QString dir = QDir(QFileInfo(tmp.path()).canonicalFilePath()).filePath(QString::number(++n));
         Paths::configure(dir + QStringLiteral("/Saves"), {});
         part(dir);
