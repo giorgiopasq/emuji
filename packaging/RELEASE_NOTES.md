@@ -42,7 +42,8 @@ The emulators are downloaded by Emuji the first time a system is used, from
   for an old one and perhaps given to the wrong emulator.
 - **Opening a game from the file manager** uses the same saves as from the
   library, also when two games have the same file name.
-- **Debian 13**: the package asks for the icons' plugin too.
+- **Debian 13**: the `.deb` can be installed there. It asked for libraries by
+  names only Ubuntu uses, and not for the icons' plugin.
 
 ### Fixed in 0.37.3
 

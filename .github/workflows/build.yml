@@ -78,7 +78,9 @@ jobs:
           done
 
       - name: Package
-        run: cd build && cpack -G DEB
+        run: |
+          (cd build && cpack -G DEB)
+          packaging/deb-names.sh build/emuji_*.deb
 
       # The .deb on a bare Debian 13, with nothing but what it asks for. It can
       # start and still have no icons: what it says is looked at too.
