@@ -144,6 +144,7 @@ qt_add_executable(emuji
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
     src/app/BugReport.cpp src/app/BugReport.h
+    src/app/SingleInstance.cpp src/app/SingleInstance.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
     ${EMUJI_LIBRARY_SOURCES} src/library/LibraryModel.h
     src/library/CoverImageProvider.cpp src/library/CoverImageProvider.h
@@ -387,6 +388,12 @@ target_include_directories(view_test PRIVATE src src/core src/ui third_party/lib
 target_link_libraries(view_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick ${EMUJI_SDL_TARGET} ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(view_test "view_test_data" PREFIX /emuji FILES data/systems.json)
 
+# Emuji started twice, and closed from outside (Linux: signals, /proc).
+if (NOT WIN32)
+    add_executable(instance_test EXCLUDE_FROM_ALL tests/instance_test.cpp)
+    target_link_libraries(instance_test PRIVATE Qt6::Core)
+endif()
+
 # Windows: the program is Emuji.exe (on Linux the command stays "emuji").
 if (WIN32)
     set_target_properties(emuji PROPERTIES OUTPUT_NAME Emuji)
@@ -449,6 +456,9 @@ target_include_directories(fakesave PRIVATE third_party/libretro)
 set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 add_test(NAME core_update COMMAND core_update_test $<TARGET_FILE:fakesave>)
+if (NOT WIN32)
+    add_test(NAME instance COMMAND instance_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
+endif()
 add_test(NAME view COMMAND view_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 set_tests_properties(view PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_test(NAME host COMMAND host_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
@@ -468,7 +478,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test host_test view_test core_update_test importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

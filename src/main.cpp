@@ -45,6 +45,7 @@
 
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
+#include "app/SingleInstance.h"
 #include "app/BugReport.h"
 #include "library/CoverImageProvider.h"
 #include "library/GameImporter.h"
@@ -271,6 +272,49 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationVersion(QStringLiteral(EMUJI_VERSION));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Emuji"));
     QGuiApplication::setDesktopFileName(QStringLiteral("io.github.emuji.Emuji"));
+    QCommandLineParser parser;
+    parser.setApplicationDescription(QStringLiteral("Emuji - emulation for the Linux desktop"));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    QCommandLineOption selftest(QStringLiteral("selftest"), QStringLiteral("Headless check of a game"));
+    QCommandLineOption frames({QStringLiteral("n"), QStringLiteral("frames")}, QStringLiteral("Frames to run"),
+                              QStringLiteral("N"), QStringLiteral("600"));
+    QCommandLineOption output({QStringLiteral("o"), QStringLiteral("output")},
+                              QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
+    QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
+    QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option, for testing (also with --selftest); repeat for more"), QStringLiteral("key=value"));
+    // Packaging check (CI): download a system's emulator from emuji-cores and
+    // load it, as the first use of that system would.
+    QCommandLineOption fetchCore(QStringLiteral("fetch-core"), QStringLiteral("Download and load a system's emulator (check)"),
+                                 QStringLiteral("system"));
+    fetchCore.setFlags(QCommandLineOption::HiddenFromHelp);
+    // Packaging check (CI): look a PlayStation disc's name up in Redump's
+    // LibCrypt pack; exit 0 if its .sbi was found.
+    QCommandLineOption fetchSbi(QStringLiteral("fetch-sbi"), QStringLiteral("Look up a PlayStation disc's LibCrypt data (check)"),
+                                QStringLiteral("disc"));
+    fetchSbi.setFlags(QCommandLineOption::HiddenFromHelp);
+    // Packaging check (CI): fetch a console's system software from Sony.
+    QCommandLineOption fetchFirmware(QStringLiteral("fetch-firmware"), QStringLiteral("Download a console's system software (check)"),
+                                     QStringLiteral("system"));
+    fetchFirmware.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore, fetchSbi, fetchFirmware});
+    parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
+    parser.process(app);
+
+    const QStringList args = parser.positionalArguments();
+
+    // Emuji already open: the game goes to its window. Before the log, which
+    // is the other's. (The checks from the command line are nobody's business.)
+    SingleInstance instance;
+    if (![&] {
+            for (const auto *check : {&selftest, &fetchCore, &fetchSbi, &fetchFirmware})
+                if (parser.isSet(*check))
+                    return true;
+            return instance.acquire(args.isEmpty() ? QString() : QDir::cleanPath(QFileInfo(args.first()).absoluteFilePath()),
+                                    !parser.isSet(noResume));
+        }())
+        return 0;
+
     startLog();
     qInfo("Emuji %s, Qt %s, %s", EMUJI_VERSION, qVersion(), qPrintable(QSysInfo::prettyProductName()));
     // The interface font, shipped with Emuji: Outfit (SIL OFL 1.1, see
@@ -305,37 +349,6 @@ int main(int argc, char *argv[])
     }
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("io.github.emuji.Emuji"),
                                                     QIcon(QStringLiteral(":/emuji/data/icons/io.github.emuji.Emuji-256.png"))));
-
-    QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Emuji - emulation for the Linux desktop"));
-    parser.addHelpOption();
-    parser.addVersionOption();
-    QCommandLineOption selftest(QStringLiteral("selftest"), QStringLiteral("Headless check of a game"));
-    QCommandLineOption frames({QStringLiteral("n"), QStringLiteral("frames")}, QStringLiteral("Frames to run"),
-                              QStringLiteral("N"), QStringLiteral("600"));
-    QCommandLineOption output({QStringLiteral("o"), QStringLiteral("output")},
-                              QStringLiteral("PNG of the last frame"), QStringLiteral("file"));
-    QCommandLineOption noResume(QStringLiteral("no-resume"), QStringLiteral("Do not resume the last session"));
-    QCommandLineOption coreOption(QStringLiteral("option"), QStringLiteral("Core option, for testing (also with --selftest); repeat for more"), QStringLiteral("key=value"));
-    // Packaging check (CI): download a system's emulator from emuji-cores and
-    // load it, as the first use of that system would.
-    QCommandLineOption fetchCore(QStringLiteral("fetch-core"), QStringLiteral("Download and load a system's emulator (check)"),
-                                 QStringLiteral("system"));
-    fetchCore.setFlags(QCommandLineOption::HiddenFromHelp);
-    // Packaging check (CI): look a PlayStation disc's name up in Redump's
-    // LibCrypt pack; exit 0 if its .sbi was found.
-    QCommandLineOption fetchSbi(QStringLiteral("fetch-sbi"), QStringLiteral("Look up a PlayStation disc's LibCrypt data (check)"),
-                                QStringLiteral("disc"));
-    fetchSbi.setFlags(QCommandLineOption::HiddenFromHelp);
-    // Packaging check (CI): fetch a console's system software from Sony.
-    QCommandLineOption fetchFirmware(QStringLiteral("fetch-firmware"), QStringLiteral("Download a console's system software (check)"),
-                                     QStringLiteral("system"));
-    fetchFirmware.setFlags(QCommandLineOption::HiddenFromHelp);
-    parser.addOptions({selftest, frames, output, noResume, coreOption, fetchCore, fetchSbi, fetchFirmware});
-    parser.addPositionalArgument(QStringLiteral("game"), QStringLiteral("Game file to start"));
-    parser.process(app);
-
-    const QStringList args = parser.positionalArguments();
 
     if (parser.isSet(selftest)) {
         if (args.isEmpty())
@@ -515,6 +528,19 @@ int main(int argc, char *argv[])
                                   Q_ARG(QVariant, QDir::cleanPath(QFileInfo(args.first()).absoluteFilePath())),
                                   Q_ARG(QVariant, !parser.isSet(noResume)));
     }
+
+    QObject::connect(&instance, &SingleInstance::requested, engine.rootObjects().first(),
+                     [&](const QString &path, bool resume, const QString &token) {
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QMetaObject::invokeMethod(window, "openedAgain", Q_ARG(QVariant, settings.onboardingDone() ? path : QString()),
+                                  Q_ARG(QVariant, resume));
+        if (window->windowStates() & Qt::WindowMinimized)
+            window->setWindowStates(window->windowStates() & ~Qt::WindowMinimized);
+        if (!token.isEmpty())
+            qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8()); // Wayland: Qt takes it from here
+        window->raise();
+        window->requestActivate();
+    });
 
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &emulator, &Emulator::stopAndWait);
     installQuitOnSignal(app);

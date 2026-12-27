@@ -169,6 +169,14 @@ ApplicationWindow {
         else
             root.openLater = { path: path, resume: resume }
     }
+    // Emuji started again while it is open. The game already being played goes
+    // on: a second double click is no wish to start over.
+    function openedAgain(path, resume) {
+        if (path === "" || (root.emulator.running && path === root.lastGamePath))
+            return
+        root.showSettings = false
+        root.open(path, resume)
+    }
     Connections {
         target: root.library
         function onScanningChanged() {
@@ -247,7 +255,11 @@ ApplicationWindow {
     property string playingTitle: ""
     property bool fullScreenForGame: false
     property bool controllerAtStart: false
+    // From one game to another: the window stays as it is, in full screen.
+    property bool changingGame: false
     function restoreWindowAfterGame() {
+        if (root.changingGame)
+            return
         if (root.fullScreenForGame && root.visibility === Window.FullScreen)
             root.visibility = Window.Windowed
         root.fullScreenForGame = false
@@ -274,7 +286,10 @@ ApplicationWindow {
             root.fullScreenForGame = true
             root.visibility = Window.FullScreen
         }
-        if (!root.emulator.start(path, resume, gameId)) {
+        root.changingGame = root.emulator.running
+        const started = root.emulator.start(path, resume, gameId)
+        root.changingGame = false
+        if (!started) {
             root.restoreWindowAfterGame()
             root.showToast(root.emulator.errorString)
             return false
@@ -342,7 +357,8 @@ ApplicationWindow {
             // and that copy may have the art the game's folder keeps encrypted.
             if (root.lastGamePath !== "" && !root.library.hasCover(root.lastGamePath))
                 root.library.retryCover(root.lastGamePath)
-            if (root.visibility === Window.FullScreen)
+            // Not between one game and the next.
+            if (!root.changingGame && root.visibility === Window.FullScreen)
                 root.visibility = Window.Windowed
         }
     }
