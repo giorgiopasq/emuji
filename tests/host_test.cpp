@@ -17,6 +17,9 @@
 #include <thread>
 
 #include "core/Emulator.h"
+#include "core/OldCores.h"
+#include "core/ResumeManifest.h"
+#include "core/SystemCatalog.h"
 #include "core/Platform.h"
 #include "core/StateFile.h"
 
@@ -253,6 +256,96 @@ static void resumePoints()
     qputenv("FAKE_COUNT", g_count.toLocal8Bit());
 }
 
+// Updates of the emulator, one after the other: every quick save goes on
+// opening, each with the version that made it.
+static void oldEmulators()
+{
+    const QString core = g_dir + QStringLiteral("/cores/mgba") + platform::coreSuffix();
+    const QString game = g_dir + QStringLiteral("/Updates.gba");
+    const QString at = g_dir + QStringLiteral("/Saves/gba/States/Updates");
+    write(game, QByteArray(1024, 'u'));
+    int n = 0;
+    auto install = [&](const char *commit) { // what an update does
+        check(OldCores::keep(core), "(the version before is kept)");
+        write(core + QStringLiteral(".json"), QByteArray(R"({"commit":")") + commit + R"("})");
+        QFile f(core); // another file: another date
+        if (f.open(QIODevice::ReadWrite))
+            f.setFileTime(QDateTime::fromMSecsSinceEpoch(1710000000000 + ++n * 100000), QFileDevice::FileModificationTime);
+    };
+    Emulator emu;
+    QStringList said;
+    QObject::connect(&emu, &Emulator::message, [&said](const QString &m) { said << m; });
+    // As Main.qml does.
+    QObject::connect(&emu, &Emulator::restartIntoState, [&](const QString &id, const QString &state) { emu.start(game, false, id, state); });
+    auto madeBy = [&](const char *name) { return resume::madeBy(at, QLatin1String(name)); };
+    auto wasLoaded = [&](const QString &name) {
+        said.clear();
+        emu.loadStateNamed(name);
+        return wait([&] { return said.join(u' ').contains(u"Save loaded"); }, 5000);
+    };
+
+    write(core + QStringLiteral(".json"), R"({"commit":"aaaaaaaaaaaa"})");
+    emu.start(game, false);
+    spin(700);
+    emu.saveState(1);
+    spin(500);
+    emu.stopAndWait();
+    const QByteArray first = read(at + QStringLiteral("/slot1.state")), point = read(at + QStringLiteral("/auto.state"));
+    install("bbbbbbbbbbbb");
+    check(emu.resumeInfo(game).value(QStringLiteral("status")).toString() == u"valid", "updated: the game can still be resumed");
+    install("cccccccccccc");
+    install("dddddddddddd");
+    check(emu.resumeInfo(game).value(QStringLiteral("status")).toString() == u"valid", "after three updates as well");
+
+    said.clear();
+    emu.start(game, true);
+    check(wait([&] { return said.join(u' ').contains(u"Resumed"); }, 5000), "and it is, with the version it was left with");
+    emu.stopAndWait();
+    check(madeBy("auto").contains(u"aaaaaaa"), "which it goes on with");
+
+    // From the beginning: the new version. A save of the first one from there.
+    emu.start(game, false);
+    spin(700);
+    emu.saveState(2);
+    spin(500);
+    check(madeBy("slot2").contains(u"ddddddd"), "started over: the version installed");
+    said.clear();
+    emu.loadState(1);
+    check(wait([&] { return said.join(u' ').contains(u"the version of the emulator that made it"); }, 5000), "a quick save of three updates ago is loaded");
+    check(read(at + QStringLiteral("/slot1.state")) == first, "and untouched");
+    check(wasLoaded(QStringLiteral("slot2")), "and back to one of the new version");
+    emu.stopAndWait();
+
+    // The points closed games leave are saves too, also while they are opened.
+    const QDir dir(at);
+    const QStringList left = dir.entryList({QStringLiteral("before-*.state")}, QDir::Files, QDir::Name);
+    QString oldest;
+    for (const QString &f : left)
+        if (read(dir.filePath(f)).size() && resume::madeBy(at, QFileInfo(f).completeBaseName()).contains(u"aaaaaaa"))
+            oldest = QFileInfo(f).completeBaseName();
+    check(!oldest.isEmpty(), "(a point of the first version is among the saves)");
+    emu.start(game, false);
+    spin(700);
+    const QByteArray content = read(dir.filePath(oldest + QStringLiteral(".state")));
+    check(wasLoaded(oldest), "a point left by starting over opens too");
+    emu.stopAndWait();
+    bool there = false;
+    for (const QString &f : dir.entryList({QStringLiteral("resume-*.state")}, QDir::Files))
+        there |= read(dir.filePath(f)) == content;
+    check(there, "and isn't tidied away by its own opening");
+
+    // Its version is nowhere: refused in words, the save stays.
+    QDir(QDir(Paths::userCoreDir()).filePath(QStringLiteral("previous"))).removeRecursively();
+    emu.start(game, false);
+    spin(700);
+    said.clear();
+    emu.loadState(1);
+    check(wait([&] { return said.join(u' ').contains(u"another version"); }, 5000) && read(at + QStringLiteral("/slot1.state")) == first,
+          "without that version: said, and the save is left alone");
+    emu.stopAndWait();
+    QFile::remove(core + QStringLiteral(".json"));
+}
+
 #ifdef __linux__
 // The emulator stops answering for a while (loading, a slow disk).
 static void stuck()
@@ -317,6 +410,7 @@ int main(int argc, char **argv)
     qputenv("FAKE_COUNT", g_count.toLocal8Bit());
     speed();
     resumePoints();
+    oldEmulators();
 #ifdef __linux__
     stuck();
 #endif

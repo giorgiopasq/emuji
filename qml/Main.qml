@@ -279,7 +279,12 @@ ApplicationWindow {
             }
         }
     }
-    function startGame(path, resume, gameId) {
+    // A save made with a version of the emulator that an update has replaced.
+    Connections {
+        target: root.emulator
+        function onRestartIntoState(gameId, state) { root.startGame(root.lastGamePath, false, gameId, state) }
+    }
+    function startGame(path, resume, gameId, state = "") {
         root.playingTitle = root.library.titleFor(path)
         // Read before the game takes the controllers over.
         root.controllerAtStart = root.navigator.controllers > 0
@@ -290,7 +295,7 @@ ApplicationWindow {
             root.visibility = Window.FullScreen
         }
         root.changingGame = root.emulator.running
-        const started = root.emulator.start(path, resume, gameId)
+        const started = root.emulator.start(path, resume, gameId, state)
         root.changingGame = false
         if (!started) {
             root.restoreWindowAfterGame()

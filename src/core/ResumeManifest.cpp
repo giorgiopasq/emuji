@@ -4,6 +4,7 @@
 #include "StateFile.h"
 #include "WriteWhole.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -12,8 +13,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QSet>
+#include <QUuid>
 
 #include <cstdlib>
 
@@ -324,6 +327,38 @@ bool setAside(const QString &stateDir, const QString &name, const QString &title
     QFile::remove(picture);
     QFile::remove(manifestPath(stateDir));
     return true;
+}
+
+QString newStateName(const char *prefix)
+{
+    return QLatin1String(prefix) + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-"))
+           + QUuid::createUuid().toString(QUuid::Id128).left(12);
+}
+
+QString slotName(int slot)
+{
+    return slot < 0 ? QStringLiteral("auto") : QStringLiteral("slot%1").arg(slot);
+}
+
+QString keepForGood(const QString &stateDir, const QString &name)
+{
+    const QString kept = newStateName("resume-");
+    if (name == u"auto") {
+        const QString date = QLocale().toString(QFileInfo(statePath(stateDir)).lastModified(), QLocale::ShortFormat);
+        return setAside(stateDir, kept, QCoreApplication::translate("emuji::Host", "Resume point of %1").arg(date)) ? kept : QString();
+    }
+    if (!name.startsWith(u"before-") || !isPlainName(name))
+        return {};
+    // The state last: until then it is still the one before.
+    const QString from = QDir(stateDir).filePath(name), to = QDir(stateDir).filePath(kept);
+    const QStringList beside{QStringLiteral(".json"), QStringLiteral(".core"), QStringLiteral(".png")};
+    for (const QString &ending : beside)
+        if (QFileInfo::exists(from + ending))
+            QFile::copy(from + ending, to + ending);
+    const bool ok = QFile::rename(from + QStringLiteral(".state"), to + QStringLiteral(".state"));
+    for (const QString &ending : beside)
+        QFile::remove((ok ? from : to) + ending);
+    return ok ? kept : QString();
 }
 
 void setOwnLists(const QString &dir)

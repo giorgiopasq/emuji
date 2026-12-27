@@ -19,6 +19,7 @@
 
 #include "Ipc.h"
 #include "CoreTags.h"
+#include "OldCores.h"
 #include "ResumeManifest.h"
 #include "StateFile.h"
 #include "SystemCatalog.h"
@@ -81,6 +82,12 @@ bool Emulator::sendWaiting()
     return m_outbox.empty();
 }
 
+// The core host is this same program; tests can point elsewhere.
+static QString hostBinary()
+{
+    return qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
+}
+
 QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requestedGameId) const
 {
     QVariantMap info{{QStringLiteral("status"), QStringLiteral("none")}};
@@ -92,10 +99,13 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     const QString dir = Paths::statePath(system->id, gameId);
     // With the emulator that would read it: the user is told before choosing.
     QString core;
-    if (QFileInfo::exists(resume::statePath(dir)) && !resume::madeBy(dir, QStringLiteral("auto")).isEmpty())
-        if (const QString path = SystemCatalog::findCore(*system); !path.isEmpty())
-            core = CoreTags::of(path, Paths::systemDir(*system),
-                                qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath()));
+    if (const QString made = resume::madeBy(dir, QStringLiteral("auto")); QFileInfo::exists(resume::statePath(dir)) && !made.isEmpty()) {
+        QString path = OldCores::thatMade(made, *system, hostBinary());
+        if (path.isEmpty())
+            path = SystemCatalog::findCore(*system);
+        if (!path.isEmpty())
+            core = CoreTags::of(path, Paths::systemDir(*system), hostBinary());
+    }
     switch (resume::check(dir, fi.absoluteFilePath(), core)) {
     case resume::Status::None: break;
     case resume::Status::Valid: info[QStringLiteral("status")] = QStringLiteral("valid"); break;
@@ -113,7 +123,7 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     return info;
 }
 
-bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId)
+bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId, const QString &state)
 {
     if (m_process.running())
         stopAndWait();
@@ -133,7 +143,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         return false;
     }
     QString stem;
-    const QString corePath = SystemCatalog::findCore(*system, &stem);
+    QString corePath = SystemCatalog::findCore(*system, &stem);
     if (corePath.isEmpty()) {
         setError(tr("No emulator installed for %1 (looked for: %2)")
                      .arg(system->name, system->cores.join(QStringLiteral(", "))));
@@ -148,8 +158,15 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
 
     // --- start the core host -------------------------------------------
     const QString gameId = requestedGameId.isEmpty() ? fi.completeBaseName() : requestedGameId;
-    // The core host is this same program; tests can point elsewhere.
-    const QString hostBinary = qEnvironmentVariable("EMUJI_CORE_HOST", QCoreApplication::applicationFilePath());
+    // A state opens with the version of the emulator that made it, which an
+    // update may have replaced. From the beginning: the one installed.
+    if (resume || !state.isEmpty()) {
+        const QString made = resume::madeBy(Paths::statePath(system->id, gameId), state.isEmpty() ? QStringLiteral("auto") : state);
+        if (const QString path = OldCores::thatMade(made, *system, hostBinary()); !path.isEmpty() && path != corePath) {
+            qCInfo(lcEmu) << "State made with" << made << "- using" << path;
+            corePath = path;
+        }
+    }
     QStringList args = {
         QStringLiteral("--core-host"),
         QStringLiteral("--rom"), fi.absoluteFilePath(),
@@ -164,6 +181,8 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     };
     if (resume)
         args << QStringLiteral("--resume");
+    if (!state.isEmpty())
+        args << QStringLiteral("--load-state") << state;
     for (auto it = m_userOptions.cbegin(); it != m_userOptions.cend(); ++it)
         args << QStringLiteral("--option") << it.key() + u'=' + it.value();
 
@@ -171,7 +190,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     QString startError;
     {
         std::lock_guard lock(m_ioMutex);
-        if (!m_process.start(hostBinary, args, &m_channel, &frames, &startError)) {
+        if (!m_process.start(hostBinary(), args, &m_channel, &frames, &startError)) {
             cleanup();
             setError(startError);
             return false;
@@ -199,6 +218,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_stateDir = Paths::statePath(system->id, gameId);
     m_systemName = system->name;
     m_systemId = system->id;
+    m_corePath = corePath;
     m_saveStates = system->saveStates;
     if (m_discCount) {
         m_discCount = 0;
@@ -452,9 +472,33 @@ void Emulator::saveState(int slot)
 
 void Emulator::loadState(int slot)
 {
+    if (needsOtherCore(resume::slotName(slot)))
+        return;
     ipc::Packet p{ipc::Msg::LoadState};
     p.a = slot;
     send(p);
+}
+
+// A state from another version of the emulator than the one running: the game
+// is started again with that one, straight into the state.
+bool Emulator::needsOtherCore(QString name)
+{
+    const SystemDef *system = SystemCatalog::instance().byId(m_systemId);
+    if (!m_running || !system || !resume::isPlainName(name))
+        return false;
+    const QString made = resume::madeBy(m_stateDir, name);
+    const QString now = CoreTags::of(m_corePath, Paths::systemDir(*system), hostBinary());
+    if (made.isEmpty() || now.isEmpty() || resume::sameCore(made, now))
+        return false;
+    const QString path = OldCores::thatMade(made, *system, hostBinary());
+    if (path.isEmpty() || path == m_corePath)
+        return false; // the core host says it can't be loaded
+    // Closing the game makes a new resume point, and tidies up the oldest of
+    // those left by starting over: what is being opened is neither any more.
+    if (const QString kept = resume::keepForGood(m_stateDir, name); !kept.isEmpty())
+        name = kept;
+    Q_EMIT restartIntoState(m_gameTitle, name);
+    return true;
 }
 
 void Emulator::saveStateAs(const QString &name)
@@ -467,6 +511,8 @@ void Emulator::saveStateAs(const QString &name)
 
 void Emulator::loadStateNamed(const QString &name)
 {
+    if (needsOtherCore(name))
+        return;
     ipc::Packet p{ipc::Msg::LoadState};
     const QByteArray utf8 = name.toUtf8();
     p.setText(utf8.constData(), size_t(utf8.size()));

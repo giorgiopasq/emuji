@@ -62,6 +62,13 @@ QString madeBy(const QString &stateDir, const QString &name);
 // saves window: before a new one takes its place without having come from it.
 bool setAside(const QString &stateDir, const QString &name, const QString &title);
 
+// A resume point ("auto") or one left by starting over ("before-...") becomes
+// a save that nothing replaces or tidies up. Its new name; empty: any other
+// state, which is already so, or it could not be done.
+QString keepForGood(const QString &stateDir, const QString &name);
+QString newStateName(const char *prefix); // <prefix><date>-<random>
+QString slotName(int slot);               // "slot1"; below zero "auto"
+
 // The folder of the playlists Emuji writes for multi-disc games. They name
 // discs elsewhere, by full path: only for these are such files part of the
 // game. (A user's list counts only inside its own folder.)

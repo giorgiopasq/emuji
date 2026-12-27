@@ -64,7 +64,8 @@ public:
 
     // Starts the game; returns false (and sets errorString) if it cannot even try.
     // gameId names the saves; empty means the file name.
-    Q_INVOKABLE bool start(const QString &romPath, bool resume = true, const QString &gameId = QString());
+    Q_INVOKABLE bool start(const QString &romPath, bool resume = true, const QString &gameId = QString(),
+                           const QString &state = QString()); // a saved state to open at once
     // Resume point of a game, before starting it: { status: "none" | "valid"
     // | "changed", image: url of its picture }. "changed": there is an
     // auto.state, but its manifest is missing or the game files differ.
@@ -123,6 +124,9 @@ public:
     QImage currentFrame();
 
 Q_SIGNALS:
+    // The state asked for needs the version of the emulator that made it: the
+    // game is to be started again with start(..., state).
+    void restartIntoState(const QString &gameId, const QString &state);
     // A controller key for the menus while the game is paused (Qt::Key).
     void navigationKey(int key);
     void runningChanged();
@@ -140,6 +144,7 @@ Q_SIGNALS:
 
 private:
     void send(const ipc::Packet &p);
+    bool needsOtherCore(QString name);
     bool sendWaiting(); // with m_ioMutex held; true when nothing is left
     void sendKeys();
     void readPackets();
@@ -181,6 +186,7 @@ private:
     QString m_gameTitle;
     QString m_systemName;
     QString m_systemId;
+    QString m_corePath; // the emulator running: not always the one installed (OldCores.h)
     bool m_saveStates = true;
     int m_discCount = 0;
     int m_discIndex = 0;

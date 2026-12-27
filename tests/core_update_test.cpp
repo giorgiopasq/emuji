@@ -2,12 +2,16 @@
 // An emulator is installed and works; its update doesn't arrive. The game
 // starts all the same. core_update_test <any core file>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
+#include <QDirIterator>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+
+#include <zlib.h>
 
 #include <cstdio>
 #include <functional>
@@ -48,7 +52,7 @@ int main(int argc, char **argv)
     const QString library = QStringLiteral("mgba_libretro.so");
 #endif
     // A list with a newer version, whose file can't be had.
-    QByteArray list;
+    QByteArray list, file = "not a zip";
     int asked = 0;
     QTcpServer server;
     server.listen(QHostAddress::LocalHost);
@@ -57,7 +61,7 @@ int main(int argc, char **argv)
         QObject::connect(s, &QTcpSocket::readyRead, s, [&, s] {
             const QByteArray request = s->readAll();
             ++asked;
-            const QByteArray body = request.startsWith("GET /list") ? list : QByteArray("not a zip");
+            const QByteArray body = request.startsWith("GET /list") ? list : file;
             s->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
             s->disconnectFromHost();
         });
@@ -118,7 +122,35 @@ int main(int argc, char **argv)
         const auto r = run(dl, true);
         check(r.finished == 1 && !r.ok && dl.missingCoreFor(game).isEmpty(), "stopped by hand: no game now, the next one starts at once");
     }
+    {
+        // One that arrives: in its place, and the version before is kept.
+#ifdef _WIN32
+        const QByteArray lib = "MZ version 2";
+#else
+        const QByteArray lib = "\x7f" "ELF version 2";
+#endif
+        auto le = [](quint32 v, int bytes) { QByteArray b; for (int i = 0; i < bytes; ++i) b += char(v >> (8 * i)); return b; };
+        const QByteArray name = library.toUtf8();
+        const quint32 crc = quint32(crc32(0, reinterpret_cast<const Bytef *>(lib.constData()), uInt(lib.size())));
+        const QByteArray common = le(20, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(crc, 4) + le(quint32(lib.size()), 4)
+                                  + le(quint32(lib.size()), 4) + le(quint32(name.size()), 2) + le(0, 2);
+        const QByteArray local = "PK\x03\x04" + common + name + lib;
+        const QByteArray central = "PK\x01\x02" + le(20, 2) + common + le(0, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(0, 4) + name;
+        file = local + central + "PK\x05\x06" + le(0, 4) + le(1, 2) + le(1, 2) + le(quint32(central.size()), 4) + le(quint32(local.size()), 4) + le(0, 2);
+        list = listWith(base + "/core.zip");
+        list.replace(R"("sha256":"00")", R"("sha256":")" + QCryptographicHash::hash(file, QCryptographicHash::Sha256).toHex() + '"');
+        CoreDownloader dl;
+        dl.checkUpdates();
+        wait([&] { return !dl.missingCoreFor(game).isEmpty(); });
+        const auto r = run(dl);
+        QFile now(core);
+        check(r.ok && !r.warned && now.open(QIODevice::ReadOnly) && now.readAll() == lib, "an update that arrives is installed");
+        QDirIterator it(Paths::userCoreDir() + QStringLiteral("/previous"), {library}, QDir::Files, QDirIterator::Subdirectories);
+        QFile old(it.hasNext() ? it.next() : QString());
+        check(old.open(QIODevice::ReadOnly) && old.readAll() == before && QFile::exists(old.fileName() + QStringLiteral(".json")),
+              "and the version before is kept, with its record");
+    }
     installed.seek(0);
-    check(installed.readAll() == before, "the emulator installed was never touched");
+    check(installed.readAll() == before, "a failed update never touches the emulator installed");
     return bad ? 1 : 0;
 }

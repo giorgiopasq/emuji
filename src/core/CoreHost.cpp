@@ -83,11 +83,6 @@ QString tagOf(const LibretroCore &core, const QString &path)
     return resume::coreTag(core.coreInfo().libraryName, core.coreInfo().libraryVersion, commit);
 }
 
-QString slotName(int slot)
-{
-    return slot < 0 ? QStringLiteral("auto") : QStringLiteral("slot%1").arg(slot);
-}
-
 // lupdate files these strings under "emuji::Host" (they are called from class Host).
 QString tr(const char *s)
 {
@@ -177,17 +172,12 @@ private:
         p.setText(text.constData(), size_t(text.size()));
         send(p);
     }
+    QString m_opening; // the save the game was started for, if any
     QString m_sramPath;
     QByteArray m_lastSram;
     QByteArray m_savedSram; // as found on disk, until this emulator first writes its own
     bool m_sramFailed = false;
     bool m_sramTaken = true; // the emulator has the save that was on disk
-
-    static QString newStateName(const char *prefix)
-    {
-        return QLatin1String(prefix) + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-"))
-               + QUuid::createUuid().toString(QUuid::Id128).left(12);
-    }
 
     // Before a new resume point is written: the one there, if the game didn't
     // start from it, becomes one of the game's saves. False if it could not be
@@ -200,8 +190,8 @@ private:
         const QString date = QLocale().toString(old.lastModified(), QLocale::ShortFormat);
         // The user chose to start over: the last three of those are kept. One
         // that could not be used was not a choice: kept until it is deleted.
-        const bool chosen = point == resume::Status::Valid && !wanted;
-        if (!resume::setAside(m_stateDir, newStateName(chosen ? "before-" : "resume-"),
+        const bool chosen = !m_opening.isEmpty() || (point == resume::Status::Valid && !wanted);
+        if (!resume::setAside(m_stateDir, resume::newStateName(chosen ? "before-" : "resume-"),
                               (chosen ? tr("Before starting over, %1") : tr("Resume point of %1")).arg(date))) {
             qCWarning(lcHost) << "Non riesco a mettere da parte il punto di ripresa di prima";
             return false;
@@ -310,7 +300,7 @@ void Host::handle(const ipc::Packet &p)
         break;
     case ipc::Msg::SaveState: {
         const bool named = p.text[0] != 0;
-        const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
+        const QString name = named ? QString::fromUtf8(p.text) : resume::slotName(p.a);
         if (!isPlainStateName(name)) {
             qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
             break;
@@ -345,7 +335,7 @@ void Host::handle(const ipc::Packet &p)
     }
     case ipc::Msg::LoadState: {
         const bool named = p.text[0] != 0;
-        const QString name = named ? QString::fromUtf8(p.text) : slotName(p.a);
+        const QString name = named ? QString::fromUtf8(p.text) : resume::slotName(p.a);
         if (!isPlainStateName(name)) {
             qCWarning(lcHost) << "Nome di stato rifiutato:" << name;
             break;
@@ -408,6 +398,7 @@ int Host::run(const QStringList &args)
     const bool wantResume = args.contains(QStringLiteral("--resume"));
     m_system = SystemCatalog::instance().byId(arg("--system"));
     m_stateDir = arg("--state-dir");
+    m_opening = arg("--load-state");
     m_sramPath = arg("--sram");
     m_displayHz = arg("--display-hz").toDouble();
     m_core.setTargetRefreshRate(m_displayHz);
@@ -581,9 +572,28 @@ int Host::run(const QStringList &args)
             sendText(ipc::Msg::Text, tr("The resume point could not be loaded: starting from the beginning. It stays among the game's saves."));
         }
     }
+    // Started again for a save only this version of the emulator can read
+    // (Emulator::needsOtherCore).
+    bool opened = false;
+    if (const QString name = m_opening; !name.isEmpty() && isPlainStateName(name)) {
+        const QString made = resume::madeBy(m_stateDir, name);
+        const QByteArray data = state::read(QDir(m_stateDir).filePath(name + QStringLiteral(".state")));
+        platform::setCrashActivity(QStringLiteral("caricamento dello stato ") + name);
+        if (!data.isEmpty() && (made.isEmpty() || resume::sameCore(made, m_coreTag))) {
+            opened = m_core.unserialize(data);
+            if (!opened) {
+                m_core.run();
+                opened = m_core.unserialize(data);
+            }
+            if (!opened)
+                m_core.reset(); // half a state may be in it
+        }
+        qCInfo(lcHost) << (opened ? "Stato caricato" : "Stato non caricato") << name << made;
+        sendText(ipc::Msg::Text, opened ? tr("Save loaded, with the version of the emulator that made it") : tr("This save could not be loaded"));
+    }
     // A game that came back from its point is running, whatever was said while
     // it loaded.
-    const bool noPoint = loadedWithErrors && !resumed;
+    const bool noPoint = loadedWithErrors && !resumed && !opened;
     if (noPoint && m_system->saveStates)
         sendText(ipc::Msg::Text, tr("The emulator reported a problem while loading: no resume point will be made this time. Save inside the game."));
     platform::setCrashActivity(QStringLiteral("gioco"));
@@ -800,7 +810,7 @@ int Host::run(const QStringList &args)
         bool moved = true;
         const bool ok = !file.isEmpty()
                         && (saves::writeWith({autoState, file}, beside, [&] { return moved = keepOldPoint(point, resumed, wantResume); })
-                            || (!moved && saves::writeWith({QDir(m_stateDir).filePath(newStateName("save-") + QStringLiteral(".state")), file})));
+                            || (!moved && saves::writeWith({QDir(m_stateDir).filePath(resume::newStateName("save-") + QStringLiteral(".state")), file})));
         if (!ok) {
             allSaved = false;
             qCWarning(lcHost) << "Punto di ripresa non scritto: resta quello di prima";

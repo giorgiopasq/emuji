@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CoreDownloader.h"
+
+#include "OldCores.h"
 #include "core/WriteWhole.h"
 
 #include <QCoreApplication>
@@ -575,7 +577,8 @@ void CoreDownloader::fetchCore()
             return;
         }
         const QString target = QDir(Paths::userCoreDir()).filePath(library);
-        if (!writeWhole(target, so)) {
+        // The one replaced stays, for the quick saves only it can read.
+        if (!OldCores::keep(target) || !writeWhole(target, so)) {
             done(false, tr("Could not save the emulator in %1").arg(Paths::userCoreDir()));
             return;
         }
