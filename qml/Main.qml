@@ -164,15 +164,18 @@ ApplicationWindow {
     // which saves are this one's.
     property var openLater: null
     function open(path, resume) {
+        // Asked twice (a double click taken as two, Emuji started again): the
+        // game already being played goes on.
+        if (root.emulator.running && path === root.lastGamePath)
+            return
         if (root.library.scanned())
             root.play(path, resume, root.library.gameIdFor(path))
         else
             root.openLater = { path: path, resume: resume }
     }
-    // Emuji started again while it is open. The game already being played goes
-    // on: a second double click is no wish to start over.
+    // Emuji started again while it is open.
     function openedAgain(path, resume) {
-        if (path === "" || (root.emulator.running && path === root.lastGamePath))
+        if (path === "")
             return
         root.showSettings = false
         root.open(path, resume)

@@ -159,7 +159,11 @@ static void twice()
           "two starts at the same moment: one stays");
     // The checks from the command line don't care.
     const auto selftest = place.start({QStringLiteral("--selftest"), place.game(2), QStringLiteral("-n"), QStringLiteral("5")});
-    check(gone(*selftest) && place.playing().size() == 1, "--selftest runs on its own");
+    const bool ended = gone(*selftest);
+    const QStringList left = place.playing();
+    if (!ended || left.size() != 1)
+        std::printf("     (ended %d, code %d, playing %s)\n", ended, selftest->exitCode(), qPrintable(left.join(u',')));
+    check(ended && left.size() == 1, "--selftest runs on its own");
     for (QProcess *p : {a.get(), b.get()}) {
         p->terminate();
         gone(*p);
