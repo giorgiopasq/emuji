@@ -61,12 +61,12 @@ ApplicationWindow {
         light: Theme.light, midlight: Theme.midlight, border: Theme.border, dark: Theme.darkShade
     })
     onAppColorsChanged: root.settings.applyPalette(appColors)
-    // Whether the PS1 and PS2 BIOS are both in place, checked on disk: at
+    // Whether the PS2 BIOS is in place (the PS1 can do without), checked on disk: at
     // start (an update, a folder that already had them), after imports and
     // after a change of folder.
     property bool biosComplete: false
     function checkBios() {
-        root.biosComplete = root.importer.biosPresent("psx") && root.importer.biosPresent("ps2")
+        root.biosComplete = root.importer.biosPresent("ps2")
     }
     Component.onCompleted: {
         root.settings.applyPalette(appColors)
@@ -314,6 +314,7 @@ ApplicationWindow {
         }
         function onRestartIntoState(gameId, state) { root.startGame(root.lastGamePath, false, gameId, state) }
     }
+    property var toldNoBios: ({})
     property string syncedFor: ""
     property bool waitingForSaves: false
     Connections {
@@ -381,6 +382,12 @@ ApplicationWindow {
             return false
         }
         root.library.markPlayed(path, gameId)
+        // PlayStation without its BIOS: it plays with a free one, and a few
+        // games want the real one. Said once for each game.
+        if (root.emulator.systemId === "psx" && !root.importer.biosPresent("psx") && !root.toldNoBios[path]) {
+            root.toldNoBios[path] = true
+            root.showToast(qsTr("If this game doesn't start, add the BIOS of your PlayStation: a few games need it."))
+        }
         root.lastGamePath = path
         view.forceActiveFocus()
         return true
@@ -558,14 +565,42 @@ ApplicationWindow {
             fragmentShader: "qrc:/emuji/shaders/smooth.frag.qsb"
         }
 
+        // The consoles of big pixels: each on something like its own screen
+        // (shaders/screen.frag). One look for each, chosen here.
+        ShaderEffect {
+            id: consoleScreen
+            readonly property var looks: ({
+                gb: { colors: 0, grid: 0.10, scan: 0 },
+                gbc: { colors: 1, grid: 0.10, scan: 0 },
+                gba: { colors: 2, grid: 0.10, scan: 0 },
+                nds: { colors: 0, grid: 0.05, scan: 0 },
+                nes: { colors: 0, grid: 0, scan: 0.12 },
+                snes: { colors: 0, grid: 0, scan: 0.12 },
+                psx: { colors: 0, grid: 0, scan: 0 }
+            })
+            readonly property var look: looks[root.emulator.systemId] || null
+            readonly property bool active: root.emulator.running && look !== null && gamePicture.shadersAvailable
+                                           && view.frameSize.width > 0
+            visible: active
+            x: view.picture.x
+            y: view.picture.y
+            width: view.picture.width
+            height: view.picture.height
+            property var source: view
+            property real colors: look ? look.colors : 0
+            property real grid: look ? look.grid : 0
+            property real scan: look ? look.scan : 0
+            property vector2d frameSize: Qt.vector2d(view.frameSize.width, view.frameSize.height)
+            property vector2d outSize: Qt.vector2d(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+            fragmentShader: "qrc:/emuji/shaders/screen.frag.qsb"
+        }
+
         GameView {
             id: view
             anchors.fill: parent
             emulator: root.emulator
             focus: root.inGame
-            smooth: root.settings.smoothPixels
-            integerScaling: root.settings.integerScaling
-            drawFrame: !blockyRounding.active
+            drawFrame: !blockyRounding.active && !consoleScreen.active
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }

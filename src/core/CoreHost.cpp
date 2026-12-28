@@ -27,10 +27,14 @@
 #include <cmath>
 #include <csignal>
 #include <cstring>
+#include <utility>
 #include <thread>
 
 #include "Ipc.h"
+#include "HwRenderer.h"
 #include "LibretroCore.h"
+#include "Picture.h"
+#include "VkRenderer.h"
 #include "Platform.h"
 #include "CoreTags.h"
 #include "ResumeManifest.h"
@@ -464,6 +468,37 @@ int Host::run(const QStringList &args)
             qCInfo(lcHost) << "Options for this game" << code << *game;
         }
     }
+    // As much detail as this screen shows and this computer can draw.
+    const picture::Steps &steps = m_system->resolution;
+    int step = -1;
+    QString gpu;
+    const int screenLines = arg("--display-lines").toInt();
+    const QString learnedAs = m_system->id + u'/' + QFileInfo(m_stateDir).fileName();
+    if (steps.isValid()) {
+        picture::Gpu kind = picture::Gpu::Integrated;
+        if (m_system->preferVulkan) {
+            // The one VkRenderer takes: a discrete card first.
+            const QStringList cards = VkRenderer::deviceNames();
+            const auto discrete = std::find_if(cards.cbegin(), cards.cend(), [](const QString &c) { return c.contains(u"(discrete"); });
+            gpu = discrete != cards.cend() ? *discrete : cards.value(0);
+            kind = discrete != cards.cend() ? picture::Gpu::Discrete
+                   : gpu.contains(u"(integrated") ? picture::Gpu::Integrated : picture::Gpu::Software;
+        } else {
+            gpu = HwRenderer::probe();
+            kind = picture::gpuClass(gpu);
+        }
+        // For testing: a computer with another card.
+        if (const QByteArray as = qgetenv("EMUJI_GPU"); !as.isEmpty())
+            kind = as == "discrete" ? picture::Gpu::Discrete : as == "integrated" ? picture::Gpu::Integrated : picture::Gpu::Software;
+        step = picture::choose(steps, kind, screenLines, picture::recall(learnedAs, gpu));
+        options.insert(steps.key, steps.values.at(step).second);
+        if (kind != picture::Gpu::Software)
+            for (auto it = m_system->withGpu.cbegin(); it != m_system->withGpu.cend(); ++it)
+                options.insert(it.key(), it.value());
+        qCInfo(lcHost).noquote() << "Picture:" << steps.values.at(step).first << "times the console's, on" << (gpu.isEmpty() ? QStringLiteral("no graphics card") : gpu)
+                                 << "for a screen of" << screenLines << "lines";
+    }
+    picture::Session session;
     for (int i = 0; i + 1 < args.size(); ++i) {
         if (args.at(i) == u"--option") {
             const QByteArray kv = args.at(i + 1).toUtf8();
@@ -628,6 +663,7 @@ int Host::run(const QStringList &args)
         int frames = 0;
         double worstGap = 0, runTotal = 0, worstRun = 0;
     } perf;
+    bool warm = false;
     // Fast forward: the audio is squeezed by the speed the emulator really
     // reaches, up to kFastForwardSpeed. Squeezed by 4 while the game only
     // manages 1.5x, it runs out every second (sound comes and goes).
@@ -667,6 +703,8 @@ int Host::run(const QStringList &args)
             m_audio.clear();
             m_audio.setPaused(false);
             wasPaused = false;
+            perf = {};
+            perf.since = perf.last = clock::now();
         }
 
         if (m_fast != wasFast) {
@@ -681,6 +719,8 @@ int Host::run(const QStringList &args)
                 m_audio.clear();
             nextFrame = clock::now();
             wasFast = m_fast;
+            perf = {};
+            perf.since = perf.last = clock::now();
         }
 
         // Vsync: one core frame per presented frame, when the display runs at
@@ -745,6 +785,8 @@ int Host::run(const QStringList &args)
             perf.worstRun = std::max(perf.worstRun, runMs);
             const double span = std::chrono::duration<double>(runEnd - perf.since).count();
             if (span >= 10.0) {
+                if (!m_fast && std::exchange(warm, true)) // (not the first seconds: everything is loading)
+                    session.add(perf.frames / span / fps, perf.runTotal / perf.frames * fps / 1000);
                 if (!m_fast)
                     qCInfo(lcHost, "Performance: %.1f fps, slowest frame %.0f ms, emulator %.1f ms on average (max %.0f), audio gaps %d",
                            perf.frames / span, perf.worstGap, perf.runTotal / perf.frames, perf.worstRun,
@@ -793,6 +835,15 @@ int Host::run(const QStringList &args)
             if (nextFrame < now - frameTime * 4)
                 nextFrame = now;
             std::this_thread::sleep_until(nextFrame);
+        }
+    }
+
+    if (step >= 0) {
+        const picture::Learned before = picture::recall(learnedAs, gpu);
+        const picture::Learned after = session.lesson(steps, step, screenLines, before);
+        if (after.scale != before.scale || after.ceiling != before.ceiling || after.settled != before.settled) {
+            picture::remember(learnedAs, gpu, after);
+            qCInfo(lcHost) << "Picture: next time" << after.scale << "times the console's";
         }
     }
 

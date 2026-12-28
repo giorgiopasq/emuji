@@ -187,6 +187,7 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
         QStringLiteral("--state-dir"), Paths::statePath(system->id, gameId),
         QStringLiteral("--language"), m_language,
         QStringLiteral("--display-hz"), QString::number(m_displayHz),
+        QStringLiteral("--display-lines"), QString::number(m_displayLines),
     };
     if (resume)
         args << QStringLiteral("--resume");

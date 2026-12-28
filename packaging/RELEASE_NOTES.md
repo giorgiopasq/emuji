@@ -1,24 +1,40 @@
-Emuji **0.39.0**, public beta, for Linux and Windows.
+Emuji **0.40.0**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.39.0-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.39.0-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.39.0-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.40.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.40.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.40.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.39.0_amd64.deb`,
-  `sudo apt install ./emuji_0.39.0_amd64.deb`
-- **Linux, Fedora**: `emuji-0.39.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.39.0-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.39.0-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.39.0-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.39.0-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.40.0_amd64.deb`,
+  `sudo apt install ./emuji_0.40.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.40.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.40.0-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.40.0-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.40.0-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.40.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.39.0-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.40.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.40.0
+
+- **The best picture of each console, by itself.** Emuji looks at the screen and
+  the graphics card and picks how sharp to draw PlayStation, PS2, PS3, PSP,
+  PS Vita, Nintendo 64, GameCube, Wii and 3DS games. If a game runs slow, the
+  next time it is drawn with less detail; with room to spare, with more. There
+  is nothing to set: the Video page of the settings is gone.
+- **PlayStation games in high resolution**, with straight, steady lines.
+- **PlayStation games start without a BIOS**, thanks to OpenBIOS, the free one
+  inside their emulator. If you have added the console's own, that is the one
+  used: a few games need it.
+- **Game Boy, Game Boy Color, Game Boy Advance, NES, SNES and Nintendo DS**: every
+  pixel sharp and of the same size at any window size, on something like the
+  screen the games were drawn for: the thin grid of the handhelds, the lines of
+  a television, the softer colours of Game Boy Color and Advance. All light.
 
 ### New in 0.39.0
 

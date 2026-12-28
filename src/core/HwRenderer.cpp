@@ -141,6 +141,14 @@ bool HwRenderer::request(retro_hw_render_callback *cb, unsigned maxWidth, unsign
     return true;
 }
 
+QString HwRenderer::probe()
+{
+    HwRenderer r;
+    if (!r.openContext(RETRO_HW_CONTEXT_OPENGL_CORE, 3, 3, false))
+        return {};
+    return r.m_renderer;
+}
+
 bool HwRenderer::createFramebuffer(unsigned w, unsigned h)
 {
     destroyFramebuffer();
@@ -245,7 +253,6 @@ bool HwRenderer::readFrame(unsigned width, unsigned height, QImage *out)
     width = qMin(width, m_fboW);
     height = qMin(height, m_fboH);
 
-    m_pixels.resize(qsizetype(width) * height * 4);
     // The context is the core's (a shared context, for cores like Dolphin
     // that keep their GL state between frames): put back what we change.
     // glGetError also reports errors the core left pending: clear them, so
@@ -261,7 +268,16 @@ bool HwRenderer::readFrame(unsigned width, unsigned height, QImage *out)
         gl.BindBuffer(GL_PIXEL_PACK_BUFFER, 0); // else glReadPixels writes into the core's buffer
     gl.BindFramebuffer(GL_READ_FRAMEBUFFER, m_fbo);
     gl.PixelStorei(GL_PACK_ALIGNMENT, 4);
-    gl.ReadPixels(0, 0, GLsizei(width), GLsizei(height), GL_RGBA, GL_UNSIGNED_BYTE, m_pixels.data());
+    if (out->width() != int(width) || out->height() != int(height) || out->format() != QImage::Format_RGB32)
+        *out = QImage(int(width), int(height), QImage::Format_RGB32);
+    // GL rows start at the bottom unless the core says otherwise. OpenGL gives
+    // 0xAARRGGBB words as they are (large frames: no time to turn them one by
+    // one); OpenGL ES has only RGBA bytes.
+    const bool flip = m_cb.bottom_left_origin, direct = !m_gles && !flip;
+    if (!direct)
+        m_pixels.resize(qsizetype(width) * height * 4);
+    gl.ReadPixels(0, 0, GLsizei(width), GLsizei(height), m_gles ? GL_RGBA : GL_BGRA, m_gles ? GL_UNSIGNED_BYTE : GL_UNSIGNED_INT_8_8_8_8_REV,
+                  direct ? static_cast<void *>(out->bits()) : m_pixels.data());
     const GLenum err = gl.GetError();
     gl.PixelStorei(GL_PACK_ALIGNMENT, packAlign);
     if (packBuffer)
@@ -273,16 +289,16 @@ bool HwRenderer::readFrame(unsigned width, unsigned height, QImage *out)
         return false;
     }
 
-    if (out->width() != int(width) || out->height() != int(height) || out->format() != QImage::Format_RGB32)
-        *out = QImage(int(width), int(height), QImage::Format_RGB32);
-
-    // GL rows start at the bottom unless the core says otherwise; RGBA bytes
-    // become 0xFFRRGGBB words.
-    const bool flip = m_cb.bottom_left_origin;
+    if (direct)
+        return true;
     const auto *src = reinterpret_cast<const uint8_t *>(m_pixels.constData());
     for (unsigned y = 0; y < height; ++y) {
         const uint8_t *line = src + size_t(flip ? height - 1 - y : y) * width * 4;
         auto *dst = reinterpret_cast<uint32_t *>(out->scanLine(int(y)));
+        if (!m_gles) {
+            std::memcpy(dst, line, size_t(width) * 4);
+            continue;
+        }
         for (unsigned x = 0; x < width; ++x) {
             const uint8_t *p = line + x * 4;
             dst[x] = 0xFF000000u | (uint32_t(p[0]) << 16) | (uint32_t(p[1]) << 8) | p[2];

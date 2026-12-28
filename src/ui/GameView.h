@@ -18,7 +18,6 @@ class GameView : public QQuickItem {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(emuji::Emulator *emulator READ emulator WRITE setEmulator NOTIFY emulatorChanged)
-    Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY integerScalingChanged)
     Q_PROPERTY(bool smooth READ smoothFiltering WRITE setSmoothFiltering NOTIFY smoothChanged)
     // Where the picture is drawn, and the size of the frame it shows.
     Q_PROPERTY(QRectF picture READ pictureRect NOTIFY pictureChanged)
@@ -33,8 +32,6 @@ public:
 
     Emulator *emulator() const { return m_emulator; }
     void setEmulator(Emulator *e);
-    bool integerScaling() const { return m_integer; }
-    void setIntegerScaling(bool on);
     bool smoothFiltering() const { return m_smooth; }
     void setSmoothFiltering(bool on);
 
@@ -50,7 +47,6 @@ public:
 
 Q_SIGNALS:
     void emulatorChanged();
-    void integerScalingChanged();
     void smoothChanged();
     void pictureChanged();
     void drawFrameChanged();
@@ -76,7 +72,6 @@ private:
     // Qt would go on with observers already freed.
     QSizeF m_size;
     mutable class FrameTextureProvider *m_provider = nullptr; // render thread
-    bool m_integer = false;
     bool m_smooth = true;
 };
 

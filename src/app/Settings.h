@@ -32,8 +32,6 @@ class Settings : public QObject {
     Q_PROPERTY(QString biosDir READ biosDir NOTIFY changed)
     Q_PROPERTY(QVariantList languages READ languages CONSTANT)
     Q_PROPERTY(QString defaultLocation READ defaultLocation CONSTANT)
-    Q_PROPERTY(bool smoothPixels READ smoothPixels WRITE setSmoothPixels NOTIFY videoChanged)
-    Q_PROPERTY(bool integerScaling READ integerScaling WRITE setIntegerScaling NOTIFY videoChanged)
     // Accessibility: text size in percent (100, 115, 130), stronger contrast,
     // no animations, the desktop's font instead of Outfit.
     Q_PROPERTY(int textScale READ textScale WRITE setTextScale NOTIFY accessibilityChanged)
@@ -76,9 +74,6 @@ public:
     QString saveDir() const;
     QString biosDir() const;
     QVariantList languages() const;
-    bool smoothPixels() const;
-    void setSmoothPixels(bool on);
-    bool integerScaling() const;
     int textScale() const;
     void setTextScale(int percent);
     bool highContrast() const;
@@ -91,7 +86,6 @@ public:
     QFont appFont() const { return s_appFont; }
     // Set by main() before the window is made.
     static void setFonts(const QFont &desktop, const QFont &app) { s_desktopFont = desktop; s_appFont = app; }
-    void setIntegerScaling(bool on);
     bool autoCovers() const;
     bool updateNotice() const; // say when there is a newer Emuji
     void setUpdateNotice(bool on);
@@ -147,7 +141,6 @@ public:
 Q_SIGNALS:
     void changed();
     void languageChanged();
-    void videoChanged();
     void accessibilityChanged();
     void autoCoversChanged();
     void updateNoticeChanged();

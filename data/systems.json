@@ -74,6 +74,7 @@
     },
     {
       "id": "n64",
+      "resolution": {"key": "mupen64plus-43screensize", "lines": 240, "integrated": 4, "discrete": 8, "values": [[2, "640x480"], [3, "960x720"], [4, "1280x960"], [4.5, "1440x1080"], [6, "1920x1440"], [8, "2560x1920"]]},
       "name": "Nintendo 64",
       "analogStick": true,
       "extensions": [
@@ -89,8 +90,7 @@
       "keyboardProfile": "nintendo",
       "options": {
         "mupen64plus-rdp-plugin": "gliden64",
-        "mupen64plus-rsp-plugin": "hle",
-        "mupen64plus-43screensize": "1280x960"
+        "mupen64plus-rsp-plugin": "hle"
       }
     },
     {
@@ -113,6 +113,7 @@
     },
     {
       "id": "3ds",
+      "resolution": {"key": "citra_resolution_factor", "lines": 240, "integrated": 2, "discrete": 5, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"], [8, "8"]]},
       "name": "Nintendo 3DS",
       "analogStick": true,
       "experimental": true,
@@ -130,12 +131,12 @@
       },
       "options": {
         "citra_layout_option": "large_screen",
-        "citra_resolution_factor": "2",
         "citra_use_disk_shader_cache": "enabled"
       }
     },
     {
       "id": "gc",
+      "resolution": {"key": "dolphin_efb_scale", "lines": 480, "integrated": 2, "discrete": 4, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"]]},
       "name": "Nintendo GameCube",
       "languageOption": {
         "key": "dolphin_language",
@@ -163,13 +164,13 @@
       "sharedSystemDir": "dolphin",
       "cacheLink": "User/Cache",
       "options": {
-        "dolphin_renderer": "Hardware",
-        "dolphin_efb_scale": "2"
+        "dolphin_renderer": "Hardware"
       },
       "hwSharedContext": true
     },
     {
       "id": "wii",
+      "resolution": {"key": "dolphin_efb_scale", "lines": 480, "integrated": 2, "discrete": 4, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"]]},
       "name": "Nintendo Wii",
       "languageOption": {
         "key": "dolphin_language",
@@ -196,14 +197,14 @@
       "sharedSystemDir": "dolphin",
       "cacheLink": "User/Cache",
       "options": {
-        "dolphin_renderer": "Hardware",
-        "dolphin_efb_scale": "2"
+        "dolphin_renderer": "Hardware"
       },
       "hwSharedContext": true,
       "portDevice": 769
     },
     {
       "id": "psx",
+      "resolution": {"key": "swanstation_GPU_ResolutionScale", "lines": 240, "integrated": 4, "discrete": 5, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], "with": {"swanstation_GPU_Renderer": "OpenGL", "swanstation_GPU_TrueColor": "true", "swanstation_GPU_PGXPEnable": "true"}},
       "name": "PlayStation",
       "extensions": [
         "cue",
@@ -222,6 +223,7 @@
         "swanstation_GPU_Renderer": "Software",
         "beetle_psx_renderer": "software"
       },
+      "ownBios": "swanstation",
       "biosAnyOf": [
         "scph5501.bin",
         "scph5500.bin",
@@ -237,6 +239,7 @@
     },
     {
       "id": "psp",
+      "resolution": {"key": "ppsspp_internal_resolution", "lines": 272, "integrated": 4, "discrete": 6, "values": [[1, "480x272"], [2, "960x544"], [3, "1440x816"], [4, "1920x1088"], [5, "2400x1360"], [6, "2880x1632"], [8, "3840x2176"]]},
       "name": "PlayStation Portable",
       "languageOption": {
         "key": "ppsspp_language",
@@ -259,7 +262,6 @@
       "assets": "PPSSPP.zip",
       "assetsCheck": "PPSSPP/compat.ini",
       "options": {
-        "ppsspp_internal_resolution": "1920x1088",
         "ppsspp_texture_scaling_level": "3x",
         "ppsspp_texture_scaling_type": "xbrz",
         "ppsspp_texture_deposterize": "enabled",
@@ -268,6 +270,7 @@
     },
     {
       "id": "ps2",
+      "resolution": {"key": "pcsx2_upscale_multiplier", "lines": 448, "integrated": 2, "discrete": 4, "values": [[1, "1x (Native)"], [2, "2x"], [4, "4x"]]},
       "name": "PlayStation 2",
       "analogStick": true,
       "extensions": [
@@ -289,7 +292,6 @@
       "biosSize": 4194304,
       "options": {
         "pcsx2_renderer": "OpenGL",
-        "pcsx2_upscale_multiplier": "2x",
         "pcsx2_shared_memory_cards": "disabled"
       },
       "gameOptions": [
@@ -332,6 +334,7 @@
     },
     {
       "id": "ps3",
+      "resolution": {"key": "rpcs3_resolution_scale", "lines": 720, "integrated": 1.5, "discrete": 2, "values": [[1, "100"], [1.5, "150"], [2, "200"]]},
       "name": "PlayStation 3",
       "languageOption": {
         "key": "rpcs3_language",
@@ -363,12 +366,12 @@
       "keyboardProfile": "playstation",
       "options": {
         "rpcs3_renderer": "vulkan",
-        "rpcs3_resolution_scale": "150",
         "rpcs3_shader_mode": "async_interpreter"
       }
     },
     {
       "id": "psvita",
+      "resolution": {"key": "vita3k_resolution_multiplier", "lines": 544, "integrated": 2, "discrete": 3, "values": [[1, "1"], [2, "2"], [3, "3"]]},
       "name": "PlayStation Vita",
       "languageOption": {
         "key": "vita3k_sys_lang",
@@ -405,7 +408,6 @@
       "keyboardProfile": "playstation",
       "options": {
         "vita3k_backend_renderer": "Vulkan",
-        "vita3k_resolution_multiplier": "2",
         "vita3k_compile_overlay": "disabled"
       }
     }

@@ -102,7 +102,6 @@ Rectangle {
                     { name: qsTr("General"), icon: "general" },
                     { name: qsTr("Library and folders"), icon: "library" },
                     { name: qsTr("Saves"), icon: "saves" },
-                    { name: qsTr("Video"), icon: "display" },
                     { name: qsTr("Controls"), icon: "keyboard" },
                     { name: qsTr("Accessibility"), icon: "accessibility" },
                     { name: qsTr("About Emuji"), icon: "info" }
@@ -264,8 +263,8 @@ Rectangle {
                     SettingRow {
                         title: qsTr("Console BIOS")
                         description: page.biosComplete
-                                     ? qsTr("The PS1 and PS2 BIOS are in place. You can add another one, for example a European BIOS besides an American one.")
-                                     : qsTr("PS1 and PS2 games need the console's BIOS: add the one from your console.")
+                                     ? qsTr("The PlayStation 2 BIOS is in place. You can add others: a European one besides an American one, or the PlayStation's, that a few games need.")
+                                     : qsTr("PlayStation 2 games need the console's BIOS: add the one from your console. PlayStation games play without, and a few need it.")
                         PillButton { text: qsTr("Add BIOS"); onClicked: page.addBios() }
                     }
                     Label {
@@ -379,27 +378,6 @@ Rectangle {
                             } else {
                                 page.keeper.importInspected("newest")
                             }
-                        }
-                    }
-                }
-
-                // --- Video -------------------------------------------------
-                ColumnLayout {
-                    spacing: 10
-                    SettingRow {
-                        title: qsTr("Smooth pixels")
-                        description: qsTr("Softens the edges when the picture is enlarged.")
-                        Switch {
-                            checked: page.settings.smoothPixels
-                            onToggled: page.settings.smoothPixels = checked
-                        }
-                    }
-                    SettingRow {
-                        title: qsTr("Integer scaling")
-                        description: qsTr("Enlarges the picture only by whole steps: every pixel the same size, black borders around.")
-                        Switch {
-                            checked: page.settings.integerScaling
-                            onToggled: page.settings.integerScaling = checked
                         }
                     }
                 }

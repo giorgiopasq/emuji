@@ -98,6 +98,8 @@ public:
     void setOption(const QString &key, const QString &value);
     // Refresh rate of the screen showing the game.
     void setDisplayRate(double hz);
+    // The screen's height, in its own pixels.
+    void setDisplayLines(int lines) { m_displayLines = lines; }
     // Called by the view after each presented frame (any thread).
     void vsyncTick();
 
@@ -180,6 +182,7 @@ private:
     QString m_language = QStringLiteral("en");
     QHash<QString, QString> m_userOptions;
     double m_displayHz = 0;
+    int m_displayLines = 0;
 
     bool m_running = false;
     bool m_paused = false;

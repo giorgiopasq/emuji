@@ -14,10 +14,10 @@ Page {
     required property var importer // GameImporter: the BIOS page
 
     // BIOS page: per console "" (to do), "done" or "skipped".
-    property var biosState: ({ psx: "", ps2: "" })
-    property var biosDetail: ({ psx: "", ps2: "" })
+    property var biosState: ({ ps2: "" })
+    property var biosDetail: ({ ps2: "" })
     property string biosPending: "" // the console whose file dialog is open
-    readonly property bool biosDecided: biosState.psx !== "" && biosState.ps2 !== ""
+    readonly property bool biosDecided: biosState.ps2 !== ""
 
     function setBios(system, state, detail) {
         const s = Object.assign({}, biosState); s[system] = state; biosState = s
@@ -40,7 +40,7 @@ Page {
 
     FileDialog {
         id: biosFileDialog
-        title: page.biosPending === "psx" ? qsTr("BIOS PS1") : qsTr("BIOS PS2")
+        title: qsTr("BIOS PS2")
         fileMode: FileDialog.OpenFile
         currentFolder: page.importer.downloadsFolder()
         nameFilters: page.importer.biosNameFilters()
@@ -51,7 +51,7 @@ Page {
                 page.setBios(system, "done", qsTr("Added: %1").arg(r.name))
             else if (r.status === "wrong")
                 page.setBios(system, page.biosState[system] === "skipped" ? "skipped" : "",
-                             qsTr("%1 is not a %2 BIOS").arg(r.name).arg(system === "psx" ? "PS1" : "PS2"))
+                             qsTr("%1 is not a %2 BIOS").arg(r.name).arg("PS2"))
             else
                 page.setBios(system, page.biosState[system], qsTr("Could not add %1").arg(r.name))
         }
@@ -59,8 +59,8 @@ Page {
 
     Dialog {
         id: skipDialog
-        property string system: "psx"
-        title: qsTr("BIOS %1 not added").arg(system === "psx" ? "PS1" : "PS2")
+        property string system: "ps2"
+        title: qsTr("BIOS %1 not added").arg("PS2")
         modal: true
         anchors.centerIn: parent
         width: Math.min(page.width - 48, 460)
@@ -72,7 +72,7 @@ Page {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("You won't be able to start %1 games until this step is done. You can add the BIOS whenever you like with Add BIOS.")
-                      .arg(skipDialog.system === "psx" ? "PS1" : "PS2")
+                      .arg("PS2")
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -192,19 +192,18 @@ Page {
                 }
             }
 
-            // --- Step 3: PlayStation and PlayStation 2 BIOS -------------
+            // --- Step 3: PlayStation 2 BIOS -------------
             ColumnLayout {
                 spacing: 12
 
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("PlayStation and PlayStation 2 games need the console's BIOS. It is Sony's software: Emuji can't include it or download it. Add the one from your console.")
+                    text: qsTr("PlayStation 2 games need the console's BIOS. It is Sony's software: Emuji can't include it or download it. Add the one from your console.")
                 }
 
                 Repeater {
                     model: [
-                        { system: "psx", label: "BIOS PS1", examples: "SCPH5502.bin, SCPH7502.bin, SCPH1001.bin" },
                         { system: "ps2", label: "BIOS PS2", examples: "SCPH-70004.bin, SCPH-77004.bin, SCPH-39004.bin" }
                     ]
                     delegate: RowLayout {
@@ -224,7 +223,7 @@ Page {
                                 opacity: biosRow.detail !== "" || biosRow.rowState !== "" ? 1 : 0.7
                                 color: biosRow.rowState === "done" ? Theme.accent : palette.windowText
                                 text: biosRow.detail !== "" ? biosRow.detail
-                                      : biosRow.rowState === "skipped" ? qsTr("Skipped: %1 games won't start").arg(biosRow.modelData.system === "psx" ? "PS1" : "PS2")
+                                      : biosRow.rowState === "skipped" ? qsTr("Skipped: %1 games won't start").arg("PS2")
                                       : qsTr("Example: %1").arg(biosRow.modelData.examples)
                             }
                         }
@@ -272,8 +271,8 @@ Page {
                     // Back from the BIOS page: another folder may be chosen,
                     // so the BIOS rows are checked again against it.
                     if (page.step === 2) {
-                        page.biosState = { psx: "", ps2: "" }
-                        page.biosDetail = { psx: "", ps2: "" }
+                        page.biosState = { ps2: "" }
+                        page.biosDetail = { ps2: "" }
                     }
                     page.step--
                 }
@@ -295,7 +294,7 @@ Page {
                             return
                         }
                         // An Emuji folder that already has its BIOS.
-                        for (const system of ["psx", "ps2"])
+                        for (const system of ["ps2"])
                             if (page.importer.biosPresent(system) && page.biosState[system] !== "done")
                                 page.setBios(system, "done", qsTr("Already in your Emuji folder"))
                         page.step = 2

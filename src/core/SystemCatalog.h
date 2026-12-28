@@ -12,6 +12,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "Picture.h"
+
 namespace emuji {
 
 struct SystemDef {
@@ -27,6 +29,10 @@ struct SystemDef {
     // Options for single games, by game code ("SLES-51818"): fixes the
     // emulator needs for that game only. Applied over `options`.
     QHash<QString, QHash<QByteArray, QByteArray>> gameOptions;
+    // How much sharper than the console the picture can be ("resolution"), and
+    // what else a graphics card makes possible ("with").
+    picture::Steps resolution;
+    QHash<QByteArray, QByteArray> withGpu;
     bool requiresHwRender = false;
     bool hwSharedContext = false; // grant RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT (Dolphin)
     bool preferVulkan = false;
@@ -62,6 +68,9 @@ struct SystemDef {
     // libretro device for every controller port; 0 = plain joypad. Wii:
     // Dolphin's "Wii Remote + Nunchuk" (3 << 8 | joypad = 769).
     unsigned portDevice = 0;
+    // This emulator has a free BIOS of its own (SwanStation: OpenBIOS) and
+    // uses it when the console's isn't there: the better one, not needed.
+    QString ownBios;
     QStringList biosAnyOf; // at least one of these must be in the system folder
     QString keyboardProfile = QStringLiteral("nintendo"); // default keyboard layout
     bool keyboardStick = false; // the arrow keys also move the left stick (3DS Circle Pad)

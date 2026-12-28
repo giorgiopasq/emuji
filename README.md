@@ -126,12 +126,15 @@ controllers and saves.
 - **No menu bar**: as in Heroic, everything is in the window itself. The
   sidebar has the app's icon on top, then Library, Recently played,
   Settings and Quit, then the systems. The settings page (Ctrl+,) has General, Library and
-  folders, Video (smooth pixels, integer scaling), Controls (with the list of
+  folders, Saves (export, import, sync), Controls (with the list of
   shortcuts), Accessibility (text size, high contrast, reduce motion, the
   desktop's font instead of Outfit; all applied at once) and About. In a game, Esc opens the pause menu; the rest is
   shortcuts. The first-run setup appears only the first time.
 
-- **Video**: the frame is drawn aspect-correct with sharp pixels.
+- **Video**: every console has one look, chosen by Emuji: sharp even pixels on
+  something like its own screen for the older ones (`shaders/screen.frag`), for
+  the others a resolution picked by the screen, the graphics card and how the
+  game really ran on this computer (`src/core/Picture.h`). Nothing to set.
 - **Audio**: SDL3 with dynamic rate control. Audio is the master clock.
 - **Controllers**: SDL3. DualSense, DualShock, Xbox, 8BitDo and Switch Pro
   pads are mapped by button *position*. Hot-plug is supported, and so is
@@ -162,9 +165,9 @@ controllers and saves.
 | Nintendo DS | melondsds, melonds, desmume | ✅ tested with the DS-era Pokémon games |
 | Nintendo 3DS | azahar | 🧪 experimental, tried for a few minutes with the 3DS-era Pokémon games; OpenGL, 2×; large top screen with the touch screen beside it; decrypted dumps only (encrypted ones are named as such); built without keys |
 | GameCube, Wii | dolphin | ⚠️ [needs testers](https://github.com/giorgiopasq/emuji/issues/new/choose): not yet tried with a game; OpenGL, 2× (1280×1056) |
-| PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ✅ tested with many games; needs BIOS |
+| PlayStation | swanstation, mednafen_psx, pcsx_rearmed | ✅ tested with many games; high resolution; starts without a BIOS (OpenBIOS), a few games need it |
 | PSP | ppsspp | ✅ OpenGL at 4× (1920×1088); text and 2D art upscaled with xBRZ (3×); no settings to tune |
-| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ✅ tested with many games; OpenGL, 2×; needs BIOS |
+| PS2 | pcsx2 (paraLLEl PS2 / LRPS2) | ✅ tested with many games; OpenGL, resolution by screen and graphics card; needs BIOS |
 | PS3 | rpcs3 (experimental libretro port) | 🧪 experimental, tested with many games; Vulkan, 150%; firmware PS3UPDAT.PUP fetched by Emuji from Sony's update servers; no save states (games save themselves) |
 | PS Vita | vita3k (experimental libretro port) | 🧪 experimental, tested with Tales of Hearts R and Ys VIII; Vulkan, 2×; firmware (PSP2UPDAT, PREINST, FONT) fetched by Emuji from Sony's update servers; no save states |
 
@@ -213,7 +216,7 @@ Wii controllers are a Wii Remote with Nunchuk.
 first valid one is used). The emulator's own folder is
 `~/.local/share/emuji/system/ps2/pcsx2` (caches, cheats), with `bios`
 linked to `Bios/ps2`. Each game has its own memory card,
-`Saves/ps2/<game>.ps2`. Games render at 2× (1280×896); there is no setting.
+`Saves/ps2/<game>.ps2`. The resolution (1×, 2×, 4×) is chosen by the screen, the graphics card and how the game ran the last time; there is no setting.
 `systems.json` gives single games their own options (`gameOptions`, by the
 code on the disc): Final Fantasy X-2, and the games PCSX2 lists for the same
 problem (Final Fantasy X, Ace Combat, Persona 3, ICO...), switch to the
@@ -486,7 +489,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.39.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.40.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -570,7 +573,7 @@ Then translate the new entries (Qt Linguist, or edit the XML).
    identification by hash, cover art, per-system grid, automatic core
    download.
 3. **OpenEmu polish**: save-state browser, controller remapping, shaders
-   (librashader), integer scaling toggle, per-game settings.
+   (librashader), per-game settings.
 4. **Hardware rendering**: OpenGL (PSP, PS2, 3DS, Nintendo 64, GameCube, Wii)
    and Vulkan (PS3, PS Vita) work. Frames are read back to shared memory for now; GPU
    buffer sharing (dmabuf) between the processes would remove the copy.

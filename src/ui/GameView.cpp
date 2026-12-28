@@ -107,8 +107,11 @@ void GameView::attachWindow(QQuickWindow *window)
         }
     }, Qt::DirectConnection);
     auto updateRate = [this, window] {
-        if (m_emulator && window->screen())
-            m_emulator->setDisplayRate(window->screen()->refreshRate());
+        if (!m_emulator || !window->screen())
+            return;
+        m_emulator->setDisplayRate(window->screen()->refreshRate());
+        const QScreen *s = window->screen();
+        m_emulator->setDisplayLines(qRound(std::min(s->size().width(), s->size().height()) * s->devicePixelRatio()));
     };
     connect(window, &QWindow::screenChanged, this, updateRate);
     connect(this, &GameView::emulatorChanged, this, updateRate);
@@ -129,16 +132,6 @@ void GameView::setEmulator(Emulator *e)
         connect(m_emulator, &Emulator::pausedChanged, this, &QQuickItem::update);
     }
     Q_EMIT emulatorChanged();
-    update();
-}
-
-void GameView::setIntegerScaling(bool on)
-{
-    if (m_integer == on)
-        return;
-    m_integer = on;
-    Q_EMIT integerScalingChanged();
-    Q_EMIT pictureChanged();
     update();
 }
 
@@ -164,14 +157,6 @@ QRectF GameView::pictureRect() const
     if (h > m_size.height()) {
         h = m_size.height();
         w = h * aspect;
-    }
-    if (m_integer) {
-        // Largest whole multiple of the native height that fits.
-        const double scale = std::floor(h / m_frameSize.height());
-        if (scale >= 1) {
-            h = scale * m_frameSize.height();
-            w = h * aspect;
-        }
     }
     return QRectF((m_size.width() - w) / 2.0, (m_size.height() - h) / 2.0, w, h);
 }

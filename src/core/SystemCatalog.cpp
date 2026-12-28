@@ -59,6 +59,18 @@ SystemCatalog::SystemCatalog()
             for (auto it = values.begin(); it != values.end(); ++it)
                 s.languageValues.insert(it.key(), it.value().toString().toUtf8());
         }
+        if (o.contains(QStringLiteral("resolution"))) {
+            const QJsonObject r = o.value(QStringLiteral("resolution")).toObject();
+            s.resolution.key = r.value(QStringLiteral("key")).toString().toUtf8();
+            s.resolution.lines = r.value(QStringLiteral("lines")).toInt();
+            s.resolution.integrated = r.value(QStringLiteral("integrated")).toDouble(1);
+            s.resolution.discrete = r.value(QStringLiteral("discrete")).toDouble(1);
+            for (const QJsonValue &v : r.value(QStringLiteral("values")).toArray())
+                s.resolution.values.append({v.toArray().at(0).toDouble(), v.toArray().at(1).toString().toUtf8()});
+            const QJsonObject with = r.value(QStringLiteral("with")).toObject();
+            for (auto it = with.begin(); it != with.end(); ++it)
+                s.withGpu.insert(it.key().toUtf8(), it.value().toString().toUtf8());
+        }
         s.requiresHwRender = o.value(QStringLiteral("requiresHwRender")).toBool();
         s.hwSharedContext = o.value(QStringLiteral("hwSharedContext")).toBool();
         s.preferVulkan = o.value(QStringLiteral("renderer")).toString() == u"vulkan";
@@ -97,6 +109,7 @@ SystemCatalog::SystemCatalog()
         s.keyboardProfile = o.value(QStringLiteral("keyboardProfile")).toString(QStringLiteral("nintendo"));
         s.keyboardStick = o.value(QStringLiteral("keyboardStick")).toBool();
         s.analogStick = o.value(QStringLiteral("analogStick")).toBool();
+        s.ownBios = o.value(QStringLiteral("ownBios")).toString();
         for (const auto &b : o.value(QStringLiteral("biosAnyOf")).toArray())
             s.biosAnyOf << b.toString();
         m_systems << s;
@@ -261,6 +274,9 @@ QString SystemCatalog::findCore(const SystemDef &system, QString *coreStem)
 QString SystemCatalog::biosProblem(const SystemDef &system)
 {
     if (system.biosAnyOf.isEmpty() && system.biosSize <= 0)
+        return {};
+    // (Not installed yet: the one Emuji downloads.)
+    if (QString core; !system.ownBios.isEmpty() && (findCore(system, &core).isEmpty() || core == system.ownBios))
         return {};
     // Firmware the core installed once is enough (the update file may be gone).
     if (system.consoleStorage && !system.firmwareInstalled.isEmpty()

@@ -37,6 +37,10 @@ public:
     // can try another one (PPSSPP falls back down to its software renderer).
     bool request(retro_hw_render_callback *cb, unsigned maxWidth, unsigned maxHeight);
 
+    // The graphics card that would draw, asked before an emulator needs it.
+    // Empty if there is no OpenGL.
+    static QString probe();
+
     bool active() const { return m_context != nullptr; }
 
     // After retro_load_game succeeded: lets the core create its GL objects.

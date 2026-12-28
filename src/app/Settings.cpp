@@ -30,8 +30,6 @@ const QString kOnboarding = QStringLiteral("onboarding/version");
 constexpr int kOnboardingVersion = 2;
 const QString kRoot = QStringLiteral("folders/root");
 const QString kLanguage = QStringLiteral("ui/language");
-const QString kSmooth = QStringLiteral("video/smoothPixels");
-const QString kInteger = QStringLiteral("video/integerScaling");
 const QString kCovers = QStringLiteral("library/autoCovers");
 
 // Languages shipped with the app. The native name is never translated.
@@ -200,7 +198,6 @@ QVariantList Settings::languages() const
 
 QString Settings::appVersion() const { return QCoreApplication::applicationVersion(); }
 
-bool Settings::smoothPixels() const { return QSettings().value(kSmooth, true).toBool(); }
 int Settings::textScale() const
 {
     const int v = QSettings().value(QStringLiteral("accessibility/textScale"), 100).toInt();
@@ -231,7 +228,6 @@ EMUJI_BOOL_SETTING(reduceMotion, setReduceMotion, "accessibility/reduceMotion")
 EMUJI_BOOL_SETTING(systemFont, setSystemFont, "accessibility/systemFont")
 #undef EMUJI_BOOL_SETTING
 
-bool Settings::integerScaling() const { return QSettings().value(kInteger, false).toBool(); }
 bool Settings::autoCovers() const { return QSettings().value(kCovers, true).toBool(); }
 int Settings::coverSize() const { return QSettings().value(QStringLiteral("library/coverSize"), 190).toInt(); }
 
@@ -255,22 +251,6 @@ void Settings::setCoverSize(int px)
         return;
     QSettings().setValue(QStringLiteral("library/coverSize"), px);
     Q_EMIT coverSizeChanged();
-}
-
-void Settings::setSmoothPixels(bool on)
-{
-    if (on == smoothPixels())
-        return;
-    QSettings().setValue(kSmooth, on);
-    Q_EMIT videoChanged();
-}
-
-void Settings::setIntegerScaling(bool on)
-{
-    if (on == integerScaling())
-        return;
-    QSettings().setValue(kInteger, on);
-    Q_EMIT videoChanged();
 }
 
 void Settings::setAutoCovers(bool on)
