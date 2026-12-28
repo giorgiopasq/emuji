@@ -589,4 +589,6 @@ Then translate the new entries (Qt Linguist, or edit the XML).
 
 ## License
 
-GPL-3.0-or-later, icon included (`data/icons`). `third_party/libretro/libretro.h` is MIT-licensed.
+GPL-3.0-or-later, icon included (`data/icons`). `third_party/libretro/libretro.h` is MIT-licensed,
+and so is the kernel of FidelityFX Super Resolution 1.0 used in `shaders/drawn.frag`
+(`third_party/fidelityfx/LICENSE.txt`).

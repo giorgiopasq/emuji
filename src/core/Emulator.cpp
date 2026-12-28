@@ -274,7 +274,7 @@ void Emulator::readPackets()
         case ipc::Msg::Started:
             m_started = true;
             m_aspect = p.e > 0 ? p.e : m_aspect;
-            m_detail = p.a > 0 ? p.a / 100.0 : 1;
+            m_detail = p.a / 100.0;
             Q_EMIT geometryChanged();
             break;
         case ipc::Msg::Geometry:

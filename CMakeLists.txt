@@ -361,6 +361,7 @@ target_link_libraries(screen_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
 qt_add_shaders(screen_test "screen_test_shaders" PREFIX /emuji FILES shaders/screen.frag shaders/drawn.frag)
 
 # The interface font is built into the binary: its licence goes with it.
+install(FILES third_party/fidelityfx/LICENSE.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME MIT-FidelityFX.txt)
 install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME OFL-Outfit.txt)
 
 # import_test <games dir> <file...>: the "Add games" work without the window.

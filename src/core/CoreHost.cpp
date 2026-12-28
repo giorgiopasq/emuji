@@ -473,6 +473,7 @@ int Host::run(const QStringList &args)
     const QString commit = QJsonDocument::fromJson(readFile(arg("--core") + QStringLiteral(".json"))).object().value(QStringLiteral("commit")).toString();
     const QString coreFile = commit.isEmpty() ? QString::number(QFileInfo(arg("--core")).size()) : commit;
     const QString learnedAs = m_system->id + u'/' + QFileInfo(m_stateDir).fileName();
+    bool noGpu = false;
     if (steps.isValid()) {
         picture::Gpu kind = picture::Gpu::Integrated;
         if (m_system->preferVulkan) {
@@ -490,6 +491,7 @@ int Host::run(const QStringList &args)
         if (const QByteArray as = qgetenv("EMUJI_GPU"); !as.isEmpty())
             kind = as == "discrete" ? picture::Gpu::Discrete : as == "integrated" ? picture::Gpu::Integrated : picture::Gpu::Software;
         step = picture::choose(steps, kind, screenLines, picture::recall(learnedAs, gpu, coreFile));
+        noGpu = kind == picture::Gpu::Software;
         options.insert(steps.key, steps.values.at(step).second);
         if (kind != picture::Gpu::Software)
             for (auto it = m_system->withGpu.cbegin(); it != m_system->withGpu.cend(); ++it)
@@ -581,7 +583,7 @@ int Host::run(const QStringList &args)
     {
         ipc::Packet p{ipc::Msg::Started};
         p.d = fps;
-        p.a = step >= 0 ? int(std::lround(steps.values.at(step).first * 100)) : 0;
+        p.a = step >= 0 && !noGpu ? int(std::lround(steps.values.at(step).first * 100)) : 0;
         const AvInfo av = m_core.avInfo();
         p.e = av.aspectRatio > 0 ? av.aspectRatio : (av.baseHeight > 0 ? double(av.baseWidth) / av.baseHeight : 4.0 / 3);
         send(p);

@@ -401,6 +401,7 @@ jobs:
           done
           cp COPYING "$dist/LICENSE.txt" 2>/dev/null || cp LICENSE "$dist/LICENSE.txt" 2>/dev/null || true
           cp data/fonts/OFL.txt "$dist/OFL-Outfit.txt"
+          cp third_party/fidelityfx/LICENSE.txt "$dist/MIT-FidelityFX.txt"
           # Qt looks for its plugins and QML modules beside Emuji.exe, not in
           # MSYS2's layout.
           printf '[Paths]\nPrefix = .\nPlugins = .\nQmlImports = qml\n' > "$dist/qt.conf"

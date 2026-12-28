@@ -556,10 +556,12 @@ ApplicationWindow {
 
         // What PlayStation and PSP games have drawn beforehand (text, menus,
         // backgrounds, videos), made as clean as the 3D around it, that is
-        // left alone: see shaders/drawn.frag.
+        // left alone: see shaders/drawn.frag. Not without a graphics card: the
+        // processor alone would take longer than a frame lasts.
         ShaderEffect {
             id: drawnParts
             readonly property bool active: root.emulator.running && ["psx", "psp"].includes(root.emulator.systemId)
+                                           && root.emulator.detail > 0
                                            && gamePicture.shadersAvailable && view.frameSize.width > 0
             visible: active
             x: view.picture.x
@@ -570,7 +572,8 @@ ApplicationWindow {
             property vector2d frameSize: Qt.vector2d(view.frameSize.width, view.frameSize.height)
             // Frame pixels for one of the console. (An emulator that couldn't
             // use the graphics card draws at the console's own.)
-            property real block: view.frameSize.width / root.emulator.detail >= 240 ? Math.max(1, Math.round(root.emulator.detail)) : 1
+            readonly property real detail: root.emulator.detail
+            property real block: detail > 0 && view.frameSize.width / detail >= 240 ? Math.max(1, Math.round(detail)) : 1
             fragmentShader: "qrc:/emuji/shaders/drawn.frag.qsb"
         }
 

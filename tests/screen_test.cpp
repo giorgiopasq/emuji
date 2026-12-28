@@ -58,9 +58,9 @@ static QImage shown(const QImage &frame, QSize size, double colors, double grid,
 {
     return effect(frame, size, QStringLiteral("screen"), QStringLiteral("property real colors: %1; property real grid: %2; property real scan: %3").arg(colors).arg(grid).arg(scan));
 }
-static QImage drawn(const QImage &frame, int k)
+static QImage drawn(const QImage &frame, int k, QSize size = {})
 {
-    return effect(frame, frame.size(), QStringLiteral("drawn"), QStringLiteral("property real block: %1").arg(k));
+    return effect(frame, size.isEmpty() ? frame.size() : size, QStringLiteral("drawn"), QStringLiteral("property real block: %1").arg(k));
 }
 
 static double grey(QRgb c) { return (qRed(c) + qGreen(c) + qBlue(c)) / 3.0; }
@@ -201,6 +201,39 @@ int main(int argc, char **argv)
         for (int x = 262; x < 295; ++x)
             leaked += std::abs(grey(both.pixel(x, y)) - 230) > 2;
     check(leaked == 0, "and nothing of it leaks around");
+    // A thin line of 3D (a railing, a wire) over something even, wherever it is
+    // in the squares, standing and lying: every one of its pixels stays.
+    int gone = 0, spread = 0, dots = 0, faint = 0;
+    for (int n = 3; n <= 6; ++n)
+        for (int at = 0; at < n; ++at) {
+            QImage wire(40 * n, 40 * n, QImage::Format_RGB32);
+            wire.fill(qRgb(25, 25, 25));
+            QImage lying = wire, dot = wire;
+            for (int i = 0; i < wire.width(); ++i) {
+                wire.setPixel(20 * n + at, i, qRgb(235, 235, 235));
+                lying.setPixel(i, 20 * n + at, qRgb(235, 235, 235));
+            }
+            const QImage a = drawn(wire, n), b = drawn(lying, n);
+            for (int y = 0; y < wire.height(); ++y)
+                for (int x = 0; x < wire.width(); ++x)
+                    for (const auto &[was, is] : {std::pair(wire.pixel(x, y), a.pixel(x, y)), std::pair(lying.pixel(x, y), b.pixel(x, y))}) {
+                        gone += grey(was) > 200 && grey(is) < 233;
+                        spread += grey(was) < 50 && grey(is) > 27;
+                    }
+            for (int in = 0; in < n; ++in) {
+                dot.fill(qRgb(25, 25, 25));
+                dot.setPixel(20 * n + at, 20 * n + in, qRgb(235, 235, 235));
+                dots += grey(drawn(dot, n).pixel(20 * n + at, 20 * n + in)) < 233;
+            }
+            // On a screen of another size it is as bright.
+            const QSize screen(wire.width() * 93 / 100, wire.height() * 93 / 100);
+            const double light = average(drawn(wire, n, screen), QRect(QPoint(0, 0), screen)) - 25;
+            faint += light < 210.0 / wire.width() * 0.8;
+        }
+    std::printf("     thin lines: %d pixels gone, %d spread; %d dots gone; %d faint on another screen\n", gone, spread, dots, faint);
+    check(gone == 0 && dots == 0, "thin lines and dots stay, wherever they are in the squares");
+    check(spread == 0, "and as thin as they were");
+    check(faint == 0, "also on a screen of another size");
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

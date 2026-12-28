@@ -53,7 +53,8 @@ class Emulator : public QObject {
     Q_PROPERTY(QStringList discLabels READ discLabels NOTIFY discsChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
     Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
-    // How many times the console's own resolution the game is drawn at.
+    // How many times the console's own resolution the game is drawn at. 0: not
+    // known, or no graphics card to do anything more with the picture.
     Q_PROPERTY(double detail READ detail NOTIFY geometryChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorChanged)
@@ -186,7 +187,7 @@ private:
     QHash<QString, QString> m_userOptions;
     double m_displayHz = 0;
     int m_displayLines = 0;
-    double m_detail = 1;
+    double m_detail = 0;
 
     bool m_running = false;
     bool m_paused = false;

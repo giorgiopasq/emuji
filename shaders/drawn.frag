@@ -7,7 +7,8 @@
 // the console. Next to sharp 3D the squares are all one sees.
 //
 // So, for each point of the finished frame:
-//  - if its square isn't of one colour, there is detail in it: left as it is;
+//  - if its square isn't of one colour, or the point is of another, there is
+//    detail in it: left as it is;
 //  - otherwise the console's picture is rebuilt there from one sample for each
 //    square around, with a kernel that turns and stretches along the edges it
 //    finds: backgrounds and videos come out smooth, slanted lines straight;
@@ -19,7 +20,8 @@
 // when an emulator filters each piece by itself.
 //
 // The kernel is the one of FidelityFX Super Resolution 1.0 (EASU):
-// Copyright (c) 2021 Advanced Micro Devices, Inc., MIT licence.
+// Copyright (c) 2021 Advanced Micro Devices, Inc., MIT licence, whole in
+// third_party/fidelityfx/LICENSE.txt.
 #version 440
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -45,7 +47,10 @@ float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec3 pixelAt(vec2 at, float k, float m, vec3 instead)
 {
     vec2 o = at * k;
-    vec3 c = px(o + m), d = max(abs(c - px(o)), abs(c - px(o + k - 1.0)));
+    vec3 c = px(o + m);
+    if (k < 2.0)
+        return c;
+    vec3 d = max(abs(c - px(o)), abs(c - px(o + k - 1.0)));
     return max(d.r, max(d.g, d.b)) > 0.024 ? instead : c;
 }
 
@@ -95,8 +100,25 @@ void main()
     //     q r
     vec2 p = pos / k - 0.5, base = floor(p), t = p - base;
 #define AT(x, y) pixelAt(base + vec2(x, y), k, m, c)
-    vec3 b = AT(0, -1), cc = AT(1, -1), e = AT(-1, 0), f = AT(0, 0), g = AT(1, 0), h = AT(2, 0);
-    vec3 i = AT(-1, 1), j = AT(0, 1), l = AT(1, 1), n = AT(2, 1), q = AT(0, 2), r = AT(1, 2);
+    vec3 f = AT(0, 0), g = AT(1, 0), j = AT(0, 1), l = AT(1, 1);
+    // A thin line of 3D can pass between the samples above, or run along the edge
+    // of the next square. What the screen would show here is known, if there are
+    // only squares: anything else is kept.
+    vec2 next = clamp(t * k - 0.5 * k + 0.5, 0.0, 1.0);
+    vec3 here = texture(source, qt_TexCoord0).rgb;
+    vec3 off = abs(here - mix(mix(f, g, next.x), mix(j, l, next.x), next.y));
+    if (k > 1.0 && max(off.r, max(off.g, off.b)) > 0.03) {
+        fragColor = vec4(here, 1.0) * qt_Opacity;
+        return;
+    }
+    // The result is never past these four. All the same: done, a third of the work.
+    vec3 low = min(min(f, g), min(j, l)), high = max(max(f, g), max(j, l));
+    if (low == high) {
+        fragColor = vec4(f, 1.0) * qt_Opacity;
+        return;
+    }
+    vec3 b = AT(0, -1), cc = AT(1, -1), e = AT(-1, 0), h = AT(2, 0);
+    vec3 i = AT(-1, 1), n = AT(2, 1), q = AT(0, 2), r = AT(1, 2);
     float bL = luma(b), cL = luma(cc), eL = luma(e), fL = luma(f), gL = luma(g), hL = luma(h);
     float iL = luma(i), jL = luma(j), lL = luma(l), nL = luma(n), qL = luma(q), rL = luma(r);
 
@@ -130,7 +152,6 @@ void main()
     tap(sum, w, vec2(1, 2) - t, dir, len2, lob, clp, r);
 
     // Never past the four pixels around: no halos.
-    vec3 low = min(min(f, g), min(j, l)), high = max(max(f, g), max(j, l));
     vec3 col = clamp(sum / w, low, high);
     // Letters and lines: a short passage.
     float contrast = luma(high) - luma(low);
