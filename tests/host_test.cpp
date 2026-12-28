@@ -228,9 +228,14 @@ static void resumePoints()
     check(state() == point && said.join(u' ').contains(u"No resume point was made"), "an error while loading, closed soon: no point is made, and it is said");
     // Played for a minute (of the game: here they are short).
     said.clear();
+    QFile::remove(g_count);
+    qputenv("FAKE_COUNT", QFile::encodeName(g_count));
     emu.start(game, false);
     emu.setFastForward(true);
-    spin(24000);
+    // By its frames, not by the clock: a slow computer can't keep up.
+    int run = 0;
+    wait([&] { return (run = frames()) >= 3700; }, 120000);
+    std::printf("     %d frames played\n", run);
     emu.stopAndWait();
     check(state() != point && !said.join(u' ').contains(u"No resume point"), "but played for a minute, it is surely the game: its point is made");
     point = state();
