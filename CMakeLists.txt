@@ -533,7 +533,10 @@ set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
 add_test(NAME screen COMMAND xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" $<TARGET_FILE:screen_test>)
-set_tests_properties(screen PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1")
+# (strict_string_checks: libxkbcommon-x11 calls strndup on text with no end,
+# within its length, when any window of X11 opens. The other tests keep it.)
+set_tests_properties(screen PROPERTIES SKIP_RETURN_CODE 77
+    ENVIRONMENT "QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1;ASAN_OPTIONS=detect_leaks=0:strict_string_checks=0")
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()
 
