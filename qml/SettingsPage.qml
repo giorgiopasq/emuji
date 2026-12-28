@@ -299,6 +299,7 @@ Rectangle {
                     id: savesSection
                     spacing: 10
                     readonly property bool synced: page.keeper !== null && page.keeper.syncOn
+                    onVisibleChanged: if (visible && page.keeper !== null) page.keeper.lookForStore()
                     SettingRow {
                         title: qsTr("Export your saves")
                         description: qsTr("Saves, quick saves, trophies and the covers you chose, of every game, in one file: a zip that opens without Emuji too. Games and BIOS files aren't in it.")
@@ -316,7 +317,7 @@ Rectangle {
                         visible: savesSection.synced
                         title: page.keeper && page.keeper.syncing ? qsTr("Syncing…") : qsTr("The same saves on all your computers")
                         description: page.keeper === null ? "" : [page.keeper.syncAddress + (page.keeper.syncUser !== "" ? " (" + page.keeper.syncUser + ")" : ""), page.keeper.syncStatus,
-                                      page.keeper.passwordInFile ? qsTr("This system has no password store: the password is in a file that only your user can read.") : ""].filter(t => t !== "").join("\n")
+                                      page.keeper.passwordInFile ? qsTr("This system has no password store: the password is in a file that only your user can read, not encrypted.") : ""].filter(t => t !== "").join("\n")
                         Row {
                             spacing: 8
                             PillButton { text: qsTr("Sync now"); enabled: page.keeper !== null && !page.keeper.syncing; onClicked: page.keeper.syncNow() }
@@ -334,6 +335,14 @@ Rectangle {
                             TextField { id: davAddress; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("WebDAV address (https://…)"); inputMethodHints: Qt.ImhUrlCharactersOnly }
                             TextField { id: davUser; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("User name") }
                             TextField { id: davPassword; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: if (connectButton.enabled) connectButton.clicked() }
+                            Label {
+                                Layout.fillWidth: true
+                                visible: page.keeper !== null && page.keeper.noStore
+                                text: qsTr("This system has no password store: Emuji will keep the password in a file, readable only by your user but not encrypted. A password made for apps is best.")
+                                color: Theme.textDim
+                                font.pixelSize: Theme.px(12)
+                                wrapMode: Text.WordWrap
+                            }
                             RowLayout {
                                 Layout.fillWidth: true
                                 BusyIndicator { id: connecting; running: false; visible: running; implicitHeight: 30; implicitWidth: 30 }

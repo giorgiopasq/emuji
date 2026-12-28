@@ -42,6 +42,9 @@ static void check(bool ok, const char *what)
     bad += !ok;
 }
 
+// One that isn't there fails its check, and the next ones go on.
+template<typename T> static T at(const QList<T> &list, int n) { return n >= 0 && n < list.size() ? list.at(n) : T(); }
+
 static void put(const QString &path, const QByteArray &data, qint64 age = 0)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
@@ -90,10 +93,7 @@ protected:
                 if (head < 0)
                     return;
                 const QByteArray headers = in->left(head);
-                qsizetype length = 0;
-                for (const QByteArray &line : headers.split('\n'))
-                    if (line.toLower().startsWith("content-length:"))
-                        length = line.mid(15).trimmed().toLongLong();
+                const qsizetype length = header(headers, "content-length").toLongLong();
                 if (in->size() < head + 4 + length)
                     return;
                 const QByteArray body = in->mid(head + 4, length);
@@ -106,6 +106,14 @@ protected:
     {
         s->write("HTTP/1.1 " + status + "\r\n" + more + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
     }
+    // Names of headers come in any case: Qt 6.8 sends them in lower case.
+    static QByteArray header(const QByteArray &headers, const QByteArray &name)
+    {
+        for (const QByteArray &line : headers.split('\n'))
+            if (const qsizetype colon = line.indexOf(':'); colon > 0 && line.left(colon).trimmed().toLower() == name)
+                return line.mid(colon + 1).trimmed();
+        return {};
+    }
     void answer(QTcpSocket *s, const QByteArray &headers, const QByteArray &body)
     {
         const QList<QByteArray> first = headers.left(headers.indexOf("\r\n")).split(' ');
@@ -115,7 +123,7 @@ protected:
             return;
         if (mood == Redirect)
             return reply(s, "302 Found", {}, "Location: http://127.0.0.1:1/elsewhere\r\n");
-        if (!headers.contains("Authorization: Basic " + QByteArray("anna:secret").toBase64()))
+        if (header(headers, "authorization") != "Basic " + QByteArray("anna:secret").toBase64())
             return reply(s, "401 Unauthorized", {}, "WWW-Authenticate: Basic realm=\"x\"\r\n");
         if (mood == Html)
             return reply(s, "200 OK", "<html>hello</html>");
@@ -154,8 +162,9 @@ protected:
         if (verb == "MOVE") {
             if (beforeMove)
                 std::exchange(beforeMove, nullptr)();
-            const qsizetype at = headers.indexOf("Destination: ") + 13;
-            const QString to = QUrl::fromPercentEncoding(headers.mid(at, headers.indexOf("\r\n", at) - at)).section(u'/', -1);
+            const QString to = QUrl::fromPercentEncoding(header(headers, "destination")).section(u'/', -1);
+            if (files.contains(to) && header(headers, "overwrite") == "F")
+                return reply(s, "412 Precondition Failed");
             touch(to, files.take(name));
             return reply(s, "201 Created");
         }
@@ -282,7 +291,7 @@ int main(int argc, char **argv)
               && !QFileInfo::exists(two + QStringLiteral("/gb/States/Yellow (Italy)/slot1.state")),
           "replaced whole, not mixed");
     auto old = sets::versions(QStringLiteral("gb"), QStringLiteral("Yellow (Italy)"), kFp);
-    check(old.size() == 1 && sets::restore(old.first().file, {old.first().set}, &error) && get(two + QStringLiteral("/gb/Yellow (Italy).srm")) == "later"
+    check(old.size() == 1 && sets::restore(at(old, 0).file, {at(old, 0).set}, &error) && get(two + QStringLiteral("/gb/Yellow (Italy).srm")) == "later"
               && get(two + QStringLiteral("/gb/States/Yellow (Italy)/slot1.state")) == "new quick save",
           "and back to what there was");
     for (int i = 0; i < 14; ++i) {
@@ -291,10 +300,10 @@ int main(int argc, char **argv)
         sets::keepVersion(sets::ofGame(QStringLiteral("gb"), QStringLiteral("Yellow (Italy)"), kFp));
     }
     old = sets::versions(QStringLiteral("gb"), QStringLiteral("Yellow (Italy)"), kFp);
-    check(old.size() == 10 && old.first().set.files.size() == 4, "ten previous versions, no two the same");
+    check(old.size() == 10 && at(old, 0).set.files.size() == 4, "ten previous versions, no two the same");
     {
-        const QString first = old.last().file;
-        const sets::Set s = old.last().set;
+        const QString first = at(old, int(old.size()) - 1).file;
+        const sets::Set s = at(old, int(old.size()) - 1).set;
         check(sets::restore(first, {s}, &error) && get(two + QStringLiteral("/gb/Yellow (Italy).srm")) == "play 4", "the oldest one too");
     }
 
@@ -386,8 +395,8 @@ int main(int argc, char **argv)
     put(a2, "second");
     o = sync(two);
     check(o.sent == 1 && sync(one).received == 1 && get(a1) == "second", "played there, it goes on here");
-    server.marks[server.files.keys().first()] = ++server.mark;
-    server.marks[server.files.keys().last()] = ++server.mark;
+    for (const QString &name : server.files.keys())
+        server.marks[name] = ++server.mark;
     o = sync(one);
     check(o.ok() && o.sent + o.received == 0 && o.conflicts.isEmpty(), "the server changes its marks, not the files: nothing to do");
 
@@ -395,17 +404,17 @@ int main(int argc, char **argv)
     put(a2, "there");
     sync(two);
     o = sync(one);
-    check(o.conflicts.size() == 1 && get(a1) == "here" && !o.conflicts.first().there.computer.isEmpty(), "played on both: asked, nothing touched");
+    check(o.conflicts.size() == 1 && get(a1) == "here" && !at(o.conflicts, 0).there.computer.isEmpty(), "played on both: asked, nothing touched");
     o = sync(one, sync::Choice::There, true);
     Paths::configure(one, {});
     old = sets::versions(QStringLiteral("gb"), QStringLiteral("A"), kFp);
-    check(get(a1) == "there" && !old.isEmpty() && old.first().set.size() == 4, "the other's are taken, those of here kept");
+    check(get(a1) == "there" && !old.isEmpty() && at(old, 0).set.size() == 4, "the other's are taken, those of here kept");
     put(a1, "here again");
     put(a2, "there again");
     sync(two);
     o = sync(one, sync::Choice::Here, true);
     old = sets::versions(QStringLiteral("gb"), QStringLiteral("A"), kFp);
-    check(get(a1) == "here again" && o.sent == 1 && old.first().set.size() == 11 && sync(two).received == 1 && get(a2) == "here again",
+    check(get(a1) == "here again" && o.sent == 1 && at(old, 0).set.size() == 11 && sync(two).received == 1 && get(a2) == "here again",
           "or those of here are sent, the other's kept");
 
     // --- a server, a network, a disk that fail --------------------------------------------
@@ -430,14 +439,30 @@ int main(int argc, char **argv)
     server.mood = Server::Fine;
     check(!o.problems.isEmpty() && server.files == before, "sent halfway: what was there stays, and nothing is left behind");
     untouched("through all this the saves of here are as they were");
-    const QString file = sync::fileName(sets::Set{QStringLiteral("gb"), QStringLiteral("game:") + kFp, {}, {}, {}, {}, {}, 0, {}, {}});
-    check(server.files.contains(file), "the file on the server is where it should be");
-    const QByteArray good = server.files[file];
-    server.touch(file, good.left(good.size() / 2));
+    const QString set = sync::setName(QStringLiteral("gb"), QStringLiteral("game:") + kFp);
+    auto onServer = [&] {
+        QStringList names;
+        for (const QString &name : server.files.keys())
+            if (name.startsWith(set))
+                names << name;
+        return names;
+    };
+    check(onServer().size() == 1, "one file for the game on the server, however many times it was played");
+    sync(one);
+    const QString file = onServer().value(0);
+    // Another computer has gone on, and its file is damaged.
+    sync(two, sync::Choice::There, true);
+    put(a2, "theirs");
+    sync(two);
+    const QString theirs = onServer().value(0);
+    check(theirs != file && onServer().size() == 1, "(the other has gone on)");
+    const QByteArray good = server.files[theirs];
+    server.touch(theirs, good.left(good.size() / 2));
     o = sync(one);
     untouched("a damaged file on the server isn't taken");
     check(!o.problems.isEmpty(), "and it is said");
-    server.touch(file, good);
+    check(server.files.contains(theirs), "nor removed");
+    server.touch(theirs, good);
     server.etags = false;
     o = sync(one, sync::Choice::Here, true);
     check(o.ok() && sync(one).sent == 0 && sync(two).received == 1 && get(a2) == "mine now", "a server without ETags");
@@ -447,21 +472,75 @@ int main(int argc, char **argv)
     put(a1, "one last");
     put(a2, "two last");
     o = sync(two);
-    server.files.remove(file);
+    for (const QString &name : onServer())
+        server.files.remove(name);
     o = sync(one);
-    check(o.sent == 1 && server.files.contains(file), "deleted from the server: sent again");
+    check(o.sent == 1 && onServer().size() == 1, "deleted from the server: sent again");
+
+    // --- at the very same moment ---------------------------------------------------------
+    sync(two, sync::Choice::Ask);
+    Paths::configure(two, {});
+    put(a2, "one last");
+    sync(two);
+    sync(one);
+    check(get(a1) == get(a2) && onServer().size() == 1, "(both start from the same saves)");
+    put(a1, "NEW-A");
+    put(a2, "NEW-B");
+    bool sentA = false;
+    server.beforeMove = [&] { // B has looked at the server and is about to write: A does, whole
+        const sync::Outcome a = sync(one);
+        sentA = a.ok() && a.sent == 1;
+        Paths::configure(two, {});
+    };
+    o = sync(two);
+    check(sentA && o.sent == 1 && onServer().size() == 2, "two computers send together: both files are there");
+    check(o.conflicts.size() == 1 && get(a2) == "NEW-B", "and it is seen at once, not taken for done");
+    o = sync(one);
+    check(o.conflicts.size() == 1 && o.sent + o.received == 0 && get(a1) == "NEW-A", "by the other too, that loses nothing");
+    o = sync(one, sync::Choice::Here, true);
+    check(o.conflicts.isEmpty() && onServer().size() == 1 && sync(two).received == 1 && get(a2) == "NEW-A", "an answer on one is enough for both");
+    Paths::configure(two, {});
+    bool kept = false;
+    for (const auto &v : sets::versions(QStringLiteral("gb"), QStringLiteral("B"), kFp)) {
+        const auto s = sets::list(v.file, &error);
+        kept = kept || (s && s->first().size() == 5 && s->first().hash != sets::ofGame(QStringLiteral("gb"), QStringLiteral("B"), kFp).hash);
+    }
+    check(kept, "and what gave way is among the previous versions");
+    // Opposite answers at the same moment: whatever remains, both end the same.
+    put(a1, "X-1");
+    put(a2, "X-2");
+    server.beforeMove = [&] {
+        sync(one);
+        Paths::configure(two, {});
+    };
+    sync(two);
+    server.beforeMove = nullptr;
+    sync(one, sync::Choice::Here, true);
+    sync(two, sync::Choice::Here, true);
+    for (int i = 0; i < 3; ++i) {
+        sync(one);
+        sync(two);
+    }
+    check(get(a1) == get(a2) && onServer().size() == 1 && sync(one).conflicts.isEmpty(), "opposite answers: they still end up the same");
+    // Back to an earlier version: the contents go round in a circle.
+    for (const char *content : {"P", "Q", "P", "Q", "P"}) {
+        put(a1, content);
+        sync(one);
+        sync(two);
+    }
+    check(get(a2) == "P" && onServer().size() == 1, "back and forth between two contents");
     check(!WebDav::acceptable(QUrl(QStringLiteral("http://example.org/dav"))) && WebDav::acceptable(QUrl(QStringLiteral("https://example.org/dav")))
               && WebDav::acceptable(QUrl(QStringLiteral("http://192.168.1.5:5005/"))) && !WebDav::acceptable(QUrl(QStringLiteral("http://192.168.1.5.example.org/")))
               && !WebDav::acceptable(QUrl(QStringLiteral("ftp://192.168.1.5/"))),
           "a password never travels in clear outside the house");
 
-    const QString sent = file + QStringLiteral(".0123abcd.part");
+    const QString sent = onServer().value(0) + QStringLiteral(".0123abcd.part");
     server.touch(sent, "half");
     sync(one);
     check(server.files.contains(sent), "something being sent isn't touched");
     {
         sync::Memory memory(one);
-        memory.set(sent, {memory.of(sent).etag, QString::number(QDateTime::currentSecsSinceEpoch() - 90000)});
+        memory.set(sent, QStringLiteral("4 ") + QString::number(QDateTime::currentSecsSinceEpoch() - 90000));
     }
     sync(one);
     check(!server.files.contains(sent), "left there for a day, it is removed");
@@ -536,6 +615,23 @@ int main(int argc, char **argv)
         keeper.beforeGame(QStringLiteral("gb"), QStringLiteral("G"), {}, QStringLiteral("go"));
         until([&] { return !ready.isEmpty(); });
         check(ready == u"go" && t.elapsed() < 15000, "a server that doesn't answer never stops a game");
+        server.mood = Server::Fine;
+        // Another game while one is running.
+        int answers = 0;
+        QObject::connect(&keeper, &SaveKeeper::conflict, [&] { keeper.resolve(QStringLiteral("here")); });
+        QObject::connect(&keeper, &SaveKeeper::ready, [&] { ++answers; });
+        ready.clear();
+        keeper.hold();
+        t.start();
+        keeper.beforeGame(QStringLiteral("gb"), QStringLiteral("G"), {}, QStringLiteral("under"));
+        check(ready == u"under" && t.elapsed() < 1000, "asked under a running game: no wait without end");
+        ready.clear();
+        keeper.gameEnded(QStringLiteral("gb"), QStringLiteral("G"), false);
+        keeper.beforeGame(QStringLiteral("gb"), QStringLiteral("G"), {}, QStringLiteral("next"));
+        until([&] { return !ready.isEmpty(); });
+        check(ready == u"next" && t.elapsed() < 5000, "from one game to the next: its saves first, soon");
+        idle();
+        check(answers == 2, "one answer for each");
         server.mood = Server::Fine;
         keeper.disconnectSync();
         idle();

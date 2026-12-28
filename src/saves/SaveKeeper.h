@@ -31,6 +31,8 @@ class SaveKeeper : public QObject
     Q_PROPERTY(QString syncUser READ syncUser NOTIFY syncChanged)
     Q_PROPERTY(QString syncStatus READ syncStatus NOTIFY syncChanged)
     Q_PROPERTY(bool passwordInFile READ passwordInFile NOTIFY syncChanged)
+    // There is no password store here: said before a password is typed.
+    Q_PROPERTY(bool noStore READ noStore NOTIFY syncChanged)
 
 public:
     explicit SaveKeeper(QObject *parent = nullptr);
@@ -57,18 +59,23 @@ public:
     QString syncUser() const;
     QString syncStatus() const { return m_status; }
     bool passwordInFile() const { return m_inFile; }
+    bool noStore() const { return m_noStore; }
+    Q_INVOKABLE void lookForStore();
     // Tries the server first; answered by connected().
     Q_INVOKABLE void connectTo(const QString &address, const QString &user, const QString &password);
     Q_INVOKABLE void disconnectSync();
     Q_INVOKABLE void syncNow();
     // Before a game: its saves from the server, a few seconds at most.
-    // Answered by ready() with the same `context`, or by conflict().
+    // Answered by ready() with the same `context`, or by conflict(), whatever
+    // else is waiting. With a game still running it is ready() at once: its
+    // saves can't be touched (Main.qml ends it first).
     Q_INVOKABLE void beforeGame(const QString &systemId, const QString &gameId, const QString &gamePath, const QString &context);
     // The answer to conflict(): "here" or "there". Then ready().
     Q_INVOKABLE void resolve(const QString &choice);
     // A game is about to start: what is going on ends or gives way, and nothing
     // else begins until gameEnded(), or release() if it didn't start.
-    Q_INVOKABLE void hold();
+    // False: the saves are still being worked on, the game can't start.
+    Q_INVOKABLE bool hold();
     Q_INVOKABLE void release();
     // `another`: the next game is starting already.
     Q_INVOKABLE void gameEnded(const QString &systemId, const QString &gameId, bool another);
@@ -108,13 +115,15 @@ private:
     qint64 m_started = 0; // ms
     bool m_told = false;             // that the server doesn't answer
     QString m_status, m_password;
-    bool m_inFile = false;
+    bool m_inFile = false, m_noStore = false;
     QString m_archive;
     QList<sets::Set> m_inside;
     QList<sets::Meeting> m_meetings;
     QList<bool> m_newer; // the one of the file is
     sync::Scope m_scope; // of the game waiting for an answer
     QString m_context;
+    int m_request = 0; // one for each game about to start
+    void answer(int request);
 };
 
 } // namespace emuji

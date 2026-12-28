@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Emuji - the saves here and on a WebDAV server made the same.
 //
-// One file on the server for each set of saves. For each, this computer
-// remembers what the two had in common last time: so it knows which side has
-// changed since, and only when both have is there something to ask. Nothing
-// is ever lost to it: what gives way goes among the previous versions.
+// On the server nothing is ever written over. Saves that change are sent as a
+// new file, a revision, named after its content and the one it goes on from;
+// only then the one it goes on from is removed. Two computers that send at the
+// same moment leave two revisions that go on from the same one: whoever looks
+// next sees both, and asks. No lock, no condition a server might not know.
+//
+// This computer remembers the last revision that the two sides had in common:
+// so it knows which side has changed since. Nothing is ever lost to a sync:
+// what gives way goes among the previous versions.
 #pragma once
 
 #include "SaveSets.h"
@@ -23,21 +28,19 @@ namespace emuji::sync {
 class Memory
 {
 public:
-    struct Common {
-        QString etag, hash;
-    };
     // `place`: the server, the user and the Saves folder; another one, and
     // there is nothing in common yet.
     explicit Memory(const QString &place);
-    Common of(const QString &file) const { return m_common.value(file); }
-    void set(const QString &file, const Common &c);
-    void drop(const QString &file) { m_common.remove(file); }
+    // `what`: a set (setName()), or something else to remember.
+    QString of(const QString &what) const { return m_common.value(what); }
+    void set(const QString &what, const QString &value);
+    void drop(const QString &what) { m_common.remove(what); }
     bool save();
     static void forgetAll();
 
 private:
     QString m_file;
-    QHash<QString, Common> m_common;
+    QHash<QString, QString> m_common;
 };
 
 struct Conflict {
@@ -65,7 +68,16 @@ struct Outcome {
 
 Outcome run(WebDav &server, Memory &memory, const Scope &scope, const std::atomic<bool> *stop);
 
-// The name of a set's file on the server.
-QString fileName(const sets::Set &set);
+// "psx-game-<24 digits>": a set on the server, whatever its revision.
+QString setName(const QString &systemId, const QString &key);
+struct Revision {
+    QString file, set;
+    int number = 0; // one more than any seen when it was sent: going back to an
+                    // earlier content is not going round in a circle
+    QString parent, hash; // the first digits of the contents' sums
+};
+QString fileName(const QString &setName, int number, const QString &parentHash, const QString &hash);
+// The revisions among the files of the server's folder.
+QList<Revision> revisions(const QHash<QString, WebDav::Entry> &files);
 
 } // namespace emuji::sync

@@ -42,16 +42,17 @@ public:
     // `create` and it isn't there.
     bool list(QHash<QString, Entry> *files, bool create);
     bool get(const QString &name, const QString &toFile);
-    // Whole or not at all: sent under another name, then moved into place, if
-    // what is there is still `expected` (empty: nothing). `changed` says that
-    // it wasn't. On success, `now` is what the server has.
-    bool put(const QString &name, const QString &file, const QString &expected, bool *changed, Entry *now);
+    // A new file, whole or not at all: sent under another name, then moved to
+    // its own. Never over another: if there is one it is the same (names are of
+    // the content), and that will do. `files`: the folder, afterwards.
+    bool put(const QString &name, const QString &file, QHash<QString, Entry> *files);
 
     bool remove(const QString &name);
 
     // Stops waiting, all calls together, after this long (0: never).
     void setDeadline(int ms);
     Error error() const { return m_error; }
+    void setError(Error e, const QString &detail) { fail(e, detail); }
     QString detail() const { return m_detail; } // for the log
 
     // Whether a password may be sent there: https, or http inside the house.

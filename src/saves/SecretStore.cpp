@@ -226,6 +226,16 @@ void forgetStore(const QString &account)
 
 } // namespace
 
+bool storeThere()
+{
+#ifdef _WIN32
+    return true;
+#else
+    Service s;
+    return s.open();
+#endif
+}
+
 Where save(const QString &account, const QString &password)
 {
     if (saveStore(account, password)) {

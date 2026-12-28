@@ -9,6 +9,8 @@
 
 namespace emuji::secret {
 
+// The system has one, open or not.
+bool storeThere();
 enum class Where { None, Store, File };
 Where save(const QString &account, const QString &password);
 // Empty if there is none, or the store doesn't open.

@@ -278,9 +278,9 @@ bool WebDav::remove(const QString &name)
     return status == 200 || status == 204 || status == 404;
 }
 
-bool WebDav::put(const QString &name, const QString &file, const QString &expected, bool *changed, Entry *now)
+bool WebDav::put(const QString &name, const QString &file, QHash<QString, Entry> *files)
 {
-    *changed = false;
+    const qint64 size = QFile(file).size();
     const QString part = name + u'.' + QUuid::createUuid().toString(QUuid::Id128).left(8) + QStringLiteral(".part");
     const QUrl partUrl = urlOf(part);
     int status = 0;
@@ -301,33 +301,25 @@ bool WebDav::put(const QString &name, const QString &file, const QString &expect
         fail(status == 403 ? Error::Refused : status == 413 ? Error::Full : Error::Other, QStringLiteral("PUT %1").arg(status));
         return clean();
     }
-    QHash<QString, Entry> there;
-    if (!list(&there, false))
+    if (!list(files, false))
         return clean();
-    if (there.value(part).size != QFile(file).size()) {
+    if (files->value(part).size != size) {
         fail(Error::Other, QStringLiteral("arrived incomplete"));
         return clean();
     }
-    if (there.value(name).etag != expected) {
-        *changed = true;
-        fail(Error::Other, QStringLiteral("changed meanwhile"));
-        return clean();
-    }
-    call("MOVE", partUrl, &status, {{"Destination", urlOf(name).toEncoded()}, {"Overwrite", "T"}});
+    call("MOVE", partUrl, &status, {{"Destination", urlOf(name).toEncoded()}, {"Overwrite", "F"}});
     if (status == 0)
         return clean();
-    if (status != 201 && status != 204) {
+    if (status == 412) { // the same, from another computer
+        int ignored = 0;
+        call("DELETE", partUrl, &ignored);
+    } else if (status != 201 && status != 204) {
         fail(Error::Other, QStringLiteral("MOVE %1").arg(status));
         return clean();
     }
-    if (!list(&there, false))
+    if (!list(files, false))
         return false;
-    *now = there.value(name);
-    if (now->size != QFile(file).size()) { // another computer, in that very moment
-        *changed = true;
-        return fail(Error::Other, QStringLiteral("changed meanwhile"));
-    }
-    return true;
+    return files->contains(name) || fail(Error::Other, QStringLiteral("not there after sending it"));
 }
 
 } // namespace emuji

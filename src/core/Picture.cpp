@@ -112,18 +112,20 @@ static QJsonObject readAll()
 
 static QString idOf(const QString &game, const QString &gpu) { return game + QStringLiteral(" @ ") + gpu; }
 
-Learned recall(const QString &game, const QString &gpu)
+Learned recall(const QString &game, const QString &gpu, const QString &core)
 {
     const QJsonObject o = readAll().value(idOf(game, gpu)).toObject();
+    if (o.value(QStringLiteral("core")).toString() != core)
+        return {o.value(QStringLiteral("scale")).toDouble(), 0, 0, false};
     return {o.value(QStringLiteral("scale")).toDouble(), o.value(QStringLiteral("ceiling")).toDouble(),
             o.value(QStringLiteral("slowness")).toDouble(), o.value(QStringLiteral("settled")).toBool()};
 }
 
-void remember(const QString &game, const QString &gpu, const Learned &l)
+void remember(const QString &game, const QString &gpu, const QString &core, const Learned &l)
 {
     QJsonObject all = readAll();
     all.insert(idOf(game, gpu), QJsonObject{{QStringLiteral("scale"), l.scale}, {QStringLiteral("ceiling"), l.ceiling},
-                                            {QStringLiteral("slowness"), l.slowness}, {QStringLiteral("settled"), l.settled}});
+                                            {QStringLiteral("slowness"), l.slowness}, {QStringLiteral("settled"), l.settled}, {QStringLiteral("core"), core}});
     writeWhole(file(), QJsonDocument(all).toJson(QJsonDocument::Compact));
 }
 

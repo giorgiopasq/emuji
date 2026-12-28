@@ -358,6 +358,11 @@ add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
 target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
 qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smooth.frag shaders/screen.frag)
 
+# The consoles' screens, measured (Linux: needs Xvfb).
+add_executable(screen_test EXCLUDE_FROM_ALL tests/screen_test.cpp)
+target_link_libraries(screen_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
+qt_add_shaders(screen_test "screen_test_shaders" PREFIX /emuji FILES shaders/screen.frag)
+
 # The interface font is built into the binary: its licence goes with it.
 install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME OFL-Outfit.txt)
 
@@ -527,6 +532,8 @@ target_include_directories(fakegl PRIVATE third_party/libretro third_party/khron
 set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
+add_test(NAME screen COMMAND xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" $<TARGET_FILE:screen_test>)
+set_tests_properties(screen PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1")
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()
 
@@ -535,5 +542,5 @@ add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_l
     resumable_download_test folder_move_test save_sets_test picture_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)
-    add_dependencies(checks emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)
+    add_dependencies(checks screen_test emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)
 endif()

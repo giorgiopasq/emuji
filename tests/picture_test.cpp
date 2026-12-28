@@ -87,10 +87,12 @@ int main(int argc, char **argv)
     check(played(0.5, 2, 4).lesson(ps2, 2, 1440, {}).scale == 0, "a few seconds say nothing");
     check(played(0.5, 2).lesson(ps2, 0, 1440, {}).scale == 0, "nothing below the console's own");
 
-    remember(QStringLiteral("ps2/A"), QStringLiteral("card"), {4, 8, 0.7, true});
-    const Learned back = recall(QStringLiteral("ps2/A"), QStringLiteral("card"));
+    remember(QStringLiteral("ps2/A"), QStringLiteral("card"), QStringLiteral("core 1"), {4, 8, 0.7, true});
+    const Learned back = recall(QStringLiteral("ps2/A"), QStringLiteral("card"), QStringLiteral("core 1"));
     check(back.scale == 4 && back.ceiling == 8 && back.slowness == 0.7 && back.settled, "remembered");
-    check(recall(QStringLiteral("ps2/A"), QStringLiteral("another card")).scale == 0, "for that graphics card only");
+    check(recall(QStringLiteral("ps2/A"), QStringLiteral("another card"), QStringLiteral("core 1")).scale == 0, "for that graphics card only");
+    const Learned updated = recall(QStringLiteral("ps2/A"), QStringLiteral("card"), QStringLiteral("core 2"));
+    check(updated.scale == 4 && updated.ceiling == 0 && !updated.settled, "an emulator updated: the same detail, and it is found out again");
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

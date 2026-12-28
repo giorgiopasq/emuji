@@ -118,15 +118,11 @@ public:
     void publish(const QImage &frame)
     {
         if (frame.width() > int(ipc::kMaxWidth) || frame.height() > int(ipc::kMaxHeight)) {
-            // Bigger than the shared buffers: say so once, instead of a
-            // silent black screen.
-            if (!m_tooBigReported) {
-                m_tooBigReported = true;
-                qCWarning(lcHost) << "Frame too large:" << frame.size() << "maximum"
-                                  << ipc::kMaxWidth << "x" << ipc::kMaxHeight;
-                sendText(ipc::Msg::Text, tr("The picture is too large (%1×%2): choose a lower resolution")
-                                             .arg(frame.width()).arg(frame.height()));
-            }
+            // More than the shared buffers hold (a rare mode of the console, at
+            // a high resolution): smaller, rather than a black screen.
+            if (!std::exchange(m_tooBigReported, true))
+                qCWarning(lcHost) << "Frame too large:" << frame.size() << "- shown smaller";
+            publish(frame.scaled(ipc::kMaxWidth, ipc::kMaxHeight, Qt::KeepAspectRatio, Qt::FastTransformation));
             return;
         }
         uint8_t *dst = ipc::bufferAt(m_frames, m_back);
@@ -473,6 +469,9 @@ int Host::run(const QStringList &args)
     int step = -1;
     QString gpu;
     const int screenLines = arg("--display-lines").toInt();
+    // This very emulator: its commit, or at least its size.
+    const QString commit = QJsonDocument::fromJson(readFile(arg("--core") + QStringLiteral(".json"))).object().value(QStringLiteral("commit")).toString();
+    const QString coreFile = commit.isEmpty() ? QString::number(QFileInfo(arg("--core")).size()) : commit;
     const QString learnedAs = m_system->id + u'/' + QFileInfo(m_stateDir).fileName();
     if (steps.isValid()) {
         picture::Gpu kind = picture::Gpu::Integrated;
@@ -490,7 +489,7 @@ int Host::run(const QStringList &args)
         // For testing: a computer with another card.
         if (const QByteArray as = qgetenv("EMUJI_GPU"); !as.isEmpty())
             kind = as == "discrete" ? picture::Gpu::Discrete : as == "integrated" ? picture::Gpu::Integrated : picture::Gpu::Software;
-        step = picture::choose(steps, kind, screenLines, picture::recall(learnedAs, gpu));
+        step = picture::choose(steps, kind, screenLines, picture::recall(learnedAs, gpu, coreFile));
         options.insert(steps.key, steps.values.at(step).second);
         if (kind != picture::Gpu::Software)
             for (auto it = m_system->withGpu.cbegin(); it != m_system->withGpu.cend(); ++it)
@@ -839,10 +838,10 @@ int Host::run(const QStringList &args)
     }
 
     if (step >= 0) {
-        const picture::Learned before = picture::recall(learnedAs, gpu);
+        const picture::Learned before = picture::recall(learnedAs, gpu, coreFile);
         const picture::Learned after = session.lesson(steps, step, screenLines, before);
         if (after.scale != before.scale || after.ceiling != before.ceiling || after.settled != before.settled) {
-            picture::remember(learnedAs, gpu, after);
+            picture::remember(learnedAs, gpu, coreFile, after);
             qCInfo(lcHost) << "Picture: next time" << after.scale << "times the console's";
         }
     }

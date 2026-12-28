@@ -240,10 +240,14 @@ ApplicationWindow {
             return
         }
         // Its saves from the other computers, before anything looks at them.
+        // (Asked again while they are on their way: one answer will do.)
+        if (root.waitingForSaves)
+            return
         if (root.keeper.syncOn && root.syncedFor !== path) {
-            root.syncedFor = path
-            if (root.waitingForSaves)
-                return
+            // The game of now ends first, its saves written: until then
+            // nobody else touches the saves, and this would wait for ever.
+            if (root.emulator.running)
+                root.emulator.stopAndWait()
             root.waitingForSaves = true
             root.keeper.beforeGame(root.library.systemOf(path), gameId, path, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
@@ -324,6 +328,7 @@ ApplicationWindow {
             if (context === "")
                 return
             const c = JSON.parse(context)
+            root.syncedFor = c.path
             root.play(c.path, c.resume, c.gameId)
         }
         function onConflict(title, here, there, computer) {
@@ -356,7 +361,11 @@ ApplicationWindow {
     }
 
     function startGame(path, resume, gameId, state = "") {
-        root.keeper.hold()
+        if (!root.keeper.hold()) {
+            root.keeper.release()
+            root.showToast(qsTr("Emuji is still working on your saves. Try again in a moment."))
+            return false
+        }
         const why = root.library.claimGame(path, gameId)
         if (why !== "") {
             root.showToast(why)

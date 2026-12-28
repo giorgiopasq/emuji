@@ -54,8 +54,10 @@ private:
     double m_speed = 0, m_load = 0;
 };
 
-// Kept on this computer, for each game and graphics card.
-Learned recall(const QString &game, const QString &gpu);
-void remember(const QString &game, const QString &gpu, const Learned &learned);
+// Kept on this computer, for each game and graphics card. With another version
+// of the emulator (`core`) what was too much may not be any more: it goes on
+// from the same detail, and finds out again.
+Learned recall(const QString &game, const QString &gpu, const QString &core);
+void remember(const QString &game, const QString &gpu, const QString &core, const Learned &learned);
 
 } // namespace emuji::picture

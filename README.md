@@ -144,7 +144,9 @@ controllers and saves.
   computers through any WebDAV space (Nextcloud, kDrive, a NAS). Emuji takes
   the latest ones before a game and sends yours after it. It asks only when a
   game went on on two computers. Only https, or http inside the house; the
-  password is in the system's password store.
+  password is in the system's password store (KWallet, GNOME Keyring, Windows'
+  Credential Manager). Where there is none, Emuji says so before you connect: it
+  is then in a file beside the settings, not encrypted, readable only by you.
 - **Previous saves** (right click on a game): the last ten times you played, to
   go back to. Whatever an import or the sync replaces is among them.
 - **Saves**: battery saves are written automatically every few seconds. On

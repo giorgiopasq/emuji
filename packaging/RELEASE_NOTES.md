@@ -42,7 +42,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
   (Nextcloud, kDrive, a NAS) in Settings, Saves: it takes the latest saves
   before a game and sends yours after it, by itself, resume points included. A
   server that doesn't answer never stops a game. If a game went on on two
-  computers, Emuji asks which saves to use, and keeps the others.
+  computers, Emuji asks which saves to use, and keeps the others. Nothing on the
+  server is ever written over: two computers that send at the same moment leave
+  both saves there.
 - **Export and import** of every save, quick save, trophy and chosen cover, in one
   zip that opens without Emuji too. Each game finds its own by its content,
   whatever its file is called on the other computer.

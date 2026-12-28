@@ -16,6 +16,7 @@
 #include <QPointer>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
 
 Q_LOGGING_CATEGORY(lcKeeper, "emuji.keeper", QtInfoMsg)
 
@@ -313,6 +314,19 @@ void SaveKeeper::report(const sync::Outcome &o, bool quiet)
     Q_EMIT notice(tr("Saves not synced. %1").arg(explain(o.error)));
 }
 
+void SaveKeeper::lookForStore()
+{
+    if (syncOn())
+        return;
+    later([this] {
+        const bool there = secret::storeThere();
+        return std::function<void()>([this, there] {
+            m_noStore = !there;
+            Q_EMIT syncChanged();
+        });
+    });
+}
+
 void SaveKeeper::connectTo(const QString &typed, const QString &user, const QString &password)
 {
     QString address = typed.trimmed();
@@ -391,36 +405,60 @@ void SaveKeeper::syncNow()
     });
 }
 
+// Once for each request: an answer that comes when the game has been started
+// without it says nothing more.
+void SaveKeeper::answer(int request)
+{
+    if (request != m_request)
+        return;
+    ++m_request;
+    Q_EMIT ready(std::exchange(m_context, {}));
+}
+
 void SaveKeeper::beforeGame(const QString &systemId, const QString &gameId, const QString &gamePath, const QString &context)
 {
-    if (!syncOn() || systemId.isEmpty() || !saves::claim(Paths::dataRoot())) {
+    if (!syncOn() || m_playing || systemId.isEmpty() || !saves::claim(Paths::dataRoot())) {
         Q_EMIT ready(context);
         return;
     }
     m_stop = true; // whatever is going on in the background gives way
+    m_again = m_again || m_syncing;
     m_scope = {systemId, gameId, fingerprintOf(systemId, gameId, gamePath), sync::Choice::Ask};
     m_context = context;
-    sync(m_scope, kBeforeGame, [this](const sync::Outcome &o) {
+    const int request = ++m_request;
+    sync(m_scope, kBeforeGame, [this, request](const sync::Outcome &o) {
+        if (request != m_request)
+            return;
         if (!o.conflicts.isEmpty()) {
             const sync::Conflict &c = o.conflicts.first();
+            ++m_request; // the user may take their time
             Q_EMIT conflict(c.here.title.isEmpty() ? c.here.name : c.here.title, double(c.here.saved()), double(c.there.saved()), c.there.computer);
             return;
         }
         report(o, true);
-        Q_EMIT ready(std::exchange(m_context, {}));
+        answer(request);
     }, true);
+    // The wait in the queue too has an end.
+    QTimer::singleShot(kBeforeGame + 3000, this, [this, request] {
+        if (request != m_request)
+            return;
+        qCWarning(lcKeeper) << "Sync before the game: too long, played with the saves of here";
+        m_stop = true;
+        answer(request);
+    });
 }
 
 void SaveKeeper::resolve(const QString &choice)
 {
     m_scope.choice = choice == u"there" ? sync::Choice::There : sync::Choice::Here;
-    sync(m_scope, 0, [this](const sync::Outcome &o) {
+    const int request = ++m_request;
+    sync(m_scope, 0, [this, request](const sync::Outcome &o) {
         report(o, false);
-        Q_EMIT ready(std::exchange(m_context, {}));
+        answer(request);
     }, true);
 }
 
-void SaveKeeper::hold()
+bool SaveKeeper::hold()
 {
     m_playing = true;
     m_stop = true;
@@ -429,6 +467,7 @@ void SaveKeeper::hold()
     while (m_working && t.elapsed() < 10000)
         QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents | QEventLoop::WaitForMoreEvents, 50);
     m_started = QDateTime::currentMSecsSinceEpoch();
+    return !m_working;
 }
 
 void SaveKeeper::release()
@@ -461,6 +500,7 @@ void SaveKeeper::gameEnded(const QString &systemId, const QString &gameId, bool 
     });
     if (syncOn() && !fp.isEmpty())
         sync({systemId, gameId, fp, sync::Choice::Ask}, 0, [this](const sync::Outcome &o) {
+            m_again = m_again || (syncOn() && o.error == WebDav::Error::Stopped); // another game came first
             report(o, true);
             if (m_again && o.ok() && !m_playing)
                 syncNow();

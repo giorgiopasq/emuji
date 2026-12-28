@@ -73,7 +73,7 @@ public:
     // Asks the game to save and close (asynchronous).
     Q_INVOKABLE void stop();
     // Same, waiting for the core host to finish (application exit).
-    void stopAndWait();
+    Q_INVOKABLE void stopAndWait();
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void setPaused(bool paused);
     Q_INVOKABLE void saveState(int slot);
