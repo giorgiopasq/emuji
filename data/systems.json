@@ -204,7 +204,7 @@
     },
     {
       "id": "psx",
-      "resolution": {"key": "swanstation_GPU_ResolutionScale", "lines": 240, "integrated": 4, "discrete": 6, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], "with": {"swanstation_GPU_Renderer": "OpenGL", "swanstation_GPU_TrueColor": "true", "swanstation_GPU_PGXPEnable": "true"}},
+      "resolution": {"key": "swanstation_GPU_ResolutionScale", "lines": 240, "integrated": 4, "discrete": 6, "values": [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], "with": {"swanstation_GPU_Renderer": "OpenGL", "swanstation_GPU_TrueColor": "true", "swanstation_GPU_PGXPEnable": "true", "swanstation_GPU_TextureFilter": "Edge"}},
       "name": "PlayStation",
       "extensions": [
         "cue",

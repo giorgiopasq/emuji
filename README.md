@@ -122,6 +122,9 @@ controllers and saves.
   smooth backgrounds, sharp letters, 3D left as it is. Working on the finished
   frame there are no seams between the tiles of a background, and nothing comes
   in from the game's other images. `screen_test` measures it.
+  PlayStation drawings that a game stretches or turns aren't on that grid any
+  more: the same kernel follows them inside SwanStation, as they are drawn (our
+  "Edge" texture filter, a patch in emuji-cores), outlines included.
 - **No menu bar**: as in Heroic, everything is in the window itself. The
   sidebar has the app's icon on top, then Library, Recently played,
   Settings and Quit, then the systems. The settings page (Ctrl+,) has General, Library and
