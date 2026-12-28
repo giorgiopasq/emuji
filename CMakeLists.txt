@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.38.5 LANGUAGES C CXX)
+project(emuji VERSION 0.39.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -109,6 +109,13 @@ set(EMUJI_LIBRARY_SOURCES
     src/library/covers/CoverMatcher.cpp
     src/library/covers/GameArt.cpp)
 
+# Export, import, previous versions and sync of the saves (the app and its tests).
+set(EMUJI_SAVES_SOURCES
+    src/saves/SaveSets.cpp
+    src/saves/WebDav.cpp
+    src/saves/SyncEngine.cpp
+    src/saves/SecretStore.cpp)
+
 # "Add games" (the app and its tests).
 set(EMUJI_IMPORT_SOURCES
     src/library/GameImporter.cpp
@@ -153,6 +160,7 @@ qt_add_executable(emuji
     src/library/SbiFetcher.cpp src/library/SbiFetcher.h
     ${EMUJI_IMPORT_SOURCES} src/library/GameImporter.h
     src/library/GameIdentity.h
+    ${EMUJI_SAVES_SOURCES} src/saves/SaveKeeper.cpp src/saves/SaveKeeper.h
     src/library/SaveStatesModel.cpp src/library/SaveStatesModel.h
     src/library/LibraryFilter.cpp src/library/LibraryFilter.h src/library/NaturalSort.h
 )
@@ -164,7 +172,7 @@ qt_add_shaders(emuji "emuji_shaders"
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
-target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library src/input third_party/libretro third_party/khronos)
+target_include_directories(emuji PRIVATE src src/core src/ui src/app src/library src/saves src/input third_party/libretro third_party/khronos)
 target_compile_options(emuji PRIVATE -Wall -Wextra -Wno-unused-parameter)
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -172,7 +180,7 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml qml/BiosDialog.qml qml/SupportPage.qml qml/ReportDialog.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml qml/BiosDialog.qml qml/SupportPage.qml qml/ReportDialog.qml qml/VersionsDialog.qml qml/ChoiceDialog.qml
     RESOURCE_PREFIX /
 )
 
@@ -194,9 +202,9 @@ qt_add_resources(emuji "emuji_data"
     PREFIX /emuji
     FILES data/fonts/Outfit-Medium.ttf data/fonts/Outfit-SemiBold.ttf data/fonts/Outfit-Bold.ttf data/systems.json data/cover-fixes.json data/series.json data/icons/io.github.emuji.Emuji-256.png data/icons/io.github.emuji.Emuji.svg
         data/icons/systems/library.svg data/icons/systems/recent.svg data/icons/systems/gb.svg data/icons/systems/gbc.svg data/icons/systems/gba.svg data/icons/systems/nes.svg data/icons/systems/snes.svg data/icons/systems/nds.svg data/icons/systems/3ds.svg data/icons/systems/psx.svg data/icons/systems/psp.svg data/icons/systems/ps2.svg data/icons/systems/ps3.svg data/icons/systems/psvita.svg data/icons/systems/n64.svg data/icons/systems/gc.svg data/icons/systems/wii.svg data/icons/systems/default.svg
-        data/icons/systems/refresh.svg data/icons/systems/folder.svg data/icons/systems/settings.svg data/icons/systems/sun.svg data/icons/systems/quit.svg data/icons/systems/accessibility.svg data/icons/systems/moon.svg
+        data/icons/systems/refresh.svg data/icons/systems/saves.svg data/icons/systems/folder.svg data/icons/systems/settings.svg data/icons/systems/sun.svg data/icons/systems/quit.svg data/icons/systems/accessibility.svg data/icons/systems/moon.svg
         data/icons/systems/general.svg data/icons/systems/display.svg data/icons/systems/keyboard.svg data/icons/systems/info.svg data/icons/systems/report.svg data/icons/systems/support.svg data/icons/systems/donate.svg data/icons/systems/tip.svg
-        data/icons/systems-dark/library.svg data/icons/systems-dark/recent.svg data/icons/systems-dark/gb.svg data/icons/systems-dark/gbc.svg data/icons/systems-dark/gba.svg data/icons/systems-dark/nes.svg data/icons/systems-dark/snes.svg data/icons/systems-dark/nds.svg data/icons/systems-dark/3ds.svg data/icons/systems-dark/psx.svg data/icons/systems-dark/psp.svg data/icons/systems-dark/ps2.svg data/icons/systems-dark/ps3.svg data/icons/systems-dark/psvita.svg data/icons/systems-dark/n64.svg data/icons/systems-dark/gc.svg data/icons/systems-dark/wii.svg data/icons/systems-dark/default.svg data/icons/systems-dark/refresh.svg data/icons/systems-dark/folder.svg data/icons/systems-dark/settings.svg data/icons/systems-dark/sun.svg data/icons/systems-dark/quit.svg data/icons/systems-dark/accessibility.svg data/icons/systems-dark/moon.svg
+        data/icons/systems-dark/library.svg data/icons/systems-dark/recent.svg data/icons/systems-dark/gb.svg data/icons/systems-dark/gbc.svg data/icons/systems-dark/gba.svg data/icons/systems-dark/nes.svg data/icons/systems-dark/snes.svg data/icons/systems-dark/nds.svg data/icons/systems-dark/3ds.svg data/icons/systems-dark/psx.svg data/icons/systems-dark/psp.svg data/icons/systems-dark/ps2.svg data/icons/systems-dark/ps3.svg data/icons/systems-dark/psvita.svg data/icons/systems-dark/n64.svg data/icons/systems-dark/gc.svg data/icons/systems-dark/wii.svg data/icons/systems-dark/default.svg data/icons/systems-dark/refresh.svg data/icons/systems-dark/saves.svg data/icons/systems-dark/folder.svg data/icons/systems-dark/settings.svg data/icons/systems-dark/sun.svg data/icons/systems-dark/quit.svg data/icons/systems-dark/accessibility.svg data/icons/systems-dark/moon.svg
         data/icons/systems-dark/general.svg data/icons/systems-dark/display.svg data/icons/systems-dark/keyboard.svg data/icons/systems-dark/info.svg data/icons/systems-dark/report.svg data/icons/systems-dark/support.svg data/icons/systems-dark/donate.svg data/icons/systems-dark/tip.svg
 )
 
@@ -271,6 +279,15 @@ set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
     /usr/share/icons/hicolor/256x256 /usr/share/icons/hicolor/256x256/apps /usr/share/metainfo)
 include(CPack)
 endif()
+
+# The password of the sync server: Secret Service, or Windows' own store.
+if(WIN32)
+    set(EMUJI_SECRET_LIBS advapi32)
+else()
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    set(EMUJI_SECRET_LIBS Qt6::DBus)
+endif()
+target_link_libraries(emuji PRIVATE ${EMUJI_SECRET_LIBS})
 
 # --- tests (not installed) ---------------------------------------------------
 add_executable(audio_stretch_test EXCLUDE_FROM_ALL tests/audio_stretch_test.cpp src/audio/AudioOutput.cpp)
@@ -426,6 +443,14 @@ add_executable(resumable_download_test EXCLUDE_FROM_ALL tests/resumable_download
 target_include_directories(resumable_download_test PRIVATE src)
 target_link_libraries(resumable_download_test PRIVATE Qt6::Core Qt6::Network)
 
+# Saves as sets: exported, imported, brought back, synced with a server.
+add_executable(save_sets_test EXCLUDE_FROM_ALL tests/save_sets_test.cpp
+    ${EMUJI_SAVES_SOURCES} src/saves/SaveKeeper.cpp src/saves/SaveKeeper.h src/core/Background.cpp
+    src/library/GameIdentity.cpp src/library/UserNames.cpp src/core/SystemCatalog.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
+target_include_directories(save_sets_test PRIVATE src)
+target_link_libraries(save_sets_test PRIVATE Qt6::Core Qt6::Network Qt6::Qml ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE ${EMUJI_SECRET_LIBS})
+qt_add_resources(save_sets_test "save_sets_test_data" PREFIX /emuji FILES data/systems.json)
+
 # Moving the Emuji folder: emulators' remembered paths reset (Windows and Linux).
 add_executable(folder_move_test EXCLUDE_FROM_ALL tests/folder_move_test.cpp src/core/SystemCatalog.cpp
     src/core/Platform.cpp src/core/SavesLock.cpp src/core/DiscImage.cpp)
@@ -451,6 +476,7 @@ add_test(NAME crash_log COMMAND crash_log_test)
 add_test(NAME zip_limits COMMAND zip_limits_test)
 add_test(NAME resumable_download COMMAND resumable_download_test)
 add_test(NAME folder_move COMMAND folder_move_test)
+add_test(NAME save_sets COMMAND save_sets_test)
 add_test(NAME background COMMAND background_test)
 add_test(NAME natural_sort COMMAND natural_sort_test)
 add_test(NAME library COMMAND library_test)
@@ -499,7 +525,7 @@ endif()
 
 # Everything ctest runs: cmake --build build --target checks
 add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_lock_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
-    resumable_download_test folder_move_test background_test natural_sort_test library_test
+    resumable_download_test folder_move_test save_sets_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)
     add_dependencies(checks emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)

@@ -136,6 +136,14 @@ controllers and saves.
 - **Controllers**: SDL3. DualSense, DualShock, Xbox, 8BitDo and Switch Pro
   pads are mapped by button *position*. Hot-plug is supported, and so is
   rumble. The **PS / Xbox / Home** button opens the pause menu.
+- **Your saves elsewhere** (Settings, Saves): export and import everything in
+  one zip that opens without Emuji too, or keep the same saves on all your
+  computers through any WebDAV space (Nextcloud, kDrive, a NAS). Emuji takes
+  the latest ones before a game and sends yours after it. It asks only when a
+  game went on on two computers. Only https, or http inside the house; the
+  password is in the system's password store.
+- **Previous saves** (right click on a game): the last ten times you played, to
+  go back to. Whatever an import or the sync replaces is among them.
 - **Saves**: battery saves are written automatically every few seconds. On
   quit (window close, logout, `SIGTERM`), the game is suspended to
   `auto.state`. The next time you open it, Emuji asks whether to resume or
@@ -478,7 +486,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.38.5_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.39.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked

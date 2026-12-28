@@ -12,6 +12,7 @@ finish-args:
   - --device=all           # GPU and game controllers
   - --socket=pulseaudio
   - --share=network        # emulators, box art, PlayStation system software
+  - --talk-name=org.freedesktop.secrets # the password of the sync server
   - --filesystem=home      # the Emuji folder, and games added from anywhere
 cleanup:
   - /include

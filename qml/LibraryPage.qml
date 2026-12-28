@@ -17,6 +17,7 @@ Rectangle {
     // Console mode (full screen, for the couch): Quit shows in the sidebar.
     property bool consoleMode: false
     property string newVersion: "" // of Emuji, when there is one
+    signal previousSaves(string path, string gameId, string title)
     signal openDownloads()
 
     // A sidebar entry chosen, by click, Return or the controller's confirm.
@@ -152,6 +153,10 @@ Rectangle {
         MenuItem {
             text: qsTr("Sort as…")
             onTriggered: renameDialog.askSort(gameMenu.path)
+        }
+        MenuItem {
+            text: qsTr("Previous saves…")
+            onTriggered: page.previousSaves(gameMenu.path, gameMenu.gameId, gameMenu.gameTitle)
         }
         MenuSeparator {}
         MenuItem {

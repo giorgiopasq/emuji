@@ -70,6 +70,8 @@ public:
     Q_INVOKABLE void markPlayed(const QString &gamePath, const QString &gameId);
     // Title shown for a game in the library, or empty if it isn't there.
     Q_INVOKABLE QString titleFor(const QString &gamePath) const;
+    // The id of the system that plays it, or empty.
+    Q_INVOKABLE QString systemOf(const QString &gamePath) const;
     // The user's own name for a game (kept with the saves, Saves/titles.json,
     // so it survives updates and moves to other computers). Empty: back to
     // the automatic name.

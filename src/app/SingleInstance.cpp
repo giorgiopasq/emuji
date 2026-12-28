@@ -129,7 +129,11 @@ bool SingleInstance::acquire(const QString &path, bool resume)
 void SingleInstance::incoming(QLocalSocket *socket)
 {
     connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+    if (m_closing)
+        return;
     auto read = [this, socket] {
+        if (m_closing)
+            return;
         if (!socket->canReadLine()) {
             if (socket->bytesAvailable() > kMaxMessage)
                 socket->abort();

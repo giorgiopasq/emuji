@@ -20,6 +20,7 @@ Rectangle {
     signal addBios()
     property bool biosComplete: false
     property var bugReport: null
+    property var keeper: null // SaveKeeper
 
     property int section: 0
     color: Theme.background
@@ -37,6 +38,36 @@ Rectangle {
             if (page.settings.resolveRoot(path) === "" || !page.settings.completeOnboarding(path))
                 folderError.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
         }
+    }
+
+    FileDialog {
+        id: exportDialog
+        title: qsTr("Export your saves")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "zip"
+        nameFilters: ["Zip (*.zip)"]
+        onAccepted: page.keeper.exportTo(selectedFile)
+    }
+    FileDialog {
+        id: importDialog
+        title: qsTr("Import saves")
+        nameFilters: ["Zip (*.zip)"]
+        onAccepted: page.keeper.inspect(selectedFile)
+    }
+    ChoiceDialog {
+        id: importChoice
+        title: qsTr("Import saves")
+        note: qsTr("What gives way isn't lost: it is among the game's previous saves, or still in the file.")
+        choices: [{ text: qsTr("For each game, the saves played last"), value: "newest" },
+                  { text: qsTr("Those of the file"), value: "theirs" },
+                  { text: qsTr("Those that are here"), value: "mine" }]
+        onChosen: (value) => page.keeper.importInspected(value)
+    }
+    ChoiceDialog {
+        id: importResult
+        title: qsTr("Import saves")
+        choices: [{ text: qsTr("OK"), value: "" }]
+        function show(what) { text = what; open() }
     }
 
     // --- sections ------------------------------------------------------------
@@ -70,6 +101,7 @@ Rectangle {
                 model: [
                     { name: qsTr("General"), icon: "general" },
                     { name: qsTr("Library and folders"), icon: "library" },
+                    { name: qsTr("Saves"), icon: "saves" },
                     { name: qsTr("Video"), icon: "display" },
                     { name: qsTr("Controls"), icon: "keyboard" },
                     { name: qsTr("Accessibility"), icon: "accessibility" },
@@ -259,6 +291,94 @@ Rectangle {
                             to: 340
                             value: page.settings.coverSize
                             onMoved: page.settings.coverSize = Math.round(value)
+                        }
+                    }
+                }
+
+                // --- Saves -------------------------------------------------
+                ColumnLayout {
+                    id: savesSection
+                    spacing: 10
+                    readonly property bool synced: page.keeper !== null && page.keeper.syncOn
+                    SettingRow {
+                        title: qsTr("Export your saves")
+                        description: qsTr("Saves, quick saves, trophies and the covers you chose, of every game, in one file: a zip that opens without Emuji too. Games and BIOS files aren't in it.")
+                        PillButton {
+                            text: qsTr("Export…")
+                            onClicked: { exportDialog.selectedFile = page.keeper.suggestedExport(); exportDialog.open() }
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Import saves")
+                        description: qsTr("From a file exported by Emuji, on this computer or another. Each game finds its own, whatever its file is called. What is replaced stays among the game's previous saves.")
+                        PillButton { text: qsTr("Import…"); onClicked: importDialog.open() }
+                    }
+                    SettingRow {
+                        visible: savesSection.synced
+                        title: page.keeper && page.keeper.syncing ? qsTr("Syncing…") : qsTr("The same saves on all your computers")
+                        description: page.keeper === null ? "" : [page.keeper.syncAddress + (page.keeper.syncUser !== "" ? " (" + page.keeper.syncUser + ")" : ""), page.keeper.syncStatus,
+                                      page.keeper.passwordInFile ? qsTr("This system has no password store: the password is in a file that only your user can read.") : ""].filter(t => t !== "").join("\n")
+                        Row {
+                            spacing: 8
+                            PillButton { text: qsTr("Sync now"); enabled: page.keeper !== null && !page.keeper.syncing; onClicked: page.keeper.syncNow() }
+                            PillButton { text: qsTr("Disconnect"); onClicked: page.keeper.disconnectSync() }
+                        }
+                    }
+                    SettingRow {
+                        visible: !savesSection.synced
+                        title: qsTr("The same saves on all your computers")
+                        description: qsTr("Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service's help pages.")
+                        ColumnLayout {
+                            width: 300
+                            spacing: 8
+                            enabled: !connecting.running
+                            TextField { id: davAddress; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("WebDAV address (https://…)"); inputMethodHints: Qt.ImhUrlCharactersOnly }
+                            TextField { id: davUser; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("User name") }
+                            TextField { id: davPassword; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 10; placeholderText: qsTr("Password"); echoMode: TextInput.Password; onAccepted: if (connectButton.enabled) connectButton.clicked() }
+                            RowLayout {
+                                Layout.fillWidth: true
+                                BusyIndicator { id: connecting; running: false; visible: running; implicitHeight: 30; implicitWidth: 30 }
+                                Item { Layout.fillWidth: true }
+                                PillButton {
+                                    id: connectButton
+                                    text: qsTr("Connect")
+                                    enabled: davAddress.text.trim() !== "" && !connecting.running
+                                    onClicked: {
+                                        davError.text = ""
+                                        connecting.running = true
+                                        page.keeper.connectTo(davAddress.text, davUser.text, davPassword.text)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Label {
+                        id: davError
+                        Layout.fillWidth: true
+                        visible: text !== ""
+                        color: "#e53935"
+                        wrapMode: Text.WordWrap
+                    }
+                    Connections {
+                        target: page.keeper
+                        function onConnected(ok, error) {
+                            connecting.running = false
+                            davPassword.text = ""
+                            davError.text = error
+                        }
+                        function onInspected(ok, error, fresh, same, different) {
+                            davError.text = ""
+                            if (!ok) {
+                                importResult.show(error)
+                            } else if (different.length > 0) {
+                                importChoice.text = qsTr("%n game(s) have other saves here than in the file:", "", different.length)
+                                                    + "\n" + different.slice(0, 8).join("\n") + (different.length > 8 ? "\n…" : "")
+                                importChoice.open()
+                            } else if (fresh === 0) {
+                                importResult.show(same > 0 ? qsTr("Everything in this file is here already.") : qsTr("There is nothing to import in this file."))
+                            } else {
+                                page.keeper.importInspected("newest")
+                            }
                         }
                     }
                 }

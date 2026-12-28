@@ -26,6 +26,10 @@ public:
     // `path`: absolute, or empty to bring the window forward only.
     bool acquire(const QString &path, bool resume);
 
+    // This one is about to end: a later start is no longer answered, it waits
+    // for the end and takes its place.
+    void closing() { m_closing = true; }
+
     // Where the two meet: the same for the same settings and saves folders.
     static QString serverName();
 
@@ -39,6 +43,7 @@ private:
     void incoming(QLocalSocket *socket);
 
     std::unique_ptr<QLocalServer> m_server;
+    bool m_closing = false;
 };
 
 } // namespace emuji

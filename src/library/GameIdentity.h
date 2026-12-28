@@ -107,6 +107,16 @@ public:
     QSet<QString> names() const;
     // Saves on their way from or to this name.
     bool moving(const QString &systemId, const QString &name) const;
+    // Every game known: fingerprint -> where its saves are.
+    const QHash<QString, Record> &records() const { return m_records; }
+    // The files of a game's saves in Saves/<system>, the one that says whose
+    // they are included. (Quick saves and the chosen cover have folders.)
+    QStringList gameFiles(const QString &systemId, const QString &name) const;
+    bool hasSaves(const QString &systemId, const QString &name) const;
+    // Whose they are, by what is written beside them; empty if nothing is.
+    QString owner(const QString &systemId, const QString &name) const;
+    // What "<name>.game" says.
+    static QByteArray ownerText(const QString &fingerprint, bool guess = false);
     // Some files could not be moved yet.
     bool unfinished() const { return !m_moves.isEmpty(); }
 
@@ -114,12 +124,9 @@ private:
     QList<Rename> plan(const QList<std::tuple<QString, QString, QString>> &games);
     QList<Rename> runMoves();
     bool moveGameFiles(const Rename &r) const;
-    QStringList gameFiles(const QString &systemId, const QString &name) const;
-    bool hasSaves(const QString &systemId, const QString &name) const;
     QString freeName(const QString &systemId, const QString &name) const;
 
     QString ownerFile(const QString &systemId, const QString &name) const;
-    QString owner(const QString &systemId, const QString &name) const; // empty: not written
     bool foreign(const QString &fingerprint, const QString &systemId, const QString &name) const;
     void readOwners();
     void handOver(const QList<std::tuple<QString, QString, QString>> &games, const QHash<QString, Record> &before,

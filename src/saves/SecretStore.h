@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Emuji - a password, in the system's own store: Secret Service on Linux
+// (KWallet, GNOME Keyring), Credential Manager on Windows. Where there is none
+// (a window manager by itself, the Steam Deck's game mode), a file that only
+// this user can read, and Emuji says so.
+#pragma once
+
+#include <QString>
+
+namespace emuji::secret {
+
+enum class Where { None, Store, File };
+Where save(const QString &account, const QString &password);
+// Empty if there is none, or the store doesn't open.
+QString load(const QString &account, Where *where = nullptr);
+void forget(const QString &account);
+
+} // namespace emuji::secret

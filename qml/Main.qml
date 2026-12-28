@@ -20,6 +20,7 @@ ApplicationWindow {
     required property var importer  // GameImporter: "Add games"
     required property var bugReport // BugReport: "Report a problem"
     required property var updateNotice // UpdateNotice: a newer Emuji
+    required property var keeper // SaveKeeper: export, import, previous versions, sync of the saves
     function openDownloads() {
         const l = root.settings.language
         Qt.openUrlExternally("https://emuji.org/" + (["it", "fr", "de", "es"].includes(l) ? l + "/" : "") + "#download")
@@ -238,6 +239,16 @@ ApplicationWindow {
             root.sbiFetcher.lookup(path, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
             return
         }
+        // Its saves from the other computers, before anything looks at them.
+        if (root.keeper.syncOn && root.syncedFor !== path) {
+            root.syncedFor = path
+            if (root.waitingForSaves)
+                return
+            root.waitingForSaves = true
+            root.keeper.beforeGame(root.library.systemOf(path), gameId, path, JSON.stringify({ path: path, resume: resume, gameId: gameId }))
+            return
+        }
+        root.syncedFor = ""
         // Resume point: only if made from these very files, then as the
         // user chose ("ask", "always", "never").
         if (resume) {
@@ -303,10 +314,52 @@ ApplicationWindow {
         }
         function onRestartIntoState(gameId, state) { root.startGame(root.lastGamePath, false, gameId, state) }
     }
+    property string syncedFor: ""
+    property bool waitingForSaves: false
+    Connections {
+        target: root.keeper
+        function onReady(context) {
+            root.waitingForSaves = false
+            if (context === "")
+                return
+            const c = JSON.parse(context)
+            root.play(c.path, c.resume, c.gameId)
+        }
+        function onConflict(title, here, there, computer) {
+            const when = (ms) => new Date(ms).toLocaleString(Qt.locale(), Locale.ShortFormat)
+            const mine = { text: qsTr("Those of this computer, %1").arg(when(here)), value: "here" }
+            const other = { text: (computer !== "" ? qsTr("Those of %1, %2").arg(computer).arg(when(there)) : qsTr("Those of the other computer, %1").arg(when(there))), value: "there" }
+            conflictDialog.title = title
+            conflictDialog.choices = there > here ? [other, mine] : [mine, other]
+            conflictDialog.open()
+        }
+        function onNotice(text) { root.showToast(text) }
+        function onSavesChanged() {
+            root.library.rescan(root.settings.gamesDir)
+            root.library.refreshResumeImages()
+        }
+    }
+    ChoiceDialog {
+        id: conflictDialog
+        text: qsTr("You went on with this game on two computers. Which saves do you want to use?")
+        note: qsTr("The others aren't lost: they are among the game's previous saves.")
+        onChosen: (value) => root.keeper.resolve(value)
+        onDismissed: {
+            root.waitingForSaves = false
+            root.syncedFor = ""
+        }
+    }
+    VersionsDialog {
+        id: versionsDialog
+        keeper: root.keeper
+    }
+
     function startGame(path, resume, gameId, state = "") {
+        root.keeper.hold()
         const why = root.library.claimGame(path, gameId)
         if (why !== "") {
             root.showToast(why)
+            root.keeper.release()
             return false
         }
         root.playingTitle = root.library.titleFor(path)
@@ -324,6 +377,7 @@ ApplicationWindow {
         if (!started) {
             root.restoreWindowAfterGame()
             root.showToast(root.emulator.errorString)
+            root.keeper.release()
             return false
         }
         root.library.markPlayed(path, gameId)
@@ -396,6 +450,7 @@ ApplicationWindow {
         target: root.emulator
         function onMessage(text) { root.showToast(text) }
         function onFinished() {
+            root.keeper.gameEnded(root.emulator.systemId, root.emulator.gameTitle, root.changingGame)
             root.library.refreshResumeImages()
             // PS3 / Vita: the emulator installed the game on its first start,
             // and that copy may have the art the game's folder keeps encrypted.
@@ -433,6 +488,7 @@ ApplicationWindow {
         sourceComponent: SettingsPage {
             settings: root.settings
             bugReport: root.bugReport
+            keeper: root.keeper
             onReportProblem: root.openReport()
             newVersion: root.updateNotice.available
             onOpenDownloads: root.openDownloads()
@@ -467,6 +523,7 @@ ApplicationWindow {
         consoleMode: root.visibility === Window.FullScreen
         onCoverError: root.showToast(qsTr("This image cannot be used as a cover"))
         onNotice: (text) => root.showToast(text)
+        onPreviousSaves: (path, gameId, title) => versionsDialog.ask(root.library.systemOf(path), gameId, path, title)
     }
 
     // --- Game ----------------------------------------------------------------
@@ -829,7 +886,7 @@ ApplicationWindow {
         anchors.fill: parent
         z: 15
         color: "#c0000000"
-        visible: root.importer.busy
+        visible: root.importer.busy || root.keeper.busy || root.waitingForSaves && !conflictDialog.visible
         MouseArea { anchors.fill: parent }
         ColumnLayout {
             anchors.centerIn: parent
@@ -839,7 +896,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Adding your games…")
+                text: root.importer.busy ? qsTr("Adding your games…") : root.waitingForSaves ? qsTr("Looking for your latest saves…") : qsTr("One moment, working on your saves…")
                 color: "white"
                 font.pixelSize: Theme.px(18)
                 font.weight: Font.DemiBold

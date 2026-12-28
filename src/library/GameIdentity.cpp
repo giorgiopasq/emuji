@@ -323,7 +323,7 @@ static QString readOwner(const QString &file)
 // `guess`: they were found at its name, and nothing said whose they were (saves
 // from another emulator, an index lost). They follow the game like any other,
 // and are copied before it is first played on them.
-static QByteArray ownerText(const QString &fingerprint, bool guess = false)
+QByteArray GameIndex::ownerText(const QString &fingerprint, bool guess)
 {
     QJsonObject o{{QStringLiteral("version"), 1}, {QStringLiteral("game"), fingerprint}};
     if (guess)

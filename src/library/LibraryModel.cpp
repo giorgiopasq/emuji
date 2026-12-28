@@ -342,6 +342,14 @@ QString LibraryModel::gameIdFor(const QString &path) const
     return name;
 }
 
+QString LibraryModel::systemOf(const QString &path) const
+{
+    if (const int row = rowOf(path); row >= 0)
+        return m_entries.at(row).systemId;
+    const SystemDef *system = SystemCatalog::instance().forFile(path);
+    return system ? system->id : QString();
+}
+
 bool LibraryModel::gameReady(const QString &path) const
 {
     const int row = rowOf(path);

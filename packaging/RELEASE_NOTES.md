@@ -1,24 +1,39 @@
-Emuji **0.38.5**, public beta, for Linux and Windows.
+Emuji **0.39.0**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.38.5-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.38.5-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.38.5-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.39.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.39.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.39.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.38.5_amd64.deb`,
-  `sudo apt install ./emuji_0.38.5_amd64.deb`
-- **Linux, Fedora**: `emuji-0.38.5-1.x86_64.rpm`, `sudo dnf install ./emuji-0.38.5-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.38.5-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.38.5-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.38.5-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.39.0_amd64.deb`,
+  `sudo apt install ./emuji_0.39.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.39.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.39.0-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.39.0-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.39.0-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.39.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.38.5-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.39.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.39.0
+
+- **The same saves on all your computers.** Give Emuji a WebDAV space of yours
+  (Nextcloud, kDrive, a NAS) in Settings, Saves: it takes the latest saves
+  before a game and sends yours after it, by itself, resume points included. A
+  server that doesn't answer never stops a game. If a game went on on two
+  computers, Emuji asks which saves to use, and keeps the others.
+- **Export and import** of every save, quick save, trophy and chosen cover, in one
+  zip that opens without Emuji too. Each game finds its own by its content,
+  whatever its file is called on the other computer.
+- **Previous saves**, with a right click on a game: the last ten times you
+  played, to go back to. What an import or the sync replaces is there too.
+- PS3, PS Vita, PSP, 3DS, Wii and GameCube: only saves and trophies are taken
+  from their storage, never firmware or installed games.
 
 ### New in 0.38.5
 

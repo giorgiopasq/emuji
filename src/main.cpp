@@ -61,6 +61,7 @@
 #include "core/SystemCatalog.h"
 #include "library/LibraryModel.h"
 #include "library/SbiFetcher.h"
+#include "saves/SaveKeeper.h"
 #include "input/GamepadNavigator.h"
 
 using namespace emuji;
@@ -484,7 +485,14 @@ int main(int argc, char *argv[])
     }
     QObject::connect(&settings, &Settings::languageChanged, &emulator, [&] { emulator.setLanguage(settings.language()); });
     LibraryModel library;
-    QObject::connect(&emulator, &Emulator::runningChanged, &library, [&] { library.setPlaying(emulator.running()); });
+    SaveKeeper keeper;
+    // Saves are moved by one at a time: a game, the library, or the keeper.
+    auto savesInUse = [&] { library.setPlaying(emulator.running() || keeper.working()); };
+    QObject::connect(&emulator, &Emulator::runningChanged, &library, savesInUse);
+    QObject::connect(&keeper, &SaveKeeper::workingChanged, &library, savesInUse);
+    savesInUse();
+    // Once the library knows whose the saves are.
+    QObject::connect(&library, &LibraryModel::identified, &keeper, &SaveKeeper::syncNow, Qt::ConnectionType(Qt::SingleShotConnection));
     QObject::connect(&settings, &Settings::languageChanged, &library, &LibraryModel::languageChanged);
     CoreDownloader coreDownloader;
     SbiFetcher sbiFetcher;
@@ -513,6 +521,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("navigator"), QVariant::fromValue(&gamepadNavigator)},
         {QStringLiteral("bugReport"), QVariant::fromValue(&bugReport)},
         {QStringLiteral("updateNotice"), QVariant::fromValue(&updateNotice)},
+        {QStringLiteral("keeper"), QVariant::fromValue(&keeper)},
     });
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
@@ -575,7 +584,11 @@ int main(int argc, char *argv[])
             window->grabWindow().save(parts.value(1));
         });
     }
+    QObject::connect(&app, &QGuiApplication::aboutToQuit, &instance, &SingleInstance::closing);
     const int rc = app.exec();
+    for (QWindow *w : QGuiApplication::topLevelWindows())
+        w->hide();
+    keeper.finish(8000); // the saves of the last game, on their way to the server
     // Scans, imports and cover lookups run on threads of their own and post
     // their results to the app: let them finish before it goes away. One
     // still busy after a few seconds (a big archive being unpacked): leave
