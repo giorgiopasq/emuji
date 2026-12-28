@@ -23,7 +23,7 @@ static void check(bool ok, const char *what)
 
 static QTemporaryDir dir;
 
-static QImage shown(const QImage &frame, QSize size, double colors, double grid, double scan)
+static QImage effect(const QImage &frame, QSize size, const QString &shader, const QString &properties)
 {
     static int n = 0;
     const QString file = dir.filePath(QStringLiteral("%1.png").arg(++n)), qml = dir.filePath(QStringLiteral("%1.qml").arg(n));
@@ -40,12 +40,10 @@ Item {
         property var source: img
         property vector2d frameSize: Qt.vector2d(img.sourceSize.width, img.sourceSize.height)
         property vector2d outSize: Qt.vector2d(width, height)
-        property real colors: %4
-        property real grid: %5
-        property real scan: %6
-        fragmentShader: "qrc:/emuji/shaders/screen.frag.qsb"
+        %4
+        fragmentShader: "qrc:/emuji/shaders/%5.frag.qsb"
     }
-})").arg(QUrl::fromLocalFile(file).toString()).arg(size.width()).arg(size.height()).arg(colors).arg(grid).arg(scan).toUtf8());
+})").arg(QUrl::fromLocalFile(file).toString()).arg(size.width()).arg(size.height()).arg(properties, shader).toUtf8());
     f.close();
     QQuickView view;
     view.setSource(QUrl::fromLocalFile(qml));
@@ -54,6 +52,15 @@ Item {
     QTimer::singleShot(300, &loop, &QEventLoop::quit);
     loop.exec();
     return view.grabWindow().convertToFormat(QImage::Format_RGB32);
+}
+
+static QImage shown(const QImage &frame, QSize size, double colors, double grid, double scan)
+{
+    return effect(frame, size, QStringLiteral("screen"), QStringLiteral("property real colors: %1; property real grid: %2; property real scan: %3").arg(colors).arg(grid).arg(scan));
+}
+static QImage drawn(const QImage &frame, int k)
+{
+    return effect(frame, frame.size(), QStringLiteral("drawn"), QStringLiteral("property real block: %1").arg(k));
 }
 
 static double grey(QRgb c) { return (qRed(c) + qGreen(c) + qBlue(c)) / 3.0; }
@@ -150,6 +157,50 @@ int main(int argc, char **argv)
     red.fill(qRgb(255, 0, 0));
     const QRgb gbc = shown(red, {360, 240}, 1, 0, 0).pixel(100, 100), gba = shown(red, {360, 240}, 2, 0, 0).pixel(100, 100);
     check(qRed(gbc) > 200 && qRed(gba) > 200 && qGreen(gba) < 90 && qBlue(gbc) < 60, "red is softer, and still red");
+    // --- what is drawn beforehand, beside 3D in high resolution (drawn.frag) -------
+    const int k = 5;
+    QImage low(60, 40, QImage::Format_RGB32); // the console's: a slanted edge
+    for (int y = 0; y < 40; ++y)
+        for (int x = 0; x < 60; ++x)
+            low.setPixel(x, y, x > y / 2 + 10 ? qRgb(230, 230, 230) : qRgb(20, 20, 20));
+    const QImage squares = low.scaled(60 * k, 40 * k, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+    // How far from a straight line the edge is, in frame pixels.
+    auto roughness = [&](const QImage &i) {
+        double worst = 0;
+        for (int y = 40; y < 160; ++y)
+            for (int x = 1; x < i.width(); ++x)
+                if (grey(i.pixel(x - 1, y)) < 125 && grey(i.pixel(x, y)) >= 125)
+                    worst = std::max(worst, std::abs(x - (y / 2.0 + 10 * k + 0.75 * k)));
+        return worst;
+    };
+    const QImage clean = drawn(squares, k);
+    std::printf("     a slanted edge: %.1f pixels from straight, was %.1f\n", roughness(clean), roughness(squares));
+    check(roughness(clean) < roughness(squares) * 0.6, "stairs become a line");
+    int soft = 0;
+    for (int x = 1; x < clean.width(); ++x)
+        soft += grey(clean.pixel(x, 100)) > 35 && grey(clean.pixel(x, 100)) < 215;
+    check(soft <= k, "that stays sharp");
+    int halo = 0;
+    for (int y = 0; y < clean.height(); ++y)
+        for (int x = 0; x < clean.width(); ++x)
+            halo += grey(clean.pixel(x, y)) > 232 || grey(clean.pixel(x, y)) < 18;
+    check(halo == 0, "with no halo");
+    // 3D across it: every frame pixel has its own colour.
+    QImage scene = squares;
+    for (int y = 60; y < 150; ++y)
+        for (int x = 120; x < 260; ++x)
+            scene.setPixel(x, y, (x * 7 + y * 3) % 11 < 5 ? qRgb(200, 60, 40) : qRgb(40, 90, 160));
+    const QImage both = drawn(scene, k);
+    int touched = 0;
+    for (int y = 60; y < 150; ++y)
+        for (int x = 120; x < 260; ++x)
+            touched += std::abs(grey(both.pixel(x, y)) - grey(scene.pixel(x, y))) > 2;
+    check(touched == 0, "3D is as it was, to its last pixel");
+    int leaked = 0;
+    for (int y = 65; y < 145; ++y) // beside it, all of one colour
+        for (int x = 262; x < 295; ++x)
+            leaked += std::abs(grey(both.pixel(x, y)) - 230) > 2;
+    check(leaked == 0, "and nothing of it leaks around");
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);
     return bad != 0;
 }

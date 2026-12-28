@@ -115,14 +115,13 @@ controllers and saves.
   `EMUJI_GL=glx|egl` forces one. If no context can be made, the core falls
   back to its own software renderer (PPSSPP: 480×272) and Emuji says so on
   screen, with the reason.
-- **Blocky text rounding** (PSP, always on): text a game draws with
-  blocky pixels reaches the frame as exact k×k squares (k = rendering
-  scale); 3D never does. `shaders/smooth.frag` finds those squares, rebuilds
-  the console-resolution neighbours and applies the Scale2x/EPX corner rule
-  with antialiasing. It works on the finished frame (the game view is a
-  texture provider), so nothing bleeds in from the game's font sheet.
-  `smooth_test` runs it on an image; on a real 4× PPSSPP 3D frame it changes
-  48 pixels out of 2 million.
+- **Text, menus, painted backgrounds and videos** (PlayStation, PSP): 3D is drawn
+  at several times the console's resolution, they can't be. In the finished
+  frame each of their pixels is an exact square; 3D never makes such squares.
+  `shaders/drawn.frag` finds them and draws them again following their edges:
+  smooth backgrounds, sharp letters, 3D left as it is. Working on the finished
+  frame there are no seams between the tiles of a background, and nothing comes
+  in from the game's other images. `screen_test` measures it.
 - **No menu bar**: as in Heroic, everything is in the window itself. The
   sidebar has the app's icon on top, then Library, Recently played,
   Settings and Quit, then the systems. The settings page (Ctrl+,) has General, Library and
@@ -500,7 +499,7 @@ statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
 ### Tests
 
 ```sh
-cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test smooth_test
+cmake --build build --target audio_stretch_test library_cover_test rename_test collision_test vsync_test disc_test screen_test
 # disc_test tells PSP / PS2 / PS1 discs apart (iso, cue, chd...) and prints game codes: build/disc_test game.chd
 # vsync_test plays the display: EMUJI_CORE_HOST=build/emuji build/vsync_test build/emuji game.gb 60
 ```

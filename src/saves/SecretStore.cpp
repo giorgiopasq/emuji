@@ -236,12 +236,14 @@ bool storeThere()
 #endif
 }
 
-Where save(const QString &account, const QString &password)
+Where save(const QString &account, const QString &password, bool inFile)
 {
     if (saveStore(account, password)) {
         QFile::remove(fileOf(account));
         return Where::Store;
     }
+    if (!inFile)
+        return Where::None;
     qCInfo(lcSecret) << "No password store here: a file that only this user can read";
     return saveFile(account, password) ? Where::File : Where::None;
 }

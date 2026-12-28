@@ -53,6 +53,8 @@ class Emulator : public QObject {
     Q_PROPERTY(QStringList discLabels READ discLabels NOTIFY discsChanged)
     Q_PROPERTY(QString coreName READ coreName NOTIFY gameChanged)
     Q_PROPERTY(QString keyboardProfile READ keyboardProfile NOTIFY gameChanged)
+    // How many times the console's own resolution the game is drawn at.
+    Q_PROPERTY(double detail READ detail NOTIFY geometryChanged)
     Q_PROPERTY(double aspectRatio READ aspectRatio NOTIFY geometryChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorChanged)
     // Folder of the running game's save states.
@@ -110,6 +112,7 @@ public:
     bool vsync() const { return m_vsync; }
     QString gameTitle() const { return m_gameTitle; }
     QString systemName() const { return m_systemName; }
+    double detail() const { return m_detail; }
     QString systemId() const { return m_systemId; }
     bool saveStates() const { return m_saveStates; }
     int discCount() const { return m_discCount; }
@@ -183,6 +186,7 @@ private:
     QHash<QString, QString> m_userOptions;
     double m_displayHz = 0;
     int m_displayLines = 0;
+    double m_detail = 1;
 
     bool m_running = false;
     bool m_paused = false;

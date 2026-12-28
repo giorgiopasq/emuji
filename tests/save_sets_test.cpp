@@ -603,6 +603,12 @@ int main(int argc, char **argv)
         until([&] { return said != u"nothing"; });
         check(!ok && !said.isEmpty() && !keeper.syncOn(), "a wrong password: said, and nothing is kept");
         said = QStringLiteral("nothing");
+#ifndef _WIN32
+        keeper.connectTo(address, QStringLiteral("anna"), QStringLiteral("secret"));
+        until([&] { return said != u"nothing"; });
+        check(!ok && !keeper.syncOn() && keeper.noStore() && secret::load(QStringLiteral("anna ") + address).isEmpty(), "no password store: nothing in a file before it is said");
+        said = QStringLiteral("nothing");
+#endif
         keeper.connectTo(address, QStringLiteral("anna"), QStringLiteral("secret"));
         until([&] { return said != u"nothing"; });
         idle();
@@ -640,7 +646,7 @@ int main(int argc, char **argv)
     check(background::waitAll(3000), "every thread has ended");
 
     // --- the password ------------------------------------------------------------------------
-    const auto where = secret::save(QStringLiteral("emuji-test"), QStringLiteral("pässword"));
+    const auto where = secret::save(QStringLiteral("emuji-test"), QStringLiteral("pässword"), true);
     secret::Where from = secret::Where::None;
     check(where != secret::Where::None && secret::load(QStringLiteral("emuji-test"), &from) == QStringLiteral("pässword") && from == where, "the password is kept");
 #ifndef _WIN32

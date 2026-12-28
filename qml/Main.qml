@@ -554,13 +554,13 @@ ApplicationWindow {
 
         readonly property bool shadersAvailable: GraphicsInfo.api !== GraphicsInfo.Software
 
-        // Blocky PSP text and 2D art, rounded on the frame itself (before
-        // scaling to the screen): see shaders/smooth.frag. 3D is left alone.
+        // What PlayStation and PSP games have drawn beforehand (text, menus,
+        // backgrounds, videos), made as clean as the 3D around it, that is
+        // left alone: see shaders/drawn.frag.
         ShaderEffect {
-            id: blockyRounding
-            readonly property bool active: root.emulator.running
-                                           && root.emulator.systemId === "psp" && gamePicture.shadersAvailable
-                                           && view.frameSize.width > 0
+            id: drawnParts
+            readonly property bool active: root.emulator.running && ["psx", "psp"].includes(root.emulator.systemId)
+                                           && gamePicture.shadersAvailable && view.frameSize.width > 0
             visible: active
             x: view.picture.x
             y: view.picture.y
@@ -568,10 +568,10 @@ ApplicationWindow {
             height: view.picture.height
             property var source: view
             property vector2d frameSize: Qt.vector2d(view.frameSize.width, view.frameSize.height)
-            // Frame pixels per PSP pixel: the rendering resolution.
-            property real block: Math.max(1, Math.round(view.frameSize.width / 480))
-            property real strength: 1.0
-            fragmentShader: "qrc:/emuji/shaders/smooth.frag.qsb"
+            // Frame pixels for one of the console. (An emulator that couldn't
+            // use the graphics card draws at the console's own.)
+            property real block: view.frameSize.width / root.emulator.detail >= 240 ? Math.max(1, Math.round(root.emulator.detail)) : 1
+            fragmentShader: "qrc:/emuji/shaders/drawn.frag.qsb"
         }
 
         // The consoles of big pixels: each on something like its own screen
@@ -584,8 +584,7 @@ ApplicationWindow {
                 gba: { colors: 2, grid: 0.10, scan: 0 },
                 nds: { colors: 0, grid: 0.05, scan: 0 },
                 nes: { colors: 0, grid: 0, scan: 0.12 },
-                snes: { colors: 0, grid: 0, scan: 0.12 },
-                psx: { colors: 0, grid: 0, scan: 0 }
+                snes: { colors: 0, grid: 0, scan: 0.12 }
             })
             readonly property var look: looks[root.emulator.systemId] || null
             readonly property bool active: root.emulator.running && look !== null && gamePicture.shadersAvailable
@@ -609,7 +608,7 @@ ApplicationWindow {
             anchors.fill: parent
             emulator: root.emulator
             focus: root.inGame
-            drawFrame: !blockyRounding.active && !consoleScreen.active
+            drawFrame: !drawnParts.active && !consoleScreen.active
 
             Keys.onPressed: (event) => {
                 if (event.isAutoRepeat) { event.accepted = true; return }

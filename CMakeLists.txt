@@ -168,7 +168,7 @@ qt_add_executable(emuji
 # Shaders for the picture (compiled to .qsb, every graphics API Qt supports).
 qt_add_shaders(emuji "emuji_shaders"
     PREFIX /emuji
-    FILES shaders/smooth.frag shaders/screen.frag
+    FILES shaders/drawn.frag shaders/screen.frag
 )
 
 target_compile_definitions(emuji PRIVATE EMUJI_VERSION="${PROJECT_VERSION}")
@@ -354,14 +354,11 @@ qt_add_resources(disc_test "disc_test_data" PREFIX /emuji FILES data/systems.jso
 add_executable(disc_limits_test EXCLUDE_FROM_ALL tests/disc_limits_test.cpp src/core/DiscImage.cpp src/core/ResumeManifest.cpp src/core/StateFile.cpp)
 target_include_directories(disc_limits_test PRIVATE src)
 target_link_libraries(disc_limits_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
-add_executable(smooth_test EXCLUDE_FROM_ALL tests/smooth_test.cpp)
-target_link_libraries(smooth_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
-qt_add_shaders(smooth_test "smooth_test_shaders" PREFIX /emuji FILES shaders/smooth.frag shaders/screen.frag)
 
 # The consoles' screens, measured (Linux: needs Xvfb).
 add_executable(screen_test EXCLUDE_FROM_ALL tests/screen_test.cpp)
 target_link_libraries(screen_test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick)
-qt_add_shaders(screen_test "screen_test_shaders" PREFIX /emuji FILES shaders/screen.frag)
+qt_add_shaders(screen_test "screen_test_shaders" PREFIX /emuji FILES shaders/screen.frag shaders/drawn.frag)
 
 # The interface font is built into the binary: its licence goes with it.
 install(FILES data/fonts/OFL.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/emuji RENAME OFL-Outfit.txt)

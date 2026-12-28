@@ -581,6 +581,7 @@ int Host::run(const QStringList &args)
     {
         ipc::Packet p{ipc::Msg::Started};
         p.d = fps;
+        p.a = step >= 0 ? int(std::lround(steps.values.at(step).first * 100)) : 0;
         const AvInfo av = m_core.avInfo();
         p.e = av.aspectRatio > 0 ? av.aspectRatio : (av.baseHeight > 0 ? double(av.baseWidth) / av.baseHeight : 4.0 / 3);
         send(p);

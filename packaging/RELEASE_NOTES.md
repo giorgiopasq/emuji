@@ -28,6 +28,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
   next time it is drawn with less detail; with room to spare, with more. There
   is nothing to set: the Video page of the settings is gone.
 - **PlayStation games in high resolution**, with straight, steady lines.
+- **Text, menus, painted backgrounds and videos of PlayStation and PSP games** are
+  drawn again as clean as the 3D around them: sharp letters, smooth pictures, no
+  squares. The 3D is left exactly as it is.
 - **PlayStation games start without a BIOS**, thanks to OpenBIOS, the free one
   inside their emulator. If you have added the console's own, that is the one
   used: a few games need it.

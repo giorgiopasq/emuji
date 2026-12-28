@@ -344,7 +344,7 @@ void SaveKeeper::connectTo(const QString &typed, const QString &user, const QStr
         Q_EMIT connected(false, explain(WebDav::Error::Unsafe));
         return;
     }
-    later([this, url, user, password] {
+    later([this, url, user, password, known = m_noStore] {
         // The folder the user gave has to be there; Emuji's is made in it.
         WebDav given(url, user, password);
         given.setDeadline(30000);
@@ -353,10 +353,18 @@ void SaveKeeper::connectTo(const QString &typed, const QString &user, const QStr
         const auto error = given.error();
         if (!ok)
             qCWarning(lcKeeper) << "WebDAV:" << int(error) << given.detail();
-        const auto where = ok ? secret::save(account(user, url.toString()), password) : secret::Where::None;
+        const auto where = ok ? secret::save(account(user, url.toString()), password, known) : secret::Where::None;
         return std::function<void()>([=, this] {
             if (!ok) {
                 Q_EMIT connected(false, explain(error));
+                return;
+            }
+            if (where == secret::Where::None) {
+                // Nothing in a file before the user knows: the page says it
+                // now, and connecting again is the answer.
+                m_noStore = true;
+                Q_EMIT syncChanged();
+                Q_EMIT connected(false, tr("The system's password store didn't take the password. Unlock it and try again, or connect to keep it in a file as written here."));
                 return;
             }
             QSettings s;
