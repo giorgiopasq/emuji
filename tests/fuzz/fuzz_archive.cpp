@@ -18,7 +18,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     const QString in = base + QStringLiteral("/in");
     QDir().mkpath(in);
     QString error;
-    emuji::importer::unpack(archive, in, &error);
+    QStringList skipped;
+    emuji::importer::unpack(archive, in, &skipped, &error);
     const auto all = QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot;
     REQUIRE(QDir(base).entryList(all) == QStringList{QStringLiteral("in")});
     QDirIterator it(in, all, QDirIterator::Subdirectories);
