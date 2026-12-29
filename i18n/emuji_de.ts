@@ -779,8 +779,8 @@
     </message>
     <message>
         <location filename="../qml/Onboarding.qml" line="168"/>
-        <source>your games, subfolders are fine</source>
-        <translation>deine Spiele, Unterordner sind in Ordnung</translation>
+        <source>your games, subfolders are fine. An archive (zip, 7z, rar) you add with Emuji is deleted for good once all its games are here</source>
+        <translation>deine Spiele, auch in Unterordnern. Ein mit Emuji hinzugefügtes Archiv (zip, 7z, rar) wird endgültig gelöscht, sobald alle seine Spiele hier sind</translation>
     </message>
     <message>
         <location filename="../qml/Onboarding.qml" line="171"/>
@@ -2130,52 +2130,52 @@
 <context>
     <name>emuji::FolderMover</name>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="427"/>
-        <source>Moved. Something of the old folder could not be deleted: %1</source>
-        <translation>Verschoben. Etwas aus dem alten Ordner konnte nicht gelöscht werden: %1</translation>
+        <location filename="../src/app/FolderMover.cpp" line="488"/>
+        <source>Moved. Something is still in the old folder, because it changed in the meantime or couldn&apos;t be deleted: %1</source>
+        <translation>Verschoben. Im alten Ordner ist noch etwas, weil es sich inzwischen geändert hat oder nicht gelöscht werden konnte: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="429"/>
+        <location filename="../src/app/FolderMover.cpp" line="490"/>
         <source>The Emuji folder is there already.</source>
         <translation>Der Emuji-Ordner ist schon dort.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="430"/>
+        <location filename="../src/app/FolderMover.cpp" line="491"/>
         <source>The Emuji folder can&apos;t go inside itself. Choose another place.</source>
         <translation>Der Emuji-Ordner kann nicht in sich selbst verschoben werden. Wähle einen anderen Ort.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="431"/>
+        <location filename="../src/app/FolderMover.cpp" line="492"/>
         <source>There is already an Emuji folder there: %1. To use that one, there is “Change…”.</source>
         <translation>Dort gibt es schon einen Emuji-Ordner: %1. Um diesen zu verwenden, gibt es „Ändern…“.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="433"/>
+        <location filename="../src/app/FolderMover.cpp" line="494"/>
         <source>There isn&apos;t enough space there: %1 are needed, %2 are free. Nothing was moved.</source>
         <translation>Dort ist nicht genug Platz: %1 werden gebraucht, %2 sind frei. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="435"/>
+        <location filename="../src/app/FolderMover.cpp" line="496"/>
         <source>That disk (FAT32) can&apos;t hold files over 4 GB, and there is one: %1. Nothing was moved.</source>
         <translation>Dieses Laufwerk (FAT32) nimmt keine Dateien über 4 GB auf, und es gibt eine: %1. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="436"/>
+        <location filename="../src/app/FolderMover.cpp" line="497"/>
         <source>Another Emuji is using the folder. Close it and try again.</source>
         <translation>Ein anderes Emuji verwendet den Ordner. Schließe es und versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="437"/>
+        <location filename="../src/app/FolderMover.cpp" line="498"/>
         <source>That place can&apos;t be written to. Nothing was moved.</source>
         <translation>Dort kann nicht geschrieben werden. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="438"/>
+        <location filename="../src/app/FolderMover.cpp" line="499"/>
         <source>“%1” could not be moved: your Emuji folder stays where it was.</source>
         <translation>„%1“ konnte nicht verschoben werden: Dein Emuji-Ordner bleibt, wo er war.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="458"/>
+        <location filename="../src/app/FolderMover.cpp" line="519"/>
         <source>Emuji is still working on your saves. Try again in a moment.</source>
         <translation>Emuji arbeitet noch an deinen Spielständen. Versuche es gleich noch einmal.</translation>
     </message>

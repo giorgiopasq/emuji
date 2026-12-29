@@ -1,26 +1,26 @@
-Emuji **0.40.2**, public beta, for Linux and Windows.
+Emuji **0.41.0**, public beta, for Linux and Windows.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.40.2-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.40.2-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.40.2-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.41.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.41.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.41.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.40.2_amd64.deb`,
-  `sudo apt install ./emuji_0.40.2_amd64.deb`
-- **Linux, Fedora**: `emuji-0.40.2-1.x86_64.rpm`, `sudo dnf install ./emuji-0.40.2-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.40.2-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.40.2-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.40.2-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.41.0_amd64.deb`,
+  `sudo apt install ./emuji_0.41.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.41.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.41.0-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.41.0-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.41.0-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.41.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.40.2-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.41.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
 
-### New in 0.40.2
+### New in 0.41.0
 
 - **An archive is deleted for good once its games are added**, no longer kept in
   the trash: big games took their room twice. If anything in it was not added,
@@ -31,8 +31,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
   and working files would travel too. Sync carries what is needed.
 - **Move…** in the settings takes the Emuji folder to another folder or disk:
   games, saves and BIOS files. On the same disk it is instant; on another one it
-  copies, checks, and only then deletes the old folder. It can be cancelled, and
-  one cut short (a power cut) is finished or undone at the next start.
+  copies, checks, and only then deletes what it copied: a file that arrived in
+  the old folder in the meantime stays there, and you are told. It can be
+  cancelled, and one cut short (a power cut) is finished or undone at the next start.
 - Choosing a folder on KDE is a plain folder tree, starting from your home.
 - **Emuji can be uninstalled from the KDE menu**: Discover didn't find it.
 - The link to the privacy page opens the one in your language.

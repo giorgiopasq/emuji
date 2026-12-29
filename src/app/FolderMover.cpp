@@ -21,6 +21,7 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 
+#include <algorithm>
 #include <filesystem>
 
 Q_LOGGING_CATEGORY(lcMove, "emuji.move")
@@ -36,9 +37,8 @@ const QString kRoot = QStringLiteral("folders/root");
 const QString kAt = QStringLiteral("move/at");
 const QString kFrom = QStringLiteral("move/from");
 const QString kTo = QStringLiteral("move/to");
-// The copy, until it is whole; and what is being deleted of the old folder.
+// The copy, until it is whole.
 const QString kCopying = QStringLiteral(".emuji-moving");
-const QString kLeaving = QStringLiteral(".emuji-moved");
 
 fs::path native(const QString &p)
 {
@@ -90,7 +90,7 @@ QStringList entriesOf(const QString &root)
     if (QDir(root).dirName() != u"Emuji")
         return own;
     for (const QString &n : QDir(root).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
-        if (!own.contains(n) && n != kLeaving)
+        if (!own.contains(n) && n != kCopying)
             own << n;
     return own;
 }
@@ -101,49 +101,30 @@ bool removeLink(const QString &path)
     return fs::remove(native(path), e); // a junction too: never what it points to
 }
 
-// Links are removed, not followed.
-void removeTree(const QString &path, QStringList *left = nullptr)
+// Of a copy of ours. Links are removed, not followed.
+void removeTree(const QString &path)
 {
     const QFileInfo fi(path);
     if (isLink(fi)) {
-        if (!removeLink(path) && left)
-            *left << path;
-        return;
-    }
-    if (fi.isDir()) {
+        removeLink(path);
+    } else if (fi.isDir()) {
         for (const QString &n : QDir(path).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
-            removeTree(path + u'/' + n, left);
-        if (!QDir().rmdir(path) && left && left->isEmpty())
-            *left << path;
-        return;
+            removeTree(path + u'/' + n);
+        QDir().rmdir(path);
+    } else {
+        QFile::remove(path);
     }
-    if (!there(path) || QFile::remove(path))
-        return;
-    QFile::setPermissions(path, QFile::permissions(path) | QFile::WriteOwner); // read only, on Windows
-    if (!QFile::remove(path) && left)
-        *left << path;
-}
-
-// The folder of before, once nobody needs it: out of the way at once, then
-// deleted.
-QStringList leave(const QString &from, const QStringList &entries)
-{
-    QStringList left;
-    const QString away = from + u'/' + kLeaving;
-    QDir().mkpath(away);
-    for (const QString &n : entries)
-        if (!rename(from + u'/' + n, away + u'/' + n))
-            left << from + u'/' + n;
-    removeTree(away, &left);
-    QDir().rmdir(from); // if nothing else is in it
-    return left;
 }
 
 struct Item {
     QString path; // from the root
     enum { Folder, File, Link } kind;
     qint64 size = 0;
+    qint64 date = 0; // ms, as it was copied
 };
+
+qint64 dateOf(const QFileInfo &fi) { return fi.lastModified().toMSecsSinceEpoch(); }
+bool isLock(const QString &name) { return name == u".emuji.lock" || name == u".playing.lock"; }
 
 // Everything below, links as links. False, and what it is, if something can't
 // be read: it would be missing from the copy.
@@ -157,8 +138,8 @@ bool gather(const QString &root, const QString &path, QList<Item> *out, QString 
     if (!fi.isDir()) {
         // (Not the locks of the saves: made again, and on Windows nobody can
         // read one that is held, by this Emuji too.)
-        if (fi.isFile() && fi.fileName() != u".emuji.lock" && fi.fileName() != u".playing.lock")
-            out->append({path, Item::File, fi.size()});
+        if (fi.isFile() && !isLock(fi.fileName()))
+            out->append({path, Item::File, fi.size(), dateOf(fi)});
         return true; // (a socket, a pipe: nothing to keep)
     }
     out->append({path, Item::Folder});
@@ -183,13 +164,15 @@ bool gather(const QString &root, const QString &path, QList<Item> *out, QString 
     return !e;
 }
 
-bool copyFile(const QString &from, const QString &to, const std::function<bool(qint64)> &more)
+bool copyFile(const QString &from, const QString &to, qint64 *copied, const std::function<bool(qint64)> &more)
 {
     QFile in(from), out(to);
     if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly | QIODevice::NewOnly))
         return false;
     const qint64 size = in.size();
+    // Read before the content: changed while it is copied, it won't be the same.
     const QDateTime date = QFileInfo(from).lastModified();
+    *copied = date.toMSecsSinceEpoch();
     QByteArray buffer(4 * 1024 * 1024, Qt::Uninitialized);
     qint64 total = 0;
     while (true) {
@@ -225,6 +208,69 @@ bool copyLink(const QString &from, const QString &to, const QString &root, const
     if (target.startsWith(root + u'/'))
         target = newRoot + target.mid(root.size());
     return (fi.isJunction() ? platform::ensureLink(target, to, true) : QFile::link(target, to)) || own;
+}
+
+// The folder of before, once nobody needs it: what was copied goes, one by one,
+// and a folder only if nothing is left in it. Something else may have written
+// there in the meantime (a cloud's program, another computer): what is new, or
+// isn't what was copied any more, is the only one there is. It stays, and is
+// said.
+QStringList leave(const QString &from, const QList<Item> &items, const QStringList &entries)
+{
+    for (auto i = items.crbegin(); i != items.crend(); ++i) {
+        const QString path = from + u'/' + i->path;
+        const QFileInfo fi(path);
+        if (i->kind == Item::Link) {
+            if (isLink(fi))
+                removeLink(path);
+        } else if (i->kind == Item::Folder) {
+            for (const QString &lock : {QStringLiteral("/.emuji.lock"), QStringLiteral("/.playing.lock")})
+                QFile::remove(path + lock);
+            QDir().rmdir(path);
+        } else if (!isLink(fi) && fi.isFile() && fi.size() == i->size && dateOf(fi) == i->date && !QFile::remove(path)) {
+            QFile::setPermissions(path, fi.permissions() | QFile::WriteOwner); // read only, on Windows
+            QFile::remove(path);
+        }
+    }
+    QStringList left;
+    for (const QString &n : entries) {
+        if (!there(from + u'/' + n))
+            continue;
+        QList<Item> rest;
+        QString bad;
+        gather(from, n, &rest, &bad);
+        const auto file = std::find_if(rest.cbegin(), rest.cend(), [](const Item &i) { return i.kind != Item::Folder; });
+        left << from + u'/' + (file != rest.cend() ? file->path : bad.isEmpty() ? n : bad);
+    }
+    QDir().rmdir(from); // if nothing else is in it
+    return left;
+}
+
+// On the same disk nothing is copied, so a link written with its whole address
+// still says the old place: those within the folder are written again.
+void followLinks(const QString &from, const QString &to)
+{
+    QList<Item> items;
+    QString bad;
+    for (const QString &n : QDir(to).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot))
+        gather(to, n, &items, &bad);
+    for (const Item &i : std::as_const(items)) {
+        const QString link = to + u'/' + i.path;
+        const QFileInfo fi(link);
+        if (i.kind != Item::Link)
+            continue;
+        const QString target = QDir::cleanPath(fi.isJunction() ? fi.junctionTarget() : fi.symLinkTarget());
+        if (!target.startsWith(from + u'/'))
+            continue;
+        const QString now = to + target.mid(from.size());
+        if (fi.isJunction()) {
+            platform::ensureLink(now, link, true);
+        } else if (const QString fresh = link + QStringLiteral(".emuji-link"); !there(fresh) && QFile::link(now, fresh)) {
+            // The new one first: whatever happens, there is one.
+            std::error_code e;
+            fs::rename(native(fresh), native(link), e);
+        }
+    }
 }
 
 QString whole(const QString &path)
@@ -291,6 +337,7 @@ FolderMover::Result FolderMover::move(const QString &root, const QString &locati
         while (n < entries.size() && rename(from + u'/' + entries.at(n), to + u'/' + entries.at(n)))
             ++n;
         if (n == entries.size() && note(QStringLiteral("renaming"), from, to, to)) {
+            followLinks(from, to);
             noteDone();
             QDir().rmdir(from);
             forgetLink();
@@ -348,11 +395,11 @@ FolderMover::Result FolderMover::move(const QString &root, const QString &locati
         }
         return !stopped();
     };
-    for (const Item &i : std::as_const(items)) {
+    for (Item &i : items) {
         const QString a = from + u'/' + i.path, b = part + u'/' + i.path;
         const bool ok = i.kind == Item::Folder ? QDir().mkpath(b)
             : i.kind == Item::Link             ? copyLink(a, b, from, to)
-                                               : copyFile(a, b, more);
+                                               : copyFile(a, b, &i.date, more);
         if (stopped())
             return giveUp({End::Stopped});
         if (!ok)
@@ -364,11 +411,11 @@ FolderMover::Result FolderMover::move(const QString &root, const QString &locati
     if (!note(QStringLiteral("copied"), from, to))
         return giveUp({End::CannotWrite});
     saves::letGo();
-    for (const QString &n : entries)
-        if (!rename(part + u'/' + n, to + u'/' + n)) {
-            for (const QString &m : entries)
-                removeTree(to + u'/' + m);
-            return giveUp({End::CannotWrite, n});
+    for (qsizetype n = 0; n < entries.size(); ++n)
+        if (!rename(part + u'/' + entries.at(n), to + u'/' + entries.at(n))) {
+            while (n-- > 0)
+                removeTree(to + u'/' + entries.at(n));
+            return giveUp({End::CannotWrite});
         }
     QDir().rmdir(part);
     platform::writeOut(to);
@@ -379,9 +426,9 @@ FolderMover::Result FolderMover::move(const QString &root, const QString &locati
     }
     qCInfo(lcMove) << "Moved, copied to another disk:" << items.size() << "items," << total << "bytes in" << t.elapsed() << "ms";
     Result r;
-    r.left = leave(from, entries);
+    r.left = leave(from, items, entries);
     if (!r.left.isEmpty())
-        qCWarning(lcMove) << "Of the old folder, not deleted:" << r.left.first(qMin<qsizetype>(r.left.size(), 20));
+        qCWarning(lcMove) << "Left in the old folder, new or changed since, or not to be deleted:" << r.left.first(qMin<qsizetype>(r.left.size(), 20));
     noteDone();
     forgetLink();
     return r;
@@ -402,21 +449,33 @@ void FolderMover::recover()
         QStringList names = at == u"renaming" ? entriesOf(from)
                                               : QDir(rest).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
         for (const QString &n : std::as_const(names))
-            if (!rename(rest + u'/' + n, to + u'/' + n)) {
+            // (There already: moved before, and something else has made another
+            // one here since. That stays.)
+            if (!there(to + u'/' + n) && !rename(rest + u'/' + n, to + u'/' + n)) {
                 qCWarning(lcMove) << "Still can't move" << n;
                 return;
             }
-        if (!QFileInfo(to + QStringLiteral("/Games")).isDir() || !note(QStringLiteral("leaving"), from, to, to))
+        if (!QFileInfo(to + QStringLiteral("/Games")).isDir() || !note(at, from, to, to))
             return;
+        if (at == u"renaming")
+            followLinks(from, to);
         QDir().rmdir(rest);
         // (Copied: the old folder stays, it isn't known what was done with it since.)
     } else if (at == u"copying") {
         removeTree(to + u'/' + kCopying);
         QDir().rmdir(to); // if nothing else is in it
     } else if (at == u"leaving") {
-        // Only what had been put aside to be deleted.
-        removeTree(from + u'/' + kLeaving);
-        QDir().rmdir(from);
+        // Of what is still there, what is the same in the new folder.
+        const QStringList entries = entriesOf(from);
+        QList<Item> items;
+        QString bad;
+        for (const QString &n : entries)
+            gather(from, n, &items, &bad);
+        items.removeIf([&](const Item &i) {
+            const QFileInfo copy(to + u'/' + i.path);
+            return i.kind == Item::File ? !copy.isFile() || copy.size() != i.size || dateOf(copy) != i.date : i.kind == Item::Link && !there(copy.filePath());
+        });
+        leave(from, items, entries);
     }
     noteDone();
 }
@@ -426,7 +485,7 @@ QString FolderMover::explain(const Result &r, const QString &target)
     const QLocale l;
     switch (r.end) {
     case End::Moved:
-        return r.left.isEmpty() ? QString() : tr("Moved. Something of the old folder could not be deleted: %1").arg(QDir::toNativeSeparators(r.left.first()));
+        return r.left.isEmpty() ? QString() : tr("Moved. Something is still in the old folder, because it changed in the meantime or couldn't be deleted: %1").arg(QDir::toNativeSeparators(r.left.first()));
     case End::Stopped: return {};
     case End::SamePlace: return tr("The Emuji folder is there already.");
     case End::Inside: return tr("The Emuji folder can't go inside itself. Choose another place.");

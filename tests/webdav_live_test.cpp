@@ -4,7 +4,8 @@
 // this finds out what a real one does (Nextcloud refuses names ending in
 // ".part"). By hand, or by robustness.yml:
 //   EMUJI_DAV_URL=https://… EMUJI_DAV_USER=… EMUJI_DAV_PASSWORD=… webdav_live_test
-// The folder at the address must not exist: it is made, and emptied at the end.
+// The folder at the address is made by it, and emptied at the end. One that
+// has files already is somebody's: refused, and nothing is touched there.
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -90,12 +91,20 @@ int main(int argc, char **argv)
     QByteArray large(40 << 20, Qt::Uninitialized);
     QRandomGenerator::securelySeeded().fillRange(reinterpret_cast<quint32 *>(large.data()), large.size() / 4);
 
+    if (QHash<QString, WebDav::Entry> theirs; dav(password)->list(&theirs, false) && !theirs.isEmpty()) {
+        std::printf("There are files at %s: give a folder that isn't there\n", qPrintable(url.toDisplayString()));
+        return 2;
+    }
+
     know(one);
     put(a1, "first");
     put(one + QStringLiteral("/psx/Città è.srm"), "card");
     put(one + state, large);
     auto o = sync(one);
     check(o.ok() && o.sent == 2 && o.problems.isEmpty(), "connected, the folder made, the saves sent");
+    QHash<QString, WebDav::Entry> ours;
+    dav(password)->list(&ours, false);
+    check(ours.size() == 2, "two files, and nothing else");
     o = sync(one);
     check(o.ok() && o.sent + o.received == 0 && o.problems.isEmpty(), "again: nothing to do");
     know(two);
@@ -117,8 +126,12 @@ int main(int argc, char **argv)
     const auto wrong = dav(password + u'x');
     QHash<QString, WebDav::Entry> none;
     check(!wrong->list(&none, false) && wrong->error() == WebDav::Error::Refused, "a wrong password is said");
+    // Only the two games of the start: "<system>-game-<key>.", then a number that
+    // grows with every save.
     for (auto it = files.cbegin(); it != files.cend(); ++it)
-        d->remove(it.key());
+        for (auto o = ours.cbegin(); o != ours.cend(); ++o)
+            if (ours.size() == 2 && it.key().section(u'.', 0, 0) == o.key().section(u'.', 0, 0))
+                d->remove(it.key());
     check(d->list(&files, false) && files.isEmpty(), "emptied");
 
     std::printf(bad ? "%d FAILED\n" : "all good\n", bad);

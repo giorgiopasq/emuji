@@ -109,9 +109,34 @@ int main(int argc, char **argv)
         check(!QSettings().contains(QStringLiteral("move/at")), "nothing left to finish");
         check(renaming || last > 0, "progress told while copying");
 #ifndef _WIN32
-        if (!renaming)
-            check(QFile::symLinkTarget(to + QStringLiteral("/Saves/firmware")) == to + QStringLiteral("/Bios/ps2/scph.bin"), "a link within the folder: to the new place");
+        check(QFile::symLinkTarget(to + QStringLiteral("/Saves/firmware")) == to + QStringLiteral("/Bios/ps2/scph.bin"), "a link within the folder: to the new place");
 #endif
+    }
+
+    // Something else writes in the folder while it is copied (a cloud's program):
+    // what isn't in the new place stays in the old one.
+    {
+        const QString from = w + QStringLiteral("/live/Emuji"), to = w + QStringLiteral("/to3/Emuji");
+        make(from);
+        const QString late = from + QStringLiteral("/Saves/gb/late.srm"), changed = from + QStringLiteral("/Games/Game Boy/Zèlda.gb");
+        bool once = false;
+        const auto r = FolderMover::move(from, w + QStringLiteral("/to3"), go, [&](double) {
+            if (once)
+                return;
+            once = true;
+            write(late, "a save from another computer");
+            write(changed, "ZELDA");
+            write(from + QStringLiteral("/Saves/library.json"), "[]");
+        }, false);
+        check(once && r.end == End::Moved && root() == to, "written to while it is copied: moved");
+        check(QFileInfo::exists(late) && !QFileInfo::exists(to + QStringLiteral("/Saves/gb/late.srm")), "the new file is still where it was written");
+        for (const auto &[file, now] : {std::pair{QStringLiteral("/Games/Game Boy/Zèlda.gb"), QByteArray("ZELDA")}, {QStringLiteral("/Saves/library.json"), QByteArray("[]")}}) {
+            QFile a(from + file), b(to + file);
+            const bool here = a.open(QIODevice::ReadOnly) && a.readAll() == now, there = b.open(QIODevice::ReadOnly) && b.readAll() == now;
+            check(here || there, "one that changed: as it is now, in one place or the other");
+        }
+        check(!r.left.isEmpty(), "and it is said");
+        check(!QFileInfo::exists(from + QStringLiteral("/Games/PlayStation 3")) && !QFileInfo::exists(from + QStringLiteral("/Bios")), "the rest of the old folder is gone");
     }
 
     // Refused, with nothing touched.
@@ -171,11 +196,19 @@ int main(int argc, char **argv)
         check(root() == there && QFileInfo::exists(there + QStringLiteral("/Saves/library.json")) && !QFileInfo::exists(there + QStringLiteral("/.emuji-moving")),
               "cut short with the copy whole: taken into use");
 
-        write(to + QStringLiteral("/.emuji-moved/Games/old.iso"), "old");
+        // (The two folders have different games here: only one is in both.)
+        const QString both = QStringLiteral("/Games/both.iso");
+        for (const QString &r : {to, there}) {
+            write(r + both, "same");
+            QFile f(r + both);
+            f.open(QIODevice::ReadWrite);
+            f.setFileTime(QDateTime::fromSecsSinceEpoch(1700000000), QFileDevice::FileModificationTime);
+        }
+        write(to + QStringLiteral("/Saves/gb/newer.srm"), "only here");
         note(QStringLiteral("leaving"), to, there);
         FolderMover::recover();
-        check(!QFileInfo::exists(to + QStringLiteral("/.emuji-moved")) && QFileInfo::exists(to + QStringLiteral("/Saves/library.json")) && root() == there,
-              "cut short while deleting: only what was set aside goes");
+        check(!QFileInfo::exists(to + both) && QFileInfo::exists(there + both) && QFileInfo::exists(to + QStringLiteral("/Saves/gb/newer.srm")) && root() == there,
+              "cut short while deleting: what the new folder has too goes, the rest stays");
         check(!QSettings().contains(QStringLiteral("move/at")), "nothing left to finish");
     }
     std::printf("%s\n", bad ? "FAILED" : "all good");

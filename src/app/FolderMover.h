@@ -3,7 +3,8 @@
 // folder or disk. On the same disk it is a change of name, done at once; on
 // another one everything is copied, dates included (the resume points and the
 // sync go by them), and the folder of before goes only when the new one is
-// whole, on the disk for good and written in the settings. Cut short at any
+// whole, on the disk for good and written in the settings, and of it only what
+// was copied and is still the same. Cut short at any
 // point, the next start goes on or cleans up.
 #pragma once
 
@@ -43,7 +44,7 @@ public:
         End end = End::Moved;
         QString detail; // the file it stopped at
         qint64 needed = 0, available = 0;
-        QStringList left; // of the folder of before, that couldn't be deleted
+        QStringList left; // in the folder of before: new or changed since, or not to be deleted
     };
     // The work itself, settings included (the tests call it directly).
     // `renaming`: false has the tests copy on one disk too.

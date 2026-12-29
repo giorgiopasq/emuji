@@ -165,7 +165,7 @@ Page {
                                 text: qsTr("console firmware, one folder per emulator that needs it (%1)").arg("ps1, ps2, ps3") }
                         Label { text: "  Games"; font.family: "monospace" }
                         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
-                                text: qsTr("your games, subfolders are fine") }
+                                text: qsTr("your games, subfolders are fine. An archive (zip, 7z, rar) you add with Emuji is deleted for good once all its games are here") }
                         Label { text: "  Saves"; font.family: "monospace" }
                         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: 0.7
                                 text: qsTr("saves and quick saves") }
