@@ -251,6 +251,20 @@ QString SaveKeeper::explain(WebDav::Error error, int code)
     return code != 0 ? tr("The server answered with error %1.").arg(code) : tr("The server answered with an error.");
 }
 
+// Never "they are safe here" for what was to come from the server: here there
+// may be older ones, or none.
+QString SaveKeeper::explain(const sync::Outcome &o)
+{
+    if (!o.ok())
+        return explain(o.error, o.code);
+    if (o.notSent == 0 && o.notReceived == 0)
+        return {};
+    const QString what = o.notReceived == 0 ? tr("Your latest saves are on this computer, but didn't reach the server.")
+                         : o.notSent == 0   ? tr("The latest saves could not be taken from the server: those on this computer may be older, or missing.")
+                                            : tr("Sync is not complete: some saves may not be up to date, here or on the other computers.");
+    return (o.code != 0 ? what + u' ' + explain(WebDav::Error::Other, o.code) : what) + u' ' + tr("Emuji will try again.");
+}
+
 void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::function<void(const sync::Outcome &)> &done, bool first)
 {
     if (m_password.isNull()) {
@@ -294,8 +308,8 @@ void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::functio
                 m_status = tr("Synced at %1").arg(QLocale().toString(QTime::currentTime(), QLocale::ShortFormat));
             else if (!o.ok() && o.error != WebDav::Error::Stopped)
                 m_status = explain(o.error, o.code);
-            else if (o.nothingPasses())
-                m_status = tr("The server takes none of the saves: it answers with error %1. They are safe on this computer.").arg(o.code);
+            else if (o.ok() && !explain(o).isEmpty())
+                m_status = explain(o);
             else if (o.ok())
                 m_status = tr("Some saves could not be synced: it will be tried again.");
             Q_EMIT syncChanged();
@@ -306,14 +320,15 @@ void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::functio
 
 void SaveKeeper::report(const sync::Outcome &o, bool quiet)
 {
-    if (o.ok() && !o.nothingPasses()) {
+    const QString why = explain(o);
+    if (why.isEmpty()) {
         m_told = false;
         return;
     }
     if (o.error == WebDav::Error::Stopped || (quiet && m_told))
         return;
     m_told = true;
-    Q_EMIT notice(tr("Saves not synced. %1").arg(o.nothingPasses() ? m_status : explain(o.error, o.code)));
+    Q_EMIT notice(o.ok() ? why : tr("Saves not synced. %1").arg(why));
 }
 
 void SaveKeeper::lookForStore()

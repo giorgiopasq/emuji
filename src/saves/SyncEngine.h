@@ -63,10 +63,10 @@ struct Outcome {
     int sent = 0, received = 0;
     QList<Conflict> conflicts;
     QStringList problems; // sets that could not be synced, and why
-    int settled = 0; // sets that are the same here and there
-    int code = 0; // the last error the server answered with
-    // The server takes none of the saves: trying again won't help.
-    bool nothingPasses() const { return ok() && code != 0 && settled == 0 && sent == 0 && received == 0; }
+    // Saves of here that didn't reach the server, and of there that didn't reach
+    // this computer: what to tell the user is not the same.
+    int notSent = 0, notReceived = 0;
+    int code = 0; // the last error the server answered with; 0: none
     bool ok() const { return error == WebDav::Error::None; }
 };
 

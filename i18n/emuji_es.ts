@@ -2329,8 +2329,28 @@
         <source>The server answered with error %1.</source>
         <translation>El servidor ha respondido con el error %1.</translation>
     </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="262"/>
+        <source>Your latest saves are on this computer, but didn&apos;t reach the server.</source>
+        <translation>Tus últimas partidas están en este ordenador, pero no han llegado al servidor.</translation>
+    </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="263"/>
+        <source>The latest saves could not be taken from the server: those on this computer may be older, or missing.</source>
+        <translation>No se han podido obtener las últimas partidas del servidor: las de este ordenador pueden ser más antiguas, o faltar.</translation>
+    </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="264"/>
+        <source>Sync is not complete: some saves may not be up to date, here or on the other computers.</source>
+        <translation>La sincronización está incompleta: puede que algunas partidas no estén actualizadas, aquí o en los demás ordenadores.</translation>
+    </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="265"/>
+        <source>Emuji will try again.</source>
+        <translation>Emuji lo intentará de nuevo.</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../src/saves/SaveKeeper.cpp" line="292"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="306"/>
         <source>%n game(s) went on differently on two computers: Emuji asks which saves to use when you play them.</source>
         <translation>
             <numerusform>%n juego ha seguido en dos ordenadores: al abrirlo, Emuji te preguntará qué partidas usar.</numerusform>
@@ -2338,27 +2358,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="294"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="308"/>
         <source>Synced at %1</source>
         <translation>Sincronizadas a las %1</translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="298"/>
-        <source>The server takes none of the saves: it answers with error %1. They are safe on this computer.</source>
-        <translation>El servidor no acepta ninguna partida: responde con el error %1. En este ordenador están a salvo.</translation>
-    </message>
-    <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="300"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="314"/>
         <source>Some saves could not be synced: it will be tried again.</source>
         <translation>Algunas partidas no se han podido sincronizar: se volverá a intentar.</translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="316"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="331"/>
         <source>Saves not synced. %1</source>
         <translation>Partidas no sincronizadas. %1</translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="370"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="385"/>
         <source>The system&apos;s password store didn&apos;t take the password. Unlock it and try again, or connect to keep it in a file as written here.</source>
         <translation>El almacén de contraseñas del sistema no ha aceptado la contraseña. Desbloquéalo y vuelve a intentarlo, o pulsa otra vez Conectar para guardarla en un archivo, como se indica aquí.</translation>
     </message>

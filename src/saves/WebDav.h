@@ -52,7 +52,7 @@ public:
     // Stops waiting, all calls together, after this long (0: never).
     void setDeadline(int ms);
     Error error() const { return m_error; }
-    void setError(Error e, const QString &detail) { fail(e, detail); }
+    void setError(Error e, const QString &detail) { m_code = 0; fail(e, detail); }
     QString detail() const { return m_detail; } // for the log
     int code() const { return m_code; } // the answer that was an error; 0: none came
 

@@ -69,7 +69,7 @@ public:
     QHash<QString, int> marks;
     int mark = 0, puts = 0, gets = 0;
     bool folder = false, etags = true;
-    enum { Fine, Mute, Down, NoFiles, CutPut, Redirect, FullDisk, Html } mood = Fine;
+    enum { Fine, Mute, Down, NoFiles, NoGet, CutPut, Redirect, FullDisk, Html } mood = Fine;
     std::function<void()> beforeMove;
 
     void touch(const QString &name, const QByteArray &data)
@@ -147,6 +147,8 @@ protected:
             return reply(s, "201 Created");
         }
         if (verb == "GET") {
+            if (mood == NoGet)
+                return reply(s, "503 Service Unavailable");
             ++gets;
             return files.contains(name) ? reply(s, "200 OK", files[name]) : reply(s, "404 Not Found");
         }
@@ -444,7 +446,17 @@ int main(int argc, char **argv)
         o = sync(one);
         server.files = was;
     }
-    check(o.nothingPasses() && o.code == 400, "a server that takes no file: said, not only tried again");
+    check(o.notSent > 0 && o.notReceived == 0 && o.code == 400, "a server that takes no file: known as such");
+    o = sync(one); // (the console's storage is there already, and the same)
+    check(o.notSent == 1 && o.code == 400, "also when other saves are there already");
+    {
+        const QString empty = tmp.path() + QStringLiteral("/Empty");
+        Paths::configure(empty, {});
+        know(kFp, QStringLiteral("gb"), QStringLiteral("A"));
+        server.mood = Server::NoGet;
+        o = sync(empty);
+        check(o.ok() && o.notSent == 0 && o.notReceived > 0 && o.code == 503, "a server that gives no file: not taken for one that takes none");
+    }
     server.mood = Server::Fine;
     check(sync(one, sync::Choice::Ask, false, QStringLiteral("wrong")).error == WebDav::Error::Refused, "a wrong password is said");
     server.mood = Server::FullDisk;
@@ -631,6 +643,27 @@ int main(int argc, char **argv)
         until([&] { return said != u"nothing"; });
         idle();
         check(ok && keeper.syncOn() && !keeper.syncStatus().isEmpty(), "connected, and in sync at once");
+        QString notice;
+        QObject::connect(&keeper, &SaveKeeper::notice, [&](const QString &text) { notice = text; });
+        auto syncs = [&](auto mood) {
+            notice.clear();
+            server.mood = mood;
+            keeper.syncNow();
+            idle();
+            until([&] { return !keeper.syncing(); });
+        };
+        server.files.clear(); // (the game there was another history)
+        syncs(Server::Fine);
+        put(srm, "a new game", -5);
+        syncs(Server::NoFiles);
+        check(notice.contains(u"on this computer, but") && notice.contains(u"400") && keeper.syncStatus() == notice, "not sent: said, with where they are");
+        syncs(Server::Fine);
+        check(notice.isEmpty() && !keeper.syncStatus().contains(u"400"), "then sent, and nothing more is said");
+        QFile::remove(srm); // as on a new computer
+        syncs(Server::NoGet);
+        check(notice.contains(u"could not be taken") && notice.contains(u"503") && !notice.contains(u"are on this computer"), "not received: never said to be here");
+        syncs(Server::Fine);
+        check(get(srm) == "a new game", "then received");
         QString ready;
         QObject::connect(&keeper, &SaveKeeper::ready, [&](const QString &c) { ready = c; });
         server.mood = Server::Mute;

@@ -164,7 +164,6 @@ struct Run {
                     others = heads;
                 } else if (sent) {
                     memory.set(name, here.hash);
-                    ++out.settled;
                     for (const Revision &r : std::as_const(all)) // what these go on from
                         if (r.file != mine->file)
                             drop(r.file);
@@ -180,12 +179,15 @@ struct Run {
             // something else.
             const Revision other = others.first();
             const QString copy = work.filePath(QString::number(++n));
-            if (!server.get(other.file, copy))
+            if (!server.get(other.file, copy)) {
+                ++out.notReceived;
                 return !serverFailed(shown);
+            }
             QString why;
             const auto inside = sets::list(copy, &why);
             if (!inside || inside->size() != 1 || setName(inside->first().systemId, inside->first().key) != name || !isHash(other.hash, inside->first().hash)) {
                 out.problems << shown + QStringLiteral(": on the server, ") + (why.isEmpty() ? QStringLiteral("damaged") : why);
+                ++out.notReceived;
                 unusable.insert(other.file);
                 continue;
             }
@@ -215,6 +217,7 @@ struct Run {
             QString error;
             if (!sets::restore(copy, {remote}, &error)) {
                 out.problems << remote.name + QStringLiteral(": ") + error;
+                ++out.notReceived;
                 return true;
             }
             QFile::remove(copy);
@@ -248,8 +251,10 @@ struct Run {
                 number = std::max(number, r.number);
         const bool ok = server.put(fileName(name, number + 1, parent, set.hash), local, &there);
         QFile::remove(local);
-        if (!ok)
+        if (!ok) {
+            ++out.notSent;
             return false;
+        }
         memory.set(name, set.hash);
         ++out.sent;
         qCInfo(lcSync).noquote() << "Sent:" << set.systemId << set.name;

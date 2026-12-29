@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.40.1 LANGUAGES C CXX)
+project(emuji VERSION 0.40.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -453,6 +453,13 @@ add_executable(save_sets_test EXCLUDE_FROM_ALL tests/save_sets_test.cpp
 target_include_directories(save_sets_test PRIVATE src)
 target_link_libraries(save_sets_test PRIVATE Qt6::Core Qt6::Network Qt6::Qml ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE ${EMUJI_SECRET_LIBS})
 qt_add_resources(save_sets_test "save_sets_test_data" PREFIX /emuji FILES data/systems.json)
+# The same against a real server, at an address given to it (not in ctest).
+add_executable(webdav_live_test EXCLUDE_FROM_ALL tests/webdav_live_test.cpp
+    ${EMUJI_SAVES_SOURCES} src/core/Background.cpp
+    src/library/GameIdentity.cpp src/library/UserNames.cpp src/core/SystemCatalog.cpp src/core/Picture.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)
+target_include_directories(webdav_live_test PRIVATE src)
+target_link_libraries(webdav_live_test PRIVATE Qt6::Core Qt6::Network Qt6::Qml ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE ${EMUJI_SECRET_LIBS})
+qt_add_resources(webdav_live_test "webdav_live_test_data" PREFIX /emuji FILES data/systems.json)
 
 # How sharp the picture is drawn: by the screen, the card and how it went.
 add_executable(picture_test EXCLUDE_FROM_ALL tests/picture_test.cpp src/core/SystemCatalog.cpp src/core/Picture.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp)

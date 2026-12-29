@@ -101,6 +101,7 @@ private:
     void sync(const sync::Scope &scope, int deadline, const std::function<void(const sync::Outcome &)> &done, bool first = false);
     void report(const sync::Outcome &o, bool quiet);
     static QString explain(WebDav::Error error, int code = 0);
+    static QString explain(const sync::Outcome &o); // what didn't pass; empty: all did
     QUrl folderUrl() const;
 
     struct Waiting {
