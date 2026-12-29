@@ -893,7 +893,7 @@ ApplicationWindow {
     }
     FileDialog {
         id: addGamesDialog
-        title: qsTr("Add games")
+        title: qsTr("Add games (an archive is deleted once all its games are added)")
         fileMode: FileDialog.OpenFiles
         currentFolder: root.importer.downloadsFolder()
         nameFilters: root.importer.nameFilters()

@@ -44,10 +44,10 @@ Things that work for now but should be looked at again later. Newest first.
 - Wayland without XWayland uses EGL. The official PPSSPP build initialises
   OpenGL through GLX (GLEW) and fails there; it would need a build with
   `GLEW_EGL=1`, or Vulkan support in Emuji.
-- Only OpenGL is offered to cores. Vulkan (better for PS3/RPCS3) is not.
+- Cores get OpenGL or Vulkan (`SET_HW_RENDER`), whichever they ask for.
 - `Saves/psp` is PPSSPP's memory stick: game saves are folders named by game
   code (that's how the PSP stores them), plus PPSSPP's shader cache and
-  NAND folders. Consider moving the cache out of the synced folder.
+  NAND folders. 
 
 ## Covers: real regional boxes (ScreenScraper)
 - libretro-thumbnails often stores another region's scan under a regional
@@ -220,38 +220,14 @@ Things that work for now but should be looked at again later. Newest first.
   per-game choice (not offered yet), and the pointer is not mapped to the
   mouse. No resolution setting in View yet. Multi-disc GameCube games are
   grouped (m3u) like PS1/PS2, untested.
-- **PS Vita and PS3: next, not started.** libretro ports exist (WizzardSK's
-  vita3k-libretro and rpcs3-libretro, GPLv2). Decided: no resume point or
-  quick saves on these systems (the cores can't save mid-game): hide them and
-  ask "did you save in the game?" when closing. Keys (.dkey/.rap,
-  .zrif/work.bin) next to the game, never in the repository. Firmware from
-  Sony's site.
-  Saves and games on one emulated drive: both cores keep installed games,
-  caches, firmware and saves on one virtual drive (PS3 dev_hdd0, Vita ux0).
-  They can still be kept apart, because saves always sit in their own
-  subfolder: PS3 dev_hdd0/home/00000001/savedata/, Vita
-  ux0/user/00/savedata/<title ID>/. Proposal (to approve): the drive lives
-  in ~/.local/share/emuji/system/<system>/ (not synced: games, caches,
-  firmware) and only the savedata folder is a symbolic link to
-  Emuji/Saves/ps3 or Emuji/Saves/vita (synced), the same trick as the PS2
-  BIOS link. Open points:
-  1. If the Emuji folder is not reachable (a sync or drive not mounted), the
-     link points nowhere and the game can't save: check it before starting
-     and refuse to start with a message (a silently lost save is the worst
-     case).
-  2. What counts as a save: trophies (PS3 home/00000001/trophy, Vita
-     ux0/user/00/trophy) — sync them too? Game data some PS3 games install
-     in dev_hdd0/game is not a save (large, can be recreated): stays out.
-  3. A sync tool copying the folder while the emulator writes can take a
-     half-written save; here saves are folders of several files, so the
-     risk is a bit higher than with a single .srm.
-  Vita games are installed on first start (stored twice: the .vpk in Games
-  and the installed copy).
-- Stopping a game waits for the core host on the GUI thread (up to 8 s, then
-  SIGKILL), also when switching games. Normal exits take well under a
-  second; only a hung host freezes the UI. An asynchronous stop would have
-  to keep a restarted game from reading auto.state while the old host still
-  writes it.
+- PS Vita (vita3k) and PS3 (rpcs3) are in, as libretro cores from emuji-cores.
+  No resume point nor quick saves there: the cores can't save mid-game. Their
+  drives live in ~/.local/share/emuji/system, only the savedata is in
+  Emuji/Saves. Vita games are installed on first start (stored twice: the .vpk
+  in Games and the installed copy).
+- Closing a game doesn't hold the interface: a host that doesn't answer is
+  ended after 15 s, one that is writing after 30 more. Starting another game
+  over it still waits on the GUI thread (stopAndWait, up to 8 s).
 - PS2 (0.20): paraLLEl PS2 / LRPS2 from emuji-cores, OpenGL renderer, per-game
   memory cards. Tested only up to "no valid BIOS" (no BIOS or game in the
   development sandbox): needs a first real test (BIOS, a DVD game, a CD

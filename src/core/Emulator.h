@@ -158,6 +158,8 @@ private:
     void readPackets();
     void hostExited();
     void reapHost(int attempt, quint64 generation);
+    void hostEnded(bool crashed, const QString &why);
+    void endIfStuck(int ms);
     void cleanup();
     void setError(const QString &e);
 

@@ -31,6 +31,8 @@ int main(int argc, char **argv)
     // The trash of this test: in its own home.
     qputenv("HOME", QFile::encodeName(root + QStringLiteral("/home")));
     qputenv("XDG_DATA_HOME", QFile::encodeName(root + QStringLiteral("/home/.local/share")));
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(root + QStringLiteral("/home/.config")));
+    qputenv("XDG_CACHE_HOME", QFile::encodeName(root + QStringLiteral("/home/.cache")));
     QGuiApplication app(argc, argv);
     const QString games = root + QStringLiteral("/Games"), saves = root + QStringLiteral("/Saves");
     touch(games + QStringLiteral("/Game Boy/Zelda.gb"), QByteArray(32768, 'z'));

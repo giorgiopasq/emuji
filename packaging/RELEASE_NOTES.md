@@ -37,6 +37,10 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - Choosing a folder on KDE is a plain folder tree, starting from your home.
 - **Emuji can be uninstalled from the KDE menu**: Discover didn't find it.
 - The link to the privacy page opens the one in your language.
+- An archive with two files of the same name, or one that can't be unpacked, is
+  kept: only one of the two could be added. So is one unpacked on a full disk.
+- Emuji no longer hangs if an emulator can't start (Emuji updated while it was
+  open), nor waits for ever for one that doesn't answer when a game is closed.
 - **When saves don't pass, Emuji says which way.** Yours not sent: they are on
   this computer. The latest ones not received: those here may be older, or
   missing. 0.40.1 could say that saves were safe on a computer that had none.

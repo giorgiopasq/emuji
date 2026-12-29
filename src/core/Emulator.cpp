@@ -124,6 +124,9 @@ QVariantMap Emulator::resumeInfo(const QString &romPath, const QString &requeste
     return info;
 }
 
+// To answer when asked to stop, and to write everything then.
+constexpr int kAnswerTime = 15000, kSavingTime = 30000;
+
 bool Emulator::start(const QString &romPath, bool resume, const QString &requestedGameId, const QString &state)
 {
     if (m_process.running())
@@ -198,14 +201,16 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
 
     void *frames = nullptr;
     QString startError;
+    bool hosted = false;
     {
         std::lock_guard lock(m_ioMutex);
-        if (!m_process.start(hostBinary(), args, &m_channel, &frames, &startError)) {
-            cleanup();
-            setError(startError);
-            return false;
-        }
-        m_frames = frames;
+        hosted = m_process.start(hostBinary(), args, &m_channel, &frames, &startError);
+        m_frames = hosted ? frames : nullptr;
+    }
+    if (!hosted) { // Emuji's own file gone from its place (an update while it is open), no memory left
+        cleanup();
+        setError(startError);
+        return false;
     }
     ++m_hostGeneration; // retries for an earlier host do nothing
     if (const intptr_t fd = m_channel.watchHandle(); fd >= 0) {
@@ -339,6 +344,11 @@ void Emulator::reapHost(int attempt, quint64 generation)
         crashed = true;
         why = QStringLiteral("killed");
     }
+    hostEnded(crashed, why);
+}
+
+void Emulator::hostEnded(bool crashed, const QString &why)
+{
     // Ended by us after it had saved everything: not a crash.
     if (m_savedOnStop)
         crashed = false;
@@ -398,7 +408,27 @@ void Emulator::hostSaved()
             return;
         qCInfo(lcEmu) << "Core host has saved but closes slowly: ending it";
         m_process.kill();
-        reapHost(0, generation);
+        hostEnded(false, QStringLiteral("ended after saving"));
+    });
+}
+
+// Asked to stop, it may never answer: an emulator stuck in a loop. It isn't
+// waited for ever, or the game could be neither closed nor started again.
+void Emulator::endIfStuck(int ms)
+{
+    const quint64 generation = m_hostGeneration;
+    QTimer::singleShot(ms, this, [this, generation, wasSaving = m_savingOnStop] {
+        if (generation != m_hostGeneration || !m_process.running() || m_savedOnStop)
+            return;
+        if (m_savingOnStop && !wasSaving) { // writing, on a slow disk
+            endIfStuck(kSavingTime);
+            return;
+        }
+        qCWarning(lcEmu) << "Core host asked to stop, no answer: ending it";
+        m_process.kill();
+        if (m_error.isEmpty())
+            setError(tr("The emulator no longer answered and was closed. Your battery saves up to a few seconds ago are safe."));
+        hostEnded(true, QStringLiteral("no answer"));
     });
 }
 
@@ -408,6 +438,7 @@ void Emulator::stop()
         return;
     m_stopSent = true;
     send({ipc::Msg::Stop});
+    endIfStuck(kAnswerTime);
 }
 
 void Emulator::stopAndWait()
@@ -449,7 +480,7 @@ void Emulator::stopAndWait()
             killed = true;
             continue;
         }
-        if (!saved && t.elapsed() > (m_savingOnStop ? 30000 : 8000)) {
+        if (!saved && t.elapsed() > (m_savingOnStop ? kSavingTime : 8000)) {
             m_process.kill();
             break;
         }

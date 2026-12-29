@@ -31,8 +31,9 @@ bool isArchive(const QString &path)
 }
 
 // Unpacks `archive` below `dir`. Paths that would leave `dir`, links and
-// devices are skipped.
-bool unpack(const QString &archivePath, const QString &dir, QString *error)
+// devices are skipped, and so is a second file of the same name (or that the
+// disk takes for the same): `skipped` has them, for the archive to be kept.
+bool unpack(const QString &archivePath, const QString &dir, QStringList *skipped, QString *error)
 {
     struct archive *a = archive_read_new();
     archive_read_support_filter_all(a);
@@ -73,7 +74,9 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
                                                                                     : archive_entry_pathname(entry));
         const QString target = QDir::cleanPath(QDir(dir).absoluteFilePath(name));
         if (name.isEmpty() || QDir::isAbsolutePath(name) || !(target + u'/').startsWith(root)
-            || archive_entry_filetype(entry) != AE_IFREG) {
+            || archive_entry_filetype(entry) != AE_IFREG || QFileInfo(target).isSymLink() || QFileInfo::exists(target)) {
+            if (archive_entry_filetype(entry) != AE_IFDIR)
+                skipped->append(name);
             archive_read_data_skip(a);
             continue;
         }
@@ -109,6 +112,11 @@ bool unpack(const QString &archivePath, const QString &dir, QString *error)
                 ok = false;
                 break;
             }
+        }
+        // What was still in memory: a disk that is full may say so only now.
+        if (ok && !out.flush()) {
+            *error = out.errorString();
+            ok = false;
         }
     }
     archive_read_free(a);

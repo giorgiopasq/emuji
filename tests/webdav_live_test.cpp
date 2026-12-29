@@ -91,9 +91,15 @@ int main(int argc, char **argv)
     QByteArray large(40 << 20, Qt::Uninitialized);
     QRandomGenerator::securelySeeded().fillRange(reinterpret_cast<quint32 *>(large.data()), large.size() / 4);
 
-    if (QHash<QString, WebDav::Entry> theirs; dav(password)->list(&theirs, false) && !theirs.isEmpty()) {
-        std::printf("There are files at %s: give a folder that isn't there\n", qPrintable(url.toDisplayString()));
-        return 2;
+    {
+        QHash<QString, WebDav::Entry> theirs;
+        const auto d = dav(password);
+        const bool listed = d->list(&theirs, false);
+        // Only an empty folder, or none: not knowing isn't enough.
+        if (listed ? !theirs.isEmpty() : !d->detail().endsWith(u"404")) {
+            std::printf("%s at %s: give a folder that isn't there\n", listed ? "There are files" : "No telling what is", qPrintable(url.toDisplayString()));
+            return 2;
+        }
     }
 
     know(one);

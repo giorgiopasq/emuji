@@ -564,11 +564,6 @@
         <translation>Un autre Emuji est ouvert et utilise les mêmes sauvegardes. Fermez-le, puis relancez le jeu.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="896"/>
-        <source>Add games</source>
-        <translation>Ajouter des jeux</translation>
-    </message>
-    <message>
         <location filename="../qml/Main.qml" line="910"/>
         <source>Add BIOS</source>
         <translation>Ajouter un BIOS</translation>
@@ -688,6 +683,11 @@
         <location filename="../qml/Main.qml" line="1105"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="896"/>
+        <source>Add games (an archive is deleted once all its games are added)</source>
+        <translation>Ajouter des jeux (une archive est supprimée une fois tous ses jeux ajoutés)</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="1136"/>
@@ -2097,85 +2097,90 @@
 <context>
     <name>emuji::Emulator</name>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="134"/>
+        <location filename="../src/core/Emulator.cpp" line="137"/>
         <source>File not found: %1</source>
         <translation>Fichier introuvable : %1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="139"/>
+        <location filename="../src/core/Emulator.cpp" line="142"/>
         <source>No system uses .%1 files</source>
         <translation>Aucun système n&apos;utilise les fichiers .%1</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="149"/>
+        <location filename="../src/core/Emulator.cpp" line="152"/>
         <source>No emulator installed for %1 (looked for: %2)</source>
         <translation>Aucun émulateur installé pour %1 (recherchés : %2)</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="157"/>
+        <location filename="../src/core/Emulator.cpp" line="160"/>
         <source>Another Emuji is open and is using the same saves. Close it, then start the game again.</source>
         <translation>Un autre Emuji est ouvert et utilise les mêmes sauvegardes. Fermez-le, puis relancez le jeu.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="348"/>
+        <location filename="../src/core/Emulator.cpp" line="358"/>
         <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>L&apos;émulateur s&apos;est arrêté de manière inattendue (%1). Tes sauvegardes jusqu&apos;à il y a quelques secondes sont en sécurité.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="351"/>
+        <location filename="../src/core/Emulator.cpp" line="361"/>
         <source>The emulator could not run this game.</source>
         <translation>L&apos;émulateur n&apos;a pas pu lancer ce jeu.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/Emulator.cpp" line="430"/>
+        <source>The emulator no longer answered and was closed. Your battery saves up to a few seconds ago are safe.</source>
+        <translation>L&apos;émulateur ne répondait plus et a été fermé. Les sauvegardes du jeu jusqu&apos;à il y a quelques secondes sont en sécurité.</translation>
     </message>
 </context>
 <context>
     <name>emuji::FolderMover</name>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="488"/>
+        <location filename="../src/app/FolderMover.cpp" line="502"/>
         <source>Moved. Something is still in the old folder, because it changed in the meantime or couldn&apos;t be deleted: %1</source>
         <translation>Déplacé. Quelque chose est resté dans l&apos;ancien dossier, parce que cela a changé entre-temps ou n&apos;a pas pu être supprimé : %1</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="490"/>
+        <location filename="../src/app/FolderMover.cpp" line="504"/>
         <source>The Emuji folder is there already.</source>
         <translation>Le dossier Emuji y est déjà.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="491"/>
+        <location filename="../src/app/FolderMover.cpp" line="505"/>
         <source>The Emuji folder can&apos;t go inside itself. Choose another place.</source>
         <translation>Le dossier Emuji ne peut pas aller dans lui-même. Choisissez un autre emplacement.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="492"/>
+        <location filename="../src/app/FolderMover.cpp" line="506"/>
         <source>There is already an Emuji folder there: %1. To use that one, there is “Change…”.</source>
         <translation>Il y a déjà un dossier Emuji à cet endroit : %1. Pour utiliser celui-là, il y a « Changer… ».</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="494"/>
+        <location filename="../src/app/FolderMover.cpp" line="508"/>
         <source>There isn&apos;t enough space there: %1 are needed, %2 are free. Nothing was moved.</source>
         <translation>Il n&apos;y a pas assez de place : il faut %1, il reste %2. Rien n&apos;a été déplacé.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="496"/>
+        <location filename="../src/app/FolderMover.cpp" line="510"/>
         <source>That disk (FAT32) can&apos;t hold files over 4 GB, and there is one: %1. Nothing was moved.</source>
         <translation>Ce disque (FAT32) n&apos;accepte pas les fichiers de plus de 4 Go, et il y en a un : %1. Rien n&apos;a été déplacé.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="497"/>
+        <location filename="../src/app/FolderMover.cpp" line="511"/>
         <source>Another Emuji is using the folder. Close it and try again.</source>
         <translation>Un autre Emuji utilise le dossier. Fermez-le et réessayez.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="498"/>
+        <location filename="../src/app/FolderMover.cpp" line="512"/>
         <source>That place can&apos;t be written to. Nothing was moved.</source>
         <translation>Impossible d&apos;écrire à cet endroit. Rien n&apos;a été déplacé.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="499"/>
+        <location filename="../src/app/FolderMover.cpp" line="513"/>
         <source>“%1” could not be moved: your Emuji folder stays where it was.</source>
         <translation>« %1 » n&apos;a pas pu être déplacé : votre dossier Emuji reste où il était.</translation>
     </message>
     <message>
-        <location filename="../src/app/FolderMover.cpp" line="519"/>
+        <location filename="../src/app/FolderMover.cpp" line="533"/>
         <source>Emuji is still working on your saves. Try again in a moment.</source>
         <translation>Emuji travaille encore sur vos sauvegardes. Réessayez dans un instant.</translation>
     </message>
@@ -2204,8 +2209,8 @@
         <translation>Extraction de %1…</translation>
     </message>
     <message>
-        <location filename="../src/library/GameImporter.cpp" line="127"/>
-        <location filename="../src/library/GameImporter.cpp" line="195"/>
+        <location filename="../src/library/GameImporter.cpp" line="136"/>
+        <location filename="../src/library/GameImporter.cpp" line="204"/>
         <source>Adding %1…</source>
         <translation>Ajout de %1…</translation>
     </message>

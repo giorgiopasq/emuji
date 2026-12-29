@@ -120,6 +120,7 @@ int main(int argc, char **argv)
         make(from);
         const QString late = from + QStringLiteral("/Saves/gb/late.srm"), changed = from + QStringLiteral("/Games/Game Boy/Zèlda.gb");
         bool once = false;
+        QString same;
         const auto r = FolderMover::move(from, w + QStringLiteral("/to3"), go, [&](double) {
             if (once)
                 return;
@@ -127,6 +128,17 @@ int main(int argc, char **argv)
             write(late, "a save from another computer");
             write(changed, "ZELDA");
             write(from + QStringLiteral("/Saves/library.json"), "[]");
+            // The one being copied right now, whichever it is.
+            QDirIterator part(to + QStringLiteral("/.emuji-moving"), QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+            if (part.hasNext())
+                same = QDir(to + QStringLiteral("/.emuji-moving")).relativeFilePath(part.next());
+            QFile f(from + u'/' + same);
+            const QDateTime date = QFileInfo(f).lastModified();
+            if (f.open(QIODevice::ReadWrite)) {
+                f.write("!");
+                f.flush();
+                f.setFileTime(date, QFileDevice::FileModificationTime);
+            }
         }, false);
         check(once && r.end == End::Moved && root() == to, "written to while it is copied: moved");
         check(QFileInfo::exists(late) && !QFileInfo::exists(to + QStringLiteral("/Saves/gb/late.srm")), "the new file is still where it was written");
@@ -136,6 +148,9 @@ int main(int argc, char **argv)
             check(here || there, "one that changed: as it is now, in one place or the other");
         }
         check(!r.left.isEmpty(), "and it is said");
+        QFile kept(from + u'/' + same);
+        check(!same.isEmpty() && kept.open(QIODevice::ReadOnly) && kept.read(1) == "!",
+              "one that changed with the same size and date (a cloud's program keeps dates): not lost");
         check(!QFileInfo::exists(from + QStringLiteral("/Games/PlayStation 3")) && !QFileInfo::exists(from + QStringLiteral("/Bios")), "the rest of the old folder is gone");
     }
 

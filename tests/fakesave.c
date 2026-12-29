@@ -137,6 +137,8 @@ bool retro_load_game(const struct retro_game_info *game)
 bool retro_load_game_special(unsigned type, const struct retro_game_info *info, size_t num) { (void)type; (void)info; (void)num; return false; }
 void retro_unload_game(void)
 {
+    while (getenv("FAKE_HANG_END"))
+        pause_seconds(1);
     // An emulator that writes a memory card of its own while closing, slowly.
     const char *card = getenv("FAKE_CARD");
     if (card) {

@@ -5,6 +5,7 @@
 #include "core/Background.h"
 #include "core/Platform.h"
 #include "core/SavesLock.h"
+#include "library/GameIdentity.h"
 #include "library/LibraryModel.h"
 #include "saves/SaveKeeper.h"
 
@@ -121,6 +122,7 @@ struct Item {
     enum { Folder, File, Link } kind;
     qint64 size = 0;
     qint64 date = 0; // ms, as it was copied
+    QString stamp;   // what the system says of it then, that no program can put back
 };
 
 qint64 dateOf(const QFileInfo &fi) { return fi.lastModified().toMSecsSinceEpoch(); }
@@ -164,7 +166,7 @@ bool gather(const QString &root, const QString &path, QList<Item> *out, QString 
     return !e;
 }
 
-bool copyFile(const QString &from, const QString &to, qint64 *copied, const std::function<bool(qint64)> &more)
+bool copyFile(const QString &from, const QString &to, Item *item, const std::function<bool(qint64)> &more)
 {
     QFile in(from), out(to);
     if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly | QIODevice::NewOnly))
@@ -172,7 +174,8 @@ bool copyFile(const QString &from, const QString &to, qint64 *copied, const std:
     const qint64 size = in.size();
     // Read before the content: changed while it is copied, it won't be the same.
     const QDateTime date = QFileInfo(from).lastModified();
-    *copied = date.toMSecsSinceEpoch();
+    item->date = date.toMSecsSinceEpoch();
+    item->stamp = fileStamp(from);
     QByteArray buffer(4 * 1024 * 1024, Qt::Uninitialized);
     qint64 total = 0;
     while (true) {
@@ -191,6 +194,13 @@ bool copyFile(const QString &from, const QString &to, qint64 *copied, const std:
     const bool dated = out.setFileTime(date, QFileDevice::FileModificationTime);
     out.close();
     return dated && out.error() == QFileDevice::NoError && QFileInfo(to).size() == size;
+}
+
+bool sameContent(const QString &a, const QString &b)
+{
+    QFile fa(a), fb(b);
+    return fa.open(QIODevice::ReadOnly) && fb.open(QIODevice::ReadOnly) && fa.readAll() == fb.readAll() && fa.error() == QFile::NoError
+           && fb.error() == QFile::NoError;
 }
 
 // Links of Emuji's own, made again at every start of a game: the firmware in a
@@ -227,7 +237,8 @@ QStringList leave(const QString &from, const QList<Item> &items, const QStringLi
             for (const QString &lock : {QStringLiteral("/.emuji.lock"), QStringLiteral("/.playing.lock")})
                 QFile::remove(path + lock);
             QDir().rmdir(path);
-        } else if (!isLink(fi) && fi.isFile() && fi.size() == i->size && dateOf(fi) == i->date && !QFile::remove(path)) {
+        } else if (!isLink(fi) && fi.isFile() && fi.size() == i->size && dateOf(fi) == i->date
+                   && (i->stamp.isEmpty() || fileStamp(path) == i->stamp) && !QFile::remove(path)) {
             QFile::setPermissions(path, fi.permissions() | QFile::WriteOwner); // read only, on Windows
             QFile::remove(path);
         }
@@ -399,7 +410,7 @@ FolderMover::Result FolderMover::move(const QString &root, const QString &locati
         const QString a = from + u'/' + i.path, b = part + u'/' + i.path;
         const bool ok = i.kind == Item::Folder ? QDir().mkpath(b)
             : i.kind == Item::Link             ? copyLink(a, b, from, to)
-                                               : copyFile(a, b, &i.date, more);
+                                               : copyFile(a, b, &i, more);
         if (stopped())
             return giveUp({End::Stopped});
         if (!ok)
@@ -473,7 +484,10 @@ void FolderMover::recover()
             gather(from, n, &items, &bad);
         items.removeIf([&](const Item &i) {
             const QFileInfo copy(to + u'/' + i.path);
-            return i.kind == Item::File ? !copy.isFile() || copy.size() != i.size || dateOf(copy) != i.date : i.kind == Item::Link && !there(copy.filePath());
+            // (Saves are compared whole: small, and nothing else tells one
+            // written since with the same size and date.)
+            return i.kind == Item::File ? !copy.isFile() || copy.size() != i.size || dateOf(copy) != i.date
+                                              || (i.path.startsWith(u"Saves/") && i.size <= (qint64(64) << 20) && !sameContent(from + u'/' + i.path, copy.filePath())) : i.kind == Item::Link && !there(copy.filePath());
         });
         leave(from, items, entries);
     }

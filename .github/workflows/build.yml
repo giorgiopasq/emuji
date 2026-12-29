@@ -14,6 +14,10 @@ permissions:
   contents: read
 
 jobs:
+  # Memory checks, broken files, real servers: nothing is published without.
+  robustness:
+    uses: ./.github/workflows/robustness.yml
+
   build:
     runs-on: ubuntu-24.04
     steps:
@@ -575,7 +579,7 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, windows, rpm, opensuse, opensuse-installs, flatpak, attest]
+    needs: [build, windows, rpm, opensuse, opensuse-installs, flatpak, attest, robustness]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

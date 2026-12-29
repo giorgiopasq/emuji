@@ -82,9 +82,10 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
     // out of the library's sight.
     QTemporaryDir tmp(QDir(gamesDir).absoluteFilePath(QStringLiteral("../.emuji-import-XXXXXX")));
     QString error;
+    QStringList skipped;
     // Marked as Emuji's: only marked ones are cleaned up later.
     if (!tmp.isValid() || !markTemporary(tmp.path())
-        || !unpack(input, tmp.path(), &error)) {
+        || !unpack(input, tmp.path(), &skipped, &error)) {
         qCWarning(lcImport) << "Archive not extracted:" << input << error;
         return {result(fi.fileName(), {}, QStringLiteral("error"), error)};
     }
@@ -101,6 +102,14 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
         failed += st == u"error" || st == u"unknown" || st == u"exists";
         results << r;
     };
+    if (!skipped.isEmpty())
+        qCWarning(lcImport) << "Not unpacked:" << skipped.first(qMin<qsizetype>(skipped.size(), 20));
+    for (const QString &s : std::as_const(skipped)) {
+        if (unknown.size() >= 20) // enough to say it
+            break;
+        if (!isClutter(s))
+            unknown << result(s.section(u'/', -1), {}, QStringLiteral("unknown"));
+    }
     QStringList inside = filesBelow(tmp.path());
     inside.removeAll(markOf(tmp.path())); // listed on Windows
     for (const QString &f : QStringList(inside)) {

@@ -395,14 +395,66 @@ static void oldEmulators()
 
 #ifdef __linux__
 // The emulator stops answering for a while (loading, a slow disk).
+static int childPid()
+{
+    for (const QString &t : QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+        if (const int pid = read(QStringLiteral("/proc/self/task/%1/children").arg(t)).split(' ').first().toInt())
+            return pid;
+    return -1;
+}
+
+// What doesn't start or doesn't end: said, and over by itself. (An alarm:
+// what is looked for here is an app that never answers again.)
+static void noEnd()
+{
+    std::signal(SIGALRM, [](int) {
+        static const char text[] = "FAIL the app itself is stuck\n";
+        (void)!write(1, text, sizeof text - 1);
+        _exit(1);
+    });
+    {
+        // Emuji's program gone from its place: updated while it was open.
+        const QByteArray host = qgetenv("EMUJI_CORE_HOST");
+        qputenv("EMUJI_CORE_HOST", QFile::encodeName(g_dir + QStringLiteral("/not there")));
+        Emulator emu;
+        alarm(10);
+        const bool started = emu.start(g_game, false);
+        alarm(0);
+        check(!started && !emu.running() && !emu.errorString().isEmpty(), "the emulator's process can't start: said, and nothing hangs");
+        qputenv("EMUJI_CORE_HOST", host);
+        check(emu.start(g_game, false), "and the next one starts");
+        emu.stopAndWait();
+    }
+    {
+        qputenv("FAKE_HANG_END", "1");
+        Emulator emu;
+        emu.start(g_game, false);
+        Screen screen(emu);
+        spin(1500);
+        emu.stop();
+        check(wait([&] { return !emu.running(); }, 14000) && emu.errorString().isEmpty(), "saved, then stuck while closing: ended, and no error");
+        qunsetenv("FAKE_HANG_END");
+        emu.stopAndWait();
+    }
+    {
+        Emulator emu;
+        emu.start(g_game, false);
+        Screen screen(emu);
+        spin(1500);
+        const int pid = childPid();
+        check(pid > 0 && kill(pid, SIGSTOP) == 0, "(the emulator is stopped)");
+        emu.stop();
+        check(wait([&] { return !emu.running(); }, 20000) && !emu.errorString().isEmpty(), "closed while it doesn't answer: ended after a while, and said");
+        if (emu.running())
+            kill(pid, SIGCONT);
+        emu.stopAndWait();
+        check(emu.start(g_game, false), "and the game starts again");
+        emu.stopAndWait();
+    }
+}
+
 static void stuck()
 {
-    auto child = [] {
-        for (const QString &t : QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
-            if (const int pid = read(QStringLiteral("/proc/self/task/%1/children").arg(t)).split(' ').first().toInt())
-                return pid;
-        return 0;
-    };
     auto start = [] { return read(g_count).trimmed().split(' ').value(1); };
     Emulator emu;
     emu.setKeyMaps({{QStringLiteral("nintendo"), {{int(Qt::Key_Return), 1u << 3}}}});
@@ -412,7 +464,7 @@ static void stuck()
     spin(1500);
     emu.keyEvent(Qt::Key_Return, true);
     check(wait([&] { return start() == "1"; }, 3000), "a key pressed is seen by the game");
-    const int pid = child();
+    const int pid = childPid();
     check(pid > 0 && kill(pid, SIGSTOP) == 0, "(the emulator is stopped)");
     spin(5000);
     QElapsedTimer t;
@@ -465,6 +517,7 @@ int main(int argc, char **argv)
     oldEmulators();
 #ifdef __linux__
     stuck();
+    noEnd();
 #endif
     return bad ? 1 : 0;
 }

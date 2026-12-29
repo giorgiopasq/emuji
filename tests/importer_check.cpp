@@ -125,6 +125,8 @@ QVariantMap only(const QVariantList &results)
     return results.size() == 1 ? results.first().toMap() : QVariantMap();
 }
 
+QByteArray gbRom(char c) { return QByteArray(32768, c); }
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -318,6 +320,30 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(dl + QStringLiteral("/mixed.zip")), "archive with a file not recognised: not deleted");
         check(!rs.isEmpty() && rs.first().toMap().value("archiveKept") == QStringLiteral("mixed.zip"), "archive with a file not recognised: said to be still there");
     }
+
+    // Two entries of one name, and one that isn't a file: not all of it can be
+    // here, so it stays.
+    {
+        writeZip(dl + QStringLiteral("/twice.zip"), {{QStringLiteral("Twice.gb"), gbRom('1')}, {QStringLiteral("Twice.gb"), gbRom('2')}});
+        const QVariantList rs = GameImporter::importNow({dl + QStringLiteral("/twice.zip")}, games);
+        check(QFileInfo::exists(dl + QStringLiteral("/twice.zip")), "archive with two files of one name: not deleted");
+        check(read(games + QStringLiteral("/Game Boy/Twice.gb")) == gbRom('1') || read(games + QStringLiteral("/Game Boy/Twice/Twice.gb")) == gbRom('1'),
+              "archive with two files of one name: the first added, not written over");
+        writeZip(dl + QStringLiteral("/out.zip"), {{QStringLiteral("Outer.gb"), gbRom('3')}, {QStringLiteral("../Outside.gb"), gbRom('4')}});
+        GameImporter::importNow({dl + QStringLiteral("/out.zip")}, games);
+        check(QFileInfo::exists(dl + QStringLiteral("/out.zip")), "archive with a file that can't be unpacked: not deleted");
+    }
+#ifdef __linux__
+    {
+        // Smaller than a write's buffer: the error comes only at the end.
+        writeZip(dl + QStringLiteral("/fulldisk.zip"), {{QStringLiteral("Short.gb"), QByteArray(12000, 's')}});
+        {
+            FullDisk full(8192);
+            GameImporter::importNow({dl + QStringLiteral("/fulldisk.zip")}, games);
+        }
+        check(QFileInfo::exists(dl + QStringLiteral("/fulldisk.zip")), "disk full while unpacking: the archive stays");
+    }
+#endif
 
     // 3g-bis. A new game beside one whose name is taken (it may be another
     // version): the archive, the only copy of that one, stays.
