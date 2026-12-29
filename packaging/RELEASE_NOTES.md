@@ -30,6 +30,9 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - **On KDE, choosing a folder no longer stops Emuji for good.** The desktop's
   window waits for every folder it shows, and one on a network or in a cloud may
   not answer. Emuji has its own, with the same places at hand.
+- **European PlayStation games on several discs** get the .sbi file that their copy
+  protection wants, for each disc, as those on one disc did. Files lost in moving
+  the Emuji folder are put back. If they can't be downloaded, Emuji tries again.
 - **PlayStation: the controller is a DualShock**, as on the console, with both
   sticks and rumble. Games that need it, such as Ape Escape, refused any
   controller. Older games see the simple one they know, and the left stick

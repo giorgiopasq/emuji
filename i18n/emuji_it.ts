@@ -86,12 +86,12 @@
         <translation>Qui non ci sono altre cartelle.</translation>
     </message>
     <message>
-        <location filename="../qml/FolderChooser.qml" line="154"/>
+        <location filename="../qml/FolderChooser.qml" line="157"/>
         <source>Cancel</source>
         <translation>Annulla</translation>
     </message>
     <message>
-        <location filename="../qml/FolderChooser.qml" line="156"/>
+        <location filename="../qml/FolderChooser.qml" line="159"/>
         <source>Use this folder</source>
         <translation>Usa questa cartella</translation>
     </message>
@@ -420,8 +420,8 @@
     </message>
     <message>
         <location filename="../src/core/LibretroCore.cpp" line="184"/>
-        <source>This game has LibCrypt copy protection and needs its .sbi file, named like the disc: add it with Add games and Emuji puts it next to the game</source>
-        <translation>Questo gioco ha la protezione LibCrypt e richiede il suo file .sbi, con lo stesso nome del disco: aggiungilo con Aggiungi giochi ed Emuji lo mette accanto al gioco</translation>
+        <source>This game needs its .sbi file (LibCrypt copy protection). Emuji downloads it by itself: check the connection, wait a minute and start the game again. If that isn&apos;t enough, add the file, named like the disc, with Add games.</source>
+        <translation>Questo gioco ha bisogno del suo file .sbi (protezione LibCrypt). Emuji lo scarica da solo: controlla la connessione, aspetta un minuto e riavvia il gioco. Se non basta, aggiungi il file, con lo stesso nome del disco, con Aggiungi giochi.</translation>
     </message>
     <message>
         <location filename="../src/core/LibretroCore.cpp" line="186"/>

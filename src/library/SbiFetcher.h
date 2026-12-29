@@ -12,6 +12,7 @@
 
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
+#include <QHash>
 #include <QSet>
 #include <QString>
 
@@ -29,7 +30,9 @@ public:
     explicit SbiFetcher(QObject *parent = nullptr);
 
     // Is there a lookup to do before starting this game? PlayStation discs
-    // (cue, chd, pbp, ccd) with no .sbi beside them, once per session.
+    // (cue, chd, pbp, ccd, or a .m3u of them) with no .sbi beside them: files
+    // lost on the way to another folder are put back. Once per session, or
+    // again after a while if the pack could not be had.
     Q_INVOKABLE bool needsLookup(const QString &gamePath) const;
     // Looks the disc up and writes its .sbi if Redump has one; then
     // finished(context), whatever the outcome (the game starts anyway).
@@ -38,20 +41,23 @@ public:
     // The .sbi for these names in a Redump pack, if any (for tests).
     static QByteArray findInPack(const QByteArray &pack, const QStringList &names, QString *found = nullptr);
     // Names the disc may have in Redump: its file name, the DAT's names
-    // for its game code.
-    static QStringList candidateNames(const QString &gamePath);
+    // for its game code, but for those of its other discs (`number`: its
+    // place in a .m3u, where its name doesn't say; 0: none).
+    static QStringList candidateNames(const QString &gamePath, int number = 0);
+    // Itself, or the discs of a .m3u.
+    static QStringList discsOf(const QString &gamePath);
     static QString sbiPathFor(const QString &gamePath);
 
 Q_SIGNALS:
     void finished(const QString &context);
 
 private:
-    void place(const QString &gamePath, const QByteArray &pack);
+    int place(const QString &gamePath, const QByteArray &pack); // how many were written
     void download(int attempt, const std::function<void()> &then);
 
     QNetworkAccessManager *m_net = nullptr;
     QSet<QString> m_looked; // games already looked up this session
-    mutable QSet<QString> m_pending;
+    QHash<QString, qint64> m_failed; // and when, if there was no pack to look in
 };
 
 } // namespace emuji

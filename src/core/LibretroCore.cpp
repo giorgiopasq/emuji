@@ -181,7 +181,7 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
                                                               "Start the game again; if this keeps happening, add "
                                                               "PS3UPDAT.PUP with Add BIOS.")
                 : m_missingSbi
-                ? QCoreApplication::translate("LibretroCore", "This game has LibCrypt copy protection and needs its .sbi file, named like the disc: add it with Add games and Emuji puts it next to the game")
+                ? QCoreApplication::translate("LibretroCore", "This game needs its .sbi file (LibCrypt copy protection). Emuji downloads it by itself: check the connection, wait a minute and start the game again. If that isn't enough, add the file, named like the disc, with Add games.")
                 : m_lastLoggedError.isEmpty()
                 ? QCoreApplication::translate("LibretroCore", "The core refused the game (unsupported format or missing BIOS?)")
                 // The core's own reason, as it wrote it (in English).

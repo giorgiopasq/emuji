@@ -366,7 +366,9 @@ int main(int argc, char *argv[])
         QObject::connect(&fetcher, &SbiFetcher::finished, &app, [] { QCoreApplication::quit(); });
         fetcher.lookup(disc, QString());
         app.exec();
-        const bool ok = QFileInfo::exists(SbiFetcher::sbiPathFor(disc));
+        bool ok = !SbiFetcher::discsOf(disc).isEmpty();
+        for (const QString &d : SbiFetcher::discsOf(disc))
+            ok = ok && QFileInfo::exists(SbiFetcher::sbiPathFor(d));
         qInfo("%s: %s", qPrintable(SbiFetcher::sbiPathFor(disc)), ok ? "written" : "not found");
         return ok ? 0 : 1;
     }

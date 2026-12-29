@@ -17,6 +17,9 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
+
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(lcSbi, "emuji.sbi")
 
@@ -24,12 +27,12 @@ namespace emuji {
 
 namespace {
 
-// Redump's pack of every PlayStation .sbi (a zip); Redump is slow at
-// times, so a generous timeout, and plain http if https fails.
+// Redump's pack of every PlayStation .sbi (a zip); plain http if https fails.
 const char *const kPackUrls[] = {"https://redump.org/sbi/psx/", "http://redump.org/sbi/psx/"};
-constexpr int kTimeoutMs = 120000;
+constexpr int kTimeoutMs = 25000; // without a byte: somebody is waiting to play
 constexpr qint64 kMaxPack = 32 * 1024 * 1024;
 constexpr int kRefreshDays = 30; // new LibCrypt dumps are rare
+constexpr qint64 kAgainMs = 60000; // after a pack that could not be had
 
 QString packPath()
 {
@@ -88,26 +91,67 @@ QString SbiFetcher::sbiPathFor(const QString &gamePath)
     return fi.absoluteDir().filePath(fi.completeBaseName() + QStringLiteral(".sbi"));
 }
 
+QStringList SbiFetcher::discsOf(const QString &gamePath)
+{
+    const QFileInfo fi(gamePath);
+    if (fi.suffix().compare(u"m3u", Qt::CaseInsensitive) != 0)
+        return isDisc(gamePath) ? QStringList{gamePath} : QStringList();
+    QStringList out;
+    QFile f(gamePath);
+    if (fi.size() > 64 * 1024 || !f.open(QIODevice::ReadOnly | QIODevice::Text))
+        return out;
+    while (!f.atEnd()) {
+        const QString line = QString::fromUtf8(f.readLine()).trimmed();
+        if (line.isEmpty() || line.startsWith(u'#'))
+            continue;
+        const QString disc = QDir::cleanPath(fi.absoluteDir().absoluteFilePath(line.section(u'|', 0, 0)));
+        if (isDisc(disc) && QFileInfo::exists(disc) && !out.contains(disc))
+            out << disc;
+    }
+    return out;
+}
+
+// A .sbi already there, whatever the case of its extension.
+static bool hasSbi(const QString &disc)
+{
+    const QFileInfo fi(disc);
+    const QString base = fi.completeBaseName();
+    for (const QFileInfo &e : fi.absoluteDir().entryInfoList(QDir::Files))
+        if (e.suffix().compare(u"sbi", Qt::CaseInsensitive) == 0 && e.completeBaseName() == base)
+            return true;
+    return false;
+}
+
 bool SbiFetcher::needsLookup(const QString &gamePath) const
 {
     const SystemDef *sys = SystemCatalog::instance().forFile(gamePath);
-    if (!sys || sys->id != u"psx" || !isDisc(gamePath) || m_looked.contains(gamePath))
+    if (!sys || sys->id != u"psx" || m_looked.contains(gamePath))
         return false;
-    // A .sbi already there, whatever the case of its extension.
-    const QFileInfo fi(gamePath);
-    for (const QFileInfo &e : fi.absoluteDir().entryInfoList({fi.completeBaseName() + QStringLiteral(".*")}, QDir::Files))
-        if (e.suffix().compare(u"sbi", Qt::CaseInsensitive) == 0)
-            return false;
-    return true;
+    if (const auto it = m_failed.constFind(gamePath); it != m_failed.cend() && QDateTime::currentMSecsSinceEpoch() - *it < kAgainMs)
+        return false;
+    const QStringList discs = discsOf(gamePath);
+    return !std::all_of(discs.cbegin(), discs.cend(), hasSbi);
 }
 
-QStringList SbiFetcher::candidateNames(const QString &gamePath)
+// "Game (Italy) (Disc 2)": 2; 0: it doesn't say.
+static int discNumber(const QString &name)
+{
+    static const QRegularExpression re(QStringLiteral("\\((?:Disc|Disk|CD)\\s*(\\d+)"), QRegularExpression::CaseInsensitiveOption);
+    const auto m = re.match(name);
+    return m.hasMatch() ? m.captured(1).toInt() : 0;
+}
+
+QStringList SbiFetcher::candidateNames(const QString &gamePath, int number)
 {
     QStringList names{QFileInfo(gamePath).completeBaseName()};
     // A cue named otherwise: the DAT's names for the disc's game code.
     const QString serial = disc::ps1Serial(gamePath);
     if (!serial.isEmpty())
         names << CoverFetcher::namesForSerial(QStringLiteral("psx"), serial);
+    // The discs of a game may have one code: the key of another is no use.
+    if (const int its = discNumber(names.first()); its > 0)
+        number = its;
+    names.removeIf([number](const QString &n) { const int d = discNumber(n); return number > 0 && d > 0 && d != number; });
     names.removeDuplicates();
     return names;
 }
@@ -150,32 +194,50 @@ QByteArray SbiFetcher::findInPack(const QByteArray &pack, const QStringList &nam
     return result;
 }
 
-void SbiFetcher::place(const QString &gamePath, const QByteArray &pack)
+int SbiFetcher::place(const QString &gamePath, const QByteArray &pack)
 {
-    QString found;
-    const QByteArray sbi = findInPack(pack, candidateNames(gamePath), &found);
-    if (sbi.isEmpty()) {
-        qCInfo(lcSbi) << "No SBI for" << gamePath << "(disc without LibCrypt)";
-        return;
+    int written = 0;
+    const QStringList discs = discsOf(gamePath);
+    for (qsizetype i = 0; i < discs.size(); ++i) {
+        const QString &disc = discs.at(i);
+        if (hasSbi(disc))
+            continue;
+        QString found;
+        const QByteArray sbi = findInPack(pack, candidateNames(disc, discs.size() > 1 ? int(i) + 1 : 0), &found);
+        if (sbi.isEmpty()) {
+            qCInfo(lcSbi) << "No SBI for" << disc << "(disc without LibCrypt)";
+        } else if (writeWhole(sbiPathFor(disc), sbi)) {
+            ++written;
+            qCInfo(lcSbi) << "SBI" << found << "put beside" << disc;
+        } else {
+            qCWarning(lcSbi) << "Could not write" << sbiPathFor(disc);
+        }
     }
-    if (writeWhole(sbiPathFor(gamePath), sbi))
-        qCInfo(lcSbi) << "SBI" << found << "put beside" << gamePath;
-    else
-        qCWarning(lcSbi) << "Could not write" << sbiPathFor(gamePath);
+    return written;
 }
 
 void SbiFetcher::lookup(const QString &gamePath, const QString &context)
 {
-    m_looked.insert(gamePath);
     const QFileInfo cached(packPath());
-    auto fromCache = [this, gamePath, context] {
+    // How many were written; -1: there is no pack.
+    auto look = [this, gamePath] {
         QFile f(packPath());
-        if (f.open(QIODevice::ReadOnly))
-            place(gamePath, f.readAll());
+        return f.open(QIODevice::ReadOnly) ? place(gamePath, f.readAll()) : -1;
+    };
+    auto fromCache = [this, look, gamePath, context] {
+        if (look() < 0)
+            m_failed.insert(gamePath, QDateTime::currentMSecsSinceEpoch());
+        else
+            m_looked.insert(gamePath);
         // Always after lookup() has returned, as with a download.
         QMetaObject::invokeMethod(this, [this, context] { Q_EMIT finished(context); }, Qt::QueuedConnection);
     };
     if (cached.exists() && cached.lastModified().daysTo(QDateTime::currentDateTime()) < kRefreshDays) {
+        fromCache();
+        return;
+    }
+    // An old pack that has it will do: no wait, and no network needed.
+    if (cached.exists() && look() > 0) {
         fromCache();
         return;
     }

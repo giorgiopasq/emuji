@@ -543,6 +543,7 @@ add_test(NAME screen COMMAND xvfb-run -a -s "-screen 0 1280x800x24 +extension GL
 # within its length, when any window of X11 opens. The other tests keep it.)
 set_tests_properties(screen PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "QT_QPA_PLATFORM=xcb;LIBGL_ALWAYS_SOFTWARE=1;ASAN_OPTIONS=detect_leaks=0:strict_string_checks=0")
+add_test(NAME sbi COMMAND ${CMAKE_SOURCE_DIR}/tests/sbi_check.sh $<TARGET_FILE:emuji>)
 add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
 endif()
 
