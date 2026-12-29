@@ -36,13 +36,15 @@ enum class Msg : uint32_t {
     DisplayRate,     // d = refresh rate of the screen showing the game (Hz)
     SetOption,       // text = "key=value": a core option chosen by the user
     SetDisc,         // a = disc index to insert
+    PadMap,          // text = the controller's buttons for this system (PadMap)
+    PadCapture,      // a = on: while paused, the next button pressed comes back as Hotkey 3
 
     // core host -> app
     Started = 100,   // d = core fps, e = aspect ratio
     Geometry,        // e = aspect ratio
     Text,            // text = message for the user
     Error,           // text = why the game could not start
-    Hotkey,          // a = 1: toggle pause (guide button); a = 2: menu key b (Qt key, controller while paused)
+    Hotkey,          // a = 1: toggle pause (guide button); a = 2: menu key b (Qt key, controller while paused); a = 3: button b captured; a = 4: b = fast forward held on the controller
     Pacing,          // a = 1 when frames follow the display's vsync
     StateSaved,      // text = state name, a = ok
     Discs,           // a = number of discs, b = current one, text = labels separated by '\n'

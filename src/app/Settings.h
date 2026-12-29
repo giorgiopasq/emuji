@@ -2,6 +2,8 @@
 // Emuji - user settings (QSettings, ~/.config/emuji/emuji.conf) and UI language.
 #pragma once
 
+#include "input/PadMap.h"
+
 #include <QFont>
 #include <QObject>
 #include <QString>
@@ -53,6 +55,7 @@ class Settings : public QObject {
     Q_PROPERTY(bool systemPrefersDark READ systemPrefersDark CONSTANT)
     // {profile: [{id, label, key, keyName}]} for the keyboard controls page
     Q_PROPERTY(QVariantMap keyBindings READ keyBindings NOTIFY keyBindingsChanged)
+    Q_PROPERTY(QVariantMap padBindings READ padBindings NOTIFY padBindingsChanged)
     // [{id, name}]
     Q_PROPERTY(QVariantList keyboardProfiles READ keyboardProfiles NOTIFY languageChanged)
     Q_PROPERTY(int fastForwardKey READ fastForwardKey NOTIFY keyBindingsChanged)
@@ -110,6 +113,12 @@ public:
     // Qt key -> RETRO_DEVICE_ID_JOYPAD_* bit for a keyboard profile.
     QHash<int, uint32_t> joypadKeyMap(const QString &profile) const;
 
+    // The controller's buttons for a profile, and what the window shows.
+    PadMap padMap(const QString &profile) const;
+    QVariantMap padBindings() const;
+    Q_INVOKABLE void setPadBinding(const QString &profile, const QString &id, int button);
+    Q_INVOKABLE void resetPadBindings(const QString &profile);
+
     // Assigns a key; if another action of the profile used it, the two swap.
     Q_INVOKABLE void setKeyBinding(const QString &profile, const QString &id, int key);
     Q_INVOKABLE void resetKeyBindings(const QString &profile);
@@ -148,6 +157,7 @@ Q_SIGNALS:
     void resumeBehaviorChanged();
     void themeChanged();
     void keyBindingsChanged();
+    void padBindingsChanged();
 
 private:
     void loadTranslator(const QString &code);

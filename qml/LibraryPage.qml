@@ -71,6 +71,13 @@ Rectangle {
         return r
     }
 
+    // Back from the settings: the keys and the controller go to the games again.
+    function takeFocus() {
+        if (page.selectedSystem === "@support")
+            systemList.forceActiveFocus()
+        else
+            grid.forceActiveFocus()
+    }
     function rescan() {
         library.rescan(settings.gamesDir)
     }

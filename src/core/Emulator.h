@@ -94,6 +94,10 @@ public:
 
     // Keyboard maps by profile ("nintendo", "playstation").
     void setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps);
+    // The same for the controllers' buttons.
+    void setPadMaps(const QHash<QString, PadMap> &maps);
+    // With the game paused: the next button pressed, to padCaptured().
+    Q_INVOKABLE void capturePad(bool on);
     // UI language, for the messages the core host sends.
     void setLanguage(const QString &code) { m_language = code; }
     // Core option chosen by the user ("ppsspp_internal_resolution" = "1920x1088").
@@ -108,7 +112,7 @@ public:
 
     bool running() const { return m_running; }
     bool paused() const { return m_paused; }
-    bool fastForward() const { return m_fastForward; }
+    bool fastForward() const { return m_fastForward || m_padFast; }
     int fastForwardSpeed() const { return 4; }
     bool vsync() const { return m_vsync; }
     QString gameTitle() const { return m_gameTitle; }
@@ -141,6 +145,7 @@ Q_SIGNALS:
     void discsChanged();
     void pausedChanged();
     void fastForwardChanged();
+    void padCaptured(int button);
     void vsyncChanged();
     void gameChanged();
     void geometryChanged();
@@ -193,7 +198,11 @@ private:
 
     bool m_running = false;
     bool m_paused = false;
-    bool m_fastForward = false;
+    bool m_fastForward = false; // held on the keyboard
+    bool m_padFast = false;     // held on a controller
+    QHash<QString, PadMap> m_padMaps;
+    void sendPadMap();
+    void setPadFast(bool on);
     bool m_vsync = false;
     double m_aspect = 4.0 / 3.0;
     QString m_gameTitle;

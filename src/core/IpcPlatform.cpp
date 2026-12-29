@@ -59,6 +59,7 @@ int Channel::receive(Packet *p, int timeoutMs)
 {
     if (d->fd < 0)
         return -1;
+    bool reset = false;
     for (;;) {
         pollfd pfd{d->fd, POLLIN, 0};
         const int r = ::poll(&pfd, 1, timeoutMs);
@@ -74,6 +75,13 @@ int Channel::receive(Packet *p, int timeoutMs)
         if (n < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
                 return (pfd.revents & (POLLHUP | POLLERR)) ? -1 : 0;
+            // It ended without reading all we had sent. That is told first, and
+            // what it had said (why a game can't start, "saved") only after.
+            if (errno == ECONNRESET && !reset) {
+                reset = true;
+                timeoutMs = 0;
+                continue;
+            }
             return -1;
         }
         // A packet of the wrong size: skipped.

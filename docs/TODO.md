@@ -110,14 +110,14 @@ Things that work for now but should be looked at again later. Newest first.
   which one applies. Sega Saturn/Xbox-style layouts are not separate yet.
 - Hotkeys (Esc, F11, Ctrl+S/L/R/W/P) are fixed; only game buttons and fast
   forward can be remapped.
-- No controller remapping UI yet (pads use the positional SDL mapping).
+- The controller's buttons can be changed per layout (Nintendo and others,
+  PlayStation), for all controllers together; the sticks can't.
 - Keyboard controls are for player 1 only.
 
 ## Fast forward
 - Speed is fixed at 4×. Consider making it configurable, or using an
   "as fast as possible" mode.
-- Keyboard only. There is no controller binding yet; a natural candidate is
-  holding a trigger or the right stick button.
+- On the controller it has no button until the player gives it one.
 - The sound is time-stretched with SoundTouch (same pitch). At 4× it is
   intelligible but choppy; a higher-quality setting could be offered.
 

@@ -14,6 +14,8 @@
 #include <QHash>
 #include <QString>
 
+#include "input/PadMap.h"
+
 struct SDL_Gamepad;
 
 namespace emuji {
@@ -35,6 +37,11 @@ public:
     void rumble(unsigned port, uint16_t strong, uint16_t weak);
     // All pads together as PadNavigation bits (menus while paused).
     uint32_t navigationBits() const;
+    // The buttons as the player wants them in games.
+    void setPadMap(const PadMap &map) { m_padMap = map; }
+    // Those pressed on any controller, as they are.
+    uint16_t pressedButtons() const;
+    bool fastForward() const { return m_padMap.isFastForward(pressedButtons()); }
     void setHotkeyHandler(std::function<void(Hotkey)> h) { m_hotkeyHandler = std::move(h); }
     void setConnectionHandler(std::function<void(const QString &)> h) { m_connectionHandler = std::move(h); }
 
@@ -61,7 +68,8 @@ private:
     struct Pad {
         SDL_Gamepad *pad = nullptr;
         uint32_t id = 0;
-        uint16_t buttons = 0;          // RETRO_DEVICE_ID_JOYPAD_* bitmask
+        uint16_t buttons = 0;          // RETRO_DEVICE_ID_JOYPAD_* bitmask, by position
+        uint16_t game = 0;             // the same after m_padMap
         uint16_t stickDpad = 0;        // the left stick read as a d-pad
         int16_t axes[2][2] = {};       // [stick L/R][x/y]
         bool guideWasDown = false;
@@ -73,6 +81,7 @@ private:
     void openPad(uint32_t instanceId);
     void closePad(uint32_t instanceId);
 
+    PadMap m_padMap;
     std::vector<Pad> m_pads; // index == libretro port
     bool m_sdlReady = false;
 

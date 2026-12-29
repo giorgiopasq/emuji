@@ -479,6 +479,12 @@ int main(int argc, char *argv[])
     };
     applyKeyMaps();
     QObject::connect(&settings, &Settings::keyBindingsChanged, &emulator, applyKeyMaps);
+    auto applyPadMaps = [&] {
+        emulator.setPadMaps({{QStringLiteral("nintendo"), settings.padMap(QStringLiteral("nintendo"))},
+                             {QStringLiteral("playstation"), settings.padMap(QStringLiteral("playstation"))}});
+    };
+    applyPadMaps();
+    QObject::connect(&settings, &Settings::padBindingsChanged, &emulator, applyPadMaps);
     emulator.setLanguage(settings.language());
     // Testing only, no menu: emuji --option "pcsx2_deinterlace_mode=Blend TFF"
     // wins over the catalog and the settings for this run.

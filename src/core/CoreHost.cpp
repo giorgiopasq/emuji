@@ -152,6 +152,8 @@ private:
     LibretroCore m_core;
     AudioOutput m_audio;
     InputManager m_input;
+    PadCapture m_padCapture;
+    bool m_keyFast = false, m_padFast = false; // fast forward held on the keyboard, on a controller
     PadNavigation m_navigation;
     const SystemDef *m_system = nullptr;
     QString m_stateDir;
@@ -291,7 +293,15 @@ void Host::handle(const ipc::Packet &p)
         if (m_paused)
             saveSram();
         break;
-    case ipc::Msg::FastForward: m_fast = p.a != 0; break;
+    case ipc::Msg::FastForward: m_keyFast = p.a != 0; break;
+    case ipc::Msg::PadMap: m_input.setPadMap(PadMap::fromText(p.text)); break;
+    case ipc::Msg::PadCapture:
+        if (p.a)
+            m_padCapture.start();
+        else
+            m_padCapture.cancel();
+        m_navigation.reset();
+        break;
     case ipc::Msg::DisplayRate:
         m_displayHz = p.d;
         m_core.setTargetRefreshRate(m_displayHz);
@@ -687,6 +697,17 @@ int Host::run(const QStringList &args)
                 m_navigation.reset();
             }
             m_input.poll();
+            // Asked for a button (the controls' window): it isn't for the menu.
+            if (m_padCapture.on()) {
+                const int button = m_padCapture.update(m_input.pressedButtons());
+                m_navigation.reset();
+                if (button >= 0) {
+                    ipc::Packet p{ipc::Msg::Hotkey};
+                    p.a = 3;
+                    p.b = button;
+                    send(p);
+                }
+            }
             // The pause menu with the controller: keys for the app.
             for (const int key : m_navigation.update(m_input.navigationBits(),
                                                      std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -709,6 +730,14 @@ int Host::run(const QStringList &args)
             perf.since = perf.last = clock::now();
         }
 
+        if (const bool held = m_input.fastForward(); held != m_padFast) {
+            m_padFast = held;
+            ipc::Packet p{ipc::Msg::Hotkey};
+            p.a = 4;
+            p.b = held;
+            send(p);
+        }
+        m_fast = m_keyFast || m_padFast;
         if (m_fast != wasFast) {
             qCInfo(lcHost) << (m_fast ? "Fast forward on" : "Fast forward off");
             platform::setCrashActivity(m_fast ? QStringLiteral("game, fast forward") : QStringLiteral("game"));

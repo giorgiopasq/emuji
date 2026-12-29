@@ -11,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QThread>
 
 #include <QtEndian>
 
@@ -614,8 +615,14 @@ static void played(const QString &dir, const QString &emuji, const QString &core
     QDir().mkpath(otherSrm);
     said.clear();
     emu.start(other, false);
+    // (What it hasn't read when it ends must not take away what it said.)
+    for (int i = 0; i < 20; ++i)
+        emu.setDisplayRate(50 + i);
+    QThread::msleep(1500); // it is over before anything of it is read
     check(wait([&emu] { return !emu.running(); }, 10000) && emu.errorString().contains(u"can't be read") && QFileInfo(otherSrm).isDir(),
           "a save that can't be read: the game isn't started, and it is said why");
+    if (!emu.errorString().contains(u"can't be read"))
+        std::printf("     running %d, error: %s\n", emu.running(), qPrintable(emu.errorString()));
     QDir().rmdir(otherSrm);
 
     // An emulator that shows its save memory late never got the save.

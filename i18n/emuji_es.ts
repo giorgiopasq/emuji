@@ -32,22 +32,47 @@
 <context>
     <name>ControlsDialog</name>
     <message>
-        <location filename="../qml/ControlsDialog.qml" line="16"/>
-        <source>Keyboard controls</source>
-        <translation>Controles de teclado</translation>
+        <location filename="../qml/ControlsDialog.qml" line="21"/>
+        <source>Controls</source>
+        <translation>Controles</translation>
     </message>
     <message>
-        <location filename="../qml/ControlsDialog.qml" line="49"/>
+        <location filename="../qml/ControlsDialog.qml" line="89"/>
+        <source>Keyboard</source>
+        <translation>Teclado</translation>
+    </message>
+    <message>
+        <location filename="../qml/ControlsDialog.qml" line="93"/>
+        <source>Controller</source>
+        <translation>Mando</translation>
+    </message>
+    <message>
+        <location filename="../qml/ControlsDialog.qml" line="103"/>
         <source>Click an action, then press the key you want. If the key is already in use, the two actions swap keys. Fast forward is the same for every system. Esc and F11 are reserved.</source>
         <translation>Haz clic en una acción y pulsa la tecla que quieras. Si la tecla ya está en uso, las dos acciones intercambian sus teclas. El avance rápido es el mismo para todos los sistemas. Esc y F11 están reservadas.</translation>
     </message>
     <message>
-        <location filename="../qml/ControlsDialog.qml" line="90"/>
+        <location filename="../qml/ControlsDialog.qml" line="105"/>
+        <source>Connect a controller to change its buttons.</source>
+        <translation>Conecta un mando para cambiar sus botones.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ControlsDialog.qml" line="106"/>
+        <source>Choose an action, then press the button you want on the controller. If it is already in use, the two actions swap buttons. It is for games: Emuji&apos;s menus don&apos;t change.</source>
+        <translation>Elige una acción y pulsa en el mando el botón que quieras. Si ya está en uso, las dos acciones intercambian sus botones. Es para los juegos: los menús de Emuji no cambian.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ControlsDialog.qml" line="155"/>
         <source>Press a key…</source>
         <translation>Pulsa una tecla…</translation>
     </message>
     <message>
-        <location filename="../qml/ControlsDialog.qml" line="100"/>
+        <location filename="../qml/ControlsDialog.qml" line="155"/>
+        <source>Press a button…</source>
+        <translation>Pulsa un botón…</translation>
+    </message>
+    <message>
+        <location filename="../qml/ControlsDialog.qml" line="169"/>
         <source>Restore defaults</source>
         <translation>Restaurar valores predeterminados</translation>
     </message>
@@ -96,12 +121,12 @@
 <context>
     <name>InputManager</name>
     <message>
-        <location filename="../src/input/InputManager.cpp" line="106"/>
+        <location filename="../src/input/InputManager.cpp" line="81"/>
         <source>%1 connected (player %2)</source>
         <translation>%1 conectado (jugador %2)</translation>
     </message>
     <message>
-        <location filename="../src/input/InputManager.cpp" line="117"/>
+        <location filename="../src/input/InputManager.cpp" line="92"/>
         <source>%1 disconnected</source>
         <translation>%1 desconectado</translation>
     </message>
@@ -499,203 +524,203 @@
         <translation>Cierra primero el juego y luego mueve la carpeta.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="549"/>
+        <location filename="../qml/Main.qml" line="550"/>
         <source>This image cannot be used as a cover</source>
         <translation>Esta imagen no se puede usar como carátula</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="748"/>
+        <location filename="../qml/Main.qml" line="749"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="750"/>
+        <location filename="../qml/Main.qml" line="751"/>
         <source>Quick save</source>
         <translation>Guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="751"/>
+        <location filename="../qml/Main.qml" line="752"/>
         <source>Load quick save</source>
         <translation>Cargar guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="752"/>
+        <location filename="../qml/Main.qml" line="753"/>
         <source>Saves…</source>
         <translation>Partidas guardadas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="758"/>
+        <location filename="../qml/Main.qml" line="759"/>
         <source>Change disc</source>
         <translation>Cambiar disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="762"/>
+        <location filename="../qml/Main.qml" line="763"/>
         <source>Restart game</source>
         <translation>Reiniciar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="763"/>
+        <location filename="../qml/Main.qml" line="764"/>
         <source>Exit full screen</source>
         <translation>Salir de pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="763"/>
+        <location filename="../qml/Main.qml" line="764"/>
         <source>Full screen</source>
         <translation>Pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="764"/>
+        <location filename="../qml/Main.qml" line="765"/>
         <source>Close game</source>
         <translation>Cerrar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="773"/>
+        <location filename="../qml/Main.qml" line="774"/>
         <source>Disc</source>
         <translation>Disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826"/>
+        <location filename="../qml/Main.qml" line="827"/>
         <source>This game is no longer where it was: the library has been updated</source>
         <translation>Este juego ya no está donde estaba: la biblioteca se ha actualizado</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="838"/>
+        <location filename="../qml/Main.qml" line="839"/>
         <source>Another Emuji is open and is using the same saves. Close it, then start the game again.</source>
         <translation>Hay otro Emuji abierto que está usando las mismas partidas guardadas. Ciérralo y vuelve a iniciar el juego.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="910"/>
+        <location filename="../qml/Main.qml" line="913"/>
         <source>Add BIOS</source>
         <translation>Añadir BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="947"/>
+        <location filename="../qml/Main.qml" line="950"/>
         <source>Done: Emuji&apos;s folder is now %1</source>
         <translation>Hecho: la carpeta de Emuji ahora es %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="953"/>
+        <location filename="../qml/Main.qml" line="956"/>
         <source>Move the Emuji folder</source>
         <translation>Mover la carpeta Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="954"/>
+        <location filename="../qml/Main.qml" line="957"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="971"/>
+        <location filename="../qml/Main.qml" line="974"/>
         <source>Adding your games…</source>
         <translation>Añadiendo tus juegos…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="971"/>
+        <location filename="../qml/Main.qml" line="974"/>
         <source>Looking for your latest saves…</source>
         <translation>Buscando tus últimas partidas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="971"/>
+        <location filename="../qml/Main.qml" line="974"/>
         <source>One moment, working on your saves…</source>
         <translation>Un momento, trabajando con tus partidas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="971"/>
+        <location filename="../qml/Main.qml" line="974"/>
         <source>Moving the Emuji folder…</source>
         <translation>Moviendo la carpeta Emuji…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1006"/>
+        <location filename="../qml/Main.qml" line="1009"/>
         <source>Added: %1</source>
         <translation>Añadidos: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1006"/>
+        <location filename="../qml/Main.qml" line="1009"/>
         <source>Nothing added</source>
         <translation>No se añadió nada</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1015"/>
+        <location filename="../qml/Main.qml" line="1018"/>
         <source>Nothing to add in what you picked.</source>
         <translation>No hay nada que añadir en lo que elegiste.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1026"/>
+        <location filename="../qml/Main.qml" line="1029"/>
         <source>Deleted, everything in it is in Emuji now: %1</source>
         <translation>Eliminado, todo su contenido está ahora en Emuji: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1027"/>
+        <location filename="../qml/Main.qml" line="1030"/>
         <source>Left where it was, not everything in it was added: %1</source>
         <translation>Se queda donde estaba, no se ha añadido todo su contenido: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1053"/>
+        <location filename="../qml/Main.qml" line="1056"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · en Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1054"/>
+        <location filename="../qml/Main.qml" line="1057"/>
         <source>%1 BIOS · in %2</source>
         <translation>BIOS de %1 · en %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1055"/>
+        <location filename="../qml/Main.qml" line="1058"/>
         <source>This BIOS is already there</source>
         <translation>Este BIOS ya está</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1056"/>
+        <location filename="../qml/Main.qml" line="1059"/>
         <source>Already in your library</source>
         <translation>Ya está en tu biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1057"/>
+        <location filename="../qml/Main.qml" line="1060"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>No es un juego que Emuji conozca: se dejó donde estaba</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1058"/>
+        <location filename="../qml/Main.qml" line="1061"/>
         <source>Could not be added: %1</source>
         <translation>No se pudo añadir: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1085"/>
+        <location filename="../qml/Main.qml" line="1088"/>
         <source>Downloading the %1 system software from PlayStation&apos;s servers…</source>
         <translation>Descargando el software del sistema de %1 desde los servidores de PlayStation…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1086"/>
+        <location filename="../qml/Main.qml" line="1089"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Descargando el emulador de %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1100"/>
+        <location filename="../qml/Main.qml" line="1103"/>
         <source>Sony&apos;s official files, a few hundred MB, only the first time: the game starts as soon as they are ready.</source>
         <translation>Archivos oficiales de Sony, unos cientos de MB, solo la primera vez: el juego empieza en cuanto estén listos.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1101"/>
+        <location filename="../qml/Main.qml" line="1104"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la primera vez: el juego empieza en cuanto esté listo.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="992"/>
-        <location filename="../qml/Main.qml" line="1105"/>
+        <location filename="../qml/Main.qml" line="995"/>
+        <location filename="../qml/Main.qml" line="1108"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="896"/>
+        <location filename="../qml/Main.qml" line="899"/>
         <source>Add games (an archive is deleted once all its games are added)</source>
         <translation>Añadir juegos (un archivo comprimido se elimina cuando se han añadido todos sus juegos)</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1136"/>
+        <location filename="../qml/Main.qml" line="1139"/>
         <source>Press Start + Select to open the Emuji menu.</source>
         <translation>Pulsa Start + Select para abrir el menú de Emuji.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1137"/>
+        <location filename="../qml/Main.qml" line="1140"/>
         <source>Press F11 to exit full screen. Press Esc to open the Emuji menu.</source>
         <translation>Pulsa F11 para salir de la pantalla completa. Pulsa Esc para abrir el menú de Emuji.</translation>
     </message>
@@ -862,6 +887,14 @@
         <location filename="../qml/Onboarding.qml" line="299"/>
         <source>Already in your Emuji folder</source>
         <translation>Ya está en tu carpeta Emuji</translation>
+    </message>
+</context>
+<context>
+    <name>PadLook</name>
+    <message>
+        <location filename="../src/input/PadButtons.cpp" line="111"/>
+        <source>D-pad</source>
+        <translation>Cruceta</translation>
     </message>
 </context>
 <context>
@@ -1213,17 +1246,17 @@
         <translation>Avance rápido (mantener)</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="278"/>
+        <location filename="../src/app/Settings.cpp" line="302"/>
         <source>Nintendo, Sega and others</source>
         <translation>Nintendo, Sega y otros</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="280"/>
+        <location filename="../src/app/Settings.cpp" line="304"/>
         <source>PlayStation</source>
         <translation>PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/app/Settings.cpp" line="294"/>
+        <location filename="../src/app/Settings.cpp" line="318"/>
         <source>Space</source>
         <translation>Espacio</translation>
     </message>
@@ -1650,132 +1683,137 @@
         <translation>Los mandos DualSense, DualShock, Xbox, 8BitDo y Switch Pro funcionan sin configurar, según la posición de los botones. El botón PS / Xbox / Home abre el menú de pausa.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="467"/>
+        <location filename="../qml/SettingsPage.qml" line="460"/>
+        <source>Change buttons…</source>
+        <translation>Cambiar botones…</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="468"/>
         <source>Text size</source>
         <translation>Tamaño del texto</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="468"/>
+        <location filename="../qml/SettingsPage.qml" line="469"/>
         <source>Every text in Emuji, menus and pause menu included.</source>
         <translation>Todos los textos de Emuji, menús y menú de pausa incluidos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="478"/>
+        <location filename="../qml/SettingsPage.qml" line="479"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="478"/>
+        <location filename="../qml/SettingsPage.qml" line="479"/>
         <source>Large</source>
         <translation>Grande</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="478"/>
+        <location filename="../qml/SettingsPage.qml" line="479"/>
         <source>Larger</source>
         <translation>Muy grande</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="484"/>
+        <location filename="../qml/SettingsPage.qml" line="485"/>
         <source>High contrast</source>
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="485"/>
+        <location filename="../qml/SettingsPage.qml" line="486"/>
         <source>Brighter text and clearer borders.</source>
         <translation>Textos más claros y bordes más nítidos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="492"/>
+        <location filename="../qml/SettingsPage.qml" line="493"/>
         <source>Reduce motion</source>
         <translation>Reducir animaciones</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="493"/>
+        <location filename="../qml/SettingsPage.qml" line="494"/>
         <source>No animations in the interface.</source>
         <translation>Sin animaciones en la interfaz.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="500"/>
+        <location filename="../qml/SettingsPage.qml" line="501"/>
         <source>Use the desktop&apos;s font</source>
         <translation>Usar la fuente del escritorio</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="501"/>
+        <location filename="../qml/SettingsPage.qml" line="502"/>
         <source>Instead of Emuji&apos;s own font: the one you chose for your desktop, if you read it better.</source>
         <translation>En lugar de la fuente de Emuji, la de tu escritorio, si la lees mejor.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="513"/>
+        <location filename="../qml/SettingsPage.qml" line="514"/>
         <source>beta</source>
         <translation>beta</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="514"/>
+        <location filename="../qml/SettingsPage.qml" line="515"/>
         <source>Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.</source>
         <translation>Frontend de emulación para Linux pensado para el escritorio. Software libre bajo la GNU GPL 3.0 o posterior.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="516"/>
+        <location filename="../qml/SettingsPage.qml" line="517"/>
         <source>Source code</source>
         <translation>Código fuente</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="522"/>
+        <location filename="../qml/SettingsPage.qml" line="523"/>
         <source>Emuji %1 is available</source>
         <translation>Emuji %1 ya está disponible</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="523"/>
+        <location filename="../qml/SettingsPage.qml" line="524"/>
         <source>Your games and saves stay as they are.</source>
         <translation>Tus juegos y tus partidas se quedan como están.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="525"/>
+        <location filename="../qml/SettingsPage.qml" line="526"/>
         <source>Download</source>
         <translation>Descargar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="530"/>
+        <location filename="../qml/SettingsPage.qml" line="531"/>
         <source>Tell me when there is a new Emuji</source>
         <translation>Avísame cuando haya un nuevo Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="531"/>
+        <location filename="../qml/SettingsPage.qml" line="532"/>
         <source>Once a day Emuji reads the list of its versions on GitHub. It sends nothing about you or your games.</source>
         <translation>Una vez al día Emuji lee la lista de sus versiones en GitHub. No envía nada sobre ti ni sobre tus juegos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="538"/>
+        <location filename="../qml/SettingsPage.qml" line="539"/>
         <source>Report a problem</source>
         <translation>Informar de un problema</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="539"/>
+        <location filename="../qml/SettingsPage.qml" line="540"/>
         <source>Emuji is in beta: telling us about a game that won&apos;t start, a crash or a wrong picture on your computer helps make it better for everyone.</source>
         <translation>Emuji está en beta: informar de un juego que no arranca, un cierre inesperado o una imagen incorrecta en tu ordenador ayuda a mejorarlo para todos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="541"/>
+        <location filename="../qml/SettingsPage.qml" line="542"/>
         <source>Report</source>
         <translation>Informar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="546"/>
+        <location filename="../qml/SettingsPage.qml" line="547"/>
         <source>Support Emuji</source>
         <translation>Apoya Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="547"/>
+        <location filename="../qml/SettingsPage.qml" line="548"/>
         <source>Emuji is free, with no ads and no tracking. If you&apos;d like to support its development, you can donate through Liberapay (recurring) or Ko-fi (one-time).</source>
         <translation>Emuji es gratuito, sin publicidad ni rastreo. Si quieres apoyar su desarrollo, puedes donar a través de Liberapay (recurrente) o Ko-fi (puntual).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="561"/>
+        <location filename="../qml/SettingsPage.qml" line="562"/>
         <source>Emulators</source>
         <translation>Emuladores</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="562"/>
+        <location filename="../qml/SettingsPage.qml" line="563"/>
         <source>Emuji runs libretro emulators, built from their published source code by the emuji-cores project, and downloads the ones it needs together with their support files.</source>
         <translation>Emuji usa emuladores libretro, compilados a partir de su código fuente publicado por el proyecto emuji-cores, y descarga los que necesita junto con sus archivos de soporte.</translation>
     </message>
@@ -2117,17 +2155,17 @@
         <translation>Hay otro Emuji abierto que está usando las mismas partidas guardadas. Ciérralo y vuelve a iniciar el juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="358"/>
+        <location filename="../src/core/Emulator.cpp" line="364"/>
         <source>The emulator stopped unexpectedly (%1). Your battery saves up to a few seconds ago are safe.</source>
         <translation>El emulador se cerró inesperadamente (%1). Tus partidas guardadas hasta hace unos segundos están a salvo.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="361"/>
+        <location filename="../src/core/Emulator.cpp" line="367"/>
         <source>The emulator could not run this game.</source>
         <translation>El emulador no ha podido ejecutar este juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/Emulator.cpp" line="430"/>
+        <location filename="../src/core/Emulator.cpp" line="437"/>
         <source>The emulator no longer answered and was closed. Your battery saves up to a few seconds ago are safe.</source>
         <translation>El emulador ya no respondía y se ha cerrado. Las partidas guardadas del juego hasta hace unos segundos están a salvo.</translation>
     </message>
@@ -2218,145 +2256,145 @@
 <context>
     <name>emuji::Host</name>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="301"/>
+        <location filename="../src/core/CoreHost.cpp" line="311"/>
         <source>Game restarted</source>
         <translation>Juego reiniciado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="313"/>
+        <location filename="../src/core/CoreHost.cpp" line="323"/>
         <source>This system does not support quick saves</source>
         <translation>Este sistema no admite guardados rápidos</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="329"/>
+        <location filename="../src/core/CoreHost.cpp" line="339"/>
         <source>Quick save %1 created</source>
         <translation>Guardado rápido %1 creado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="327"/>
-        <location filename="../src/core/CoreHost.cpp" line="329"/>
+        <location filename="../src/core/CoreHost.cpp" line="337"/>
+        <location filename="../src/core/CoreHost.cpp" line="339"/>
         <source>Could not write the quick save</source>
         <translation>No se pudo escribir el guardado rápido</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="172"/>
+        <location filename="../src/core/CoreHost.cpp" line="174"/>
         <source>Disc %1</source>
         <translation>Disco %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="197"/>
+        <location filename="../src/core/CoreHost.cpp" line="199"/>
         <source>Before starting over, %1</source>
         <translation>Antes de volver a empezar, %1</translation>
     </message>
     <message>
         <location filename="../src/core/ResumeManifest.cpp" line="433"/>
-        <location filename="../src/core/CoreHost.cpp" line="197"/>
+        <location filename="../src/core/CoreHost.cpp" line="199"/>
         <source>Resume point of %1</source>
         <translation>Punto de reanudación del %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="232"/>
+        <location filename="../src/core/CoreHost.cpp" line="234"/>
         <source>The game&apos;s save could not be written: the disk may be full.</source>
         <translation>No se pudo escribir la partida guardada del juego: puede que el disco esté lleno.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="327"/>
+        <location filename="../src/core/CoreHost.cpp" line="337"/>
         <source>Save created</source>
         <translation>Partida guardada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="351"/>
+        <location filename="../src/core/CoreHost.cpp" line="361"/>
         <source>This save was made with another version of the emulator and cannot be loaded</source>
         <translation>Esta partida se guardó con otra versión del emulador y no se puede cargar</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="363"/>
+        <location filename="../src/core/CoreHost.cpp" line="373"/>
         <source>Save loaded</source>
         <translation>Partida cargada</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="363"/>
-        <location filename="../src/core/CoreHost.cpp" line="639"/>
+        <location filename="../src/core/CoreHost.cpp" line="373"/>
+        <location filename="../src/core/CoreHost.cpp" line="649"/>
         <source>This save could not be loaded</source>
         <translation>No se pudo cargar esta partida</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="365"/>
+        <location filename="../src/core/CoreHost.cpp" line="375"/>
         <source>Quick save %1 loaded</source>
         <translation>Guardado rápido %1 cargado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="365"/>
+        <location filename="../src/core/CoreHost.cpp" line="375"/>
         <source>No quick save in slot %1</source>
         <translation>No hay guardado rápido en la ranura %1</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="376"/>
+        <location filename="../src/core/CoreHost.cpp" line="386"/>
         <source>Disc %1 inserted</source>
         <translation>Disco %1 insertado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="377"/>
+        <location filename="../src/core/CoreHost.cpp" line="387"/>
         <source>%1 inserted</source>
         <translation>%1 insertado</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="379"/>
+        <location filename="../src/core/CoreHost.cpp" line="389"/>
         <source>Could not change disc</source>
         <translation>No se pudo cambiar el disco</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="419"/>
+        <location filename="../src/core/CoreHost.cpp" line="429"/>
         <source>Another game is still using the same saves. Wait a moment, then start the game again.</source>
         <translation>Otro juego sigue usando las mismas partidas guardadas. Espera un momento y vuelve a iniciar el juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="531"/>
+        <location filename="../src/core/CoreHost.cpp" line="541"/>
         <source>This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, plays only games dumped decrypted from your own console.</source>
         <translation>Este juego de 3DS está cifrado. Azahar, el emulador que Emuji usa para la 3DS, solo inicia juegos extraídos descifrados de tu propia consola.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="540"/>
+        <location filename="../src/core/CoreHost.cpp" line="550"/>
         <source>The save of this game is there but can&apos;t be read, so the game was not started: it would have been replaced. Check the disk or the synced folder, then try again. (%1)</source>
         <translation>La partida guardada de este juego existe pero no se puede leer, así que el juego no se ha iniciado: se habría reemplazado. Comprueba el disco o la carpeta sincronizada y vuelve a intentarlo. (%1)</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="601"/>
+        <location filename="../src/core/CoreHost.cpp" line="611"/>
         <source>The game files have changed: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>Los archivos del juego han cambiado: se empieza desde el principio. El punto de reanudación se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="604"/>
+        <location filename="../src/core/CoreHost.cpp" line="614"/>
         <source>The emulator was updated since you left: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>El emulador se ha actualizado desde la última vez: se empieza desde el principio. El punto de reanudación se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="616"/>
+        <location filename="../src/core/CoreHost.cpp" line="626"/>
         <source>Resumed where you left off</source>
         <translation>Reanudado donde lo dejaste</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="619"/>
+        <location filename="../src/core/CoreHost.cpp" line="629"/>
         <source>The resume point could not be loaded: starting from the beginning. It stays among the game&apos;s saves.</source>
         <translation>No se ha podido cargar el punto de reanudación: se empieza desde el principio. Se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="639"/>
+        <location filename="../src/core/CoreHost.cpp" line="649"/>
         <source>Save loaded, with the version of the emulator that made it</source>
         <translation>Guardado cargado, con la versión del emulador que lo creó</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="649"/>
+        <location filename="../src/core/CoreHost.cpp" line="659"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>No se pudo usar la tarjeta gráfica (%1): la imagen tendrá baja resolución.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="861"/>
+        <location filename="../src/core/CoreHost.cpp" line="890"/>
         <source>No resume point was made: the emulator reported a problem while loading the game, and it was closed soon after.</source>
         <translation>No se ha creado un punto de reanudación: el emulador ha notificado un problema al cargar el juego y este se ha cerrado poco después.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="885"/>
+        <location filename="../src/core/CoreHost.cpp" line="914"/>
         <source>The resume point could not be saved: the disk may be full. The one from before, if any, is still there.</source>
         <translation>No se pudo guardar el punto de reanudación: puede que el disco esté lleno. El anterior, si lo había, sigue ahí.</translation>
     </message>

@@ -16,7 +16,7 @@ Rectangle {
     signal reportProblem()
     property string newVersion: "" // of Emuji, when there is one
     signal openDownloads()
-    signal openControls()
+    signal openControls(bool controller)
     signal addBios()
     signal moveFolder(string path)
     property bool biosComplete: false
@@ -417,7 +417,12 @@ Rectangle {
                     SettingRow {
                         title: qsTr("Keyboard")
                         description: qsTr("Keys for Nintendo and PlayStation systems, and for fast forward.")
-                        PillButton { text: qsTr("Change keys…"); onClicked: page.openControls() }
+                        PillButton { text: qsTr("Change keys…"); onClicked: page.openControls(false) }
+                    }
+                    SettingRow {
+                        title: qsTr("Controllers")
+                        description: qsTr("DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.")
+                        PillButton { text: qsTr("Change buttons…"); onClicked: page.openControls(true) }
                     }
                     SettingRow {
                         title: qsTr("Shortcuts")
@@ -453,10 +458,6 @@ Rectangle {
                                 }
                             }
                         }
-                    }
-                    SettingRow {
-                        title: qsTr("Controllers")
-                        description: qsTr("DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.")
                     }
                 }
 

@@ -95,6 +95,30 @@ int boundKey(const QSettings &s, const QString &profile, const KeyAction &a)
     return s.value(keyKey(profile, a.id), def).toInt();
 }
 
+// The controller's: "controller/<profile>/<action>" = the button, by the name of
+// the action it stands for when nothing is changed ("-": none).
+QString padKey(const QString &profile, const char *id) { return QStringLiteral("controller/") + profile + u'/' + QLatin1String(id); }
+
+int boundButton(const QSettings &s, const QString &profile, const KeyAction &a)
+{
+    const QString name = s.value(padKey(profile, a.id)).toString();
+    if (name.isEmpty())
+        return a.joypadId; // fast forward: none
+    for (const auto &b : kKeyActions)
+        if (b.joypadId >= 0 && name == QLatin1String(b.id))
+            return b.joypadId;
+    return -1;
+}
+
+void bindButton(QSettings &s, const QString &profile, const KeyAction &a, int button)
+{
+    QString name = QStringLiteral("-");
+    for (const auto &b : kKeyActions)
+        if (button >= 0 && b.joypadId == button)
+            name = QString::fromLatin1(b.id);
+    s.setValue(padKey(profile, a.id), name);
+}
+
 QString systemLanguage()
 {
     const QString code = QLocale::system().name().left(2);
@@ -357,6 +381,64 @@ void Settings::resetKeyBindings(const QString &profile)
     s.remove(QStringLiteral("keyboard/") + profile);
     s.remove(QStringLiteral("keyboard/fastforward"));
     Q_EMIT keyBindingsChanged();
+}
+
+PadMap Settings::padMap(const QString &profile) const
+{
+    QSettings s;
+    PadMap map;
+    for (const auto &a : kKeyActions) {
+        const int button = boundButton(s, profile, a);
+        if (a.joypadId >= 0)
+            map.from[size_t(a.joypadId)] = int8_t(button);
+        else
+            map.fastForward = int8_t(button);
+    }
+    return map;
+}
+
+QVariantMap Settings::padBindings() const
+{
+    QSettings s;
+    QVariantMap all;
+    for (const QString &profile : {kNintendo, kPlayStation}) {
+        QVariantList list;
+        for (const auto &a : kKeyActions)
+            list << QVariantMap{
+                {QStringLiteral("id"), QString::fromLatin1(a.id)},
+                {QStringLiteral("label"), QCoreApplication::translate("Settings", profile == kPlayStation ? a.psLabel : a.label)},
+                {QStringLiteral("button"), boundButton(s, profile, a)},
+            };
+        all.insert(profile, list);
+    }
+    return all;
+}
+
+void Settings::setPadBinding(const QString &profile, const QString &id, int button)
+{
+    if (button < 0 || button >= PadMap::kButtons)
+        return;
+    QSettings s;
+    const KeyAction *action = nullptr, *other = nullptr;
+    for (const auto &a : kKeyActions) {
+        if (id == QLatin1String(a.id))
+            action = &a;
+        else if (boundButton(s, profile, a) == button)
+            other = &a;
+    }
+    if (!action)
+        return;
+    const int previous = boundButton(s, profile, *action);
+    bindButton(s, profile, *action, button);
+    if (other)
+        bindButton(s, profile, *other, previous); // swap
+    Q_EMIT padBindingsChanged();
+}
+
+void Settings::resetPadBindings(const QString &profile)
+{
+    QSettings().remove(QStringLiteral("controller/") + profile);
+    Q_EMIT padBindingsChanged();
 }
 
 void Settings::migrateKeyBindings()

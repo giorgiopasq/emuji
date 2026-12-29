@@ -523,8 +523,11 @@ ApplicationWindow {
                 root.showSettings = false
                 if (root.inGame)
                     view.forceActiveFocus()
+                else
+                    libraryPage.takeFocus()
             }
-            onOpenControls: {
+            onOpenControls: (controller) => {
+                controlsDialog.controller = controller
                 controlsDialog.profile = root.emulator.running ? root.emulator.keyboardProfile : "nintendo"
                 controlsDialog.open()
             }
@@ -533,6 +536,7 @@ ApplicationWindow {
 
     // --- Library -----------------------------------------------------------
     LibraryPage {
+        id: libraryPage
         anchors.fill: parent
         visible: root.settings.onboardingDone && !root.emulator.running && !root.showSettings
         library: root.library
@@ -870,6 +874,8 @@ ApplicationWindow {
     ControlsDialog {
         id: controlsDialog
         settings: root.settings
+        navigator: root.navigator
+        emulator: root.emulator
         onAboutToShow: profile = root.emulator.running ? root.emulator.keyboardProfile : profile
         onOpened: root.menuOpened()
         onClosed: root.menuClosed()

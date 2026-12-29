@@ -365,7 +365,9 @@ Emuji/Saves/library.json                game fingerprints -> names
 
 ## Keys
 
-Each system uses one of two keyboard layouts.
+Each system uses one of two layouts, for the keyboard and for the controller.
+Both can be changed in Settings, Controls; the controller's by pressing the
+button you want. The menus, the guide button and Start + Select stay the same.
 
 | Action | Nintendo, Sega and others | PlayStation | Controller |
 |---|---|---|---|
@@ -378,7 +380,7 @@ Each system uses one of two keyboard layouts.
 | L2 / R2 | 1 / 2 | E / R | triggers |
 | L3 / R3 | 3 / 4 | 3 / 4 | stick clicks |
 | Start / Select | Enter / Backspace | Enter / Backspace | Start / Select |
-| Fast forward (hold, 4×, same pitch) | Space | Space | — |
+| Fast forward (hold, 4×, same pitch) | Space | Space | a button of your choice |
 | Pause menu | Esc (short press, on release) | Esc (short press, on release) | PS / Xbox / Home |
 | Leave full screen | hold Esc for 2 s | hold Esc for 2 s | — |
 | Quick save / load | Ctrl+S / Ctrl+L | Ctrl+S / Ctrl+L | — |
@@ -497,7 +499,7 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.41.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.42.0_amd64.deb
 ```
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
@@ -579,7 +581,7 @@ Then translate the new entries (Qt Linguist, or edit the XML).
 2. **Library**: import by drag and drop or a watched folder, game
    identification by hash, cover art, per-system grid, automatic core
    download.
-3. **OpenEmu polish**: save-state browser, controller remapping, shaders
+3. **OpenEmu polish**: save-state browser, shaders
    (librashader), per-game settings.
 4. **Hardware rendering**: OpenGL (PSP, PS2, 3DS, Nintendo 64, GameCube, Wii)
    and Vulkan (PS3, PS Vita) work. Frames are read back to shared memory for now; GPU

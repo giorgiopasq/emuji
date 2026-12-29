@@ -8,6 +8,7 @@
 #include <Qt>
 
 #include "libretro.h"
+#include "input/PadButtons.h"
 #include "input/PadNavigation.h"
 
 Q_LOGGING_CATEGORY(lcInput, "emuji.input", QtInfoMsg)
@@ -16,32 +17,6 @@ namespace emuji {
 
 namespace {
 
-// libretro uses the SNES layout: B bottom, A right, Y left, X top.
-// SDL3 names buttons by position, so the mapping is positional and works
-// the same on PlayStation, Xbox, 8BitDo and Nintendo-style pads.
-struct ButtonMap {
-    SDL_GamepadButton sdl;
-    unsigned retro;
-};
-
-constexpr ButtonMap kButtons[] = {
-    {SDL_GAMEPAD_BUTTON_SOUTH, RETRO_DEVICE_ID_JOYPAD_B},
-    {SDL_GAMEPAD_BUTTON_EAST, RETRO_DEVICE_ID_JOYPAD_A},
-    {SDL_GAMEPAD_BUTTON_WEST, RETRO_DEVICE_ID_JOYPAD_Y},
-    {SDL_GAMEPAD_BUTTON_NORTH, RETRO_DEVICE_ID_JOYPAD_X},
-    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, RETRO_DEVICE_ID_JOYPAD_L},
-    {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, RETRO_DEVICE_ID_JOYPAD_R},
-    {SDL_GAMEPAD_BUTTON_LEFT_STICK, RETRO_DEVICE_ID_JOYPAD_L3},
-    {SDL_GAMEPAD_BUTTON_RIGHT_STICK, RETRO_DEVICE_ID_JOYPAD_R3},
-    {SDL_GAMEPAD_BUTTON_START, RETRO_DEVICE_ID_JOYPAD_START},
-    {SDL_GAMEPAD_BUTTON_BACK, RETRO_DEVICE_ID_JOYPAD_SELECT},
-    {SDL_GAMEPAD_BUTTON_DPAD_UP, RETRO_DEVICE_ID_JOYPAD_UP},
-    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, RETRO_DEVICE_ID_JOYPAD_DOWN},
-    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, RETRO_DEVICE_ID_JOYPAD_LEFT},
-    {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, RETRO_DEVICE_ID_JOYPAD_RIGHT},
-};
-
-constexpr int16_t kTriggerThreshold = 8000;
 constexpr int16_t kStickToDpadThreshold = 16000;
 
 } // namespace
@@ -137,14 +112,7 @@ void InputManager::poll()
     SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
 
     for (auto &p : m_pads) {
-        uint16_t b = 0;
-        for (const auto &m : kButtons)
-            if (SDL_GetGamepadButton(p.pad, m.sdl))
-                b |= uint16_t(1u << m.retro);
-        if (SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > kTriggerThreshold)
-            b |= 1u << RETRO_DEVICE_ID_JOYPAD_L2;
-        if (SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > kTriggerThreshold)
-            b |= 1u << RETRO_DEVICE_ID_JOYPAD_R2;
+        const uint16_t b = padButtons(p.pad);
 
         p.axes[0][0] = SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_LEFTX);
         p.axes[0][1] = SDL_GetGamepadAxis(p.pad, SDL_GAMEPAD_AXIS_LEFTY);
@@ -159,6 +127,7 @@ void InputManager::poll()
         if (p.axes[0][1] < -kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
         if (p.axes[0][1] > kStickToDpadThreshold) stick |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
         p.buttons = b;
+        p.game = m_padMap.apply(b);
         p.stickDpad = stick;
 
         // Guide (PS / Xbox / Home) toggles the pause overlay.
@@ -188,7 +157,7 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
     if (base == RETRO_DEVICE_JOYPAD) {
         uint32_t bits = 0;
         if (port < m_pads.size())
-            bits |= m_pads[port].buttons | (m_stickToDpad ? m_pads[port].stickDpad : 0u);
+            bits |= m_pads[port].game | (m_stickToDpad ? m_pads[port].stickDpad : 0u);
         if (port == 0)
             bits |= m_keyboard.load(std::memory_order_relaxed);
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
@@ -210,12 +179,16 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
         if (port >= m_pads.size())
             return 0;
         if (index == RETRO_DEVICE_INDEX_ANALOG_BUTTON) {
-            // Analog triggers for cores that ask (e.g. PS2)
-            if (id == RETRO_DEVICE_ID_JOYPAD_L2)
+            if (id >= unsigned(PadMap::kButtons))
+                return 0;
+            // Analog triggers for cores that ask (e.g. PS2), whichever the
+            // button they stand for.
+            const int source = m_padMap.from[id];
+            if (source == RETRO_DEVICE_ID_JOYPAD_L2)
                 return static_cast<int16_t>(SDL_GetGamepadAxis(m_pads[port].pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
-            if (id == RETRO_DEVICE_ID_JOYPAD_R2)
+            if (source == RETRO_DEVICE_ID_JOYPAD_R2)
                 return static_cast<int16_t>(SDL_GetGamepadAxis(m_pads[port].pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
-            return (m_pads[port].buttons >> id) & 1u ? 0x7FFF : 0;
+            return (m_pads[port].game >> id) & 1u ? 0x7FFF : 0;
         }
         if (index > RETRO_DEVICE_INDEX_ANALOG_RIGHT || id > RETRO_DEVICE_ID_ANALOG_Y)
             return 0;
@@ -232,6 +205,14 @@ int16_t InputManager::state(unsigned port, unsigned device, unsigned index, unsi
         }
     }
     return 0;
+}
+
+uint16_t InputManager::pressedButtons() const
+{
+    uint16_t all = 0;
+    for (const auto &p : m_pads)
+        all |= p.buttons;
+    return all;
 }
 
 uint32_t InputManager::navigationBits() const

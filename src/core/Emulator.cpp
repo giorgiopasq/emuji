@@ -244,6 +244,8 @@ bool Emulator::start(const QString &romPath, bool resume, const QString &request
     m_coreName = stem;
     m_keyboardProfile = system->keyboardProfile;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
+    sendPadMap();
+    m_padFast = false;
     m_sentKeys = 0;
     m_stopSent = false;
     m_savedOnStop = false;
@@ -299,6 +301,10 @@ void Emulator::readPackets()
         case ipc::Msg::Hotkey:
             if (p.a == 2)
                 Q_EMIT navigationKey(p.b);
+            else if (p.a == 3)
+                Q_EMIT padCaptured(p.b);
+            else if (p.a == 4)
+                setPadFast(p.b != 0);
             else
                 togglePause();
             break;
@@ -367,6 +373,7 @@ void Emulator::hostEnded(bool crashed, const QString &why)
     m_running = false;
     m_vsync = false;
     setFastForward(false);
+    setPadFast(false);
     Q_EMIT vsyncChanged();
     Q_EMIT runningChanged();
     Q_EMIT finished();
@@ -578,6 +585,37 @@ void Emulator::setKeyMaps(const QHash<QString, QHash<int, uint32_t>> &maps)
     m_keyMaps = maps;
     m_input->setKeyMap(m_keyMaps.value(m_keyboardProfile));
     sendKeys();
+}
+
+void Emulator::setPadMaps(const QHash<QString, PadMap> &maps)
+{
+    m_padMaps = maps;
+    sendPadMap();
+}
+
+void Emulator::sendPadMap()
+{
+    if (!m_process.running())
+        return;
+    ipc::Packet p{ipc::Msg::PadMap};
+    const QByteArray text = m_padMaps.value(m_keyboardProfile).toText();
+    p.setText(text.constData(), size_t(text.size()));
+    send(p);
+}
+
+void Emulator::capturePad(bool on)
+{
+    ipc::Packet p{ipc::Msg::PadCapture};
+    p.a = on;
+    send(p);
+}
+
+void Emulator::setPadFast(bool on)
+{
+    if (m_padFast == on)
+        return;
+    m_padFast = on;
+    Q_EMIT fastForwardChanged();
 }
 
 void Emulator::sendKeys()

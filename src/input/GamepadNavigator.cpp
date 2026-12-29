@@ -66,8 +66,29 @@ void GamepadNavigator::openAll()
     countPads();
 }
 
+void GamepadNavigator::capture(bool on)
+{
+    if (on)
+        m_capture.start();
+    else
+        m_capture.cancel();
+    m_nav.reset();
+}
+
+void GamepadNavigator::setLook(SDL_Gamepad *pad)
+{
+    const PadLook look = PadLook::of(pad);
+    if (look == m_look)
+        return;
+    m_look = look;
+    ++m_lookCount;
+    Q_EMIT lookChanged();
+}
+
 void GamepadNavigator::countPads()
 {
+    if (m_pads.size() == 1 || (!m_pads.empty() && m_controllers == 0))
+        setLook(m_pads.front().second);
     if (int(m_pads.size()) != m_controllers) {
         m_controllers = int(m_pads.size());
         Q_EMIT controllersChanged();
@@ -108,8 +129,13 @@ void GamepadNavigator::poll()
     countPads();
 
     uint32_t bits = 0;
+    uint16_t pressed = 0;
     for (const auto &p : m_pads) {
         SDL_Gamepad *g = p.second;
+        if (const uint16_t b = padButtons(g)) {
+            pressed |= b;
+            setLook(g);
+        }
         auto btn = [g](SDL_GamepadButton b) { return SDL_GetGamepadButton(g, b); };
         const int16_t x = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX);
         const int16_t y = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
@@ -121,6 +147,13 @@ void GamepadNavigator::poll()
         if (btn(SDL_GAMEPAD_BUTTON_EAST)) bits |= PadNavigation::Back;
         if (btn(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) bits |= PadNavigation::Prev;
         if (btn(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) bits |= PadNavigation::Next;
+    }
+    if (m_capture.on()) {
+        const int button = m_capture.update(pressed);
+        m_nav.reset(); // the one pressed isn't for the menu
+        if (button >= 0)
+            Q_EMIT captured(button);
+        return;
     }
     for (const int key : m_nav.update(bits, m_clock.elapsed()))
         sendKey(key);
