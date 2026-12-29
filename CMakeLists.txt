@@ -151,6 +151,7 @@ qt_add_executable(emuji
     src/ui/GameView.cpp src/ui/GameView.h
     src/app/Settings.cpp src/app/Settings.h
     src/app/BugReport.cpp src/app/BugReport.h
+    src/app/FolderPicker.cpp src/app/FolderPicker.h
     src/app/SingleInstance.cpp src/app/SingleInstance.h
     src/app/UpdateNotice.cpp src/app/UpdateNotice.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
@@ -180,7 +181,7 @@ set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(emuji
     URI Emuji
     VERSION 1.0
-    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml qml/BiosDialog.qml qml/SupportPage.qml qml/ReportDialog.qml qml/VersionsDialog.qml qml/ChoiceDialog.qml
+    QML_FILES qml/Main.qml qml/Onboarding.qml qml/LibraryPage.qml qml/ControlsDialog.qml qml/SaveStatesDialog.qml qml/Theme.qml qml/GameCard.qml qml/SearchField.qml qml/PillButton.qml qml/SettingRow.qml qml/SettingsPage.qml qml/ResumeDialog.qml qml/BiosDialog.qml qml/SupportPage.qml qml/ReportDialog.qml qml/VersionsDialog.qml qml/ChoiceDialog.qml qml/FolderChooser.qml
     RESOURCE_PREFIX /
 )
 

@@ -493,7 +493,13 @@ bool Settings::completeOnboarding(const QString &location)
     if (!setupFolders(location))
         return false;
     QSettings s;
-    s.remove(QStringLiteral("folders")); // drop the pre-0.5 layout keys
+    // Drop the pre-0.5 layout keys: not the whole group, the folder just
+    // chosen is in it. (It was lost, and the first steps began again.)
+    s.beginGroup(QStringLiteral("folders"));
+    for (const QString &key : s.childKeys())
+        if (key != u"root")
+            s.remove(key);
+    s.endGroup();
     s.setValue(kLanguage, m_language); // keep the choice even if the system language changes later
     s.setValue(kOnboarding, kOnboardingVersion);
     s.remove(QStringLiteral("onboarding/done"));

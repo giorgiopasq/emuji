@@ -25,6 +25,11 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - **When saves don't pass, Emuji says which way.** Yours not sent: they are on
   this computer. The latest ones not received: those here may be older, or
   missing. 0.40.1 could say that saves were safe on a computer that had none.
+- **Choosing the Emuji folder works.** The folder chosen in the settings, or in
+  the first steps, was forgotten at once, and the first steps began again.
+- **On KDE, choosing a folder no longer stops Emuji for good.** The desktop's
+  window waits for every folder it shows, and one on a network or in a cloud may
+  not answer. Emuji has its own, with the same places at hand.
 - **PlayStation: the controller is a DualShock**, as on the console, with both
   sticks and rumble. Games that need it, such as Ape Escape, refused any
   controller. Older games see the simple one they know, and the left stick

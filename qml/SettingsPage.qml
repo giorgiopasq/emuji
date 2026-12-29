@@ -28,13 +28,12 @@ Rectangle {
     Keys.onEscapePressed: page.closed()
     Component.onCompleted: forceActiveFocus()
 
-    FolderDialog {
+    FolderChooser {
         id: folderDialog
         title: qsTr("Where is the Emuji folder?")
-        currentFolder: "file://" + page.settings.rootDir
-        onAccepted: {
+        folder: page.settings.rootDir
+        onPicked: (path) => {
             folderError.text = ""
-            const path = page.settings.urlToPath(selectedFolder)
             if (page.settings.resolveRoot(path) === "" || !page.settings.completeOnboarding(path))
                 folderError.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
         }

@@ -552,7 +552,12 @@ int main(int argc, char **argv)
               "settings that can't be written: said");
         QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, tmp.path() + QStringLiteral("/config"));
         Settings writable;
+        QSettings().setValue(QStringLiteral("folders/library"), QStringLiteral("before 0.5"));
         check(writable.completeOnboarding(tmp.path() + QStringLiteral("/new")), "that can: done");
+        check(writable.onboardingDone() && writable.rootDir() == tmp.path() + QStringLiteral("/new/Emuji") && !QSettings().contains(QStringLiteral("folders/library")),
+              "and it is done: the folder is kept, the old settings aren't");
+        check(writable.completeOnboarding(tmp.path() + QStringLiteral("/moved")) && writable.onboardingDone() && writable.rootDir() == tmp.path() + QStringLiteral("/moved/Emuji"),
+              "another folder later, from the settings: that one");
     }
     return bad ? 1 : 0;
 }

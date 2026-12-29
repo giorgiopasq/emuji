@@ -31,11 +31,11 @@ Page {
 
     Component.onCompleted: location = settings.defaultLocation
 
-    FolderDialog {
+    FolderChooser {
         id: locationDialog
         title: qsTr("Where should the Emuji folder go?")
-        currentFolder: "file://" + (page.location !== "" ? page.location : page.settings.defaultLocation)
-        onAccepted: page.location = page.settings.urlToPath(selectedFolder)
+        folder: page.location !== "" ? page.location : page.settings.defaultLocation
+        onPicked: (path) => page.location = path
     }
 
     FileDialog {
