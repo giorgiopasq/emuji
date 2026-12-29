@@ -4,6 +4,7 @@
 // imports them and checks where every file ended up. Exit code 0 = all good.
 #include <QCoreApplication>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
@@ -314,7 +315,21 @@ int main(int argc, char **argv)
             reported |= r.value("status") == "unknown" && r.value("name").toString() == u"Mystery.xyz";
         }
         check(added && reported, "archive with a file not recognised: the game added, the file reported by name");
-        check(QFileInfo::exists(dl + QStringLiteral("/mixed.zip")), "archive with a file not recognised: not moved to the trash");
+        check(QFileInfo::exists(dl + QStringLiteral("/mixed.zip")), "archive with a file not recognised: not deleted");
+        check(!rs.isEmpty() && rs.first().toMap().value("archiveKept") == QStringLiteral("mixed.zip"), "archive with a file not recognised: said to be still there");
+    }
+
+    // 3g-bis. A new game beside one whose name is taken (it may be another
+    // version): the archive, the only copy of that one, stays.
+    {
+        const QByteArray cue("FILE \"%.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+        writeZip(dl + QStringLiteral("/pair.zip"), {{QStringLiteral("Mixed.cue"), QByteArray(cue).replace("%", "Mixed")},
+                  {QStringLiteral("Mixed.bin"), ps1Track(301)},
+                  {QStringLiteral("Newcomer.cue"), QByteArray(cue).replace("%", "Newcomer")},
+                  {QStringLiteral("Newcomer.bin"), ps1Track()}});
+        GameImporter::importNow({dl + QStringLiteral("/pair.zip")}, games);
+        check(QFileInfo::exists(psx + QStringLiteral("/Newcomer/Newcomer.cue")) && QFileInfo::exists(dl + QStringLiteral("/pair.zip")),
+              "archive with a game already there by name: the other added, the archive kept");
     }
 
     // 3h. An archive with a game and a BIOS that can't be placed (its folder
@@ -430,7 +445,10 @@ int main(int argc, char **argv)
         for (const QString &p : {root + QStringLiteral("/escaped.txt"), root + QStringLiteral("/Emuji/escaped.txt"), dl + QStringLiteral("/escaped.txt"), QDir::tempPath() + QStringLiteral("/escaped.txt")})
             escaped |= QFileInfo::exists(p);
         check(!escaped, "zip: an entry with ../ is not written outside");
-        check(!QFileInfo::exists(dl + QStringLiteral("/game.zip")), "zip: archive gone to the trash");
+        check(!QFileInfo::exists(dl + QStringLiteral("/game.zip")), "zip: archive deleted");
+        check(QDir(root).entryList({QStringLiteral("*.zip")}, QDir::Files).isEmpty() && [&] { QDirIterator it(root, {QStringLiteral("game*.zip")}, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories); return !it.hasNext(); }(),
+              "zip: for good, not in the trash either");
+        check(!rs.isEmpty() && rs.first().toMap().value("archiveDeleted") == QStringLiteral("game.zip"), "zip: and it is said");
     }
 
     // 5. A cue sheet whose files are missing is not a game.

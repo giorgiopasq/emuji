@@ -269,6 +269,21 @@ bool hardLink(const QString &target, const QString &link)
 #endif
 }
 
+bool writeOut(const QString &folder)
+{
+#ifdef __linux__
+    const int fd = ::open(QFile::encodeName(folder).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    const bool ok = ::syncfs(fd) == 0;
+    ::close(fd);
+    return ok;
+#else
+    Q_UNUSED(folder)
+    return true;
+#endif
+}
+
 #ifdef _WIN32
 FineTimers::FineTimers() { timeBeginPeriod(1); }
 FineTimers::~FineTimers() { timeEndPeriod(1); }

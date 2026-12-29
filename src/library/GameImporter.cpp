@@ -11,6 +11,7 @@
 #include "import/ImportResult.h"
 #include "import/ImportTransaction.h"
 
+#include "core/Platform.h"
 #include "core/Background.h"
 #include "core/SystemCatalog.h"
 
@@ -71,7 +72,7 @@ QStringList GameImporter::biosNameFilters() const
 }
 
 // An archive: unpacked beside the Games folder, its games and BIOS files
-// placed; it goes to the trash only when nothing in it was left behind.
+// placed; it is deleted only when nothing in it was left behind.
 QVariantList GameImporter::importArchive(const QString &input, const QString &gamesDir, const Progress &progress)
 {
     const QFileInfo fi(input);
@@ -91,11 +92,13 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
     QVariantList results, unknown;
     // One place says what each outcome means for the archive: added
     // (a game, a BIOS, a .sbi), or left behind (an error, or nothing
-    // it belongs to) - which keeps the archive. "exists" is neither.
+    // it belongs to, or a game whose name is taken: it may be another
+    // version of it) - which keeps the archive. A BIOS that is there already
+    // is neither.
     auto tally = [&](const QVariantMap &r) {
         const QString st = r.value(QStringLiteral("status")).toString();
         added += st == u"added" || st == u"bios";
-        failed += st == u"error" || st == u"unknown";
+        failed += st == u"error" || st == u"unknown" || st == u"exists";
         results << r;
     };
     QStringList inside = filesBelow(tmp.path());
@@ -124,21 +127,17 @@ QVariantList GameImporter::importArchive(const QString &input, const QString &ga
             progress(tr("Adding %1…").arg(u.title));
         tally(place(u, *sys, gamesDir));
     }
-    // Each file not recognised is reported by name, and the archive
-    // goes to the trash only when nothing in it was left behind.
+    // Each file not recognised is reported by name, and the archive stays if
+    // anything in it was left behind. Else it is deleted, not kept in the
+    // trash: a game of the later consoles would take its room twice. Only
+    // once what came out of it is on the disk for good.
     results += unknown;
-    if (added > 0 && (failed > 0 || !unknown.isEmpty())) {
-        qCInfo(lcImport) << "Archive left where it was: not everything in it was added" << input;
-    } else if (added > 0) {
-        // The game is in the library now; the archive goes to the
-        // trash, where it can still be taken back.
-#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
-        // Qt needs the home trash to exist, or it uses ./files.
-        QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files"));
-        QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/info"));
-#endif
-        if (!QFile::moveToTrash(input))
-            qCInfo(lcImport) << "Archive left where it was:" << input;
+    if (added > 0) {
+        const bool gone = failed == 0 && unknown.isEmpty() && platform::writeOut(gamesDir) && QFile::remove(input);
+        qCInfo(lcImport) << (gone ? "Archive deleted, all of it was added:" : "Archive left where it was:") << input;
+        QVariantMap first = results.first().toMap();
+        first.insert(gone ? QStringLiteral("archiveDeleted") : QStringLiteral("archiveKept"), fi.fileName());
+        results.first() = first;
     } else if (results.isEmpty()) {
         results << result(fi.fileName(), {}, QStringLiteral("unknown"));
     }

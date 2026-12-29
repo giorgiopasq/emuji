@@ -175,7 +175,7 @@ Page {
                 Label {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: qsTr("Tip: back up the whole Emuji folder regularly, or put it in a synced folder (kDrive, Nextcloud…): your games and saves will follow you to every computer.")
+                    text: qsTr("Choose a disk with room to spare, not a folder that a cloud service syncs: games take a lot of space, and Emuji's working files change all the time. To find your saves on every computer there is Sync, in the settings.")
                 }
 
                 CheckBox {

@@ -101,6 +101,7 @@ Rectangle {
                     { name: qsTr("General"), icon: "general" },
                     { name: qsTr("Library and folders"), icon: "library" },
                     { name: qsTr("Saves"), icon: "saves" },
+                    { name: qsTr("Sync"), icon: "sync" },
                     { name: qsTr("Controls"), icon: "keyboard" },
                     { name: qsTr("Accessibility"), icon: "accessibility" },
                     { name: qsTr("About Emuji"), icon: "info" }
@@ -252,7 +253,7 @@ Rectangle {
                     SettingRow {
                         title: qsTr("Emuji folder")
                         description: page.settings.rootDir + "\n"
-                                     + qsTr("Games, BIOS files and saves. Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here.")
+                                     + qsTr("Games, BIOS files and saves. Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here. Not in a folder that a cloud service syncs: for your saves there is Sync.")
                         Row {
                             spacing: 8
                             PillButton { text: qsTr("Open"); onClicked: page.settings.openFolder(page.settings.rootDir) }
@@ -293,12 +294,9 @@ Rectangle {
                     }
                 }
 
-                // --- Saves -------------------------------------------------
+                // --- Saves: by hand, a file ----------------------------------
                 ColumnLayout {
-                    id: savesSection
                     spacing: 10
-                    readonly property bool synced: page.keeper !== null && page.keeper.syncOn
-                    onVisibleChanged: if (visible && page.keeper !== null) page.keeper.lookForStore()
                     SettingRow {
                         title: qsTr("Export your saves")
                         description: qsTr("Saves, quick saves, trophies and the covers you chose, of every game, in one file: a zip that opens without Emuji too. Games and BIOS files aren't in it.")
@@ -312,9 +310,21 @@ Rectangle {
                         description: qsTr("From a file exported by Emuji, on this computer or another. Each game finds its own, whatever its file is called. What is replaced stays among the game's previous saves.")
                         PillButton { text: qsTr("Import…"); onClicked: importDialog.open() }
                     }
+                }
+
+                // --- Sync: by itself, on every computer ----------------------
+                ColumnLayout {
+                    id: syncSection
+                    spacing: 10
+                    readonly property bool synced: page.keeper !== null && page.keeper.syncOn
+                    onVisibleChanged: if (visible && page.keeper !== null) page.keeper.lookForStore()
                     SettingRow {
-                        visible: savesSection.synced
-                        title: page.keeper && page.keeper.syncing ? qsTr("Syncing…") : qsTr("The same saves on all your computers")
+                        title: qsTr("What is synced")
+                        description: qsTr("For every game: saves, quick saves and where you left it, trophies, the title and the cover you chose, when you last played. Games, BIOS files and emulators aren't: they stay on each computer.")
+                    }
+                    SettingRow {
+                        visible: syncSection.synced
+                        title: page.keeper && page.keeper.syncing ? qsTr("Syncing…") : qsTr("Sync is on")
                         description: page.keeper === null ? "" : [page.keeper.syncAddress + (page.keeper.syncUser !== "" ? " (" + page.keeper.syncUser + ")" : ""), page.keeper.syncStatus,
                                       qsTr("If you delete all the saves of a game from this computer, they come back from the server."),
                                       page.keeper.passwordInFile ? qsTr("This system has no password store: the password is in a file that only your user can read, not encrypted.") : ""].filter(t => t !== "").join("\n")
@@ -325,8 +335,8 @@ Rectangle {
                         }
                     }
                     SettingRow {
-                        visible: !savesSection.synced
-                        title: qsTr("The same saves on all your computers")
+                        visible: !syncSection.synced
+                        title: qsTr("Go on playing on another computer")
                         description: qsTr("Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service's help pages; in Nextcloud, in the settings of Files.")
                         ColumnLayout {
                             width: 300

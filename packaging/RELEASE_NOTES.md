@@ -22,6 +22,13 @@ The emulators are downloaded by Emuji the first time a system is used, from
 
 ### New in 0.40.2
 
+- **An archive is deleted for good once its games are added**, no longer kept in
+  the trash: big games took their room twice. If anything in it was not added,
+  or a game with that name was there already, it stays where it was.
+- **Sync has its own page in the settings**, apart from exporting and importing
+  saves by hand, and says what it carries: more than the saves.
+- Emuji no longer suggests keeping its folder in one that a cloud syncs: games
+  and working files would travel too. Sync carries what is needed.
 - **When saves don't pass, Emuji says which way.** Yours not sent: they are on
   this computer. The latest ones not received: those here may be older, or
   missing. 0.40.1 could say that saves were safe on a computer that had none.
@@ -29,7 +36,7 @@ The emulators are downloaded by Emuji the first time a system is used, from
   the first steps, was forgotten at once, and the first steps began again.
 - **On KDE, choosing a folder no longer stops Emuji for good.** The desktop's
   window waits for every folder it shows, and one on a network or in a cloud may
-  not answer. Emuji has its own, with the same places at hand.
+  not answer. Emuji has its own.
 - **European PlayStation games on several discs** get the .sbi file that their copy
   protection wants, for each disc, as those on one disc did. Files lost in moving
   the Emuji folder are put back. If they can't be downloaded, Emuji tries again.

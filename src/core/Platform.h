@@ -32,6 +32,9 @@ bool ensureLink(const QString &target, const QString &link, bool folder);
 // the original untouched. False where the disk can't (FAT, exFAT, another
 // drive): copy instead.
 bool hardLink(const QString &target, const QString &link);
+// Waits until what was written to the disk of this folder is really on it (on
+// Windows the system does by itself, soon). False if the disk reports an error.
+bool writeOut(const QString &folder);
 // Where a link of ours points, or empty if `path` isn't one.
 QString linkTarget(const QString &path);
 

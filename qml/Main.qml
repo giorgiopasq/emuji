@@ -975,6 +975,18 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 text: qsTr("Nothing to add in what you picked.")
             }
+            Label {
+                readonly property var deleted: importResults.results.filter(r => r.archiveDeleted).map(r => r.archiveDeleted)
+                readonly property var kept: importResults.results.filter(r => r.archiveKept).map(r => r.archiveKept)
+                Layout.fillWidth: true
+                Layout.bottomMargin: 6
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: Theme.textDim
+                text: [deleted.length > 0 ? qsTr("Deleted, everything in it is in Emuji now: %1").arg(deleted.join(", ")) : "",
+                       kept.length > 0 ? qsTr("Left where it was, not everything in it was added: %1").arg(kept.join(", ")) : ""].filter(t => t !== "").join("\n")
+            }
             ListView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, root.height * 0.5)

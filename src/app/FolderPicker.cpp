@@ -67,9 +67,10 @@ Listing list(QString path, bool nearest)
     return out;
 }
 
-// The user's folder, those KDE's windows have at their side (the clouds' put
-// theirs there) and the other disks, from the lists of the system: nothing is
-// asked of the folders themselves.
+// The user's folder, the usual ones in it (Desktop, Documents...) and the other
+// disks, from the lists of the system: nothing is asked of the folders
+// themselves. Not the others KDE's windows have at their side: they are the
+// clouds', and Emuji's folder isn't for those.
 QVariantList placesNow()
 {
     QVariantList out{QVariantMap{{QStringLiteral("name"), QString()}, {QStringLiteral("path"), QDir::homePath()}}};
@@ -98,8 +99,8 @@ QVariantList placesNow()
                 name = x.readElementText(QXmlStreamReader::SkipChildElements);
             } else if (x.isStartElement() && x.name() == u"IsHidden") {
                 hidden = x.readElementText(QXmlStreamReader::SkipChildElements) == u"true";
-            } else if (x.isEndElement() && x.name() == u"bookmark" && !path.isEmpty() && !hidden) {
-                add(name.isEmpty() || usual.contains(name) ? path.section(u'/', -1) : name, path);
+            } else if (x.isEndElement() && x.name() == u"bookmark" && !path.isEmpty() && !hidden && usual.contains(name)) {
+                add(path.section(u'/', -1), path);
             }
         }
     }

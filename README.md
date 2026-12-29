@@ -71,8 +71,7 @@ Linux is the main platform; Windows is the same Emuji.
    language is preselected, and switching applies immediately.
 2. **Emuji folder**: choose where it goes (default: your home). If the
    folder you pick is already an Emuji folder (it is named `Emuji`, or it
-   holds `Games` and `Saves`), Emuji uses it as is, so a synced folder works
-   on a second PC.
+   holds `Games` and `Saves`), Emuji uses it as is.
 
    The folder looks like this:
 
@@ -86,8 +85,9 @@ Linux is the main platform; Windows is the same Emuji.
      Saves/     saves and quick saves
    ```
 
-   Back up the whole folder regularly, or keep it in a synced folder
-   (kDrive, Nextcloud…).
+   Not in a folder that a cloud service syncs: games take a lot of space, and
+   shader caches and the like change all the time. For the saves there is
+   Settings, Sync.
 
 Cover art download is on by default, and can be turned off on the same page
 or from the Settings menu.
@@ -403,7 +403,8 @@ opens your Downloads folder. Pick what you downloaded — games or archives —
 and Emuji does the rest:
 
 - `.zip`, `.7z` and `.rar` are unpacked (libarchive); once a game in them is
-  in the library, the archive goes to the trash, where it can be taken back.
+  in the library, the archive is deleted for good, or a big game would take its
+  room twice. If anything in it was not added, it stays where it was.
 - The system is recognised from the content, as in the library scan, and
   each game goes to `Games/<system name>/`; a game of several files (a `.cue`
   and its `.bin`, several discs, a PSP folder) gets a folder of its own.
@@ -559,8 +560,7 @@ to `qt_add_translations` in `CMakeLists.txt` and its native name to
 `kLanguages` in `src/app/Settings.cpp`.
 
 The folder names inside the Emuji folder (`Bios`, `Games`, `Saves`) are the
-same in every language, so a synced folder works across PCs set to different
-languages.
+same in every language.
 
 After changing UI strings:
 
