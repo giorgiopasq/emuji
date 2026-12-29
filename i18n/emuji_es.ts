@@ -1247,7 +1247,7 @@
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="179"/>
-        <location filename="../qml/SettingsPage.qml" line="418"/>
+        <location filename="../qml/SettingsPage.qml" line="419"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
@@ -1378,42 +1378,47 @@
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="318"/>
-        <location filename="../qml/SettingsPage.qml" line="329"/>
+        <location filename="../qml/SettingsPage.qml" line="330"/>
         <source>The same saves on all your computers</source>
         <translation>Las mismas partidas en todos tus ordenadores</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="323"/>
+        <location filename="../qml/SettingsPage.qml" line="320"/>
+        <source>If you delete all the saves of a game from this computer, they come back from the server.</source>
+        <translation>Si eliminas todas las partidas de un juego de este ordenador, vuelven desde el servidor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="324"/>
         <source>Sync now</source>
         <translation>Sincronizar ahora</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="324"/>
+        <location filename="../qml/SettingsPage.qml" line="325"/>
         <source>Disconnect</source>
         <translation>Desconectar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="335"/>
+        <location filename="../qml/SettingsPage.qml" line="336"/>
         <source>WebDAV address (https://…)</source>
         <translation>Dirección WebDAV (https://…)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="336"/>
+        <location filename="../qml/SettingsPage.qml" line="337"/>
         <source>User name</source>
         <translation>Nombre de usuario</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="337"/>
+        <location filename="../qml/SettingsPage.qml" line="338"/>
         <source>Password</source>
         <translation>Contraseña</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="352"/>
+        <location filename="../qml/SettingsPage.qml" line="353"/>
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SettingsPage.qml" line="382"/>
+        <location filename="../qml/SettingsPage.qml" line="383"/>
         <source>%n game(s) have other saves here than in the file:</source>
         <translation>
             <numerusform>%n juego tiene aquí partidas distintas de las del archivo:</numerusform>
@@ -1421,68 +1426,68 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="386"/>
+        <location filename="../qml/SettingsPage.qml" line="387"/>
         <source>Everything in this file is here already.</source>
         <translation>Todo lo de este archivo ya está aquí.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="386"/>
+        <location filename="../qml/SettingsPage.qml" line="387"/>
         <source>There is nothing to import in this file.</source>
         <translation>No hay nada que importar en este archivo.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="398"/>
+        <location filename="../qml/SettingsPage.qml" line="399"/>
         <source>Keyboard</source>
         <translation>Teclado</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="399"/>
+        <location filename="../qml/SettingsPage.qml" line="400"/>
         <source>Keys for Nintendo and PlayStation systems, and for fast forward.</source>
         <translation>Teclas para los sistemas Nintendo y PlayStation, y para el avance rápido.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="400"/>
+        <location filename="../qml/SettingsPage.qml" line="401"/>
         <source>Change keys…</source>
         <translation>Cambiar teclas…</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="403"/>
+        <location filename="../qml/SettingsPage.qml" line="404"/>
         <source>Shortcuts</source>
         <translation>Atajos</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="404"/>
+        <location filename="../qml/SettingsPage.qml" line="405"/>
         <source>Emuji has no menus: these keys do the rest. In a game, Esc or the PS / Xbox / Home button also opens the pause menu with the same actions.</source>
         <translation>Emuji no tiene menús: estas teclas hacen el resto. En el juego, Esc o el botón PS / Xbox / Home también abren el menú de pausa con las mismas acciones.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="409"/>
+        <location filename="../qml/SettingsPage.qml" line="410"/>
         <source>Pause and resume (hold: leave full screen)</source>
         <translation>Pausa y reanudar (mantenido: sale de pantalla completa)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="410"/>
+        <location filename="../qml/SettingsPage.qml" line="411"/>
         <source>Space (hold)</source>
         <translation>Espacio (mantenido)</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="410"/>
+        <location filename="../qml/SettingsPage.qml" line="411"/>
         <source>Fast forward</source>
         <translation>Avance rápido</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="411"/>
+        <location filename="../qml/SettingsPage.qml" line="412"/>
         <source>Quick save</source>
         <translation>Guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="412"/>
+        <location filename="../qml/SettingsPage.qml" line="413"/>
         <source>Load quick save</source>
         <translation>Cargar guardado rápido</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="104"/>
-        <location filename="../qml/SettingsPage.qml" line="413"/>
+        <location filename="../qml/SettingsPage.qml" line="414"/>
         <source>Saves</source>
         <translation>Partidas guardadas</translation>
     </message>
@@ -1497,182 +1502,182 @@
         <translation>Los juegos de PlayStation 2 necesitan la BIOS: añade la de tu consola. Los de la primera PlayStation funcionan sin ella, salvo algunos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="320"/>
+        <location filename="../qml/SettingsPage.qml" line="321"/>
         <source>This system has no password store: the password is in a file that only your user can read, not encrypted.</source>
         <translation>Este sistema no tiene almacén de contraseñas: la contraseña está en un archivo sin cifrar que solo tu usuario puede leer.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="330"/>
+        <location filename="../qml/SettingsPage.qml" line="331"/>
         <source>Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service&apos;s help pages; in Nextcloud, in the settings of Files.</source>
         <translation>A través de un espacio tuyo: Nextcloud, kDrive, un NAS, cualquier servicio con WebDAV. Emuji toma las últimas partidas antes de un juego y envía las tuyas después, por sí solo. La dirección está en las páginas de ayuda de tu servicio; en Nextcloud, en los ajustes de Archivos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="341"/>
+        <location filename="../qml/SettingsPage.qml" line="342"/>
         <source>This system has no password store: Emuji will keep the password in a file, readable only by your user but not encrypted. A password made for apps is best.</source>
         <translation>Este sistema no tiene almacén de contraseñas: Emuji guardará la contraseña en un archivo que solo tu usuario puede leer, pero sin cifrar. Es mejor una contraseña creada para aplicaciones.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="414"/>
+        <location filename="../qml/SettingsPage.qml" line="415"/>
         <source>Restart game</source>
         <translation>Reiniciar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="415"/>
+        <location filename="../qml/SettingsPage.qml" line="416"/>
         <source>Next disc</source>
         <translation>Siguiente disco</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="416"/>
+        <location filename="../qml/SettingsPage.qml" line="417"/>
         <source>Close game</source>
         <translation>Cerrar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="417"/>
+        <location filename="../qml/SettingsPage.qml" line="418"/>
         <source>Full screen</source>
         <translation>Pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="419"/>
+        <location filename="../qml/SettingsPage.qml" line="420"/>
         <source>Quit Emuji</source>
         <translation>Salir de Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="438"/>
+        <location filename="../qml/SettingsPage.qml" line="439"/>
         <source>Controllers</source>
         <translation>Mandos</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="439"/>
+        <location filename="../qml/SettingsPage.qml" line="440"/>
         <source>DualSense, DualShock, Xbox, 8BitDo and Switch Pro controllers work without setup, by button position. The PS / Xbox / Home button opens the pause menu.</source>
         <translation>Los mandos DualSense, DualShock, Xbox, 8BitDo y Switch Pro funcionan sin configurar, según la posición de los botones. El botón PS / Xbox / Home abre el menú de pausa.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="447"/>
+        <location filename="../qml/SettingsPage.qml" line="448"/>
         <source>Text size</source>
         <translation>Tamaño del texto</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="448"/>
+        <location filename="../qml/SettingsPage.qml" line="449"/>
         <source>Every text in Emuji, menus and pause menu included.</source>
         <translation>Todos los textos de Emuji, menús y menú de pausa incluidos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="458"/>
+        <location filename="../qml/SettingsPage.qml" line="459"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="458"/>
+        <location filename="../qml/SettingsPage.qml" line="459"/>
         <source>Large</source>
         <translation>Grande</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="458"/>
+        <location filename="../qml/SettingsPage.qml" line="459"/>
         <source>Larger</source>
         <translation>Muy grande</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="464"/>
+        <location filename="../qml/SettingsPage.qml" line="465"/>
         <source>High contrast</source>
         <translation>Alto contraste</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="465"/>
+        <location filename="../qml/SettingsPage.qml" line="466"/>
         <source>Brighter text and clearer borders.</source>
         <translation>Textos más claros y bordes más nítidos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="472"/>
+        <location filename="../qml/SettingsPage.qml" line="473"/>
         <source>Reduce motion</source>
         <translation>Reducir animaciones</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="473"/>
+        <location filename="../qml/SettingsPage.qml" line="474"/>
         <source>No animations in the interface.</source>
         <translation>Sin animaciones en la interfaz.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="480"/>
+        <location filename="../qml/SettingsPage.qml" line="481"/>
         <source>Use the desktop&apos;s font</source>
         <translation>Usar la fuente del escritorio</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="481"/>
+        <location filename="../qml/SettingsPage.qml" line="482"/>
         <source>Instead of Emuji&apos;s own font: the one you chose for your desktop, if you read it better.</source>
         <translation>En lugar de la fuente de Emuji, la de tu escritorio, si la lees mejor.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="493"/>
+        <location filename="../qml/SettingsPage.qml" line="494"/>
         <source>beta</source>
         <translation>beta</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="494"/>
+        <location filename="../qml/SettingsPage.qml" line="495"/>
         <source>Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.</source>
         <translation>Frontend de emulación para Linux pensado para el escritorio. Software libre bajo la GNU GPL 3.0 o posterior.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="496"/>
+        <location filename="../qml/SettingsPage.qml" line="497"/>
         <source>Source code</source>
         <translation>Código fuente</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="502"/>
+        <location filename="../qml/SettingsPage.qml" line="503"/>
         <source>Emuji %1 is available</source>
         <translation>Emuji %1 ya está disponible</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="503"/>
+        <location filename="../qml/SettingsPage.qml" line="504"/>
         <source>Your games and saves stay as they are.</source>
         <translation>Tus juegos y tus partidas se quedan como están.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="505"/>
+        <location filename="../qml/SettingsPage.qml" line="506"/>
         <source>Download</source>
         <translation>Descargar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="510"/>
+        <location filename="../qml/SettingsPage.qml" line="511"/>
         <source>Tell me when there is a new Emuji</source>
         <translation>Avísame cuando haya un nuevo Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="511"/>
+        <location filename="../qml/SettingsPage.qml" line="512"/>
         <source>Once a day Emuji reads the list of its versions on GitHub. It sends nothing about you or your games.</source>
         <translation>Una vez al día Emuji lee la lista de sus versiones en GitHub. No envía nada sobre ti ni sobre tus juegos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="518"/>
+        <location filename="../qml/SettingsPage.qml" line="519"/>
         <source>Report a problem</source>
         <translation>Informar de un problema</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="519"/>
+        <location filename="../qml/SettingsPage.qml" line="520"/>
         <source>Emuji is in beta: telling us about a game that won&apos;t start, a crash or a wrong picture on your computer helps make it better for everyone.</source>
         <translation>Emuji está en beta: informar de un juego que no arranca, un cierre inesperado o una imagen incorrecta en tu ordenador ayuda a mejorarlo para todos.</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="521"/>
+        <location filename="../qml/SettingsPage.qml" line="522"/>
         <source>Report</source>
         <translation>Informar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="526"/>
+        <location filename="../qml/SettingsPage.qml" line="527"/>
         <source>Support Emuji</source>
         <translation>Apoya Emuji</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="527"/>
+        <location filename="../qml/SettingsPage.qml" line="528"/>
         <source>Emuji is free, with no ads and no tracking. If you&apos;d like to support its development, you can donate through Liberapay (recurring) or Ko-fi (one-time).</source>
         <translation>Emuji es gratuito, sin publicidad ni rastreo. Si quieres apoyar su desarrollo, puedes donar a través de Liberapay (recurrente) o Ko-fi (puntual).</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="541"/>
+        <location filename="../qml/SettingsPage.qml" line="542"/>
         <source>Emulators</source>
         <translation>Emuladores</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="542"/>
+        <location filename="../qml/SettingsPage.qml" line="543"/>
         <source>Emuji runs libretro emulators, built from their published source code by the emuji-cores project, and downloads the ones it needs together with their support files.</source>
         <translation>Emuji usa emuladores libretro, compilados a partir de su código fuente publicado por el proyecto emuji-cores, y descarga los que necesita junto con sus archivos de soporte.</translation>
     </message>

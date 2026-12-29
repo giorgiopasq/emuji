@@ -54,7 +54,12 @@ bool Memory::save()
 
 void Memory::forgetAll() { QDir(memoryDir()).removeRecursively(); }
 
-static constexpr int kParent = 12, kHash = 16; // digits, in the names
+// Digits, in the names. Enough: revisions are only compared with those of the
+// same game, a few at a time, never with all of them (64 bits: one chance in
+// billions of billions that two different ones look the same). What is
+// received is checked against its whole sum, inside the archive. No defence
+// against who forges them: the server is the user's, behind their password.
+static constexpr int kParent = 12, kHash = 16;
 
 QString setName(const QString &systemId, const QString &key)
 {
@@ -158,7 +163,9 @@ struct Run {
                     others.append(r);
             if (others.isEmpty()) {
                 if (here.files.isEmpty()) {
-                    // The saves of here are gone, those of there are the last known.
+                    // The saves of here are gone, those of there are the last known:
+                    // they come back. A disk replaced, or a folder deleted by
+                    // mistake, must not empty the server (the settings say so).
                     if (heads.isEmpty())
                         return true;
                     others = heads;

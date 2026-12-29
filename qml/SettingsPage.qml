@@ -317,6 +317,7 @@ Rectangle {
                         visible: savesSection.synced
                         title: page.keeper && page.keeper.syncing ? qsTr("Syncing…") : qsTr("The same saves on all your computers")
                         description: page.keeper === null ? "" : [page.keeper.syncAddress + (page.keeper.syncUser !== "" ? " (" + page.keeper.syncUser + ")" : ""), page.keeper.syncStatus,
+                                      qsTr("If you delete all the saves of a game from this computer, they come back from the server."),
                                       page.keeper.passwordInFile ? qsTr("This system has no password store: the password is in a file that only your user can read, not encrypted.") : ""].filter(t => t !== "").join("\n")
                         Row {
                             spacing: 8
