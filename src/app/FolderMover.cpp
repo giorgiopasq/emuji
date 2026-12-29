@@ -155,7 +155,9 @@ bool gather(const QString &root, const QString &path, QList<Item> *out, QString 
         return true;
     }
     if (!fi.isDir()) {
-        if (fi.isFile())
+        // (Not the locks of the saves: made again, and on Windows nobody can
+        // read one that is held, by this Emuji too.)
+        if (fi.isFile() && fi.fileName() != u".emuji.lock" && fi.fileName() != u".playing.lock")
             out->append({path, Item::File, fi.size()});
         return true; // (a socket, a pipe: nothing to keep)
     }

@@ -100,6 +100,8 @@ int main(int argc, char **argv)
         double last = 0;
         const auto r = FolderMover::move(from, at, go, [&](double p) { last = p; }, renaming);
         const QString to = at + QStringLiteral("/Emuji");
+        if (r.end != End::Moved)
+            std::printf("     stopped at %s (%d)\n", qPrintable(r.detail), int(r.end));
         check(r.end == End::Moved && r.left.isEmpty() && root() == to, renaming ? "same disk: moved, and the settings say where" : "another disk: moved, and the settings say where");
         check(all(to) == before, "everything there, with its date");
         check(!QFileInfo::exists(from), "nothing left of the old one");
