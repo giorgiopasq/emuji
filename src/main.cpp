@@ -43,6 +43,7 @@
 #undef interface
 #endif
 
+#include "app/FolderMover.h"
 #include "app/AltTapFilter.h"
 #include "app/Settings.h"
 #include "app/SingleInstance.h"
@@ -467,6 +468,7 @@ int main(int argc, char *argv[])
     // Honour the desktop / environment proxy settings for downloads.
     QNetworkProxyFactory::setUseSystemConfiguration(true);
 
+    FolderMover::recover(); // before anything looks at the folder
     Settings settings;
     settings.setSystemPrefersDark(systemDark);
     settings.applyStartupLanguage();
@@ -500,6 +502,7 @@ int main(int argc, char *argv[])
     SbiFetcher sbiFetcher;
     GamepadNavigator gamepadNavigator;
     GameImporter importer;
+    FolderMover mover(&settings, &library, &keeper);
     coreDownloader.checkUpdates();
     background::run([] { OldCores::learn(CoreTags::hostBinary()); });
     library.setCoverFetching(settings.autoCovers());
@@ -517,6 +520,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("emulator"), QVariant::fromValue(&emulator)},
         {QStringLiteral("settings"), QVariant::fromValue(&settings)},
         {QStringLiteral("library"), QVariant::fromValue(&library)},
+        {QStringLiteral("mover"), QVariant::fromValue(&mover)},
         {QStringLiteral("importer"), QVariant::fromValue(&importer)},
         {QStringLiteral("coreDownloader"), QVariant::fromValue(&coreDownloader)},
         {QStringLiteral("sbiFetcher"), QVariant::fromValue(&sbiFetcher)},

@@ -88,6 +88,12 @@ QVariantList LibraryModel::systems() const
     return list;
 }
 
+void LibraryModel::standStill()
+{
+    ++*m_generation;
+    m_covers->cancelAll();
+}
+
 void LibraryModel::setCoverFetching(bool on)
 {
     m_covers->setEnabled(on);

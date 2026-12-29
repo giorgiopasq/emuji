@@ -18,6 +18,7 @@ Rectangle {
     signal openDownloads()
     signal openControls()
     signal addBios()
+    signal moveFolder(string path)
     property bool biosComplete: false
     property var bugReport: null
     property var keeper: null // SaveKeeper
@@ -37,6 +38,14 @@ Rectangle {
             if (page.settings.resolveRoot(path) === "" || !page.settings.completeOnboarding(path))
                 folderError.text = qsTr("Could not use this folder, or save Emuji's settings. Check the path, the permissions and the free space.")
         }
+    }
+
+    FolderChooser {
+        id: moveDialog
+        title: qsTr("Where do you want to move the Emuji folder?")
+        action: qsTr("Move here")
+        folder: page.settings.rootDir.replace(/[\/\\][^\/\\]*$/, "")
+        onPicked: (path) => page.moveFolder(path)
     }
 
     FileDialog {
@@ -253,11 +262,12 @@ Rectangle {
                     SettingRow {
                         title: qsTr("Emuji folder")
                         description: page.settings.rootDir + "\n"
-                                     + qsTr("Games, BIOS files and saves. Choosing another folder does not move your data: move the Emuji folder yourself, then pick its new place here. Not in a folder that a cloud service syncs: for your saves there is Sync.")
+                                     + qsTr("Games, BIOS files and saves. “Move…” takes everything to another folder or disk. “Change…” moves nothing: it is for an Emuji folder that is somewhere else already.")
                         Row {
                             spacing: 8
                             PillButton { text: qsTr("Open"); onClicked: page.settings.openFolder(page.settings.rootDir) }
                             PillButton { text: qsTr("Change…"); onClicked: folderDialog.open() }
+                            PillButton { text: qsTr("Move…"); highlighted: true; onClicked: moveDialog.open() }
                         }
                     }
                     SettingRow {

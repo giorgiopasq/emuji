@@ -3,6 +3,11 @@
   <id>io.github.emuji.Emuji</id>
   <name>Emuji</name>
   <summary>Play your retro games on the Linux desktop</summary>
+  <developer id="io.github.emuji">
+    <name>Emuji</name>
+  </developer>
+  <url type="homepage">https://emuji.org</url>
+  <url type="bugtracker">https://github.com/giorgiopasq/emuji/issues</url>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <description>

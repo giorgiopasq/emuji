@@ -8,10 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
-#include <QStandardPaths>
-#include <QUrl>
 #include <QWindow>
-#include <QXmlStreamReader>
 
 #ifdef Q_OS_LINUX
 #include <cerrno>
@@ -24,20 +21,16 @@ namespace emuji {
 namespace {
 
 struct Listing {
-    QString path;
     QStringList folders;
     bool ok = false;
 };
 
 // Off the interface's thread: any of these calls may never return.
-Listing list(QString path, bool nearest)
+Listing list(const QString &path)
 {
     Listing out;
 #ifdef Q_OS_LINUX
-    DIR *dir = nullptr;
-    while (!(dir = ::opendir(QFile::encodeName(path).constData())) && nearest && path != u"/")
-        path = path.section(u'/', 0, -2).isEmpty() ? QStringLiteral("/") : path.section(u'/', 0, -2);
-    out.path = path;
+    DIR *dir = ::opendir(QFile::encodeName(path).constData());
     if (!dir)
         return out;
     errno = 0;
@@ -61,60 +54,28 @@ Listing list(QString path, bool nearest)
     order.setNumericMode(true);
     std::sort(out.folders.begin(), out.folders.end(), order);
 #else
-    Q_UNUSED(nearest)
-    out.path = path;
+    Q_UNUSED(path)
 #endif
     return out;
 }
 
-// The user's folder, the usual ones in it (Desktop, Documents...) and the other
-// disks, from the lists of the system: nothing is asked of the folders
-// themselves. Not the others KDE's windows have at their side: they are the
-// clouds', and Emuji's folder isn't for those.
-QVariantList placesNow()
+// The other disks, from the list of the system: nothing is asked of the disks
+// themselves. Not what a program mounts for a cloud: Emuji's folder isn't for
+// those. (In the user's folder they are in the tree already.)
+QStringList disks()
 {
-    QVariantList out{QVariantMap{{QStringLiteral("name"), QString()}, {QStringLiteral("path"), QDir::homePath()}}};
-    auto add = [&out](const QString &name, const QString &path) {
-        const bool twice = std::any_of(out.cbegin(), out.cend(), [&path](const QVariant &p) { return p.toMap().value(QStringLiteral("path")).toString() == path; });
-        if (!twice && path != u"/" && out.size() < 16)
-            out << QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("path"), path}};
-    };
-    QFile side(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/user-places.xbel"));
-    if (side.open(QIODevice::ReadOnly)) {
-        // KDE writes the usual ones in English, and translates them as it
-        // shows them: their folder's name is already in the user's language.
-        static const QStringList usual{QStringLiteral("Desktop"), QStringLiteral("Documents"), QStringLiteral("Downloads"),
-                                       QStringLiteral("Music"), QStringLiteral("Pictures"), QStringLiteral("Videos")};
-        QXmlStreamReader x(&side);
-        QString path, name;
-        bool hidden = false;
-        while (!x.atEnd()) {
-            x.readNext();
-            if (x.isStartElement() && x.name() == u"bookmark") {
-                const QUrl url(x.attributes().value(QLatin1String("href")).toString());
-                path = url.isLocalFile() ? QDir::cleanPath(url.toLocalFile()) : QString();
-                name.clear();
-                hidden = false;
-            } else if (x.isStartElement() && x.name() == u"title" && name.isEmpty()) {
-                name = x.readElementText(QXmlStreamReader::SkipChildElements);
-            } else if (x.isStartElement() && x.name() == u"IsHidden") {
-                hidden = x.readElementText(QXmlStreamReader::SkipChildElements) == u"true";
-            } else if (x.isEndElement() && x.name() == u"bookmark" && !path.isEmpty() && !hidden && usual.contains(name)) {
-                add(path.section(u'/', -1), path);
-            }
-        }
-    }
+    QStringList out;
     QFile mounts(QStringLiteral("/proc/self/mounts"));
     if (!mounts.open(QIODevice::ReadOnly))
         return out;
-    const QString home = QDir::homePath() + u'/';
     for (const QByteArray &line : mounts.readAll().split('\n')) {
-        QByteArray raw = line.split(' ').value(1);
+        const QList<QByteArray> parts = line.split(' ');
+        QByteArray raw = parts.value(1);
         raw.replace("\\040", " ").replace("\\011", "\t").replace("\\134", "\\");
         const QString at = QFile::decodeName(raw);
-        const bool disk = at.startsWith(u"/media/") || at.startsWith(u"/run/media/") || at.startsWith(u"/mnt/") || at == u"/mnt" || at.startsWith(home);
-        if (disk && !at.contains(u"/."))
-            add(at.section(u'/', -1), at);
+        const bool disk = at.startsWith(u"/media/") || at.startsWith(u"/run/media/") || at.startsWith(u"/mnt/") || at == u"/mnt";
+        if (disk && !parts.value(2).startsWith("fuse.") && !at.contains(u"/.") && !out.contains(at) && out.size() < 16)
+            out << at;
     }
     return out;
 }
@@ -159,46 +120,140 @@ void FolderPicker::openNative()
 
 void FolderPicker::start()
 {
-    m_places = placesNow();
-    Q_EMIT placesChanged();
-    read(m_folder.startsWith(u'/') ? m_folder : QDir::homePath(), true);
+    beginResetModel();
+    m_rows.clear();
+    m_rows.append({QDir::homePath(), {}, 0});
+    for (const QString &d : disks())
+        m_rows.append({d, d.section(u'/', -1), 0});
+    endResetModel();
+    // Down to the folder of now, opening those above it one by one.
+    m_reveal.clear();
+    const QString folder = QDir::cleanPath(m_folder);
+    int root = 0;
+    for (int i = 0; i < m_rows.size(); ++i)
+        if (folder == m_rows.at(i).path || folder.startsWith(m_rows.at(i).path + u'/')) {
+            root = i;
+            m_reveal = folder;
+        }
+    setCurrent(root);
+    if (m_reveal != m_rows.at(root).path)
+        toggle(root);
 }
 
-void FolderPicker::go(const QString &path)
+int FolderPicker::rowOf(const QString &path) const
 {
-    QString to = path.trimmed();
-    if (to == u"~" || to.startsWith(u"~/"))
-        to = QDir::homePath() + to.mid(1);
-    read(to.startsWith(u'/') ? to : QDir::homePath() + u'/' + to, false);
+    for (int i = 0; i < m_rows.size(); ++i)
+        if (m_rows.at(i).path == path)
+            return i;
+    return -1;
 }
 
-void FolderPicker::enter(const QString &name) { read(m_path + u'/' + name, false); }
+int FolderPicker::rowCount(const QModelIndex &parent) const { return parent.isValid() ? 0 : int(m_rows.size()); }
 
-void FolderPicker::up() { read(m_path + QStringLiteral("/.."), false); }
-
-void FolderPicker::read(const QString &path, bool nearest)
+QHash<int, QByteArray> FolderPicker::roleNames() const
 {
-    const QString clean = QDir::cleanPath(path); // (of the text only)
-    const int request = ++m_request;
-    m_path = clean;
-    m_folders.clear();
-    m_reading = true;
-    m_failed = false;
-    Q_EMIT changed();
-    Q_EMIT readingChanged();
-    // One that never ends stays on its thread; whoever goes elsewhere has the
-    // answer of the last one asked.
-    background::run([self = QPointer<FolderPicker>(this), clean, nearest, request] {
-        const Listing l = list(clean, nearest);
-        QMetaObject::invokeMethod(qApp, [self, l, request] {
-            if (!self || request != self->m_request)
+    return {{Name, "name"}, {Depth, "depth"}, {Open, "open"}, {Childless, "childless"}};
+}
+
+QVariant FolderPicker::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_rows.size())
+        return {};
+    const Row &r = m_rows.at(index.row());
+    switch (role) {
+    case Name: return r.name;
+    case Depth: return r.depth;
+    case Open: return r.open;
+    case Childless: return r.state == Known && r.inside.isEmpty();
+    }
+    return {};
+}
+
+void FolderPicker::setCurrent(int row)
+{
+    if (row < 0 || row >= m_rows.size())
+        return;
+    m_current = m_rows.at(row).path;
+    Q_EMIT currentChanged();
+    if (m_rows.at(row).state == Unknown || m_rows.at(row).state == Failed)
+        read(row);
+}
+
+void FolderPicker::toggle(int row)
+{
+    if (row < 0 || row >= m_rows.size())
+        return;
+    Row &r = m_rows[row];
+    r.open = !r.open;
+    Q_EMIT dataChanged(index(row), index(row));
+    if (r.open) {
+        if (r.state == Known)
+            fill(row);
+        else if (r.state != Reading)
+            read(row);
+        return;
+    }
+    int end = row + 1;
+    while (end < m_rows.size() && m_rows.at(end).depth > r.depth)
+        ++end;
+    if (end == row + 1)
+        return;
+    const bool inside = m_current.startsWith(r.path + u'/');
+    beginRemoveRows({}, row + 1, end - 1);
+    m_rows.remove(row + 1, end - row - 1);
+    endRemoveRows();
+    if (inside)
+        setCurrent(row);
+}
+
+// The row after which the folders of an open one are shown.
+void FolderPicker::fill(int row)
+{
+    const Row r = m_rows.at(row);
+    if (r.inside.isEmpty())
+        return;
+    beginInsertRows({}, row + 1, row + int(r.inside.size()));
+    int at = row;
+    for (const QString &name : r.inside)
+        m_rows.insert(++at, {r.path + u'/' + name, name, r.depth + 1});
+    endInsertRows();
+    if (m_reveal.isEmpty())
+        return;
+    for (int i = row + 1; i <= at; ++i) {
+        const QString path = m_rows.at(i).path;
+        if (m_reveal != path && !m_reveal.startsWith(path + u'/'))
+            continue;
+        if (m_reveal == path)
+            m_reveal.clear();
+        setCurrent(i);
+        if (!m_reveal.isEmpty())
+            toggle(i);
+        return;
+    }
+    m_reveal.clear();
+}
+
+void FolderPicker::read(int row)
+{
+    const QString path = m_rows.at(row).path;
+    m_rows[row].state = Reading;
+    Q_EMIT currentChanged();
+    // One that never ends stays on its thread.
+    background::run([self = QPointer<FolderPicker>(this), path] {
+        const Listing l = list(path);
+        QMetaObject::invokeMethod(qApp, [self, l, path] {
+            const int at = self ? self->rowOf(path) : -1;
+            if (at < 0 || self->m_rows.at(at).state != Reading)
                 return;
-            self->m_path = l.path;
-            self->m_folders = l.folders;
-            self->m_reading = false;
-            self->m_failed = !l.ok;
-            Q_EMIT self->changed();
-            Q_EMIT self->readingChanged();
+            Row &r = self->m_rows[at];
+            r.state = l.ok ? Known : Failed;
+            r.inside = l.folders;
+            r.open = r.open && l.ok;
+            const bool open = r.open;
+            Q_EMIT self->dataChanged(self->index(at), self->index(at));
+            Q_EMIT self->currentChanged();
+            if (open)
+                self->fill(at);
         }, Qt::QueuedConnection);
     });
 }

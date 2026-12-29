@@ -11,6 +11,7 @@ Item {
 
     property alias title: picker.title
     property alias folder: picker.folder // where it opens
+    property string action: qsTr("Use this folder")
     signal picked(string path)
 
     function open() {
@@ -42,44 +43,6 @@ Item {
             anchors.fill: parent
             spacing: 12
 
-            Flow {
-                Layout.fillWidth: true
-                spacing: 8
-                Repeater {
-                    model: picker.places
-                    PillButton {
-                        required property var modelData
-                        implicitHeight: 32
-                        text: modelData.name !== "" ? modelData.name : qsTr("Home")
-                        onClicked: picker.go(modelData.path)
-                    }
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                PillButton {
-                    text: "↑"
-                    Accessible.name: qsTr("Folder above")
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Folder above")
-                    enabled: picker.path !== "/"
-                    onClicked: picker.up()
-                }
-                TextField {
-                    id: where
-                    Layout.fillWidth: true
-                    implicitHeight: 38
-                    leftPadding: 10
-                    text: picker.path
-                    Accessible.name: qsTr("Folder")
-                    onAccepted: picker.go(text)
-                    Connections {
-                        target: picker
-                        function onChanged() { where.text = picker.path }
-                    }
-                }
-            }
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -93,60 +56,110 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 6
                     clip: true
-                    model: picker.folders
-                    keyNavigationEnabled: true
+                    model: picker
+                    currentIndex: picker.currentRow
+                    onCurrentIndexChanged: if (currentIndex >= 0) Qt.callLater(positionViewAtIndex, currentIndex, ListView.Contain)
+                    highlightFollowsCurrentItem: false
                     activeFocusOnTab: true
+                    boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {}
-                    Keys.onReturnPressed: if (currentItem) currentItem.clicked()
-                    Keys.onEnterPressed: if (currentItem) currentItem.clicked()
-                    Keys.onSpacePressed: if (currentItem) currentItem.clicked()
-                    delegate: ItemDelegate {
+                    // As in every tree: right opens, left closes.
+                    Keys.onUpPressed: picker.setCurrent(currentIndex - 1)
+                    Keys.onDownPressed: picker.setCurrent(currentIndex + 1)
+                    Keys.onRightPressed: if (currentItem && !currentItem.open) picker.toggle(currentIndex)
+                    Keys.onLeftPressed: {
+                        if (!currentItem)
+                            return
+                        if (currentItem.open) {
+                            picker.toggle(currentIndex)
+                            return
+                        }
+                        const depth = currentItem.depth
+                        for (let i = currentIndex - 1; i >= 0 && depth > 0; --i)
+                            if (picker.data(picker.index(i, 0), FolderPicker.Depth) < depth) {
+                                picker.setCurrent(i)
+                                break
+                            }
+                    }
+                    Keys.onReturnPressed: if (use.enabled) use.clicked()
+                    Keys.onEnterPressed: if (use.enabled) use.clicked()
+                    delegate: Rectangle {
                         id: row
-                        required property string modelData
+                        required property string name
+                        required property int depth
+                        required property bool open
+                        required property bool childless
                         required property int index
+                        readonly property bool chosen: index === picker.currentRow
                         width: ListView.view.width
-                        height: 36
-                        highlighted: ListView.isCurrentItem && list.activeFocus
-                        contentItem: RowLayout {
-                            spacing: 10
+                        height: 32
+                        radius: 6
+                        color: chosen ? Theme.selection : mouse.containsMouse ? Theme.surface : "transparent"
+                        border.width: chosen && list.activeFocus ? 1 : 0
+                        border.color: Theme.accent
+                        Accessible.role: Accessible.TreeItem
+                        Accessible.name: folderName.text
+
+                        MouseArea {
+                            id: mouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onClicked: { list.forceActiveFocus(); picker.setCurrent(row.index) }
+                            onDoubleClicked: if (!row.childless) picker.toggle(row.index)
+                        }
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 4 + row.depth * 20
+                            anchors.rightMargin: 10
+                            spacing: 6
+                            Item {
+                                Layout.preferredWidth: 24
+                                Layout.fillHeight: true
+                                Label {
+                                    anchors.centerIn: parent
+                                    visible: !row.childless
+                                    text: "›"
+                                    rotation: row.open ? 90 : 0
+                                    font.pixelSize: Theme.px(20)
+                                    color: Theme.textDim
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: !row.childless
+                                    onClicked: { list.forceActiveFocus(); picker.toggle(row.index) }
+                                }
+                            }
                             Image {
                                 source: Theme.iconBase + "folder.svg"
                                 sourceSize: Qt.size(18, 18)
                             }
                             Label {
+                                id: folderName
                                 Layout.fillWidth: true
-                                text: row.modelData
+                                text: row.name !== "" ? row.name : qsTr("Home")
                                 textFormat: Text.PlainText
                                 elide: Text.ElideMiddle
                             }
                         }
-                        background: Rectangle {
-                            radius: 8
-                            color: row.highlighted ? Theme.selection : row.hovered ? Theme.surface : "transparent"
-                        }
-                        onClicked: picker.enter(modelData)
                     }
                 }
-                Label {
-                    anchors.centerIn: parent
-                    width: parent.width - 40
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    visible: text !== ""
-                    color: Theme.textDim
-                    text: picker.reading ? (slow.late ? qsTr("This folder doesn't answer. If it is on a network or in the cloud, check that it is connected: you can go elsewhere in the meantime.") : "")
-                        : picker.failed ? qsTr("This folder isn't there, or can't be read.")
-                        : picker.folders.length === 0 ? qsTr("No other folders in here.") : ""
-                    Timer {
-                        id: slow
-                        property bool late: false
-                        interval: 2500
-                        running: picker.reading && !late
-                        onTriggered: late = true
-                        property Connections asked: Connections {
-                            target: picker
-                            function onReadingChanged() { slow.late = false }
-                        }
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WrapAnywhere
+                textFormat: Text.PlainText
+                color: Theme.textDim
+                text: picker.reading && slow.late ? qsTr("This folder doesn't answer. If it is on a network, check that it is connected: you can choose another one in the meantime.")
+                    : picker.failed ? qsTr("This folder isn't there, or can't be read.") : picker.current
+                Timer {
+                    id: slow
+                    property bool late: false
+                    interval: 2500
+                    running: picker.reading && !late
+                    onTriggered: late = true
+                    property Connections asked: Connections {
+                        target: picker
+                        function onCurrentChanged() { slow.late = false }
                     }
                 }
             }
@@ -156,12 +169,13 @@ Item {
                 Item { Layout.fillWidth: true }
                 PillButton { text: qsTr("Cancel"); onClicked: dialog.close() }
                 PillButton {
-                    text: qsTr("Use this folder")
+                    id: use
+                    text: chooser.action
                     highlighted: true
                     enabled: !picker.reading && !picker.failed
                     onClicked: {
                         dialog.close()
-                        chooser.picked(picker.path)
+                        chooser.picked(picker.current)
                     }
                 }
             }

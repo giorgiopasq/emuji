@@ -105,6 +105,10 @@ public:
     // before the first of them. Empty, or why the game can't start.
     Q_INVOKABLE QString claimGame(const QString &path, const QString &gameId);
     Q_INVOKABLE bool fileExists(const QString &path) const;
+    // Its folder is about to move: what goes on in the background is given up
+    // (rescan() begins again).
+    void standStill();
+
     // Removes a game's files: to the system trash, or deleted for good when
     // `permanently` is true. Its folder goes too when nothing else is in it.
     // Anything there that Emuji doesn't know to be the game's stays, unless

@@ -21,10 +21,10 @@ ApplicationWindow {
     required property var bugReport // BugReport: "Report a problem"
     required property var updateNotice // UpdateNotice: a newer Emuji
     required property var keeper // SaveKeeper: export, import, previous versions, sync of the saves
-    function openDownloads() {
-        const l = root.settings.language
-        Qt.openUrlExternally("https://emuji.org/" + (["it", "fr", "de", "es"].includes(l) ? l + "/" : "") + "#download")
-    }
+    // Emuji's site in the user's language.
+    readonly property string site: "https://emuji.org/" + (["it", "fr", "de", "es"].includes(root.settings.language) ? root.settings.language + "/" : "")
+    function openDownloads() { Qt.openUrlExternally(root.site + "#download") }
+    required property var mover // FolderMover: the Emuji folder to another place
 
     property bool showSettings: false
 
@@ -199,6 +199,8 @@ ApplicationWindow {
     }
 
     function play(path, resume, gameId) {
+        if (root.mover.busy)
+            return
         gameId = gameId || ""
         // Moved since the last scan (into a folder of its own, say): look
         // for it again, then start it from where it is now.
@@ -494,6 +496,7 @@ ApplicationWindow {
     ReportDialog {
         id: reportDialog
         bugReport: root.bugReport
+        privacyUrl: root.site + "privacy/"
     }
 
     // --- Settings --------------------------------------------------------------
@@ -505,6 +508,12 @@ ApplicationWindow {
             settings: root.settings
             bugReport: root.bugReport
             keeper: root.keeper
+            onMoveFolder: (path) => {
+                if (root.emulator.running)
+                    root.showToast(qsTr("Close the game first, then move the folder."))
+                else if (!root.importer.busy && !root.keeper.busy)
+                    root.mover.moveTo(path)
+            }
             onReportProblem: root.openReport()
             newVersion: root.updateNotice.available
             onOpenDownloads: root.openDownloads()
@@ -927,13 +936,30 @@ ApplicationWindow {
             importResults.open()
         }
     }
+    Connections {
+        target: root.mover
+        function onFinished(moved, error) {
+            root.checkBios()
+            if (error !== "") {
+                moveResult.text = error
+                moveResult.open()
+            } else if (moved) {
+                root.showToast(qsTr("Done: Emuji's folder is now %1").arg(root.settings.rootDir))
+            }
+        }
+    }
+    ChoiceDialog {
+        id: moveResult
+        title: qsTr("Move the Emuji folder")
+        choices: [{ text: qsTr("OK"), value: "" }]
+    }
     // While it works: unpacking a big archive takes a while.
     Rectangle {
         anchors.fill: parent
         z: 15
         color: "#c0000000"
-        visible: root.importer.busy || root.keeper.busy || root.waitingForSaves && !conflictDialog.visible
-        MouseArea { anchors.fill: parent }
+        visible: root.mover.busy || root.importer.busy || root.keeper.busy || root.waitingForSaves && !conflictDialog.visible
+        MouseArea { anchors.fill: parent; hoverEnabled: true; onWheel: (wheel) => wheel.accepted = true }
         ColumnLayout {
             anchors.centerIn: parent
             width: Math.min(parent.width - 64, 420)
@@ -942,7 +968,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: root.importer.busy ? qsTr("Adding your games…") : root.waitingForSaves ? qsTr("Looking for your latest saves…") : qsTr("One moment, working on your saves…")
+                text: root.mover.busy ? qsTr("Moving the Emuji folder…") : root.importer.busy ? qsTr("Adding your games…") : root.waitingForSaves ? qsTr("Looking for your latest saves…") : qsTr("One moment, working on your saves…")
                 color: "white"
                 font.pixelSize: Theme.px(18)
                 font.weight: Font.DemiBold
@@ -951,8 +977,21 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideMiddle
-                text: root.importer.status
+                text: root.mover.busy ? root.mover.target : root.importer.status
                 color: "#d0d0d0"
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                visible: root.mover.busy && root.mover.progress >= 0
+                value: root.mover.progress
+            }
+            PillButton {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 6
+                visible: root.mover.busy
+                text: qsTr("Cancel")
+                onVisibleChanged: if (visible) forceActiveFocus()
+                onClicked: root.mover.stop()
             }
         }
     }

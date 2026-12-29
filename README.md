@@ -89,6 +89,9 @@ Linux is the main platform; Windows is the same Emuji.
    shader caches and the like change all the time. For the saves there is
    Settings, Sync.
 
+   To put it elsewhere later: Settings, Library and folders, **Move…**. It
+   takes everything along, to another disk too.
+
 Cover art download is on by default, and can be turned off on the same page
 or from the Settings menu.
 

@@ -48,6 +48,8 @@ namespace saves {
 // This Emuji's hold on `folder`, kept until it ends (or takes another one).
 // Asked again when it was refused: the other Emuji may have been closed.
 bool claim(const QString &folder);
+// Lets go of it: the folder itself is about to move.
+void letGo();
 // Another one, of the process that plays the game: an Emuji that crashed may
 // leave it behind for a moment, still saving.
 QString playingLock(const QString &folder);

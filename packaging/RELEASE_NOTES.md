@@ -29,6 +29,13 @@ The emulators are downloaded by Emuji the first time a system is used, from
   saves by hand, and says what it carries: more than the saves.
 - Emuji no longer suggests keeping its folder in one that a cloud syncs: games
   and working files would travel too. Sync carries what is needed.
+- **Move…** in the settings takes the Emuji folder to another folder or disk:
+  games, saves and BIOS files. On the same disk it is instant; on another one it
+  copies, checks, and only then deletes the old folder. It can be cancelled, and
+  one cut short (a power cut) is finished or undone at the next start.
+- Choosing a folder on KDE is a plain folder tree, starting from your home.
+- **Emuji can be uninstalled from the KDE menu**: Discover didn't find it.
+- The link to the privacy page opens the one in your language.
 - **When saves don't pass, Emuji says which way.** Yours not sent: they are on
   this computer. The latest ones not received: those here may be older, or
   missing. 0.40.1 could say that saves were safe on a computer that had none.

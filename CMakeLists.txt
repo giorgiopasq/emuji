@@ -152,6 +152,7 @@ qt_add_executable(emuji
     src/app/Settings.cpp src/app/Settings.h
     src/app/BugReport.cpp src/app/BugReport.h
     src/app/FolderPicker.cpp src/app/FolderPicker.h
+    src/app/FolderMover.cpp src/app/FolderMover.h
     src/app/SingleInstance.cpp src/app/SingleInstance.h
     src/app/UpdateNotice.cpp src/app/UpdateNotice.h
     src/app/AltTapFilter.cpp src/app/AltTapFilter.h
@@ -234,7 +235,14 @@ install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTAL
 install(FILES data/icons/io.github.emuji.Emuji.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES data/icons/io.github.emuji.Emuji-256.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
         RENAME io.github.emuji.Emuji.png)
-install(FILES packaging/io.github.emuji.Emuji.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
+# Our .deb and .rpm say their package's name too: without it Discover and
+# GNOME Software don't know what to remove. (A Flatpak has none.)
+file(READ packaging/io.github.emuji.Emuji.metainfo.xml EMUJI_METAINFO)
+if(NOT CMAKE_INSTALL_PREFIX STREQUAL "/app")
+    string(REPLACE "  <launchable" "  <pkgname>emuji</pkgname>\n  <launchable" EMUJI_METAINFO "${EMUJI_METAINFO}")
+endif()
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/metainfo/io.github.emuji.Emuji.metainfo.xml "${EMUJI_METAINFO}")
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/metainfo/io.github.emuji.Emuji.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
 
 # --- .deb package (cpack -G DEB) -------------------------------------------
 set(CPACK_PACKAGE_NAME "emuji")
@@ -475,6 +483,15 @@ target_include_directories(folder_move_test PRIVATE src)
 target_link_libraries(folder_move_test PRIVATE Qt6::Core ZLIB::ZLIB ${EMUJI_CHDR_TARGET})
 qt_add_resources(folder_move_test "folder_move_test_data" PREFIX /emuji FILES data/systems.json)
 
+# Emuji itself moving its folder: same disk, another one, cut short.
+add_executable(folder_mover_test EXCLUDE_FROM_ALL tests/folder_mover_test.cpp src/app/FolderMover.cpp src/app/FolderMover.h src/app/Settings.cpp
+    ${EMUJI_LIBRARY_SOURCES} ${EMUJI_SAVES_SOURCES} src/saves/SaveKeeper.cpp src/saves/SaveKeeper.h
+    src/core/SystemCatalog.cpp src/core/Picture.cpp src/core/DiscImage.cpp src/core/Platform.cpp src/core/SavesLock.cpp src/core/Background.cpp)
+target_include_directories(folder_mover_test PRIVATE src src/core third_party/libretro)
+target_link_libraries(folder_mover_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Network ZLIB::ZLIB ${EMUJI_CHDR_TARGET} PkgConfig::ARCHIVE)
+target_link_libraries(folder_mover_test PRIVATE ${EMUJI_SECRET_LIBS})
+qt_add_resources(folder_mover_test "folder_mover_test_data" PREFIX /emuji FILES data/systems.json)
+
 # Background jobs waited for at exit (Windows and Linux).
 add_executable(background_test EXCLUDE_FROM_ALL tests/background_test.cpp src/core/Background.cpp)
 target_include_directories(background_test PRIVATE src)
@@ -493,6 +510,7 @@ add_test(NAME crash_log COMMAND crash_log_test)
 add_test(NAME zip_limits COMMAND zip_limits_test)
 add_test(NAME resumable_download COMMAND resumable_download_test)
 add_test(NAME folder_move COMMAND folder_move_test)
+add_test(NAME folder_mover COMMAND folder_mover_test)
 add_test(NAME picture COMMAND picture_test)
 add_test(NAME save_sets COMMAND save_sets_test)
 add_test(NAME background COMMAND background_test)
@@ -549,7 +567,7 @@ endif()
 
 # Everything ctest runs: cmake --build build --target checks
 add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_lock_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
-    resumable_download_test folder_move_test save_sets_test picture_test background_test natural_sort_test library_test
+    resumable_download_test folder_move_test folder_mover_test save_sets_test picture_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)
     add_dependencies(checks screen_test emuji fakevk fakegl fakesave remove_test rename_test collision_test cover_trim_test bug_report_test)

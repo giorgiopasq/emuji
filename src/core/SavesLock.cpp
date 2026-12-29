@@ -119,10 +119,17 @@ void FolderLock::release()
     close(&m_here);
 }
 
-bool saves::claim(const QString &folder)
+static FolderLock &savesLock()
 {
     static FolderLock lock;
-    const bool ours = lock.acquire(QDir(folder).absoluteFilePath(QStringLiteral(".emuji.lock")));
+    return lock;
+}
+
+void saves::letGo() { savesLock().release(); }
+
+bool saves::claim(const QString &folder)
+{
+    const bool ours = savesLock().acquire(QDir(folder).absoluteFilePath(QStringLiteral(".emuji.lock")));
     if (!ours)
         qCWarning(lcLock) << "Another Emuji is using" << folder;
     return ours;
