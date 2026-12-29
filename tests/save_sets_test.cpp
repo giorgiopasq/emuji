@@ -439,9 +439,11 @@ int main(int argc, char **argv)
     o = sync(one);
     check(o.error == WebDav::Error::Other && o.code == 503, "a server with a trouble: said with its number, not as a wrong address");
     server.mood = Server::NoFiles;
-    const auto theirs = std::exchange(server.files, {}); // (what is there already is fine)
-    o = sync(one);
-    server.files = theirs;
+    {
+        const auto was = std::exchange(server.files, {}); // (what is there already is fine)
+        o = sync(one);
+        server.files = was;
+    }
     check(o.nothingPasses() && o.code == 400, "a server that takes no file: said, not only tried again");
     server.mood = Server::Fine;
     check(sync(one, sync::Choice::Ask, false, QStringLiteral("wrong")).error == WebDav::Error::Refused, "a wrong password is said");
