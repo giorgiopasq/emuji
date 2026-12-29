@@ -42,8 +42,8 @@ public:
     // `create` and it isn't there.
     bool list(QHash<QString, Entry> *files, bool create);
     bool get(const QString &name, const QString &toFile);
-    // A new file, whole or not at all: sent under another name, then moved to
-    // its own. Never over another: if there is one it is the same (names are of
+    // A new file, whole or not at all: sent under another name (never ".part":
+    // Nextcloud keeps it for itself and answers 400), then moved to its own. Never over another: if there is one it is the same (names are of
     // the content), and that will do. `files`: the folder, afterwards.
     bool put(const QString &name, const QString &file, QHash<QString, Entry> *files);
 
@@ -54,6 +54,7 @@ public:
     Error error() const { return m_error; }
     void setError(Error e, const QString &detail) { fail(e, detail); }
     QString detail() const { return m_detail; } // for the log
+    int code() const { return m_code; } // the answer that was an error; 0: none came
 
     // Whether a password may be sent there: https, or http inside the house.
     static bool acceptable(const QUrl &url);
@@ -70,6 +71,7 @@ private:
     std::unique_ptr<QNetworkAccessManager> m_net;
     qint64 m_deadline = 0;
     Error m_error = Error::None;
+    int m_code = 0;
     QString m_detail;
 };
 

@@ -471,167 +471,167 @@
         <translation>Esta imagen no se puede usar como carátula</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="736"/>
+        <location filename="../qml/Main.qml" line="739"/>
         <source>Resume</source>
         <translation>Reanudar</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="738"/>
+        <location filename="../qml/Main.qml" line="741"/>
         <source>Quick save</source>
         <translation>Guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="739"/>
+        <location filename="../qml/Main.qml" line="742"/>
         <source>Load quick save</source>
         <translation>Cargar guardado rápido</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="740"/>
+        <location filename="../qml/Main.qml" line="743"/>
         <source>Saves…</source>
         <translation>Partidas guardadas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="746"/>
+        <location filename="../qml/Main.qml" line="749"/>
         <source>Change disc</source>
         <translation>Cambiar disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="750"/>
+        <location filename="../qml/Main.qml" line="753"/>
         <source>Restart game</source>
         <translation>Reiniciar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="751"/>
+        <location filename="../qml/Main.qml" line="754"/>
         <source>Exit full screen</source>
         <translation>Salir de pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="751"/>
+        <location filename="../qml/Main.qml" line="754"/>
         <source>Full screen</source>
         <translation>Pantalla completa</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="752"/>
+        <location filename="../qml/Main.qml" line="755"/>
         <source>Close game</source>
         <translation>Cerrar el juego</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="761"/>
+        <location filename="../qml/Main.qml" line="764"/>
         <source>Disc</source>
         <translation>Disco</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="814"/>
+        <location filename="../qml/Main.qml" line="817"/>
         <source>This game is no longer where it was: the library has been updated</source>
         <translation>Este juego ya no está donde estaba: la biblioteca se ha actualizado</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="826"/>
+        <location filename="../qml/Main.qml" line="829"/>
         <source>Another Emuji is open and is using the same saves. Close it, then start the game again.</source>
         <translation>Hay otro Emuji abierto que está usando las mismas partidas guardadas. Ciérralo y vuelve a iniciar el juego.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="884"/>
+        <location filename="../qml/Main.qml" line="887"/>
         <source>Add games</source>
         <translation>Añadir juegos</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="898"/>
+        <location filename="../qml/Main.qml" line="901"/>
         <source>Add BIOS</source>
         <translation>Añadir BIOS</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="942"/>
+        <location filename="../qml/Main.qml" line="945"/>
         <source>Adding your games…</source>
         <translation>Añadiendo tus juegos…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="942"/>
+        <location filename="../qml/Main.qml" line="945"/>
         <source>Looking for your latest saves…</source>
         <translation>Buscando tus últimas partidas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="942"/>
+        <location filename="../qml/Main.qml" line="945"/>
         <source>One moment, working on your saves…</source>
         <translation>Un momento, trabajando con tus partidas…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="964"/>
+        <location filename="../qml/Main.qml" line="967"/>
         <source>Added: %1</source>
         <translation>Añadidos: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="964"/>
+        <location filename="../qml/Main.qml" line="967"/>
         <source>Nothing added</source>
         <translation>No se añadió nada</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="973"/>
+        <location filename="../qml/Main.qml" line="976"/>
         <source>Nothing to add in what you picked.</source>
         <translation>No hay nada que añadir en lo que elegiste.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="999"/>
+        <location filename="../qml/Main.qml" line="1002"/>
         <source>%1 · in Games/%2</source>
         <translation>%1 · en Games/%2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1000"/>
+        <location filename="../qml/Main.qml" line="1003"/>
         <source>%1 BIOS · in %2</source>
         <translation>BIOS de %1 · en %2</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1001"/>
+        <location filename="../qml/Main.qml" line="1004"/>
         <source>This BIOS is already there</source>
         <translation>Este BIOS ya está</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1002"/>
+        <location filename="../qml/Main.qml" line="1005"/>
         <source>Already in your library</source>
         <translation>Ya está en tu biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1003"/>
+        <location filename="../qml/Main.qml" line="1006"/>
         <source>Not a game Emuji knows: left where it was</source>
         <translation>No es un juego que Emuji conozca: se dejó donde estaba</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1004"/>
+        <location filename="../qml/Main.qml" line="1007"/>
         <source>Could not be added: %1</source>
         <translation>No se pudo añadir: %1</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1031"/>
+        <location filename="../qml/Main.qml" line="1034"/>
         <source>Downloading the %1 system software from PlayStation&apos;s servers…</source>
         <translation>Descargando el software del sistema de %1 desde los servidores de PlayStation…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1032"/>
+        <location filename="../qml/Main.qml" line="1035"/>
         <source>Downloading the %1 emulator…</source>
         <translation>Descargando el emulador de %1…</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1046"/>
+        <location filename="../qml/Main.qml" line="1049"/>
         <source>Sony&apos;s official files, a few hundred MB, only the first time: the game starts as soon as they are ready.</source>
         <translation>Archivos oficiales de Sony, unos cientos de MB, solo la primera vez: el juego empieza en cuanto estén listos.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1047"/>
+        <location filename="../qml/Main.qml" line="1050"/>
         <source>Only the first time: the game starts as soon as it is ready.</source>
         <translation>Solo la primera vez: el juego empieza en cuanto esté listo.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1051"/>
+        <location filename="../qml/Main.qml" line="1054"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1082"/>
+        <location filename="../qml/Main.qml" line="1085"/>
         <source>Press Start + Select to open the Emuji menu.</source>
         <translation>Pulsa Start + Select para abrir el menú de Emuji.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="1083"/>
+        <location filename="../qml/Main.qml" line="1086"/>
         <source>Press F11 to exit full screen. Press Esc to open the Emuji menu.</source>
         <translation>Pulsa F11 para salir de la pantalla completa. Pulsa Esc para abrir el menú de Emuji.</translation>
     </message>
@@ -1393,11 +1393,6 @@
         <translation>Desconectar</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsPage.qml" line="330"/>
-        <source>Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service&apos;s help pages.</source>
-        <translation>Con tu propio espacio: Nextcloud, kDrive, un NAS, cualquier servicio con WebDAV. Emuji toma las últimas partidas antes de cada juego y envía las tuyas al terminar, sin que hagas nada. La dirección está en las páginas de ayuda de tu servicio.</translation>
-    </message>
-    <message>
         <location filename="../qml/SettingsPage.qml" line="335"/>
         <source>WebDAV address (https://…)</source>
         <translation>Dirección WebDAV (https://…)</translation>
@@ -1505,6 +1500,11 @@
         <location filename="../qml/SettingsPage.qml" line="320"/>
         <source>This system has no password store: the password is in a file that only your user can read, not encrypted.</source>
         <translation>Este sistema no tiene almacén de contraseñas: la contraseña está en un archivo sin cifrar que solo tu usuario puede leer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsPage.qml" line="330"/>
+        <source>Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service&apos;s help pages; in Nextcloud, in the settings of Files.</source>
+        <translation>A través de un espacio tuyo: Nextcloud, kDrive, un NAS, cualquier servicio con WebDAV. Emuji toma las últimas partidas antes de un juego y envía las tuyas después, por sí solo. La dirección está en las páginas de ayuda de tu servicio; en Nextcloud, en los ajustes de Archivos.</translation>
     </message>
     <message>
         <location filename="../qml/SettingsPage.qml" line="341"/>
@@ -2115,7 +2115,7 @@
     </message>
     <message>
         <location filename="../src/core/CoreHost.cpp" line="363"/>
-        <location filename="../src/core/CoreHost.cpp" line="637"/>
+        <location filename="../src/core/CoreHost.cpp" line="639"/>
         <source>This save could not be loaded</source>
         <translation>No se pudo cargar esta partida</translation>
     </message>
@@ -2150,52 +2150,52 @@
         <translation>Otro juego sigue usando las mismas partidas guardadas. Espera un momento y vuelve a iniciar el juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="529"/>
+        <location filename="../src/core/CoreHost.cpp" line="531"/>
         <source>This 3DS game is encrypted. Azahar, the emulator Emuji uses for the 3DS, plays only games dumped decrypted from your own console.</source>
         <translation>Este juego de 3DS está cifrado. Azahar, el emulador que Emuji usa para la 3DS, solo inicia juegos extraídos descifrados de tu propia consola.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="538"/>
+        <location filename="../src/core/CoreHost.cpp" line="540"/>
         <source>The save of this game is there but can&apos;t be read, so the game was not started: it would have been replaced. Check the disk or the synced folder, then try again. (%1)</source>
         <translation>La partida guardada de este juego existe pero no se puede leer, así que el juego no se ha iniciado: se habría reemplazado. Comprueba el disco o la carpeta sincronizada y vuelve a intentarlo. (%1)</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="599"/>
+        <location filename="../src/core/CoreHost.cpp" line="601"/>
         <source>The game files have changed: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>Los archivos del juego han cambiado: se empieza desde el principio. El punto de reanudación se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="602"/>
+        <location filename="../src/core/CoreHost.cpp" line="604"/>
         <source>The emulator was updated since you left: starting from the beginning. The resume point stays among the game&apos;s saves.</source>
         <translation>El emulador se ha actualizado desde la última vez: se empieza desde el principio. El punto de reanudación se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="614"/>
+        <location filename="../src/core/CoreHost.cpp" line="616"/>
         <source>Resumed where you left off</source>
         <translation>Reanudado donde lo dejaste</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="617"/>
+        <location filename="../src/core/CoreHost.cpp" line="619"/>
         <source>The resume point could not be loaded: starting from the beginning. It stays among the game&apos;s saves.</source>
         <translation>No se ha podido cargar el punto de reanudación: se empieza desde el principio. Se conserva entre las partidas del juego.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="637"/>
+        <location filename="../src/core/CoreHost.cpp" line="639"/>
         <source>Save loaded, with the version of the emulator that made it</source>
         <translation>Guardado cargado, con la versión del emulador que lo creó</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="647"/>
+        <location filename="../src/core/CoreHost.cpp" line="649"/>
         <source>The graphics card could not be used (%1): the picture will be low resolution.</source>
         <translation>No se pudo usar la tarjeta gráfica (%1): la imagen tendrá baja resolución.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="859"/>
+        <location filename="../src/core/CoreHost.cpp" line="861"/>
         <source>No resume point was made: the emulator reported a problem while loading the game, and it was closed soon after.</source>
         <translation>No se ha creado un punto de reanudación: el emulador ha notificado un problema al cargar el juego y este se ha cerrado poco después.</translation>
     </message>
     <message>
-        <location filename="../src/core/CoreHost.cpp" line="883"/>
+        <location filename="../src/core/CoreHost.cpp" line="885"/>
         <source>The resume point could not be saved: the disk may be full. The one from before, if any, is still there.</source>
         <translation>No se pudo guardar el punto de reanudación: puede que el disco esté lleno. El anterior, si lo había, sigue ahí.</translation>
     </message>
@@ -2301,8 +2301,8 @@
     </message>
     <message>
         <location filename="../src/saves/SaveKeeper.cpp" line="245"/>
-        <source>There is no WebDAV folder at this address. Your service&apos;s help pages say which one to use.</source>
-        <translation>No hay ninguna carpeta WebDAV en esta dirección. Las páginas de ayuda de tu servicio dicen cuál usar.</translation>
+        <source>There is no WebDAV folder at this address. In Nextcloud, copy it from the settings of Files: the name in it can be different from your email. For the others, your service&apos;s help pages say which one to use.</source>
+        <translation>No hay ninguna carpeta WebDAV en esta dirección. En Nextcloud, cópiala de los ajustes de Archivos: el nombre que contiene puede ser distinto de tu correo. Para los demás servicios, las páginas de ayuda dicen cuál usar.</translation>
     </message>
     <message>
         <location filename="../src/saves/SaveKeeper.cpp" line="246"/>
@@ -2324,6 +2324,11 @@
         <source>The server answered with an error.</source>
         <translation>El servidor ha respondido con un error.</translation>
     </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="251"/>
+        <source>The server answered with error %1.</source>
+        <translation>El servidor ha respondido con el error %1.</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/saves/SaveKeeper.cpp" line="292"/>
         <source>%n game(s) went on differently on two computers: Emuji asks which saves to use when you play them.</source>
@@ -2339,16 +2344,21 @@
     </message>
     <message>
         <location filename="../src/saves/SaveKeeper.cpp" line="298"/>
+        <source>The server takes none of the saves: it answers with error %1. They are safe on this computer.</source>
+        <translation>El servidor no acepta ninguna partida: responde con el error %1. En este ordenador están a salvo.</translation>
+    </message>
+    <message>
+        <location filename="../src/saves/SaveKeeper.cpp" line="300"/>
         <source>Some saves could not be synced: it will be tried again.</source>
         <translation>Algunas partidas no se han podido sincronizar: se volverá a intentar.</translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="314"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="316"/>
         <source>Saves not synced. %1</source>
         <translation>Partidas no sincronizadas. %1</translation>
     </message>
     <message>
-        <location filename="../src/saves/SaveKeeper.cpp" line="367"/>
+        <location filename="../src/saves/SaveKeeper.cpp" line="370"/>
         <source>The system&apos;s password store didn&apos;t take the password. Unlock it and try again, or connect to keep it in a file as written here.</source>
         <translation>El almacén de contraseñas del sistema no ha aceptado la contraseña. Desbloquéalo y vuelve a intentarlo, o pulsa otra vez Conectar para guardarla en un archivo, como se indica aquí.</translation>
     </message>

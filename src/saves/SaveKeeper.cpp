@@ -235,20 +235,20 @@ QUrl SaveKeeper::folderUrl() const
     return url;
 }
 
-QString SaveKeeper::explain(WebDav::Error error)
+QString SaveKeeper::explain(WebDav::Error error, int code)
 {
     switch (error) {
     case WebDav::Error::None:
     case WebDav::Error::Stopped: return {};
     case WebDav::Error::Offline: return tr("The server doesn't answer. Check the address and the connection.");
     case WebDav::Error::Refused: return tr("The server doesn't accept this user name and password. Some services want a password made for apps.");
-    case WebDav::Error::NotDav: return tr("There is no WebDAV folder at this address. Your service's help pages say which one to use.");
+    case WebDav::Error::NotDav: return tr("There is no WebDAV folder at this address. In Nextcloud, copy it from the settings of Files: the name in it can be different from your email. For the others, your service's help pages say which one to use.");
     case WebDav::Error::Unsafe: return tr("This connection isn't safe: the address must start with https:// and the server's certificate must be valid.");
     case WebDav::Error::Moved: return tr("The server sends to another address. Use that one: your service's help pages say which it is.");
     case WebDav::Error::Full: return tr("There is no space left on the server.");
     case WebDav::Error::Other: break;
     }
-    return tr("The server answered with an error.");
+    return code != 0 ? tr("The server answered with error %1.").arg(code) : tr("The server answered with an error.");
 }
 
 void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::function<void(const sync::Outcome &)> &done, bool first)
@@ -293,7 +293,9 @@ void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::functio
             else if (o.ok() && o.problems.isEmpty())
                 m_status = tr("Synced at %1").arg(QLocale().toString(QTime::currentTime(), QLocale::ShortFormat));
             else if (!o.ok() && o.error != WebDav::Error::Stopped)
-                m_status = explain(o.error);
+                m_status = explain(o.error, o.code);
+            else if (o.nothingPasses())
+                m_status = tr("The server takes none of the saves: it answers with error %1. They are safe on this computer.").arg(o.code);
             else if (o.ok())
                 m_status = tr("Some saves could not be synced: it will be tried again.");
             Q_EMIT syncChanged();
@@ -304,14 +306,14 @@ void SaveKeeper::sync(const sync::Scope &scope, int deadline, const std::functio
 
 void SaveKeeper::report(const sync::Outcome &o, bool quiet)
 {
-    if (o.ok()) {
+    if (o.ok() && !o.nothingPasses()) {
         m_told = false;
         return;
     }
     if (o.error == WebDav::Error::Stopped || (quiet && m_told))
         return;
     m_told = true;
-    Q_EMIT notice(tr("Saves not synced. %1").arg(explain(o.error)));
+    Q_EMIT notice(tr("Saves not synced. %1").arg(o.nothingPasses() ? m_status : explain(o.error, o.code)));
 }
 
 void SaveKeeper::lookForStore()
@@ -351,12 +353,13 @@ void SaveKeeper::connectTo(const QString &typed, const QString &user, const QStr
         QHash<QString, WebDav::Entry> files;
         const bool ok = given.list(&files, false);
         const auto error = given.error();
+        const int code = given.code();
         if (!ok)
             qCWarning(lcKeeper) << "WebDAV:" << int(error) << given.detail();
         const auto where = ok ? secret::save(account(user, url.toString()), password, known) : secret::Where::None;
         return std::function<void()>([=, this] {
             if (!ok) {
-                Q_EMIT connected(false, explain(error));
+                Q_EMIT connected(false, explain(error, code));
                 return;
             }
             if (where == secret::Where::None) {

@@ -100,7 +100,7 @@ private:
     void next();
     void sync(const sync::Scope &scope, int deadline, const std::function<void(const sync::Outcome &)> &done, bool first = false);
     void report(const sync::Outcome &o, bool quiet);
-    static QString explain(WebDav::Error error);
+    static QString explain(WebDav::Error error, int code = 0);
     QUrl folderUrl() const;
 
     struct Waiting {

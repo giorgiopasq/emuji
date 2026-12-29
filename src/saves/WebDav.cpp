@@ -96,6 +96,7 @@ QByteArray WebDav::call(const QByteArray &verb, const QUrl &url, int *status, co
 {
     *status = 0;
     m_error = Error::None;
+    m_code = 0;
     m_detail.clear();
     if (!acceptable(url)) {
         fail(Error::Unsafe, QStringLiteral("not https"));
@@ -166,6 +167,7 @@ QByteArray WebDav::call(const QByteArray &verb, const QUrl &url, int *status, co
         read();
     const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     const auto net = reply->error();
+    m_code = code >= 300 ? code : 0;
     if (why != Error::None) {
         fail(why, why == Error::Offline ? QStringLiteral("too slow") : reply->errorString());
         return {};
@@ -218,10 +220,11 @@ bool WebDav::list(QHash<QString, Entry> *files, bool create)
         if (status == 0)
             return false;
         if (status != 201 && status != 405) // 405: there already
-            return fail(status == 403 ? Error::Refused : Error::NotDav, QStringLiteral("MKCOL %1").arg(status));
+            return fail(status == 403 ? Error::Refused : status == 404 || status == 409 ? Error::NotDav : Error::Other, QStringLiteral("MKCOL %1").arg(status));
     }
     if (status != 207)
-        return fail(status == 403 ? Error::Refused : Error::NotDav, QStringLiteral("PROPFIND %1").arg(status));
+        // (Below 300: a web page.) Anything else is a server with a trouble.
+        return fail(status == 403 ? Error::Refused : status == 404 || status == 405 || status < 300 ? Error::NotDav : Error::Other, QStringLiteral("PROPFIND %1").arg(status));
     files->clear();
     const QString here = m_folder.path(QUrl::FullyDecoded);
     QXmlStreamReader x(xml);
@@ -281,17 +284,19 @@ bool WebDav::remove(const QString &name)
 bool WebDav::put(const QString &name, const QString &file, QHash<QString, Entry> *files)
 {
     const qint64 size = QFile(file).size();
-    const QString part = name + u'.' + QUuid::createUuid().toString(QUuid::Id128).left(8) + QStringLiteral(".part");
+    const QString part = name + u'.' + QUuid::createUuid().toString(QUuid::Id128).left(8) + QStringLiteral(".upload");
     const QUrl partUrl = urlOf(part);
     int status = 0;
     auto clean = [&] { // (what went wrong stays the answer)
         const Error e = m_error;
         const QString detail = m_detail;
+        const int code = m_code;
         int ignored = 0;
         if (e != Error::Offline && e != Error::Stopped)
             call("DELETE", partUrl, &ignored);
         m_error = e;
         m_detail = detail;
+        m_code = code;
         return false;
     };
     call("PUT", partUrl, &status, {{"Content-Type", "application/zip"}}, {}, file);

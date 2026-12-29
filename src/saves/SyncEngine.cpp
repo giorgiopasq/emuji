@@ -103,6 +103,8 @@ struct Run {
     bool serverFailed(const QString &name)
     {
         const auto e = server.error();
+        if (server.code() != 0)
+            out.code = server.code();
         if (e == WebDav::Error::Other) {
             out.problems << name + QStringLiteral(": ") + server.detail();
             return false;
@@ -162,6 +164,7 @@ struct Run {
                     others = heads;
                 } else if (sent) {
                     memory.set(name, here.hash);
+                    ++out.settled;
                     for (const Revision &r : std::as_const(all)) // what these go on from
                         if (r.file != mine->file)
                             drop(r.file);
@@ -262,13 +265,15 @@ Outcome run(WebDav &server, Memory &memory, const Scope &scope, const std::atomi
     if (!server.list(&r.there, true)) {
         r.out.error = server.error();
         r.out.detail = server.detail();
+        r.out.code = server.code();
         return r.out;
     }
     const bool one = !scope.systemId.isEmpty();
     // What an Emuji closed while sending left halfway: removed when it has
     // been there, unchanged, for a day (it may be another computer, sending now).
+    // (".part": those of 0.40.0.)
     if (!one) {
-        static const QRegularExpression part(QStringLiteral("^[a-z0-9]+-(game|console)-[0-9a-f.]+\\.zip\\.[0-9a-f]{8}\\.part$"));
+        static const QRegularExpression part(QStringLiteral("^[a-z0-9]+-(game|console)-[0-9a-f.]+\\.zip\\.[0-9a-f]{8}\\.(?:part|upload)$"));
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         const auto files = r.there;
         for (auto it = files.cbegin(); it != files.cend(); ++it) {

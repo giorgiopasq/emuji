@@ -327,7 +327,7 @@ Rectangle {
                     SettingRow {
                         visible: !savesSection.synced
                         title: qsTr("The same saves on all your computers")
-                        description: qsTr("Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service's help pages.")
+                        description: qsTr("Through your own space: Nextcloud, kDrive, a NAS, any service with WebDAV. Emuji takes the latest saves before a game and sends yours after it, by itself. The address is in your service's help pages; in Nextcloud, in the settings of Files.")
                         ColumnLayout {
                             width: 300
                             spacing: 8

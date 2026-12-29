@@ -69,7 +69,7 @@ public:
     QHash<QString, int> marks;
     int mark = 0, puts = 0, gets = 0;
     bool folder = false, etags = true;
-    enum { Fine, Mute, CutPut, Redirect, FullDisk, Html } mood = Fine;
+    enum { Fine, Mute, Down, NoFiles, CutPut, Redirect, FullDisk, Html } mood = Fine;
     std::function<void()> beforeMove;
 
     void touch(const QString &name, const QByteArray &data)
@@ -127,6 +127,8 @@ protected:
             return reply(s, "401 Unauthorized", {}, "WWW-Authenticate: Basic realm=\"x\"\r\n");
         if (mood == Html)
             return reply(s, "200 OK", "<html>hello</html>");
+        if (mood == Down)
+            return reply(s, "503 Service Unavailable");
         const QString name = path.section(u'/', -1);
         if (verb == "PROPFIND") {
             if (!folder)
@@ -149,6 +151,10 @@ protected:
             return files.contains(name) ? reply(s, "200 OK", files[name]) : reply(s, "404 Not Found");
         }
         if (verb == "PUT") {
+            if (name.endsWith(u".part")) // as Nextcloud does, always
+                return reply(s, "400 Bad Request");
+            if (mood == NoFiles)
+                return reply(s, "400 Bad Request");
             if (mood == FullDisk)
                 return reply(s, "507 Insufficient Storage");
             ++puts;
@@ -429,6 +435,14 @@ int main(int argc, char **argv)
     check(sync(one).error == WebDav::Error::Moved, "redirects aren't followed");
     server.mood = Server::Html;
     check(sync(one).error == WebDav::Error::NotDav, "a web page isn't a WebDAV folder");
+    server.mood = Server::Down;
+    o = sync(one);
+    check(o.error == WebDav::Error::Other && o.code == 503, "a server with a trouble: said with its number, not as a wrong address");
+    server.mood = Server::NoFiles;
+    const auto theirs = std::exchange(server.files, {}); // (what is there already is fine)
+    o = sync(one);
+    server.files = theirs;
+    check(o.nothingPasses() && o.code == 400, "a server that takes no file: said, not only tried again");
     server.mood = Server::Fine;
     check(sync(one, sync::Choice::Ask, false, QStringLiteral("wrong")).error == WebDav::Error::Refused, "a wrong password is said");
     server.mood = Server::FullDisk;
@@ -534,7 +548,8 @@ int main(int argc, char **argv)
               && !WebDav::acceptable(QUrl(QStringLiteral("ftp://192.168.1.5/"))),
           "a password never travels in clear outside the house");
 
-    const QString sent = onServer().value(0) + QStringLiteral(".0123abcd.part");
+    for (const char *ending : {".0123abcd.part", ".0123abcd.upload"}) {
+    const QString sent = onServer().value(0) + QLatin1String(ending);
     server.touch(sent, "half");
     sync(one);
     check(server.files.contains(sent), "something being sent isn't touched");
@@ -544,6 +559,7 @@ int main(int argc, char **argv)
     }
     sync(one);
     check(!server.files.contains(sent), "left there for a day, it is removed");
+    }
 
     // --- as the interface asks for it ----------------------------------------------------------
     {
