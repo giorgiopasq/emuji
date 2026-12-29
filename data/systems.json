@@ -219,7 +219,12 @@
         "mednafen_psx",
         "pcsx_rearmed"
       ],
+      "portDevice": 261,
+      "analogStick": true,
       "options": {
+        "swanstation_Controller1_AnalogDPadInDigitalMode": "true",
+        "swanstation_Controller2_AnalogDPadInDigitalMode": "true",
+        "swanstation_Controller_AnalogCombo": "1",
         "swanstation_GPU_Renderer": "Software",
         "beetle_psx_renderer": "software"
       },

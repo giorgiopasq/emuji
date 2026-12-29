@@ -25,6 +25,10 @@ The emulators are downloaded by Emuji the first time a system is used, from
 - **When saves don't pass, Emuji says which way.** Yours not sent: they are on
   this computer. The latest ones not received: those here may be older, or
   missing. 0.40.1 could say that saves were safe on a computer that had none.
+- **PlayStation: the controller is a DualShock**, as on the console, with both
+  sticks and rumble. Games that need it, such as Ape Escape, refused any
+  controller. Older games see the simple one they know, and the left stick
+  still moves like the d-pad there.
 - Saves that the server refuses are told also when others are there already.
 
 ### New in 0.40.1

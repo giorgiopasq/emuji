@@ -208,7 +208,8 @@ bool LibretroCore::loadGame(const QString &romPath, QString *error)
     }
 
     // Plain joypad on every port (analog-capable cores read analog through the
-    // same device), unless the system names another (Wii Remote + Nunchuk).
+    // same device), unless the system names another (Wii Remote + Nunchuk;
+    // PlayStation: DualShock, which some games can't be played without).
     for (unsigned port = 0; port < 4; ++port)
         m_api.set_controller_port_device(port, m_portDevice ? m_portDevice : RETRO_DEVICE_JOYPAD);
     return true;
