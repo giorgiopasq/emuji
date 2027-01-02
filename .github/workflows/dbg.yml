@@ -1,0 +1,24 @@
+name: N64 on a Mac
+on:
+  push:
+    branches: ["dbg/**"]
+jobs:
+  n64:
+    runs-on: macos-latest
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - run: |
+          git init -q --object-format=sha256 e && cd e && git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }} && git checkout -q FETCH_HEAD && cd ..
+          git init -q s && git -C s fetch -q --depth 1 https://github.com/libretro/mupen64plus-libretro-nx 8623e490a8773fcb6c10f424cebbdb0ac44e88ea && git -C s checkout -q FETCH_HEAD
+          git clone -q -b ci/arm --depth 1 https://github.com/giorgiopasq/emuji-cores c
+          cd s && for p in ../c/cores/mupen64plus_next/patches-macos-arm64/*.patch; do git apply $p; done
+          sed -i.b 's/^#ifdef GL_DEBUG/#if 1/' GLideN64/src/Graphics/OpenGLContext/opengl_Utils.cpp
+          python3 ../e/inst.py $PWD
+          make -j4 HAVE_PARALLEL_RDP=0 HAVE_PARALLEL_RSP=0 HAVE_THR_AL=0 platform=osx GLFLAGS_EXTRA= CPUFLAGS=-DNO_ASM > ../make.log 2>&1 || { grep -n error ../make.log | head; tail -5 ../make.log; exit 1; }
+          cd .. && mkdir cores && cp s/mupen64plus_next_libretro.dylib cores/ && codesign -f -s - cores/*.dylib
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=emuji-macos&per_page=20" --jq '[.artifacts[]|select(.expired|not)]|sort_by(.created_at)|last|.id')
+          gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > a.zip && unzip -q a.zip && hdiutil attach -quiet -nobrowse -mountpoint /tmp/dmg *.dmg && cp -R /tmp/dmg/Emuji.app .
+          python3 -c 'import base64;open("t.z64","wb").write(__import__("lzma").decompress(base64.b64decode(open("e/t.b64").read())))'
+          QT_QPA_PLATFORM=cocoa EMUJI_CORE_DIR=$PWD/cores perl -e 'alarm 200; exec @ARGV' Emuji.app/Contents/MacOS/Emuji --selftest t.z64 -n 60 -o o.ppm > out.log 2>&1 || true
+          cat out.log | grep -v '^emuji.core' | head -900; python3 e/tests/tiny/make_tiny.py --check n64 o.ppm || true
+          find . ~ /tmp -maxdepth 4 -name "gliden64*.log" 2>/dev/null | head; find / -name "gliden64*.log" 2>/dev/null | head -3 | while read f; do echo "== $f"; head -150 "$f"; done
