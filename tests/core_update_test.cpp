@@ -24,6 +24,7 @@
 #include "isolate.h"
 #include "core/CoreDownloader.h"
 #include "core/OldCores.h"
+#include "core/Platform.h"
 #include "core/SystemCatalog.h"
 
 using namespace emuji;
@@ -55,11 +56,7 @@ int main(int argc, char **argv)
     g.write("game");
     g.close();
     const SystemDef *gba = SystemCatalog::instance().byId(QStringLiteral("gba"));
-#ifdef _WIN32
-    const QString library = QStringLiteral("mgba_libretro.dll");
-#else
-    const QString library = QStringLiteral("mgba_libretro.so");
-#endif
+    const QString library = QStringLiteral("mgba") + platform::coreSuffix();
     // A list with a newer version, whose file can't be had.
     QByteArray list, file = "not a zip";
     int asked = 0;
@@ -79,7 +76,7 @@ int main(int argc, char **argv)
     auto listWith = [&](const QByteArray &url) {
         const QByteArray core = R"({"url":")" + url + R"(","sha256":"00"})";
         return R"({"cores":{"mgba":{"library":"mgba_libretro.so","version":"2","systems":["gba"],"core":)" + core
-               + R"(,"platforms":{"windows-x64":{"library":"mgba_libretro.dll","version":"2","core":)" + core + R"(}}}}})";
+               + R"(,"platforms":{")" + platform::coreTarget().toUtf8() + R"(":{"library":")" + library.toUtf8() + R"(","version":"2","core":)" + core + R"(}}}}})";
     };
     qputenv("EMUJI_CORES_INDEX", base + "/list");
 
@@ -160,11 +157,8 @@ int main(int argc, char **argv)
     const QByteArray oldRecord = content(recordPath);
     {
         // Whole, with the right hash, and this computer can't run it.
-#ifdef _WIN32
-        const auto r = publish("MZ version 2");
-#else
-        const auto r = publish("\x7f" "ELF version 2");
-#endif
+        // (As a library of this system begins, and nothing else.)
+        const auto r = publish(before.left(4) + " version 2");
         check(r.ok && r.warned && content(core) == before && content(recordPath) == oldRecord && !QFile::exists(incoming),
               "an update that doesn't start here: said, and the emulator that works stays");
     }
@@ -259,7 +253,7 @@ int main(int argc, char **argv)
         };
         const QByteArray now = build("9", "999999999999", "00") + R"(,"previous":[{)" + build("8", "888888888888", "00") + "},{"
                                + build("7", "777777777777", sha) + "}]";
-        list = R"({"cores":{"mgba":{"systems":["gba"],)" + now + R"(,"platforms":{"windows-x64":{)" + now + "}}}}}";
+        list = R"({"cores":{"mgba":{"systems":["gba"],)" + now + R"(,"platforms":{")" + platform::coreTarget().toUtf8() + R"(":{)" + now + "}}}}}";
         const QByteArray installedBefore = content(core), recordBefore = content(recordPath);
         auto fetch = [&](const char *made) {
             CoreDownloader dl;

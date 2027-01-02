@@ -144,7 +144,9 @@ int main(int argc, char **argv)
         check(QFileInfo::exists(late) && !QFileInfo::exists(to + QStringLiteral("/Saves/gb/late.srm")), "the new file is still where it was written");
         for (const auto &[file, now] : {std::pair{QStringLiteral("/Games/Game Boy/Zèlda.gb"), QByteArray("ZELDA")}, {QStringLiteral("/Saves/library.json"), QByteArray("[]")}}) {
             QFile a(from + file), b(to + file);
-            const bool here = a.open(QIODevice::ReadOnly) && a.readAll() == now, there = b.open(QIODevice::ReadOnly) && b.readAll() == now;
+            // (The one being copied may be one of these: then it begins with "!".)
+            const QByteArray want = u'/' + same == file ? "!" + now.mid(1) : now;
+            const bool here = a.open(QIODevice::ReadOnly) && a.readAll() == want, there = b.open(QIODevice::ReadOnly) && b.readAll() == want;
             check(here || there, "one that changed: as it is now, in one place or the other");
         }
         check(!r.left.isEmpty(), "and it is said");

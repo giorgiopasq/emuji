@@ -6,7 +6,7 @@
 set -euo pipefail
 mkdir -p "$1"; prefix=$(cd "$1" && pwd)
 here=$(cd "$(dirname "$0")/../.." && pwd)
-export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-13.0}
+export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-14.0}
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work"
 
 source_of() { # <name> <url> <commit>
