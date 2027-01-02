@@ -335,7 +335,10 @@ static void owners(const QString &dir)
     {
         Set s = swapped();
         const Answer a = play(*s.lib, s.old);
-        check(!a.atOnce && a.started && srm(s.name).isEmpty() && news() == "80 hours", "same name, size and date: known for another game all the same");
+        const bool right = !a.atOnce && a.started && srm(s.name).isEmpty() && news() == "80 hours";
+        check(right, "same name, size and date: known for another game all the same");
+        if (!right)
+            std::printf("     at once %d, started %d, refused %d (%s), here \"%s\", there \"%s\"\n", a.atOnce, a.started, a.refused, qPrintable(a.why), srm(s.name).constData(), news().constData());
     }
     {
         // A disk that keeps only dates a program can set (FAT): the cache says
@@ -356,7 +359,10 @@ static void owners(const QString &dir)
         Set s = swapped();
         QFile::remove(index);
         const Answer a = play(*s.lib, s.old);
-        check(a.started && srm(s.name).isEmpty() && news() == "80 hours", "no index: whose the saves are is beside them");
+        const bool right = a.started && srm(s.name).isEmpty() && news() == "80 hours";
+        check(right, "no index: whose the saves are is beside them");
+        if (!right)
+            std::printf("     at once %d, started %d, refused %d (%s), here \"%s\", there \"%s\"\n", a.atOnce, a.started, a.refused, qPrintable(a.why), srm(s.name).constData(), news().constData());
     }
     {
         Set s = swapped();

@@ -42,7 +42,7 @@ jobs:
           import json, os, re
           m = re.search(r"^tiny: (.*)$", os.environ["MESSAGE"] or "", re.M)
           where = (m.group(1) if m else os.environ["WHERE"]).split()
-          all = {"linux": ("ubuntu-24.04-arm", "emuji-deb-aarch64"), "windows": ("windows-11-arm", "emuji-windows-arm64"), "macos": ("macos-15", "emuji-macos")}
+          all = {"linux": ("ubuntu-24.04-arm", "emuji-deb-aarch64"), "windows": ("windows-11-arm", "emuji-windows-arm64"), "macos": ("macos-latest", "emuji-macos")}
           print("matrix=" + json.dumps({"include": [{"system": s, "os": all[s][0], "package": all[s][1]} for s in where]}))
           EOF
 

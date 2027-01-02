@@ -586,7 +586,7 @@ jobs:
   # macOS, Apple Silicon: Qt's own build of Qt (Homebrew's asks for the newest
   # macOS), the other libraries built here; Emuji.app in a .dmg. Not notarised.
   macos:
-    runs-on: macos-15
+    runs-on: macos-latest
     env:
       MACOSX_DEPLOYMENT_TARGET: "14.0"
     steps:

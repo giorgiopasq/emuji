@@ -14,6 +14,7 @@
 #include <QMutex>
 #include <QRegularExpression>
 #include <QSet>
+#include <QThread>
 #include <QStandardPaths>
 #include <QTemporaryFile>
 
@@ -95,8 +96,21 @@ bool isThere(const QString &path)
 bool move(const QString &from, const QString &to)
 {
     QDir().mkpath(QFileInfo(to).absolutePath());
-    if (QDir().rename(from, to))
-        return true;
+#ifdef _WIN32
+    // What was just written may be open for a moment in somebody else's hands
+    // (an antivirus, the indexer, a cloud's program), and can't be renamed then.
+    constexpr int tries = 10;
+#else
+    constexpr int tries = 1;
+#endif
+    for (int i = 0; i < tries; ++i) {
+        if (i > 0)
+            QThread::msleep(100);
+        if (QDir().rename(from, to))
+            return true;
+        if (!QFileInfo::exists(from) || isThere(to))
+            break; // waiting won't help
+    }
     qCWarning(lcIdentity) << "Could not move" << from << "to" << to << ": trying again at the next scan";
     return false;
 }
