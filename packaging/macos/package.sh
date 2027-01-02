@@ -14,6 +14,7 @@ macdeployqt "$app" -qmldir="$here/qml" -verbose=1
 otool -l "$app/Contents/MacOS/Emuji" | awk '/LC_RPATH/{r=1} r&&/ path /{print $2; r=0}' | grep -v "^@" | while read -r p; do
   install_name_tool -delete_rpath "$p" "$app/Contents/MacOS/Emuji" 2>/dev/null || true
 done
+rm -rf "$app/Contents/PlugIns/sqldrivers" # databases: not used, and they want programs of their own
 cp "$deps/lib/libMoltenVK.dylib" "$app/Contents/Frameworks/"
 mkdir -p "$app/Contents/Resources/licenses"
 cp "$here/COPYING" "$app/Contents/Resources/licenses/Emuji.txt" 2>/dev/null || cp "$here/LICENSE" "$app/Contents/Resources/licenses/Emuji.txt"

@@ -7,10 +7,13 @@
 #include <QDir>
 #include <QStandardPaths>
 
-inline void isolateData()
+// `first`: not in a process that the test itself starts, which shares it.
+inline void isolateData(bool first = true)
 {
 #if defined(_WIN32) || defined(__APPLE__)
     QStandardPaths::setTestModeEnabled(true);
+    if (!first)
+        return;
     for (const auto where : {QStandardPaths::GenericDataLocation, QStandardPaths::GenericCacheLocation}) {
         const QString path = QStandardPaths::writableLocation(where);
         if (path.contains(QStringLiteral("qttest")))

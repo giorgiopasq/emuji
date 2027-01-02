@@ -25,7 +25,7 @@ int main(int argc, char **argv)
         qputenv("XDG_CACHE_HOME", QFile::encodeName(home.path()));
 #endif
     QCoreApplication app(argc, argv);
-    isolateData();
+    isolateData(argc == 1);
     if (argc > 1) {
         FolderLock lock;
         std::puts(lock.acquire(app.arguments().value(1), 0, app.arguments().value(2)) ? "held" : "refused");

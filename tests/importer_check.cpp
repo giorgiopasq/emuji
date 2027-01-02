@@ -164,7 +164,7 @@ int main(int argc, char **argv)
         const QVariantMap r = only(GameImporter::importNow({dl + QStringLiteral("/Tekken.cue")}, games));
         check(r.value("status") == "added" && r.value("system") == "PlayStation", "cue + bin: added to PlayStation");
         check(QFileInfo::exists(psx + QStringLiteral("/Tekken/Tekken.bin")), "cue + bin: in a folder of its own");
-#ifndef _WIN32 // Windows names don't care about case: the cue works as it is
+#if !defined(_WIN32) && !defined(__APPLE__) // names there don't care about case: the cue works as it is
         check(read(psx + QStringLiteral("/Tekken/Tekken.cue")).contains("FILE \"Tekken.bin\""), "cue + bin: name case fixed in the cue");
 #endif
         check(!QFileInfo::exists(dl + QStringLiteral("/Tekken.bin")), "cue + bin: moved, not copied");
@@ -659,6 +659,9 @@ int main(int argc, char **argv)
 #ifdef _WIN32
         const char *system = "kernel32.dll";
         const QString full = QStringLiteral("C:/Windows/System32/kernel32.dll");
+#elif defined(__APPLE__)
+        const char *system = "libSystem.B.dylib";
+        const QString full;
 #else
         const char *system = "libc.so.6";
         const QString full;

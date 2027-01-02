@@ -156,7 +156,7 @@ int Channel::receive(Packet *p, int timeoutMs)
         if (n == 0)
             return -1; // the other side closed
         if (n < 0)
-            return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR ? 0 : -1;
+            return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR ? 0 : -1; // (what came before is read first)
         d->came += size_t(n);
         if (d->came == sizeof(Packet)) {
             d->came = 0;

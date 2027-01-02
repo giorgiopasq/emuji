@@ -184,7 +184,8 @@ int main(int argc, char **argv)
                       {QStringLiteral("req"), QStringLiteral("-x509"), QStringLiteral("-newkey"), QStringLiteral("rsa:2048"),
                        QStringLiteral("-nodes"), QStringLiteral("-keyout"), keyFile, QStringLiteral("-out"), pem,
                        QStringLiteral("-days"), QStringLiteral("2"), QStringLiteral("-subj"), QStringLiteral("/CN=127.0.0.1"),
-                       QStringLiteral("-addext"), QStringLiteral("subjectAltName=IP:127.0.0.1")});
+                       QStringLiteral("-addext"), QStringLiteral("subjectAltName=IP:127.0.0.1"),
+                       QStringLiteral("-addext"), QStringLiteral("extendedKeyUsage=serverAuth")}); // (macOS wants it)
     const QList<QSslCertificate> certs = QSslCertificate::fromPath(pem);
     QFile kf(keyFile);
     if (certs.isEmpty() || !kf.open(QIODevice::ReadOnly)) {

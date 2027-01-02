@@ -633,7 +633,7 @@ int main(int argc, char **argv)
         until([&] { return said != u"nothing"; });
         check(!ok && !said.isEmpty() && !keeper.syncOn(), "a wrong password: said, and nothing is kept");
         said = QStringLiteral("nothing");
-#ifndef _WIN32
+#ifdef __linux__ // (Windows and macOS always have a store)
         keeper.connectTo(address, QStringLiteral("anna"), QStringLiteral("secret"));
         until([&] { return said != u"nothing"; });
         check(!ok && !keeper.syncOn() && keeper.noStore() && secret::load(QStringLiteral("anna ") + address).isEmpty(), "no password store: nothing in a file before it is said");
@@ -700,7 +700,7 @@ int main(int argc, char **argv)
     const auto where = secret::save(QStringLiteral("emuji-test"), QStringLiteral("pässword"), true);
     secret::Where from = secret::Where::None;
     check(where != secret::Where::None && secret::load(QStringLiteral("emuji-test"), &from) == QStringLiteral("pässword") && from == where, "the password is kept");
-#ifndef _WIN32
+#ifdef __linux__ // (Windows and macOS always have a store)
     QDirIterator it(home.path() + QStringLiteral("/data"), {}, QDir::Files, QDirIterator::Subdirectories);
     bool closed = false;
     while (it.hasNext())

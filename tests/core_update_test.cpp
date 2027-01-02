@@ -113,8 +113,14 @@ int main(int argc, char **argv)
     const QByteArray before = installed.readAll();
     installed.close(); // Windows replaces no file that is open
     check(!SystemCatalog::findCore(*gba).isEmpty(), "(installed)");
+    // (One that hangs up, not a port where nobody is: some firewalls say nothing
+    // about those, and the answer would be minutes away.)
+    QTcpServer closed;
+    closed.listen(QHostAddress::LocalHost);
+    QObject::connect(&closed, &QTcpServer::newConnection, &closed, [&] { closed.nextPendingConnection()->abort(); });
+    const QByteArray nobody = "http://127.0.0.1:" + QByteArray::number(closed.serverPort());
     for (const bool corrupt : {true, false}) {
-        list = listWith(corrupt ? base + "/core.zip" : QByteArray("http://127.0.0.1:1/core.zip"));
+        list = listWith(corrupt ? base + "/core.zip" : nobody + "/core.zip");
         CoreDownloader dl;
         dl.checkUpdates();
         check(wait([&] { return !dl.missingCoreFor(game).isEmpty(); }), "an update is there");

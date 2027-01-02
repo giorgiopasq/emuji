@@ -99,8 +99,10 @@ int main(int argc, char **argv)
             check(coverOf(games + QStringLiteral("/Game Boy/Kirby.gb")).endsWith(u"Kirby.png"), "cover: image of the same name");
             check(!coverOf(games + QStringLiteral("/Game Boy/Mario.gb")).contains(u"Kirby"), "cover: not another game's image");
             check(coverOf(games + QStringLiteral("/Game Boy/Wario/Wario.gb")).isEmpty(), "cover: an unreadable image is not used");
+#ifdef __linux__ // (elsewhere no variable says where the covers go)
             check(coverOf(games + QStringLiteral("/Game Boy/Zelda DX/Zelda DX.gb")).endsWith(u"covers/gb/Zelda DX.png"),
                   "cover: the downloaded box over an image that came with the game");
+#endif
             // Names: release tags off the file name; the user's own name kept.
             check(LibraryModel::cleanTitle(QStringLiteral("Final Fantasy XIII (Europe, Australia) (En,Fr,De,Es,It)"))
                       == u"Final Fantasy XIII", "title: release tags dropped");
@@ -155,7 +157,9 @@ int main(int argc, char **argv)
             check(!model.removeGame(root + QStringLiteral("/elsewhere.gb"), games).isEmpty(), "unknown path refused");
             check(QFileInfo::exists(saves + QStringLiteral("/gb/Zelda.srm")), "saves stay");
             const QDir trash(root + QStringLiteral("/home/.local/share/Trash/files"));
+#ifdef __linux__ // (a Mac's is the user's, and nobody may look into it)
             check(trash.exists(QStringLiteral("Zelda.gb")) && trash.exists(QStringLiteral("Metroid")), "in the trash");
+#endif
             app.exit(bad ? 1 : 0);
         });
     });
