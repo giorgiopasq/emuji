@@ -40,7 +40,7 @@ Button {
             visible: control.shortcut !== ""
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: control.shortcut
+            text: Theme.keys(control.shortcut)
             font.pointSize: control.font.pointSize * 0.85
             color: control.highlighted ? Theme.accentText : Theme.textDim
             opacity: 0.7

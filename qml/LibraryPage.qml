@@ -618,7 +618,7 @@ Rectangle {
                 text: qsTr("+ Add games")
                 onClicked: page.addGames()
                 ToolTip.visible: hovered
-                ToolTip.text: qsTr("Games you downloaded: they are put in the right place (Ctrl+O)")
+                ToolTip.text: Theme.keys(qsTr("Games you downloaded: they are put in the right place (Ctrl+O)"))
             }
             ToolButton {
                 icon.source: Theme.icon("refresh")

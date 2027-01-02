@@ -114,7 +114,7 @@ Dialog {
             wrapMode: Text.WordWrap
             opacity: 0.7
             text: !dialog.controller
-                  ? qsTr("Click an action, then press the key you want. If the key is already in use, the two actions swap keys. Fast forward is the same for every system. Esc and F11 are reserved.")
+                  ? Theme.keys(qsTr("Click an action, then press the key you want. If the key is already in use, the two actions swap keys. Fast forward is the same for every system. Esc and F11 are reserved."))
                   : dialog.navigator.controllers === 0 && !dialog.emulator.running
                     ? qsTr("Connect a controller to change its buttons.")
                     : qsTr("Choose an action, then press the button you want on the controller. If it is already in use, the two actions swap buttons. It is for games: Emuji's menus don't change.")

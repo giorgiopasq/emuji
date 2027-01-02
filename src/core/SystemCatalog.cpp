@@ -246,7 +246,7 @@ QStringList SystemCatalog::coreSearchPaths()
     QStringList paths;
     const QString env = qEnvironmentVariable("EMUJI_CORE_DIR");
     if (!env.isEmpty())
-        paths << env.split(u':', Qt::SkipEmptyParts);
+        paths << env.split(QDir::listSeparator(), Qt::SkipEmptyParts);
     paths << Paths::userCoreDir();
 #ifdef __linux__
     paths

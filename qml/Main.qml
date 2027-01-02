@@ -1140,7 +1140,7 @@ ApplicationWindow {
             // only the controller's way to the menu. Otherwise the keyboard's.
             text: root.controllerAtStart
                   ? qsTr("Press Start + Select to open the Emuji menu.")
-                  : qsTr("Press F11 to exit full screen. Press Esc to open the Emuji menu.")
+                  : Theme.keys(qsTr("Press F11 to exit full screen. Press Esc to open the Emuji menu."))
         }
         Timer {
             id: gameHintTimer

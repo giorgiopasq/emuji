@@ -12,6 +12,12 @@ QtObject {
     property bool reduceMotion: false
     // A size in pixels written in the QML, at the chosen text size.
     function px(size) { return Math.round(size * textScale) }
+    // A text that names keys, as the keys are on this computer: on a Mac Ctrl
+    // is Cmd, and F11 belongs to the system.
+    readonly property bool mac: Qt.platform.os === "osx"
+    function keys(text) {
+        return !mac ? text : text.replace(/(Ctrl|Strg)\+/g, "\u2318").replace(/\u2318Shift\+/g, "\u21e7\u2318").replace(/F11/g, "\u2318F")
+    }
 
     readonly property color background: dark ? "#15171b" : "#f3f4f6"
     readonly property color sidebar: dark ? "#1b1e23" : "#e9ebef"

@@ -448,7 +448,7 @@ Rectangle {
                                     spacing: 12
                                     Label {
                                         Layout.preferredWidth: 110
-                                        text: modelData[0]
+                                        text: Theme.keys(modelData[0])
                                         font.weight: Font.DemiBold
                                     }
                                     Label {
@@ -512,7 +512,7 @@ Rectangle {
                     spacing: 10
                     SettingRow {
                         title: "Emuji " + page.settings.appVersion + " " + qsTr("beta")
-                        description: qsTr("Desktop-first emulation frontend for Linux. Free software under the GNU GPL 3.0 or later.")
+                        description: qsTr("Desktop-first emulation frontend for Linux, Windows and macOS. Free software under the GNU GPL 3.0 or later.")
                         PillButton {
                             text: qsTr("Source code")
                             onClicked: Qt.openUrlExternally("https://github.com/giorgiopasq/emuji")

@@ -7,15 +7,20 @@
 set -u
 emuji=$1 cores=$2 games=$3; shift 3
 here=$(cd "$(dirname "$0")" && pwd)
-work=$(mktemp -d)
+work=$(mktemp -d); command -v cygpath >/dev/null && work=$(cygpath -m "$work")
 [ $# -gt 0 ] || set -- gba nes snes n64 nds psx psp gc 3ds
+limited() { # (macOS has no timeout)
+  if command -v timeout >/dev/null; then timeout 300 "$@"; else perl -e 'alarm 300; exec @ARGV or die' "$@"; fi
+}
 bad=""
 for c in "$@"; do
   game=$(ls "$games/tiny-$c".* | grep -v '\.bin$' | head -1)
   # (A game that never ends its frame would wait forever.)
   QT_QPA_PLATFORM=${QT_QPA_PLATFORM-offscreen} EMUJI_CORE_DIR="$cores" EMUJI_DATA_DIR="$work/data" \
-    perl -e 'alarm 300; exec @ARGV or die' "$emuji" --selftest "$game" -n 600 -o "$work/$c.ppm" > "$work/$c.log" 2>&1
+    limited "$emuji" --selftest "$game" -n 600 -o "$work/$c.ppm" > "$work/$c.log" 2>&1
   rc=$?
+  # (On Windows a window program says it only in its log.)
+  [ -s "$work/$c.log" ] || [ -z "${LOCALAPPDATA:-}" ] || cp "$(cygpath -u "$LOCALAPPDATA")/emuji/emuji.log" "$work/$c.log"
   grep -E "^(system=|frames=|savestate=|FAIL|WARN)|CRASH|emuji.hw: .* on " "$work/$c.log" | cut -c1-200
   ok=no
   if [ $c = 3ds ]; then [ $rc -eq 0 ] && ! grep -qiE "svcBreak|Emulated program broke" "$work/$c.log" && ok=yes
