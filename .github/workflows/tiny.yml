@@ -7,7 +7,7 @@ name: Tiny programs
 
 on:
   push:
-    branches: ["ci/**"]
+    branches: ["ci/**", "tiny/**"]
   workflow_dispatch:
     inputs:
       where: {description: 'linux windows macos', default: 'linux windows macos'}
@@ -82,14 +82,14 @@ jobs:
           chmod +x package/*.AppImage && (cd package && ./*.AppImage --appimage-extract >/dev/null)
           data=~/.local/share/emuji/system; mkdir -p $data/psp $data/dolphin
           unzip -q got/ppsspp/PPSSPP.zip -d $data/psp; unzip -q got/dolphin/Dolphin.zip -d $data/dolphin
-          xvfb-run -a tiny/run.sh "$PWD/package/squashfs-root/AppRun" "$PWD/cores" tiny
+          xvfb-run -a  bash tiny/run.sh "$PWD/package/squashfs-root/AppRun" "$PWD/cores" tiny
       - name: Run (macOS)
         if: matrix.system == 'macos'
         run: |
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/dmg package/*.dmg && cp -R /tmp/dmg/Emuji.app . && hdiutil detach -quiet /tmp/dmg
           data=~/Library/Application\ Support/emuji/system; mkdir -p "$data/psp" "$data/dolphin"
           unzip -q got/ppsspp/PPSSPP.zip -d "$data/psp" || true; unzip -q got/dolphin/Dolphin.zip -d "$data/dolphin" || true
-          tiny/run.sh "$PWD/Emuji.app/Contents/MacOS/Emuji" "$PWD/cores" tiny
+          bash tiny/run.sh "$PWD/Emuji.app/Contents/MacOS/Emuji" "$PWD/cores" tiny
       - name: Run (Windows)
         if: matrix.system == 'windows'
         shell: msys2 {0}
@@ -105,4 +105,4 @@ jobs:
           data=$(cygpath -u "$LOCALAPPDATA")/emuji/system; mkdir -p "$data/psp" "$data/dolphin"
           unzip -q got/ppsspp/PPSSPP.zip -d "$data/psp"; unzip -q got/dolphin/Dolphin.zip -d "$data/dolphin"
           export QT_QPA_PLATFORM=windows
-          tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny
+          bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny
