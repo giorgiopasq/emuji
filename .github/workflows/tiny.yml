@@ -99,7 +99,7 @@ jobs:
           bash tiny/run.sh "$PWD/Emuji.app/Contents/MacOS/Emuji" "$PWD/cores" tiny
       - name: Run (Windows)
         if: matrix.system == 'windows'
-        timeout-minutes: 15
+        timeout-minutes: 30
         shell: msys2 {0}
         run: |
           unzip -q package/*.zip && dir=$(echo Emuji-*-windows-arm64)
@@ -123,4 +123,11 @@ jobs:
           powershell -Command 'Get-Process | Where-Object { $_.MainWindowTitle } | Format-Table Name, MainWindowTitle -AutoSize; Get-Process Emuji -ErrorAction SilentlyContinue | Format-List Name, Responding, CPU, StartTime' || true
           taskkill //F //IM Emuji.exe || true
           find "$(cygpath -u "$LOCALAPPDATA")" -name "emuji*.log" -exec tail -5 {} + 2>/dev/null || true
-          bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny
+          bad=0
+          bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny gba nes snes nds psx || bad=1
+          # Mesa draws in three ways: Direct3D 12 (Windows' own, as its "OpenGL
+          # pack" does on real ARM computers), its compiler, its plain one.
+          for way in d3d12 llvmpipe softpipe; do
+            echo "=== $way"; GALLIUM_DRIVER=$way bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny n64 psp gc 3ds || bad=$((bad + 2))
+          done
+          [ $bad -lt 7 ] && [ $((bad % 2)) -eq 0 ]

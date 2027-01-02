@@ -22,7 +22,7 @@ for c in "$@"; do
   command -v taskkill >/dev/null && taskkill //F //IM Emuji.exe >/dev/null 2>&1
   # (On Windows a window program says it only in its log.)
   [ -s "$work/$c.log" ] || [ -z "${LOCALAPPDATA:-}" ] || cp "$(cygpath -u "$LOCALAPPDATA")/emuji/emuji.log" "$work/$c.log"
-  grep -E "^(system=|frames=|savestate=|FAIL|WARN)|CRASH|emuji.hw: .* on " "$work/$c.log" | cut -c1-200
+  grep -E "^(system=|frames=|savestate=|FAIL|WARN)|CRASH|hwrender: .* on " "$work/$c.log" | cut -c1-200
   # (A state brought back that goes on differently is told, not wrong: the
   # GameCube's emulator does that on every computer, now and then.)
   grep -q "deterministic restore: DIFFERENT" "$work/$c.log" && [ $rc -eq 1 ] && rc=0
