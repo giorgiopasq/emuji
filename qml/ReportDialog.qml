@@ -166,7 +166,7 @@ Dialog {
                         text: modelData
                         textFormat: Text.PlainText
                         color: Theme.text
-                        font.family: "monospace"
+                        font.family: Theme.fixedFont
                         font.pixelSize: 11
                         wrapMode: Text.WrapAnywhere
                     }

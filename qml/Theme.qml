@@ -15,6 +15,7 @@ QtObject {
     // A text that names keys, as the keys are on this computer: on a Mac Ctrl
     // is Cmd, and F11 belongs to the system.
     readonly property bool mac: Qt.platform.os === "osx"
+    readonly property string fixedFont: mac ? "Menlo" : "monospace"
     function keys(text) {
         return !mac ? text : text.replace(/(Ctrl|Strg)\+/g, "\u2318").replace(/\u2318Shift\+/g, "\u21e7\u2318").replace(/F11/g, "\u2318F")
     }
