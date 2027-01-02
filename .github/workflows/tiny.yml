@@ -59,7 +59,7 @@ jobs:
         with: {name: tiny, path: tiny}
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         if: matrix.system == 'windows'
-        with: {msystem: CLANGARM64, install: unzip perl, pacboy: 'mesa:p python:p toolchain:p'}
+        with: {msystem: CLANGARM64, install: unzip perl, pacboy: 'mesa:p python:p toolchain:p qt6-base:p'}
       - name: The package and the emulators
         shell: bash
         run: |
@@ -94,6 +94,7 @@ jobs:
           hdiutil attach -quiet -nobrowse -mountpoint /tmp/dmg package/*.dmg && cp -R /tmp/dmg/Emuji.app . && hdiutil detach -quiet /tmp/dmg
           data=~/Library/Application\ Support/emuji/system; mkdir -p "$data/psp" "$data/dolphin"
           unzip -q got/ppsspp/PPSSPP.zip -d "$data/psp" || true; unzip -q got/dolphin/Dolphin.zip -d "$data/dolphin" || true
+          export QT_QPA_PLATFORM=cocoa
           bash tiny/run.sh "$PWD/Emuji.app/Contents/MacOS/Emuji" "$PWD/cores" tiny
       - name: Run (Windows)
         if: matrix.system == 'windows'
@@ -109,5 +110,5 @@ jobs:
           done
           data=$(cygpath -u "$LOCALAPPDATA")/emuji/system; mkdir -p "$data/psp" "$data/dolphin"
           unzip -q got/ppsspp/PPSSPP.zip -d "$data/psp"; unzip -q got/dolphin/Dolphin.zip -d "$data/dolphin"
-          export QT_QPA_PLATFORM=windows
+          cp /clangarm64/share/qt6/plugins/platforms/qoffscreen.dll "$dir/platforms/"
           bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny

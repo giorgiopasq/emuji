@@ -265,7 +265,9 @@ int main(int argc, char *argv[])
     // Self-test runs without any window.
     for (int i = 1; i < argc; ++i) {
         if (qstrcmp(argv[i], "--selftest") == 0) {
-            qputenv("QT_QPA_PLATFORM", "offscreen");
+            // (Unless told: the packages for Windows and macOS have no "offscreen".)
+            if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
+                qputenv("QT_QPA_PLATFORM", "offscreen");
             break;
         }
     }
