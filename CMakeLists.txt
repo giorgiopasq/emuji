@@ -41,6 +41,14 @@ find_package(ZLIB REQUIRED)
 if(NOT WIN32 AND NOT APPLE)
     find_package(OpenGL REQUIRED COMPONENTS EGL)
 endif()
+if(APPLE)
+    # Vulkan on a Mac is MoltenVK: its headers, and the library itself for
+    # what runs from the build folder (packaging/macos/deps.sh has both).
+    set(EMUJI_MOLTENVK_DIR "" CACHE PATH "The folder of libMoltenVK.dylib, with its headers in ../include")
+    if(EMUJI_MOLTENVK_DIR)
+        include_directories(SYSTEM ${EMUJI_MOLTENVK_DIR}/../include)
+    endif()
+endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SOUNDTOUCH REQUIRED IMPORTED_TARGET soundtouch)
 pkg_check_modules(ARCHIVE REQUIRED IMPORTED_TARGET libarchive) # Add games: .zip, .7z, .rar
@@ -236,7 +244,6 @@ if(WIN32)
     target_sources(emuji PRIVATE packaging/windows/emuji.rc)
     install(TARGETS emuji RUNTIME DESTINATION .)
 elseif(APPLE)
-    set(EMUJI_MOLTENVK_DIR "" CACHE PATH "Where libMoltenVK.dylib is, to run from the build folder")
     # Emuji.app: Qt and the rest go in with packaging/macos/package.sh.
     target_link_libraries(emuji PRIVATE "-framework OpenGL")
     set(MACOSX_BUNDLE_ICON_FILE emuji.icns)
