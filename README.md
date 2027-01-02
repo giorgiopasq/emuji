@@ -62,7 +62,7 @@ From [Releases](https://github.com/giorgiopasq/emuji/releases) (beta):
 
 **On a computer with an ARM processor** the files are others:
 
-- Linux (Raspberry Pi 5, Snapdragon laptops, Asahi...): the same five, with
+- Linux: the same five, with
   `aarch64` in the name instead of `x86_64` (`arm64` for the `.deb`);
 - Windows on ARM (Snapdragon): `Emuji-<version>-windows-arm64-setup.exe` or
   `Emuji-<version>-windows-arm64.zip`.
