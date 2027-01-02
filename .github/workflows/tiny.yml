@@ -63,16 +63,20 @@ jobs:
       - name: The package and the emulators
         shell: bash
         run: |
+          unpack() { # <zip> <folder> (Git's bash has no unzip)
+            mkdir -p "$2"
+            if command -v unzip >/dev/null; then unzip -q -o "$1" -d "$2"; else /c/Windows/System32/tar.exe -xf "$1" -C "$2"; fi
+          }
           newest() { # <repository> <artifact> <folder>
             id=$(gh api "repos/$1/actions/artifacts?name=$2&per_page=20" --jq '[.artifacts[]|select(.expired|not)]|sort_by(.created_at)|last|.id // empty')
             [ -n "$id" ] || { echo "no $2"; return 1; }
-            mkdir -p "$3" && gh api "repos/$1/actions/artifacts/$id/zip" > a.zip && unzip -q -o a.zip -d "$3" && rm a.zip
+            gh api "repos/$1/actions/artifacts/$id/zip" > a.zip && unpack a.zip "$3" && rm a.zip
           }
           newest ${{ github.repository }} ${{ matrix.package }} package
           mkdir cores
           for c in mgba mesen bsnes_emuji mupen64plus_next melondsds swanstation ppsspp dolphin azahar pcsx2 rpcs3 vita3k; do
             newest giorgiopasq/emuji-cores ${{ matrix.system }}-$c got/$c || continue
-            unzip -q -o got/$c/*_libretro.*.zip -d cores
+            unpack got/$c/*_libretro.*.zip cores
           done
           ls -l cores; find package -type f | head
       - name: Run (Linux)
