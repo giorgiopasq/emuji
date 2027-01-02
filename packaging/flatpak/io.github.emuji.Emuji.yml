@@ -26,6 +26,7 @@ modules:
       - -DCMAKE_BUILD_TYPE=Release
       - -DBUILD_SHARED_LIBS=ON
       - -DSOUNDSTRETCH=OFF
+      - -DNEON=OFF # (its option is for 32-bit ARM: 64-bit has NEON always)
     sources:
       # In the repository: its home (codeberg.org/soundtouch) was down for an
       # hour, and with it a release. The very file of Ubuntu's signed source

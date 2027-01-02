@@ -30,7 +30,7 @@ build libarchive -DBUILD_SHARED_LIBS=ON -DENABLE_TEST=OFF -DENABLE_TAR=OFF -DENA
   -DENABLE_ACL=OFF -DENABLE_XATTR=OFF -DENABLE_WERROR=OFF
 echo "9f07b1583d798c3b1caa4a45941468992441688ce5c9164bed7121f12d3032a5  $here/packaging/flatpak/sources/soundtouch-2.3.2.tar.xz" | shasum -a 256 -c - >/dev/null
 mkdir soundtouch && tar -xf "$here/packaging/flatpak/sources/soundtouch-2.3.2.tar.xz" -C soundtouch --strip-components 1
-build soundtouch -DBUILD_SHARED_LIBS=ON -DSOUNDSTRETCH=OFF -DSOUNDTOUCH_DLL=OFF
+build soundtouch -DBUILD_SHARED_LIBS=ON -DSOUNDSTRETCH=OFF -DSOUNDTOUCH_DLL=OFF -DNEON=OFF
 # Vulkan on Metal, for the PlayStation 3 and the PS Vita.
 curl -fsSLo mvk.tar https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar
 echo "f95765a6229cb7b915990a2890ce12ebe36a730b021545d3d52ae69ce4c4024e  mvk.tar" | shasum -a 256 -c - >/dev/null
