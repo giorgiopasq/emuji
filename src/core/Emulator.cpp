@@ -464,11 +464,8 @@ void Emulator::stopAndWait()
     bool saved = m_savedOnStop, killed = false;
     QElapsedTimer sinceSaved;
     sinceSaved.start();
-    while (!m_process.reap(&crashed, &why)) {
-        {
-            std::lock_guard lock(m_ioMutex);
-            sendWaiting(); // Stop itself may be waiting
-        }
+    // What it says while it closes.
+    auto listen = [&] {
         ipc::Packet p{};
         while (!saved && m_channel.valid() && m_channel.receive(&p, 0) == 1) {
             m_savingOnStop = m_savingOnStop || p.type == ipc::Msg::Saving;
@@ -481,6 +478,13 @@ void Emulator::stopAndWait()
             if (p.type == ipc::Msg::Text) // a save that could not be written
                 Q_EMIT message(QString::fromUtf8(p.text));
         }
+    };
+    while (!m_process.reap(&crashed, &why)) {
+        {
+            std::lock_guard lock(m_ioMutex);
+            sendWaiting(); // Stop itself may be waiting
+        }
+        listen();
         if (saved && !killed && sinceSaved.elapsed() > closingTime()) {
             qCWarning(lcEmu) << "Core host has saved but closes slowly: ending it";
             m_process.kill();
@@ -493,6 +497,7 @@ void Emulator::stopAndWait()
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
+    listen(); // it may have ended since the last time: its last words are there
     cleanup();
     m_running = false;
     Q_EMIT runningChanged();
