@@ -99,6 +99,7 @@ jobs:
           bash tiny/run.sh "$PWD/Emuji.app/Contents/MacOS/Emuji" "$PWD/cores" tiny
       - name: Run (Windows)
         if: matrix.system == 'windows'
+        timeout-minutes: 15
         shell: msys2 {0}
         run: |
           unzip -q package/*.zip && dir=$(echo Emuji-*-windows-arm64)
@@ -117,8 +118,9 @@ jobs:
           for f in "$dir"/*.dll "$dir"/*.exe "$dir"/platforms/*.dll; do objdump -p "$f" | awk '/DLL Name:/ {print $3}'; done | sort -uf | while read -r d; do
             [ -f "$dir/$d" ] || [ -f "/c/Windows/System32/$d" ] || case "$d" in api-ms-*|ext-ms-*) ;; *) echo "missing: $d" ;; esac
           done
-          "$dir/Emuji.exe" --selftest "$(cygpath -m "$PWD/tiny/tiny-nes.nes")" -n 10 & first=$!
+          ls "$dir" "$dir/platforms" | tr '\n' ' '; "$dir/Emuji.exe" --selftest "$(cygpath -m "$PWD/tiny/tiny-nes.nes")" -n 10 > first.log 2>&1 < /dev/null &
           sleep 15
           powershell -Command 'Get-Process | Where-Object { $_.MainWindowTitle } | Format-Table Name, MainWindowTitle -AutoSize; Get-Process Emuji -ErrorAction SilentlyContinue | Format-List Name, Responding, CPU, StartTime' || true
-          kill $first 2>/dev/null || true
+          taskkill //F //IM Emuji.exe || true
+          find "$(cygpath -u "$LOCALAPPDATA")" -name "emuji*.log" -exec tail -5 {} + 2>/dev/null || true
           bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny

@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d); command -v cygpath >/dev/null && work=$(cygpath -m "$work")
 [ $# -gt 0 ] || set -- gba nes snes n64 nds psx psp gc 3ds
 limited() { # (macOS has no timeout)
-  if command -v timeout >/dev/null; then timeout ${LIMIT:-300} "$@"; else perl -e 'alarm ($ENV{LIMIT} || 300); exec @ARGV or die' "$@"; fi
+  if command -v timeout >/dev/null; then timeout -k 5 ${LIMIT:-300} "$@" < /dev/null; else perl -e 'alarm ($ENV{LIMIT} || 300); exec @ARGV or die' "$@"; fi
 }
 bad=""
 for c in "$@"; do
@@ -19,6 +19,7 @@ for c in "$@"; do
   QT_QPA_PLATFORM=${QT_QPA_PLATFORM-offscreen} EMUJI_CORE_DIR="$cores" EMUJI_DATA_DIR="$work/data" \
     limited "$emuji" --selftest "$game" -n 600 -o "$work/$c.ppm" > "$work/$c.log" 2>&1
   rc=$?
+  command -v taskkill >/dev/null && taskkill //F //IM Emuji.exe >/dev/null 2>&1
   # (On Windows a window program says it only in its log.)
   [ -s "$work/$c.log" ] || [ -z "${LOCALAPPDATA:-}" ] || cp "$(cygpath -u "$LOCALAPPDATA")/emuji/emuji.log" "$work/$c.log"
   grep -E "^(system=|frames=|savestate=|FAIL|WARN)|CRASH|emuji.hw: .* on " "$work/$c.log" | cut -c1-200
