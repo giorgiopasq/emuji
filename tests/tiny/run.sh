@@ -10,7 +10,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d); command -v cygpath >/dev/null && work=$(cygpath -m "$work")
 [ $# -gt 0 ] || set -- gba nes snes n64 nds psx psp gc 3ds
 limited() { # (macOS has no timeout)
-  if command -v timeout >/dev/null; then timeout 300 "$@"; else perl -e 'alarm 300; exec @ARGV or die' "$@"; fi
+  if command -v timeout >/dev/null; then timeout ${LIMIT:-300} "$@"; else perl -e 'alarm ($ENV{LIMIT} || 300); exec @ARGV or die' "$@"; fi
 }
 bad=""
 for c in "$@"; do

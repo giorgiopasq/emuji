@@ -54,6 +54,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     env:
       GH_TOKEN: ${{ github.token }}
+      LIMIT: "90"
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: {name: tiny, path: tiny}
@@ -111,4 +112,13 @@ jobs:
           data=$(cygpath -u "$LOCALAPPDATA")/emuji/system; mkdir -p "$data/psp" "$data/dolphin"
           unzip -q got/ppsspp/PPSSPP.zip -d "$data/psp"; unzip -q got/dolphin/Dolphin.zip -d "$data/dolphin"
           cp /clangarm64/share/qt6/plugins/platforms/qoffscreen.dll "$dir/platforms/"
+          # What would be missing, and a first start looked at from outside: a
+          # window of the system about it would wait for ever.
+          for f in "$dir"/*.dll "$dir"/*.exe "$dir"/platforms/*.dll; do objdump -p "$f" | awk '/DLL Name:/ {print $3}'; done | sort -uf | while read -r d; do
+            [ -f "$dir/$d" ] || [ -f "/c/Windows/System32/$d" ] || case "$d" in api-ms-*|ext-ms-*) ;; *) echo "missing: $d" ;; esac
+          done
+          "$dir/Emuji.exe" --selftest "$(cygpath -m "$PWD/tiny/tiny-nes.nes")" -n 10 & first=$!
+          sleep 15
+          powershell -Command 'Get-Process | Where-Object { $_.MainWindowTitle } | Format-Table Name, MainWindowTitle -AutoSize; Get-Process Emuji -ErrorAction SilentlyContinue | Format-List Name, Responding, CPU, StartTime' || true
+          kill $first 2>/dev/null || true
           bash tiny/run.sh "$PWD/$dir/Emuji.exe" "$(cygpath -m "$PWD/cores")" tiny
