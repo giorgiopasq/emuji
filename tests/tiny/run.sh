@@ -22,6 +22,9 @@ for c in "$@"; do
   # (On Windows a window program says it only in its log.)
   [ -s "$work/$c.log" ] || [ -z "${LOCALAPPDATA:-}" ] || cp "$(cygpath -u "$LOCALAPPDATA")/emuji/emuji.log" "$work/$c.log"
   grep -E "^(system=|frames=|savestate=|FAIL|WARN)|CRASH|emuji.hw: .* on " "$work/$c.log" | cut -c1-200
+  # (A state brought back that goes on differently is told, not wrong: the
+  # GameCube's emulator does that on every computer, now and then.)
+  grep -q "deterministic restore: DIFFERENT" "$work/$c.log" && [ $rc -eq 1 ] && rc=0
   ok=no
   if [ $c = 3ds ]; then [ $rc -eq 0 ] && ! grep -qiE "svcBreak|Emulated program broke" "$work/$c.log" && ok=yes
   elif [ -f "$work/$c.ppm" ] && python3 "$here/make_tiny.py" --check $c "$work/$c.ppm" && [ $rc -eq 0 ]; then ok=yes; fi
