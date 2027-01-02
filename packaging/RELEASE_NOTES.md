@@ -1,24 +1,39 @@
-Emuji **0.42.0**, public beta, for Linux and Windows.
+Emuji **0.43.0**, public beta, for Linux, Windows and Mac.
 
 ### Downloads
 
-- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.42.0-x86_64.flatpak`,
-  `flatpak install --user ./Emuji-0.42.0-x86_64.flatpak`
-- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.42.0-x86_64.AppImage`,
+- **Linux, Flatpak** (any distribution, Steam Deck included): `Emuji-0.43.0-x86_64.flatpak`,
+  `flatpak install --user ./Emuji-0.43.0-x86_64.flatpak`
+- **Linux, AppImage** (any distribution with glibc 2.39 or newer): `Emuji-0.43.0-x86_64.AppImage`,
   made executable and opened
-- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.42.0_amd64.deb`,
-  `sudo apt install ./emuji_0.42.0_amd64.deb`
-- **Linux, Fedora**: `emuji-0.42.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.42.0-1.x86_64.rpm`
-- **Linux, openSUSE Tumbleweed**: `emuji-0.42.0-1.opensuse.x86_64.rpm`,
-  `sudo zypper install --allow-unsigned-rpm ./emuji-0.42.0-1.opensuse.x86_64.rpm`
-- **Windows** 10 / 11, 64 bit: `Emuji-0.42.0-windows-x64-setup.exe`, the installer
+- **Linux, Ubuntu 24.04 / Debian / TUXEDO OS / Kubuntu**: `emuji_0.43.0_amd64.deb`,
+  `sudo apt install ./emuji_0.43.0_amd64.deb`
+- **Linux, Fedora**: `emuji-0.43.0-1.x86_64.rpm`, `sudo dnf install ./emuji-0.43.0-1.x86_64.rpm`
+- **Linux, openSUSE Tumbleweed**: `emuji-0.43.0-1.opensuse.x86_64.rpm`,
+  `sudo zypper install --allow-unsigned-rpm ./emuji-0.43.0-1.opensuse.x86_64.rpm`
+- **Windows** 10 / 11, 64 bit: `Emuji-0.43.0-windows-x64-setup.exe`, the installer
   (Start menu, uninstall from Settings → Apps; no administrator rights
-  needed), or `Emuji-0.42.0-windows-x64.zip`, the portable version: unpack it
+  needed), or `Emuji-0.43.0-windows-x64.zip`, the portable version: unpack it
   anywhere and open `Emuji.exe`. Not signed yet: SmartScreen may ask for
   confirmation (More info → Run anyway).
+- **Mac** with Apple Silicon (M1 or later), macOS 14 or newer: `Emuji-0.43.0-macos-arm64.dmg`,
+  drag Emuji to Applications. Not signed by Apple: the first time macOS refuses
+  to open it; System Settings → Privacy & Security → Open Anyway.
+- **On an ARM processor**, the others. Linux: the files above with `aarch64` in the
+  name (`arm64` for the `.deb`). Windows: `Emuji-0.43.0-windows-arm64-setup.exe` or
+  `Emuji-0.43.0-windows-arm64.zip`.
 
 The emulators are downloaded by Emuji the first time a system is used, from
 [emuji-cores](https://github.com/giorgiopasq/emuji-cores) (built from source, sources published beside them).
+
+### New in 0.43.0
+
+- **Emuji for ARM computers**: Macs with Apple Silicon, Windows on ARM, Linux on
+  ARM (.deb, .rpm for Fedora and openSUSE, AppImage, Flatpak). The same Emuji,
+  with emulators built for these processors. It is new: reports from real
+  computers are welcome (Settings, Report a problem).
+- On a Mac the keys are the Mac's own: Cmd instead of Ctrl, Cmd+F for the full
+  screen; the sync password is in the Keychain.
 
 ### New in 0.42.0
 

@@ -13,7 +13,8 @@ the spirit of OpenEmu on the Mac.
   change that adds an option for the user to pick will usually be declined;
   a change that makes Emuji pick the right value on its own is welcome.
 - **Sony and Nintendo only**, one curated emulator per system. No Switch.
-- **KDE first**, Linux first. Windows comes later; macOS has OpenEmu.
+- **KDE first**, Linux first. Windows and macOS get the same Emuji, built and
+  checked with it.
 
 ## What never goes in
 
@@ -60,5 +61,10 @@ It expects the tag `vX.Y.Z` and these six files:
 
 Renaming or dropping one leaves the site on the previous version: don't,
 without agreeing it with the maintainer first. Adding other files is fine.
+Those added so far: `emuji-X.Y.Z-1.opensuse.x86_64.rpm`; for ARM
+`Emuji-X.Y.Z-windows-arm64-setup.exe`, `Emuji-X.Y.Z-windows-arm64.zip`,
+`Emuji-X.Y.Z-aarch64.flatpak`, `Emuji-X.Y.Z-aarch64.AppImage`,
+`emuji_X.Y.Z_arm64.deb`, `emuji-X.Y.Z-1.aarch64.rpm`,
+`emuji-X.Y.Z-1.opensuse.aarch64.rpm`; for Macs `Emuji-X.Y.Z-macos-arm64.dmg`.
 The release job checks the six names, and never replaces the files of a
 version already published.

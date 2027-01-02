@@ -55,6 +55,17 @@ From [Releases](https://github.com/giorgiopasq/emuji/releases) (beta):
   and settings stay. Or `Emuji-<version>-windows-x64.zip`, the portable
   version: unpack it anywhere and open `Emuji.exe`. Not signed yet: Windows
   SmartScreen may ask for confirmation (More info, Run anyway).
+- **Mac** with Apple Silicon (M1 or later), macOS 14 or newer:
+  `Emuji-<version>-macos-arm64.dmg`; drag Emuji to Applications. Not signed
+  by Apple: the first time macOS refuses to open it; go to System Settings,
+  Privacy & Security, and choose Open Anyway.
+
+**On a computer with an ARM processor** the files are others:
+
+- Linux (Raspberry Pi 5, Snapdragon laptops, Asahi...): the same five, with
+  `aarch64` in the name instead of `x86_64` (`arm64` for the `.deb`);
+- Windows on ARM (Snapdragon): `Emuji-<version>-windows-arm64-setup.exe` or
+  `Emuji-<version>-windows-arm64.zip`.
 
 Emuji downloads the emulators itself, the first time a system is used.
 
@@ -63,7 +74,8 @@ settings and menus, A / Cross confirms, B / Circle goes back, L1 / R1 jump
 between areas. In a game the PS / Xbox / Home button (or Select + Start)
 opens the pause menu. In full screen (console mode) the sidebar also has
 Quit.
-Linux is the main platform; Windows is the same Emuji.
+Linux is the main platform; on Windows and macOS it is the same Emuji. ARM
+is new and was tried on few real computers.
 
 ## First run
 
@@ -150,7 +162,7 @@ controllers and saves.
   the latest ones before a game and sends yours after it. It asks only when a
   game went on on two computers. Only https, or http inside the house; the
   password is in the system's password store (KWallet, GNOME Keyring, Windows'
-  Credential Manager). Where there is none, Emuji says so before you connect: it
+  Credential Manager, the Mac's Keychain). Where there is none, Emuji says so before you connect: it
   is then in a file beside the settings, not encrypted, readable only by you.
 - **Previous saves** (right click on a game): the last ten times you played, to
   go back to. Whatever an import or the sync replaces is among them.
@@ -239,7 +251,7 @@ Cores are searched in these places, in order:
 
 1. `$EMUJI_CORE_DIR`
 2. `~/.local/share/emuji/cores`
-3. the system libretro directories (`/usr/lib/x86_64-linux-gnu/libretro`, …)
+3. on Linux, the system libretro directories (`/usr/lib/x86_64-linux-gnu/libretro`, …)
 
 > The cores packaged by Ubuntu 24.04 (`libretro-*`) are **old**. For example,
 > mGBA 0.10.2 fails an ARM pipeline test that current mGBA passes. Downloaded
@@ -499,8 +511,13 @@ sudo apt install cmake ninja-build g++ git qt6-base-dev qt6-declarative-dev qt6-
 # plus, to run: qml6-module-qtquick-controls qml6-module-qtquick-dialogs qml6-module-qtquick-layouts
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build
-(cd build && cpack -G DEB)            # -> build/emuji_0.42.0_amd64.deb
+(cd build && cpack -G DEB)            # -> build/emuji_0.43.0_amd64.deb
 ```
+
+On a Mac: `packaging/macos/deps.sh` builds the libraries, Qt comes from
+qt.io, `packaging/macos/package.sh` makes the `.dmg`; the `macos` job of
+`.github/workflows/build.yml` has every command. On Windows: MSYS2, UCRT64 (or
+CLANGARM64 on ARM), the `windows` job.
 
 SDL3 is not packaged on Ubuntu 24.04, so it is fetched and linked
 statically. To use a system SDL3 instead, pass `-DEMUJI_SYSTEM_SDL3=ON`.
@@ -593,7 +610,7 @@ Then translate the new entries (Qt Linguist, or edit the XML).
   ScreenScraper as a second automatic source (needs developer credentials
   for Emuji, to be requested from ScreenScraper), and send missing boxes to
   libretro-thumbnails.
-- Flathub; macOS (on hold).
+- Flathub.
 
 ## License
 
