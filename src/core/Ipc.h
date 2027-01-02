@@ -4,9 +4,9 @@
 // The emulator core runs in a child process ("emuji --core-host"), so a core
 // that crashes cannot take the app down. The two processes share:
 //  - a link carrying fixed-size packets (Linux: a SOCK_SEQPACKET socket, fd 3
-//    in the child; Windows: two anonymous pipes);
+//    in the child; macOS, which has none: a SOCK_STREAM one; Windows: two anonymous pipes);
 //  - shared memory with a lock-free triple buffer of frames (Linux: a memfd,
-//    fd 4 in the child; Windows: a file mapping).
+//    fd 4 in the child; macOS: a nameless shm; Windows: a file mapping).
 // Channel, HostProcess and openHostSide() below hide the difference.
 #pragma once
 

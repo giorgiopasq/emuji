@@ -62,6 +62,8 @@ QString package()
     return QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/unins000.exe"))
                ? QStringLiteral("Windows installer")
                : QStringLiteral("Windows zip");
+#elif defined(__APPLE__)
+    return QStringLiteral("Mac app");
 #else
     return QCoreApplication::applicationDirPath().startsWith(u"/usr") ? QStringLiteral("deb/rpm package")
                                                                        : QStringLiteral("built from source");

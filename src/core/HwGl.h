@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Emuji - OpenGL for the core host: what HwRenderer's files share. The
-// context comes from HwRendererWindows.cpp (WGL) or HwRendererLinux.cpp
-// (GLX, EGL); the frame buffer and the reading back are in HwRenderer.cpp.
+// context comes from HwRendererWindows.cpp (WGL), HwRendererLinux.cpp
+// (GLX, EGL) or HwRendererMac.cpp (CGL); the frame buffer and the reading back are in HwRenderer.cpp.
 #pragma once
 
 #include <GL/glcorearb.h> // types and constants only; functions are resolved at runtime

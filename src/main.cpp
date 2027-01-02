@@ -22,6 +22,7 @@
 #include <QQuickWindow>
 #include <QTextStream>
 
+#include <QFileOpenEvent>
 #include <QSocketNotifier>
 #include <QSysInfo>
 #include <QTimer>
@@ -32,6 +33,7 @@
 #include <QStandardPaths>
 
 #include <cstdio>
+#include <functional>
 #ifndef _WIN32
 #include <sys/socket.h>
 #include <unistd.h>
@@ -538,6 +540,24 @@ int main(int argc, char *argv[])
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImportPath(QStringLiteral("qrc:/"));
+#ifdef __APPLE__
+    // A game opened from the Finder comes as an event, not on the command line.
+    struct OpenedFiles : QObject {
+        std::function<void(const QString &)> open;
+        bool eventFilter(QObject *to, QEvent *e) override
+        {
+            if (e->type() != QEvent::FileOpen)
+                return QObject::eventFilter(to, e);
+            open(static_cast<QFileOpenEvent *>(e)->file());
+            return true;
+        }
+    } openedFiles;
+    openedFiles.open = [&](const QString &file) {
+        if (!file.isEmpty() && settings.onboardingDone() && !engine.rootObjects().isEmpty())
+            QMetaObject::invokeMethod(engine.rootObjects().first(), "openedAgain", Q_ARG(QVariant, QDir::cleanPath(file)), Q_ARG(QVariant, true));
+    };
+    app.installEventFilter(&openedFiles);
+#endif
 #ifdef _WIN32
     // Qt's QML modules travel beside Emuji.exe (qml\), wherever it is unpacked.
     engine.addImportPath(QCoreApplication::applicationDirPath() + QStringLiteral("/qml"));

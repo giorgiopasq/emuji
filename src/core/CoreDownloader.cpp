@@ -37,14 +37,16 @@ Q_LOGGING_CATEGORY(lcCoreDl, "emuji.coredownload", QtInfoMsg)
 namespace {
 
 // An index entry for this platform. Linux builds are the entry itself (the
-// index's original form, which older Emujis read); other platforms' builds
-// are under "platforms": {"windows-x64": {library, version, tag, core,
-// assets}}, over the shared fields (name, systems, license...). Empty when
+// index's original form, which older Emujis read), x86_64; other platforms'
+// builds are under "platforms": {"windows-x64": {library, version, tag, core,
+// assets}, "macos-arm64": ...}, over the shared fields (name, systems, license...). Empty when
 // the core isn't built for this platform.
 QJsonObject forThisPlatform(const QJsonObject &entry)
 {
-#ifdef _WIN32
-    const QJsonObject p = entry.value(u"platforms").toObject().value(u"windows-x64").toObject();
+    const QString target = emuji::platform::coreTarget();
+    if (target == u"linux-x64")
+        return entry;
+    const QJsonObject p = entry.value(u"platforms").toObject().value(target).toObject();
     if (p.isEmpty())
         return {};
     QJsonObject merged = entry;
@@ -54,9 +56,6 @@ QJsonObject forThisPlatform(const QJsonObject &entry)
     for (auto it = p.begin(); it != p.end(); ++it)
         merged.insert(it.key(), it.value());
     return merged;
-#else
-    return entry;
-#endif
 }
 
 } // namespace
@@ -620,13 +619,7 @@ void CoreDownloader::fetchCore()
              tr("The downloaded emulator is damaged: %1"), [this, library](const QByteArray &zip) {
         QString name, error;
         const QByteArray so = unzipFirst(zip, &name, &error);
-        // A shared library of this system: ELF on Linux, PE ("MZ") on Windows.
-#ifdef _WIN32
-        const bool library_ok = so.startsWith("MZ");
-#else
-        const bool library_ok = so.startsWith("\x7f" "ELF");
-#endif
-        if (so.isEmpty() || !library_ok) {
+        if (!platform::isLibrary(so)) {
             if (error.isEmpty())
                 error = tr("not a library for this system");
             done(false, tr("The downloaded emulator is damaged: %1").arg(error));

@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - the app <-> core host link on Linux and on Windows (see Ipc.h).
+// Emuji - the app <-> core host link on Linux, on macOS and on Windows (see Ipc.h).
 #include "Ipc.h"
 
 #include <QDir>
 #include <QFile>
+
+#include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <cstring>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -14,7 +19,10 @@
 #include <vector>
 #else
 #include <cerrno>
+#include <chrono>
 #include <csignal>
+#include <fcntl.h>
+#include <mutex>
 #include <poll.h>
 #include <spawn.h>
 #include <sys/mman.h>
@@ -32,19 +40,135 @@ namespace emuji::ipc {
 #ifndef _WIN32
 
 // ===========================================================================
-// Linux: a SOCK_SEQPACKET socket and a memfd, passed to the child as fd 3 and 4
+// Linux, macOS: a socket and shared memory, passed to the child as fd 3 and 4
 // ===========================================================================
 
 constexpr int kSocketFd = 3;
 constexpr int kFramesFd = 4;
 
+#ifdef __APPLE__
+// No SOCK_SEQPACKET here: packets go one after the other in a stream. All are
+// of one size, so the ends are known; a packet begun is always finished.
+struct Channel::Impl {
+    int fd = -1;
+    int waitMs = 1000; // for room, at most
+    std::mutex sending;
+    Packet coming;
+    size_t came = 0;
+};
+
+static int linkSocket(int sv[2])
+{
+    if (::socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0)
+        return -1;
+    for (int i = 0; i < 2; ++i) {
+        ::fcntl(sv[i], F_SETFD, FD_CLOEXEC);
+        const int on = 1, room = 256 * 1024;
+        ::setsockopt(sv[i], SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof on);
+        ::setsockopt(sv[i], SOL_SOCKET, SO_SNDBUF, &room, sizeof room);
+        ::setsockopt(sv[i], SOL_SOCKET, SO_RCVBUF, &room, sizeof room);
+    }
+    return 0;
+}
+
+// Shared memory that is gone with the last process holding it.
+static int framesMemory()
+{
+    static std::atomic<int> n{0};
+    for (int tries = 0; tries < 100; ++tries) {
+        char name[32];
+        std::snprintf(name, sizeof name, "/emuji-%d-%d", int(::getpid()), n++);
+        const int fd = ::shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+        if (fd >= 0) {
+            ::shm_unlink(name);
+            ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+            return fd;
+        }
+        if (errno != EEXIST)
+            break;
+    }
+    return -1;
+}
+
+static void waitAtMost(Channel::Impl *d, int ms) { d->waitMs = ms; }
+#else
 struct Channel::Impl {
     int fd = -1;
 };
 
+static int linkSocket(int sv[2]) { return ::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv); }
+static int framesMemory() { return ::memfd_create("emuji-frames", MFD_CLOEXEC); }
+static void waitAtMost(Channel::Impl *d, int ms)
+{
+    const timeval timeout{ms / 1000, (ms % 1000) * 1000};
+    ::setsockopt(d->fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
+}
+#endif
+
 Channel::Channel() : d(new Impl) {}
 Channel::~Channel() { close(); }
 bool Channel::valid() const { return d->fd >= 0; }
+
+#ifdef __APPLE__
+
+bool Channel::send(const Packet &p, bool disposable)
+{
+    const std::lock_guard lock(d->sending);
+    if (d->fd < 0)
+        return false;
+    const auto *bytes = reinterpret_cast<const char *>(&p);
+    size_t sent = 0;
+    const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(d->waitMs);
+    while (sent < sizeof p) {
+        const ssize_t n = ::send(d->fd, bytes + sent, sizeof p - sent, MSG_DONTWAIT);
+        if (n > 0) {
+            sent += size_t(n);
+            continue;
+        }
+        if (n < 0 && errno == EINTR)
+            continue;
+        if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != ENOBUFS)
+            return false;
+        if (disposable && sent == 0)
+            return false;
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(end - std::chrono::steady_clock::now()).count();
+        if (left <= 0) {
+            // Half a packet would put every later one out of step: no link, then.
+            if (sent > 0)
+                ::shutdown(d->fd, SHUT_RDWR);
+            return false;
+        }
+        pollfd pfd{d->fd, POLLOUT, 0};
+        ::poll(&pfd, 1, int(std::min<long long>(left, 20)));
+    }
+    return true;
+}
+
+int Channel::receive(Packet *p, int timeoutMs)
+{
+    if (d->fd < 0)
+        return -1;
+    for (;;) {
+        pollfd pfd{d->fd, POLLIN, 0};
+        if (::poll(&pfd, 1, timeoutMs) <= 0)
+            return 0; // nothing yet (or EINTR)
+        const ssize_t n = ::recv(d->fd, reinterpret_cast<char *>(&d->coming) + d->came, sizeof(Packet) - d->came, MSG_DONTWAIT);
+        if (n == 0)
+            return -1; // the other side closed
+        if (n < 0)
+            return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR ? 0 : -1;
+        d->came += size_t(n);
+        if (d->came == sizeof(Packet)) {
+            d->came = 0;
+            *p = d->coming;
+            p->text[sizeof p->text - 1] = 0; // the other process's text, always ended here
+            return 1;
+        }
+        timeoutMs = 0; // the rest is on its way: this call or the next
+    }
+}
+
+#else
 
 bool Channel::send(const Packet &p, bool disposable)
 {
@@ -89,6 +213,8 @@ int Channel::receive(Packet *p, int timeoutMs)
     }
 }
 
+#endif
+
 intptr_t Channel::watchHandle() const { return d->fd; }
 void Channel::setOnArrival(std::function<void()>) {}
 
@@ -97,6 +223,9 @@ void Channel::close()
     if (d->fd >= 0)
         ::close(d->fd);
     d->fd = -1;
+#ifdef __APPLE__
+    d->came = 0;
+#endif
 }
 
 struct HostProcess::Impl {
@@ -122,15 +251,15 @@ bool HostProcess::start(const QString &program, const QStringList &args, Channel
         return false;
     };
     int sv[2];
-    if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv) != 0)
+    if (linkSocket(sv) != 0)
         return fail("socketpair", errno);
-    d->framesFd = ::memfd_create("emuji-frames", MFD_CLOEXEC);
+    d->framesFd = framesMemory();
     if (d->framesFd < 0 || ::ftruncate(d->framesFd, off_t(kFramesBytes)) != 0) {
         const int e = errno;
         ::close(sv[0]);
         ::close(sv[1]);
         release();
-        return fail("memfd", e);
+        return fail("shared memory", e);
     }
     void *map = ::mmap(nullptr, kFramesBytes, PROT_READ | PROT_WRITE, MAP_SHARED, d->framesFd, 0);
     if (map == MAP_FAILED) {
@@ -165,10 +294,9 @@ bool HostProcess::start(const QString &program, const QStringList &args, Channel
         return fail("posix_spawn", rc);
     }
     d->pid = pid;
-    const timeval timeout{1, 0}; // a stuck core host must not freeze the app
-    ::setsockopt(sv[0], SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
     channel->close();
     channel->d->fd = sv[0];
+    waitAtMost(channel->d.get(), 1000); // a stuck core host must not freeze the app
     *frames = d->frames;
     return true;
 }
@@ -215,9 +343,8 @@ bool openHostSide(const QStringList &, Channel *channel, void **frames)
     if (map == MAP_FAILED)
         return false;
     // If the app stops reading, the game keeps running and still saves on exit.
-    const timeval timeout{0, 200 * 1000};
-    ::setsockopt(kSocketFd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
     channel->d->fd = kSocketFd;
+    waitAtMost(channel->d.get(), 200);
     *frames = map;
     return true;
 }

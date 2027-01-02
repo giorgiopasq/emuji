@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Emuji - what differs between Linux and Windows, outside the core host link
+// Emuji - what differs between Linux, Windows and macOS, outside the core host link
 // (see Ipc.h): loading libraries, and folders or files reachable under a
 // second name.
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 
 namespace emuji::platform {
@@ -14,14 +15,20 @@ namespace emuji::platform {
 void *openLibrary(const QString &path, QString *error = nullptr);
 void *librarySymbol(void *library, const char *name);
 void closeLibrary(void *library);
-// "_libretro.so" on Linux, "_libretro.dll" on Windows.
+// "_libretro.so" on Linux, "_libretro.dll" on Windows, "_libretro.dylib" on macOS.
 QString coreSuffix();
+// The kind of computer emulators are built for, as emuji-cores names it:
+// "linux-x64", "linux-arm64", "windows-x64", "windows-arm64", "macos-arm64".
+// That of this very program: the Windows x64 one on an ARM PC takes x64 ones.
+QString coreTarget();
+// `data` starts as a shared library of this system does.
+bool isLibrary(const QByteArray &data);
 
 // --- links ------------------------------------------------------------------
 //
 // A folder or file of Emuji's shown to a core under the name it expects
 // (Bios/ps2 as pcsx2/bios, the firmware in the console's storage...).
-// Linux: a symbolic link. Windows: a junction for a folder (no admin rights
+// Linux, macOS: a symbolic link. Windows: a junction for a folder (no admin rights
 // needed), a hard link for a file (same drive; else a copy).
 //
 // ensureLink makes `link` point at `target`: an earlier link of ours to
@@ -45,7 +52,8 @@ qint64 totalMemoryMB();
 // While alive, sleeps are precise to about 1 ms. Windows otherwise sleeps in
 // steps of ~15.6 ms: a frame loop waiting 0.5 ms for the audio queue would
 // make every frame up to a frame late (stutter, low frame rate, audio
-// breaking up), heavy games most of all. Elsewhere it does nothing.
+// breaking up), heavy games most of all. macOS joins the sleeps of ordinary
+// threads together: this one asks not to be. On Linux it does nothing.
 struct FineTimers {
     FineTimers();
     ~FineTimers();

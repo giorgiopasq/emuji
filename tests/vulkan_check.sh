@@ -5,7 +5,8 @@ set -eu
 emuji=$1; core=$2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/cores" "$dir/home"
-cp "$core" "$dir/cores/mgba_libretro.so"
+case $(uname) in Darwin) ext=dylib ;; *) ext=so ;; esac
+cp "$core" "$dir/cores/mgba_libretro.$ext"
 head -c 1024 /dev/zero > "$dir/game.gba"
 for mode in negotiation frontend; do
     [ $mode = frontend ] && export FAKEVK_NO_NEGOTIATION=1

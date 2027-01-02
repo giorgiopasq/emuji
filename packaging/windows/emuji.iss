@@ -17,6 +17,14 @@
 #ifndef SourceDir
   #error SourceDir is required (/DSourceDir=...)
 #endif
+#ifndef Arch
+  #define Arch "x64" ; or "arm64"
+#endif
+#if Arch == "arm64"
+  #define Allowed "arm64"
+#else
+  #define Allowed "x64compatible"
+#endif
 #ifndef OutputDir
   #define OutputDir "."
 #endif
@@ -36,11 +44,11 @@ DefaultGroupName=Emuji
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#Allowed}
+ArchitecturesInstallIn64BitMode={#Allowed}
 MinVersion=10.0
 OutputDir={#OutputDir}
-OutputBaseFilename=Emuji-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=Emuji-{#AppVersion}-windows-{#Arch}-setup
 SetupIconFile=emuji.ico
 UninstallDisplayIcon={app}\Emuji.exe
 UninstallDisplayName=Emuji
@@ -93,8 +101,11 @@ begin
     // first. Everything else in %LOCALAPPDATA%\emuji may be the user's
     // saves or firmware: never touched.
     Cores := ExpandConstant('{localappdata}\emuji\cores');
-    if DirExists(Cores) and not UninstallSilent then
+    if (DirExists(Cores) or DirExists(ExpandConstant('{localappdata}\emuji\cores-arm64'))) and not UninstallSilent then
       if SuppressibleMsgBox(CustomMessage('RemoveCores'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+      begin
         DelTree(Cores, True, True, True);
+        DelTree(ExpandConstant('{localappdata}\emuji\cores-arm64'), True, True, True);
+      end;
   end;
 end;

@@ -64,6 +64,10 @@ void *openLoader()
 {
 #ifdef _WIN32
     for (const char *name : {"vulkan-1.dll"}) {
+#elif defined(__APPLE__)
+    // MoltenVK (Vulkan on Metal), which Emuji.app carries and the emulators
+    // that link it find too: the one copy.
+    for (const char *name : {"@rpath/libMoltenVK.dylib", "libMoltenVK.dylib"}) {
 #else
     for (const char *name : {"libvulkan.so.1", "libvulkan.so"}) {
 #endif

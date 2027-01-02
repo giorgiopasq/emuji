@@ -247,11 +247,17 @@ QStringList SystemCatalog::coreSearchPaths()
     const QString env = qEnvironmentVariable("EMUJI_CORE_DIR");
     if (!env.isEmpty())
         paths << env.split(u':', Qt::SkipEmptyParts);
-    paths << Paths::userCoreDir()
-          << QStringLiteral("/usr/lib/x86_64-linux-gnu/libretro")
+    paths << Paths::userCoreDir();
+#ifdef __linux__
+    paths
+#if defined(__aarch64__)
           << QStringLiteral("/usr/lib/aarch64-linux-gnu/libretro")
+#else
+          << QStringLiteral("/usr/lib/x86_64-linux-gnu/libretro")
+#endif
           << QStringLiteral("/usr/lib/libretro")
           << QStringLiteral("/usr/local/lib/libretro");
+#endif
     return paths;
 }
 
@@ -456,7 +462,16 @@ QString customCoverPath(const QString &systemId, const QString &gameId)
 {
     return dataRoot() + u'/' + systemId + QStringLiteral("/Covers/") + gameId + QStringLiteral(".png");
 }
-QString userCoreDir() { return ensure(appDataDir() + QStringLiteral("/cores")); }
+QString userCoreDir()
+{
+    // An ARM PC runs the x64 Emuji too, and may have had that one first: each
+    // has its emulators, the other's don't load in it.
+#if defined(_WIN32) && defined(__aarch64__)
+    return ensure(appDataDir() + QStringLiteral("/cores-arm64"));
+#else
+    return ensure(appDataDir() + QStringLiteral("/cores"));
+#endif
+}
 
 QString playlistsRoot() { return appDataDir() + QStringLiteral("/playlists"); }
 QString playlistDir(const QString &systemId) { return ensure(playlistsRoot() + u'/' + systemId); }

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 
-project(emuji VERSION 0.42.0 LANGUAGES C CXX)
+project(emuji VERSION 0.43.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +25,9 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
         include(CheckPIESupported)
         check_pie_supported(LANGUAGES C CXX)
         set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-        add_link_options(-Wl,-z,relro,-z,now)
+        if(NOT APPLE) # (macOS does both by itself)
+            add_link_options(-Wl,-z,relro,-z,now)
+        endif()
         if(NOT EMUJI_SANITIZE) # needs optimised code: not in Debug
             add_compile_options("$<$<CONFIG:Release,RelWithDebInfo>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>")
         endif()
@@ -35,8 +37,8 @@ endif()
 # Qt 6.4 is the floor (Ubuntu 24.04); newer Qt from KDE/TUXEDO repos is fine.
 find_package(ZLIB REQUIRED)
 # Hardware-rendered cores (PSP, PS2, PS3) draw through a headless EGL context
-# on Linux, a hidden window's WGL context on Windows.
-if(NOT WIN32)
+# on Linux, a hidden window's WGL context on Windows, a CGL one on macOS.
+if(NOT WIN32 AND NOT APPLE)
     find_package(OpenGL REQUIRED COMPONENTS EGL)
 endif()
 find_package(PkgConfig REQUIRED)
@@ -125,11 +127,19 @@ set(EMUJI_IMPORT_SOURCES
     src/library/import/GamePlacer.cpp
     src/library/import/ImportTransaction.cpp)
 
+if(WIN32)
+    set(EMUJI_HW_RENDERER src/core/HwRendererWindows.cpp)
+elseif(APPLE)
+    set(EMUJI_HW_RENDERER src/core/HwRendererMac.cpp)
+else()
+    set(EMUJI_HW_RENDERER src/core/HwRendererLinux.cpp)
+endif()
+
 qt_add_executable(emuji
     src/main.cpp
     src/core/LibretroCore.cpp src/core/LibretroCore.h
     src/core/HwRenderer.cpp src/core/HwRenderer.h src/core/HwGl.h
-    $<IF:$<BOOL:${WIN32}>,src/core/HwRendererWindows.cpp,src/core/HwRendererLinux.cpp>
+    ${EMUJI_HW_RENDERER}
     src/core/VkRenderer.cpp src/core/VkRenderer.h
     src/core/Platform.cpp src/core/Platform.h src/core/SavesLock.cpp src/core/SavesLock.h
     src/core/IpcPlatform.cpp third_party/libretro/libretro_vulkan.h
@@ -225,11 +235,22 @@ if(WIN32)
     set_target_properties(emuji PROPERTIES WIN32_EXECUTABLE TRUE)
     target_sources(emuji PRIVATE packaging/windows/emuji.rc)
     install(TARGETS emuji RUNTIME DESTINATION .)
+elseif(APPLE)
+    set(EMUJI_MOLTENVK_DIR "" CACHE PATH "Where libMoltenVK.dylib is, to run from the build folder")
+    # Emuji.app: Qt and the rest go in with packaging/macos/package.sh.
+    target_link_libraries(emuji PRIVATE "-framework OpenGL")
+    set(MACOSX_BUNDLE_ICON_FILE emuji.icns)
+    set_source_files_properties(packaging/macos/emuji.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(emuji PRIVATE packaging/macos/emuji.icns)
+    set_target_properties(emuji PROPERTIES OUTPUT_NAME Emuji MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in
+        BUILD_RPATH "${EMUJI_MOLTENVK_DIR};@executable_path/../Frameworks"
+        BUILD_WITH_INSTALL_RPATH OFF)
 else()
     target_link_libraries(emuji PRIVATE OpenGL::EGL)
 endif()
 
-if(NOT WIN32) # --- Linux: install layout, .deb and .rpm ------------------------------
+if(NOT WIN32 AND NOT APPLE) # --- Linux: install layout, .deb and .rpm ------------------------------
 install(TARGETS emuji RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES packaging/io.github.emuji.Emuji.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/icons/io.github.emuji.Emuji.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
@@ -272,7 +293,7 @@ set(CPACK_RPM_PACKAGE_GROUP "Amusements/Games")
 set(CPACK_RPM_PACKAGE_URL "https://github.com/giorgiopasq/emuji")
 set(CPACK_RPM_PACKAGE_DESCRIPTION "Emuji plays your Nintendo and Sony games on the desktop with nothing to set up: it recognises games, downloads the emulators it needs and their box art.")
 if(EMUJI_RPM_DISTRO STREQUAL "opensuse")
-    set(CPACK_RPM_FILE_NAME "emuji-${PROJECT_VERSION}-1.opensuse.x86_64.rpm")
+    set(CPACK_RPM_FILE_NAME "emuji-${PROJECT_VERSION}-1.opensuse.${CMAKE_SYSTEM_PROCESSOR}.rpm")
     set(CPACK_RPM_PACKAGE_REQUIRES "qt6-declarative-imports, qt6-qt5compat-imports, libQt6Svg6, qt6-imageformats")
 else()
     # emuji.org looks for this very name: see CONTRIBUTING.md.
@@ -289,9 +310,11 @@ set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
 include(CPack)
 endif()
 
-# The password of the sync server: Secret Service, or Windows' own store.
+# The password of the sync server: Secret Service, or the store of Windows or macOS.
 if(WIN32)
     set(EMUJI_SECRET_LIBS advapi32)
+elseif(APPLE)
+    set(EMUJI_SECRET_LIBS "-framework Security" "-framework CoreFoundation")
 else()
     find_package(Qt6 REQUIRED COMPONENTS DBus)
     set(EMUJI_SECRET_LIBS Qt6::DBus)
@@ -435,7 +458,7 @@ target_link_libraries(view_test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick $
 qt_add_resources(view_test "view_test_data" PREFIX /emuji FILES data/systems.json)
 
 # Emuji started twice, and closed from outside (Linux: signals, /proc).
-if (NOT WIN32)
+if (NOT WIN32 AND NOT APPLE)
     add_executable(instance_test EXCLUDE_FROM_ALL tests/instance_test.cpp)
     target_link_libraries(instance_test PRIVATE Qt6::Core)
 endif()
@@ -544,7 +567,7 @@ target_include_directories(fakesave PRIVATE third_party/libretro)
 set_target_properties(fakesave PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 add_test(NAME saves COMMAND saves_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 add_test(NAME core_update COMMAND core_update_test $<TARGET_FILE:fakesave> $<TARGET_FILE:emuji>)
-if (NOT WIN32)
+if (NOT WIN32 AND NOT APPLE)
     add_test(NAME instance COMMAND instance_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
 endif()
 add_test(NAME view COMMAND view_test $<TARGET_FILE:emuji> $<TARGET_FILE:fakesave>)
@@ -563,7 +586,12 @@ set_target_properties(fakevk PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
 add_library(fakegl MODULE EXCLUDE_FROM_ALL tests/fakegl/fakegl.c)
 target_include_directories(fakegl PRIVATE third_party/libretro third_party/khronos)
 set_target_properties(fakegl PROPERTIES PREFIX "" C_VISIBILITY_PRESET default)
-if(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
+# (macOS gives the folders of the user by no variable: the checks that are
+# shell scripts can't be kept apart from the user's own data there.)
+if(APPLE)
+add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
+add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakegl>)
+elseif(UNIX) # needs a shell and a Vulkan driver (lavapipe in the Linux CI)
 add_test(NAME vulkan COMMAND ${CMAKE_SOURCE_DIR}/tests/vulkan_check.sh $<TARGET_FILE:emuji> $<TARGET_FILE:fakevk>)
 add_test(NAME screen COMMAND xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" $<TARGET_FILE:screen_test>)
 # (strict_string_checks: libxkbcommon-x11 calls strndup on text with no end,
@@ -575,7 +603,7 @@ add_test(NAME opengl COMMAND ${CMAKE_SOURCE_DIR}/tests/opengl_check.sh $<TARGET_
 endif()
 
 # Everything ctest runs: cmake --build build --target checks
-add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_lock_test firmware_test view_test core_update_test $<$<NOT:$<BOOL:${WIN32}>>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
+add_custom_target(checks DEPENDS saves_test host_test update_notice_test saves_lock_test firmware_test view_test core_update_test $<$<PLATFORM_ID:Linux>:instance_test> importer_check disc_limits_test crash_log_test zip_limits_test
     resumable_download_test folder_move_test folder_mover_test pad_test save_sets_test picture_test background_test natural_sort_test library_test
     rename_test collision_test cover_trim_test emuji fakesave)
 if(UNIX)

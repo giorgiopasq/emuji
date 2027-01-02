@@ -12,6 +12,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include <wincred.h>
+#elif defined(__APPLE__)
+#include <Security/Security.h>
 #else
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -25,7 +27,7 @@
 
 Q_LOGGING_CATEGORY(lcSecret, "emuji.secret", QtInfoMsg)
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
 // The Secret Service's own type: session, parameters, value, kind of text.
 struct ServiceSecret {
     QDBusObjectPath session;
@@ -104,6 +106,56 @@ QString loadStore(const QString &account)
 }
 
 void forgetStore(const QString &account) { CredDeleteW(target(account).c_str(), CRED_TYPE_GENERIC, 0); }
+
+#elif defined(__APPLE__)
+
+template<typename T>
+struct Cf {
+    T ref;
+    ~Cf() { if (ref) CFRelease(ref); }
+};
+
+// The item of this account in the user's keychain.
+CFMutableDictionaryRef itemOf(const QString &account)
+{
+    CFMutableDictionaryRef q = CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    const Cf<CFStringRef> name{account.toCFString()};
+    CFDictionarySetValue(q, kSecClass, kSecClassGenericPassword);
+    CFDictionarySetValue(q, kSecAttrService, CFSTR("Emuji"));
+    CFDictionarySetValue(q, kSecAttrAccount, name.ref);
+    return q;
+}
+
+void forgetStore(const QString &account)
+{
+    const Cf<CFMutableDictionaryRef> q{itemOf(account)};
+    SecItemDelete(q.ref);
+}
+
+bool saveStore(const QString &account, const QString &password)
+{
+    // (Made again rather than changed: one that an earlier Emuji made would
+    // ask the user for permission.)
+    forgetStore(account);
+    const Cf<CFMutableDictionaryRef> q{itemOf(account)};
+    const Cf<CFDataRef> value{password.toUtf8().toCFData()};
+    CFDictionarySetValue(q.ref, kSecValueData, value.ref);
+    const OSStatus s = SecItemAdd(q.ref, nullptr);
+    if (s != errSecSuccess)
+        qCInfo(lcSecret) << "Not kept in the keychain:" << s;
+    return s == errSecSuccess;
+}
+
+QString loadStore(const QString &account)
+{
+    const Cf<CFMutableDictionaryRef> q{itemOf(account)};
+    CFDictionarySetValue(q.ref, kSecReturnData, kCFBooleanTrue);
+    CFTypeRef found = nullptr;
+    if (SecItemCopyMatching(q.ref, &found) != errSecSuccess)
+        return {};
+    const Cf<CFTypeRef> keep{found};
+    return QString::fromUtf8(QByteArray::fromCFData(static_cast<CFDataRef>(found)));
+}
 
 #else
 
@@ -228,7 +280,7 @@ void forgetStore(const QString &account)
 
 bool storeThere()
 {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     return true;
 #else
     Service s;

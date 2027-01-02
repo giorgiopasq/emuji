@@ -24,6 +24,7 @@ namespace emuji {
 //   A real GPU is preferred over Mesa's software rasteriser.
 // EMUJI_GL=egl|glx forces one; EMUJI_EGL_DEVICE=<n> picks the EGL device.
 // - Windows: WGL on a hidden 1x1 window.
+// - macOS: CGL, no window; OpenGL up to 4.1, the last Apple made.
 class HwRenderer {
 public:
     HwRenderer() = default;
@@ -61,7 +62,7 @@ public:
 private:
     using ProcLoader = void *(*)(const char *);
 
-    // Per platform: HwRendererWindows.cpp (WGL), HwRendererLinux.cpp (GLX, EGL).
+    // Per platform: HwRendererWindows.cpp (WGL), HwRendererLinux.cpp (GLX, EGL), HwRendererMac.cpp (CGL).
     bool openContext(retro_hw_context_type type, unsigned major, unsigned minor, bool debug);
     bool makeCurrent();
     void releaseContext();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Emuji - a password, in the system's own store: Secret Service on Linux
-// (KWallet, GNOME Keyring), Credential Manager on Windows. Where there is none
+// (KWallet, GNOME Keyring), Credential Manager on Windows, Keychain on macOS. Where there is none
 // (a window manager by itself, the Steam Deck's game mode), a file that only
 // this user can read, and Emuji says so.
 #pragma once

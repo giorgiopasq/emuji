@@ -22,8 +22,14 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <fcntl.h>
-#include <ucontext.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <pthread.h>
+#include <sys/sysctl.h>
+#include <sys/ucontext.h>
+#else
+#include <ucontext.h>
+#endif
 #endif
 
 namespace emuji::platform {
@@ -101,10 +107,41 @@ void closeLibrary(void *library)
 
 QString coreSuffix()
 {
+#ifdef __APPLE__
+    return QStringLiteral("_libretro.dylib");
+#else
     return QStringLiteral("_libretro.so");
+#endif
 }
 
 #endif
+
+QString coreTarget()
+{
+#if defined(_WIN32)
+    const QString system = QStringLiteral("windows");
+#elif defined(__APPLE__)
+    const QString system = QStringLiteral("macos");
+#else
+    const QString system = QStringLiteral("linux");
+#endif
+#if defined(__aarch64__) || defined(_M_ARM64)
+    return system + QStringLiteral("-arm64");
+#else
+    return system + QStringLiteral("-x64");
+#endif
+}
+
+bool isLibrary(const QByteArray &data)
+{
+#if defined(_WIN32)
+    return data.startsWith("MZ");
+#elif defined(__APPLE__)
+    return data.startsWith("\xcf\xfa\xed\xfe"); // Mach-O, 64 bits
+#else
+    return data.startsWith("\x7f" "ELF");
+#endif
+}
 
 // ---------------------------------------------------------------------------
 // Links
@@ -278,6 +315,8 @@ bool writeOut(const QString &folder)
     const bool ok = ::syncfs(fd) == 0;
     ::close(fd);
     return ok;
+#elif defined(__APPLE__)
+    return ::sync_volume_np(QFile::encodeName(folder).constData(), SYNC_VOLUME_FULLSYNC | SYNC_VOLUME_WAIT) == 0;
 #else
     Q_UNUSED(folder)
     return true;
@@ -287,6 +326,9 @@ bool writeOut(const QString &folder)
 #ifdef _WIN32
 FineTimers::FineTimers() { timeBeginPeriod(1); }
 FineTimers::~FineTimers() { timeEndPeriod(1); }
+#elif defined(__APPLE__)
+FineTimers::FineTimers() { pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0); }
+FineTimers::~FineTimers() { pthread_set_qos_class_self_np(QOS_CLASS_DEFAULT, 0); }
 #else
 FineTimers::FineTimers() = default;
 FineTimers::~FineTimers() = default;
@@ -313,6 +355,20 @@ qint64 totalMemoryMB()
     m.dwLength = sizeof(m);
     return GlobalMemoryStatusEx(&m) ? qint64(m.ullTotalPhys / (1024 * 1024)) : 0;
 }
+#elif defined(__APPLE__)
+QString cpuName()
+{
+    char name[128] = {};
+    size_t size = sizeof(name) - 1;
+    return sysctlbyname("machdep.cpu.brand_string", name, &size, nullptr, 0) == 0 ? QString::fromUtf8(name) : QString();
+}
+
+qint64 totalMemoryMB()
+{
+    uint64_t bytes = 0;
+    size_t size = sizeof(bytes);
+    return sysctlbyname("hw.memsize", &bytes, &size, nullptr, 0) == 0 ? qint64(bytes >> 20) : 0;
+}
 #else
 QString cpuName()
 {
@@ -322,6 +378,10 @@ QString cpuName()
     for (const QByteArray &line : f.readAll().split('\n'))
         if (line.startsWith("model name"))
             return QString::fromUtf8(line.mid(line.indexOf(':') + 1)).trimmed();
+    // ARM computers say there only what the cores can do: the board's name.
+    QFile board(QStringLiteral("/proc/device-tree/model"));
+    if (board.open(QIODevice::ReadOnly))
+        return QString::fromUtf8(board.readAll().replace('\0', ' ')).trimmed();
     return {};
 }
 
@@ -399,10 +459,23 @@ void installCrashLog(const QString &logFile)
 namespace {
 int g_crashFd = -1;
 
+const char *signalName(int sig)
+{
+#ifdef __APPLE__
+    return sig > 0 && sig < NSIG ? sys_signame[sig] : nullptr;
+#else
+    return sigabbrev_np(sig);
+#endif
+}
+
 void crashHandler(int sig, siginfo_t *, void *context)
 {
     void *pc = nullptr;
-#if defined(__x86_64__)
+#if defined(__APPLE__) && defined(__aarch64__)
+    pc = reinterpret_cast<void *>(__darwin_arm_thread_state64_get_pc(static_cast<ucontext_t *>(context)->uc_mcontext->__ss));
+#elif defined(__APPLE__)
+    pc = reinterpret_cast<void *>(static_cast<ucontext_t *>(context)->uc_mcontext->__ss.__rip);
+#elif defined(__x86_64__)
     pc = reinterpret_cast<void *>(static_cast<ucontext_t *>(context)->uc_mcontext.gregs[REG_RIP]);
 #elif defined(__aarch64__)
     pc = reinterpret_cast<void *>(static_cast<ucontext_t *>(context)->uc_mcontext.pc);
@@ -421,7 +494,7 @@ void crashHandler(int sig, siginfo_t *, void *context)
     if (g_crashFd >= 0) {
         char line[512];
         const int n = std::snprintf(line, sizeof(line), "CRASH: signal %d (%s) in %s+0x%llx, during: %s\n", sig,
-                                    sigabbrev_np(sig) ? sigabbrev_np(sig) : "?", module, offset, g_activity);
+                                    signalName(sig) ? signalName(sig) : "?", module, offset, g_activity);
         if (n > 0) {
             [[maybe_unused]] const ssize_t w = write(g_crashFd, line, size_t(std::min(n, int(sizeof(line)) - 1)));
         }

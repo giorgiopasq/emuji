@@ -6,9 +6,11 @@ set -eu
 emuji=$1; core=$2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/cores" "$dir/home"
-cp "$core" "$dir/cores/mgba_libretro.so"
+case $(uname) in Darwin) ext=dylib ;; *) ext=so ;; esac
+cp "$core" "$dir/cores/mgba_libretro.$ext"
 head -c 1024 /dev/zero > "$dir/game.gba"
-for mode in glx egl; do
+modes="glx egl"; [ "$(uname)" = Darwin ] && modes=cgl
+for mode in $modes; do
     run=""; [ $mode = glx ] && run="xvfb-run -a"
     [ $mode = egl ] && unset DISPLAY || true
     EMUJI_GL=$mode HOME="$dir/home" XDG_CONFIG_HOME="$dir/home/.config" XDG_DATA_HOME="$dir/home/.local/share" \
