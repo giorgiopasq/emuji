@@ -59,7 +59,7 @@ jobs:
         with: {name: tiny, path: tiny}
       - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2
         if: matrix.system == 'windows'
-        with: {msystem: CLANGARM64, install: unzip perl, pacboy: 'mesa:p python:p', path-type: inherit}
+        with: {msystem: CLANGARM64, install: unzip perl, pacboy: 'mesa:p python:p toolchain:p'}
       - name: The package and the emulators
         shell: bash
         run: |
